@@ -15,8 +15,9 @@ const DERIVED = deriveEntityNav(crmEntityDecls, CRM_NAV, { module_code: "crm" })
  * here long before registration rejects it.
  */
 describe("CRM_NAV declaration", () => {
-  it("passes the shared enrollment validator", () => {
-    expect(validateNavDeclaration("crm", CRM_NAV, "crm")).toBeNull();
+  it("carries cosmetic leaf overrides only — routes derive from entity declarations", () => {
+    expect(CRM_NAV.routes).toBeUndefined();
+    expect(CRM_NAV.nav.map((l) => l.href)).toEqual(["/crm/customers", "/crm/customers/create"]);
   });
 
   it("declares the derived module access namespace (part_of === code collapse)", () => {
@@ -30,7 +31,7 @@ describe("CRM_NAV declaration", () => {
   });
 
   it("customer create uses the canonical /create suffix", () => {
-    const routes = (CRM_NAV.routes ?? []).map((r) => r.route);
+    const routes = (DERIVED.routes ?? []).map((r) => r.route);
     expect(routes).toContain("/crm/customers/create");
     expect(routes).not.toContain("/crm/customers/new");
   });
@@ -52,13 +53,13 @@ describe("CRM_NAV declaration", () => {
     expect(sib!.nav.map((l) => l.href)).toContain(ct.route);
   });
 
-  it("derivation emits list+create leaves for standard entities — never for the customer (author-owned)", () => {
+  it("derivation emits list+create leaves for standard entities — customer included exactly once", () => {
     const accounts = (DERIVED.routes ?? []).filter((r) => r.entity === "customer_account");
     expect(accounts.map((r) => r.kind).sort()).toEqual(["create", "list"]);
     expect(accounts.find((r) => r.kind === "list")!.route).toBe("/crm/customer_accounts");
     expect(accounts.find((r) => r.kind === "create")!.route).toBe("/crm/customer_accounts/create");
-    // customer is hand-authored (icon + module default + remote create)
-    // — the derivation must not double-leaf it.
+    // customer is standard too; authored leaves contribute cosmetics only
+    // and must never duplicate the derived surfaces.
     const customerRoutes = (DERIVED.routes ?? []).filter((r) => r.entity === "customer");
     expect(customerRoutes.length).toBe(2);
     expect(DERIVED.nav.filter((l) => l.id === "customers").length).toBe(1);

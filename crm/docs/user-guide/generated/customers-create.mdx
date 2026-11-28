@@ -17,14 +17,14 @@ The page is visible with the `access.crm.create` grant.
 
 ### How to create a new customer
 1. On the **Customers** list page, click **New** in the toolbar.
-2. Fill in the fields below — required: **Code**, **Status**.
+2. Fill in the fields below — required: **Status**.
 3. Click **Save** — the new customer is created.
 
 ## Fields
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| **Code** | required | max 20; min 5 |
+| **Code** | optional | generated automatically when you save; max 20; min 5 |
 | **Display Name** | optional | — |
 | **Status** | required | — |
 | **Onboarded At** | optional | — |
@@ -36,7 +36,7 @@ The page is visible with the `access.crm.create` grant.
 | **Marketing qualification** | optional | — |
 | **Company dimension** | optional | — |
 
-- The **Code** field is a required field that allows up to 20 characters and requires at least 5 characters.
+- The **Code** field is an optional field that allows up to 20 characters and requires at least 5 characters — generated automatically when you save.
 - The **Display Name** field is an optional field.
 - The **Status** field is a required field.
 - The **Onboarded At** field is an optional field.

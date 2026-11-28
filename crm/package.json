@@ -13,7 +13,7 @@
   "scripts": {
     "predev": "pnpm check:standards && pnpm check:vendor-drift && pnpm check:types && node ../scripts/check-i18n-docs.mjs",
     "version:auto": "node ../scripts/version-sync.mjs",
-    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm check:vendor-drift && pnpm db:check && pnpm generate:docs && pnpm fe:build",
+    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm check:vendor-drift && pnpm db:check && pnpm generate:docs",
     "dev": "node ../scripts/dev-hot.mjs",
     "db:migrate": "bun scripts/database-patch-apply.ts",
     "db:seed:customers": "bun scripts/seed-customers.ts",
@@ -24,10 +24,8 @@
     "test:watch": "vitest --passWithNoTests",
     "check:standards": "bun ../../primebrick-v3-sdk/tools/check-standards.ts src",
     "check:types": "tsc --noEmit",
-    "fe:build": "vite build fe",
     "generate:docs": "bun src/index.ts --emit-docs",
     "docs:check": "bun src/index.ts --emit-docs --check",
-    "fe:check": "cd fe && svelte-check",
     "db:check": "bun scripts/database-patch-check.ts",
     "deploy": "node ../scripts/deploy-service.mjs crm",
     "db:meta:compare": "bun scripts/database-patch-compare.ts",
@@ -42,14 +40,9 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@primebrick/ui": "workspace:*",
-    "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@types/node": "24.13.3",
     "@types/pg": "8.23.1",
-    "svelte": "5.57.2",
-    "svelte-check": "4.3.4",
     "typescript": "6.0.3",
-    "vite": "8.3.4",
     "vitest": "4.1.10"
   }
 }
