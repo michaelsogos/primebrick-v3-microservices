@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LANG_RE } from "@primebrick/sdk";
 import { zBoundedInt, zPartialNoDefaults } from "../shared/validation.js";
 
 import type { CustomerStatus } from "../../domain/entities/customer_entity.js";
@@ -47,7 +48,7 @@ const CustomerBaseSchema = z.object({
       if (v === "" || v === null || v === undefined) return undefined;
       return typeof v === "string" ? v.trim() : v;
     },
-    z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})+$/, "preferred_locale must be a BCP-47 tag (e.g. it-IT, en-US)").max(35).optional()
+    z.string().regex(LANG_RE, "preferred_locale must be a BCP-47 tag (e.g. it-IT, en-US)").max(35).optional()
   ),
   // Identity + lazy uuid links to the CRM dictionaries. Contact channels
   // live on `customer_contacts`, LU addresses on `local_addresses`, the
