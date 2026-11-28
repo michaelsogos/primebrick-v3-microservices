@@ -6,14 +6,47 @@ entity: customer
 
 Create a new customer.
 
-This page is delivered by the owning module as a remote component — its content mounts inside the shared shell.
-
 The page is visible with the `access.crm.create` grant.
 
 ## Pages routes
 
 - `/crm/customers` — List, search and manage all customers.
 - `/crm/customers/create` — Create a new customer. *(this page)*
+
+## What you can do here
+
+### How to create a new customer
+1. On the **Customers** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Code**, **Status**.
+3. Click **Save** — the new customer is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Code** | required | max 20; min 5 |
+| **Display Name** | optional | — |
+| **Status** | required | — |
+| **Onboarded At** | optional | — |
+| **Status reason** | optional | — |
+| **Onboarding time zone** | optional | max 100 |
+| **Preferred locale** | optional | max 35 |
+| **Customer type** | optional | — |
+| **Qualification** | optional | — |
+| **Marketing qualification** | optional | — |
+| **Company dimension** | optional | — |
+
+- The **Code** field is a required field that allows up to 20 characters and requires at least 5 characters.
+- The **Display Name** field is an optional field.
+- The **Status** field is a required field.
+- The **Onboarded At** field is an optional field.
+- The **Status reason** field is an optional field.
+- The **Onboarding time zone** field is an optional field that allows up to 100 characters.
+- The **Preferred locale** field is an optional field that allows up to 35 characters.
+- The **Customer type** field is an optional field.
+- The **Qualification** field is an optional field.
+- The **Marketing qualification** field is an optional field.
+- The **Company dimension** field is an optional field.
 
 ## Actions
 
