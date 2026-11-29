@@ -26,7 +26,7 @@ const CUSTOMER_RAW_COLUMNS: CustomerListColumn[] = [
   { key: "code", label_key: "crm.entities.customer.fields.code", type: "text", order: 0, hideable: false },
   { key: "display_name", label_key: "crm.entities.customer.fields.display_name", type: "text", order: 1 },
   { key: "status", label_key: "crm.entities.customer.fields.status", type: "badge", order: 6, searchable: false, hideable: false, badge: { values: { ACTIVE: { label_key: "crm.entities.customer.status.active", color: "emerald-300" }, INACTIVE: { label_key: "crm.entities.customer.status.inactive", color: "zinc-300" } } } },
-  { key: "onboarding_at", label_key: "crm.entities.customer.fields.onboarding_at", type: "datetime", order: 7, default_visible: true, datetime_iana_toggle: { record_iana_field: "onboarding_time_zone" } },
+  { key: "onboarding_at", label_key: "crm.entities.customer.fields.onboarding_at", type: "datetime", order: 7, default_visible: true },
 
   // Extra DTO-exposed fields (hidden by default)
   { key: "status_reason", label_key: "crm.entities.customer.fields.status_reason", type: "text", order: 8, sortable: false, default_visible: false },
