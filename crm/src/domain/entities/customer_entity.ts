@@ -79,9 +79,6 @@ export class CustomerEntity
   @Column({ nullable: false })
   status: CustomerStatus;
 
-  @Column({ nullable: true })
-  status_reason?: string;
-
   /**
    * Customer onboarding instant, stored as `timestamptz` (UTC in PostgreSQL).
    * Pair with {@link onboarding_time_zone} so the UI can format in the creator IANA zone (incl. DST).

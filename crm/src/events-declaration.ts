@@ -82,7 +82,6 @@ const CUSTOMER_SNAPSHOT = z.object({
     .enum(["ACTIVE", "INACTIVE"])
     .meta({ description: "Customer lifecycle status (CustomerEntity.status)." })
     .optional(),
-  status_reason: z.string().optional(),
   legal_address: LEGAL_ADDRESS_SNAPSHOT.optional().meta({
     description: "DERIVED — the customer's legal local_addresses row.",
   }),

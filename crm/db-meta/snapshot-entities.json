@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T15:43:28.221Z",
+  "generatedAt": "2026-11-30T15:00:54.121Z",
   "source": "entities",
   "tables": {
     "crm.config_entries": {
@@ -417,20 +417,9 @@
           "propertyKey": "status",
           "isNullable": false
         },
-        "status_reason": {
-          "name": "status_reason",
-          "ordinalPosition": 19,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "status_reason",
-          "isNullable": true
-        },
         "onboarding_at": {
           "name": "onboarding_at",
-          "ordinalPosition": 20,
+          "ordinalPosition": 19,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -441,7 +430,7 @@
         },
         "onboarding_time_zone": {
           "name": "onboarding_time_zone",
-          "ordinalPosition": 21,
+          "ordinalPosition": 20,
           "dataType": "varchar(100)",
           "typname": "varchar(100)",
           "isPrimaryKey": false,
@@ -452,7 +441,7 @@
         },
         "preferred_locale": {
           "name": "preferred_locale",
-          "ordinalPosition": 22,
+          "ordinalPosition": 21,
           "dataType": "varchar(35)",
           "typname": "varchar(35)",
           "isPrimaryKey": false,

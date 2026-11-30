@@ -29,7 +29,6 @@ const CUSTOMER_RAW_COLUMNS: CustomerListColumn[] = [
   { key: "onboarding_at", label_key: "crm.entities.customer.fields.onboarding_at", type: "datetime", order: 7, default_visible: true },
 
   // Extra DTO-exposed fields (hidden by default)
-  { key: "status_reason", label_key: "crm.entities.customer.fields.status_reason", type: "text", order: 8, sortable: false, default_visible: false },
   { key: "onboarding_time_zone", label_key: "crm.entities.customer.fields.onboarding_time_zone", type: "text", order: 14, searchable: false, default_visible: false },
   { key: "preferred_locale", label_key: "crm.entities.customer.fields.preferred_locale", type: "text", format: "lang", order: 15, searchable: false, default_visible: false },
   // New model columns — dictionary refs (the customer row carries no
