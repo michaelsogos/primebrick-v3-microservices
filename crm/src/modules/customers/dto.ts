@@ -32,17 +32,12 @@ const CustomerBaseSchema = z.object({
   code: z.unknown().optional(),
   status: CustomerStatusSchema.default("ACTIVE"),
   status_reason: z.string().min(1).optional(),
-  onboarding_at: z.preprocess(
-    (v) => (v === "" || v === null ? undefined : v),
-    z.coerce.date().optional()
-  ),
-  onboarding_time_zone: z.preprocess(
-    (v) => {
-      if (v === "" || v === null || v === undefined) return undefined;
-      return typeof v === "string" ? v.trim() : v;
-    },
-    z.string().min(2).max(100).optional()
-  ),
+  // Pair-bound (@IanaOf/@WriteOnce on the entity): atomicity, shape and
+  // the write-once freeze are derived invariants enforced by the core
+  // predicate on the raw wire entity — never duplicated here. This schema
+  // stays permissive so the predicate is the single source.
+  onboarding_at: z.unknown().optional(),
+  onboarding_time_zone: z.unknown().optional(),
   preferred_locale: z.preprocess(
     (v) => {
       if (v === "" || v === null || v === undefined) return undefined;
@@ -60,71 +55,20 @@ const CustomerBaseSchema = z.object({
   company_dimension_uuid: z.string().uuid().optional(),
 });
 
-// Refinement for create: both onboarding_at and onboarding_time_zone must be present together or absent together
-export const CustomerCreateBodySchema = CustomerBaseSchema.superRefine((val, ctx) => {
-  if (val.onboarding_at !== undefined && Number.isNaN(val.onboarding_at.getTime())) {
-    ctx.addIssue({
-      code: "custom",
-      message: "Invalid onboarding_at",
-      path: ["onboarding_at"],
-    });
-    return;
-  }
-  const hasAt = val.onboarding_at !== undefined;
-  const hasTz = val.onboarding_time_zone !== undefined;
-  if (hasAt === hasTz) return;
-  if (hasAt && !hasTz) {
-    ctx.addIssue({
-      code: "custom",
-      message: "onboarding_time_zone is required when onboarding_at is set",
-      path: ["onboarding_time_zone"],
-    });
-  } else {
-    ctx.addIssue({
-      code: "custom",
-      message: "onboarding_at is required when onboarding_time_zone is set",
-      path: ["onboarding_at"],
-    });
-  }
-});
+// No cross-field refinements here by design: the onboarding pair is ONE
+// logical field whose atomicity is a meta-derived invariant — the core
+// predicate composes on the raw wire entity in the entity router, so a
+// hand-authored superRefine would be drift duplicating the contract.
+export const CustomerCreateBodySchema = CustomerBaseSchema;
 
 export type CustomerCreateBody = z.infer<typeof CustomerCreateBodySchema>;
 
-// Update schema: partial version of base schema with separate refinement for update case
+// Update schema: partial version of base schema. Same no-refinement
+// contract as create — presence-based atomicity is stateless and lives
+// in the derived predicate, never in per-entity zod.
 export const CustomerUpdateBodySchema = zPartialNoDefaults(
   CustomerBaseSchema.extend({ version: zBoundedInt(0, Number.MAX_SAFE_INTEGER) }),
-).superRefine((val, ctx) => {
-  // For updates, only validate the cross-field constraint if both fields are provided
-  const hasAt = val.onboarding_at !== undefined;
-  const hasTz = val.onboarding_time_zone !== undefined;
-
-  if (hasAt && val.onboarding_at && Number.isNaN(val.onboarding_at.getTime())) {
-    ctx.addIssue({
-      code: "custom",
-      message: "Invalid onboarding_at",
-      path: ["onboarding_at"],
-    });
-    return;
-  }
-
-  // If both are provided, they must both be present
-  // If only one is provided, it's an error
-  if (hasAt !== hasTz) {
-    if (hasAt && !hasTz) {
-      ctx.addIssue({
-        code: "custom",
-        message: "onboarding_time_zone is required when onboarding_at is set",
-        path: ["onboarding_time_zone"],
-      });
-    } else {
-      ctx.addIssue({
-        code: "custom",
-        message: "onboarding_at is required when onboarding_time_zone is set",
-        path: ["onboarding_at"],
-      });
-    }
-  }
-});
+);
 
 export type CustomerUpdateBody = z.infer<typeof CustomerUpdateBodySchema>;
 
