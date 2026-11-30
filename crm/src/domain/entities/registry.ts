@@ -3,7 +3,7 @@
  */
 import "reflect-metadata";
 
-import type { EntityClass } from "@primebrick/dal-pg";
+import { withReasonCompanions, type EntityClass } from "@primebrick/dal-pg";
 import { ConfigEntryEntity } from "./config_entry_entity.js";
 import { CustomerEntity } from "./customer_entity.js";
 import { CustomerTypeEntity } from "./customer_type_entity.js";
@@ -28,7 +28,7 @@ import { CustomerLinkEntity } from "./customer_link_entity.js";
 // CrmTranslationEntity (read projection for the export dictResolver) is not
 // registered either — it describes an already-provisioned table, not an
 // ownership claim for patch tooling.
-export const ENTITY_REGISTRY = [
+export const ENTITY_REGISTRY = withReasonCompanions([
   ConfigEntryEntity,
   CustomerEntity,
   CustomerTypeEntity,
@@ -46,7 +46,13 @@ export const ENTITY_REGISTRY = [
   CustomerContactEntity,
   CustomerConsentEntity,
   CustomerLinkEntity,
-] as const;
+]);
+
+// The derived @ReasonOf companions (graph + vocabulary per binding) are
+// appended by withReasonCompanions — the registry stays the single explicit
+// declaration point; derivation is class-load-time, never runtime-created.
+const _registryTypeCheck: readonly EntityClass[] = ENTITY_REGISTRY;
+void _registryTypeCheck;
 
 export {
   ConfigEntryEntity,

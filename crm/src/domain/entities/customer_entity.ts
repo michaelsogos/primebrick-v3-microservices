@@ -21,6 +21,7 @@ import {
   Unique,
   SequenceField,
   IanaOf,
+  ReasonOf,
   WriteOnce,
   AuditTrail,
   EntityBase,
@@ -98,5 +99,15 @@ export class CustomerEntity
    *  payload maps can resolve `languageIso` for localizable callables. */
   @Column({ length: 35, nullable: true })
   preferred_locale?: string;
+
+  /** WHY the customer was soft-deleted — the vocabulary row's `label_key`
+   *  verbatim, captured through the merged delete dialog (never a form
+   *  widget). The `@ReasonOf` binding derives the write-once badge column,
+   *  the graph/vocabulary companion dict entities and the delete
+   *  interception — self-contained history, independent of the vocabulary
+   *  row lifecycle. */
+  @ReasonOf("deleted_at")
+  @Column({ length: 200, nullable: true })
+  deleted_at_reason?: string;
 
 }
