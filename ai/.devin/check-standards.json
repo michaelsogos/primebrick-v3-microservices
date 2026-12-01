@@ -37,6 +37,15 @@
         "services/docs-loader.ts",
         "services/embedding-provider.ts"
       ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts",
+        "services/conversations.service.ts",
+        "services/docs-index-status.ts",
+        "services/docs-kb.service.ts",
+        "services/docs-search-store.ts"
+      ]
     }
   },
   "i18n_namespaces": [
