@@ -1,0 +1,132 @@
+---
+title: AI Models List
+description: List, search and manage all ai models.
+entity: ai_model
+---
+
+List, search and manage all ai models.
+
+Each row shows the Model ID, the engine type, the Quantization, the Name, the Power Level, the Rank, the Thinking Mode, the Temperature, the Top P, the Max Tokens, the Download Size, the VRAM Required, the Compatible.
+
+The page is visible with the `access.system.ai.ai_models` grant.
+
+## Pages routes
+
+- `/system/ai/ai_models` — List, search and manage all ai models. *(this page)*
+- `/system/ai/ai_models/create` — Create a new ai model.
+
+## What you can do here
+
+### How to create a new ai model
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Model ID**, **engine type**, **Name**, **Power Level**, **Rank**, **Thinking Mode**, **Temperature**, **Top P**, **Max Tokens**, **Repetition Penalty**, **Sort Order**, **Compatible**, **working set source**.
+3. Click **Save** — the new ai model is created.
+
+### How to delete an ai model
+1. Open the row actions menu on the ai model and click **Delete**.
+2. Confirm the deletion in the dialog — the ai model is soft-deleted and can be restored.
+
+### How to restore a deleted ai model
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the ai model and click **Restore**.
+3. Confirm in the dialog — the ai model is active again.
+
+### How to view the change history of an ai model
+1. Open the row actions menu on the ai model and click **Audit history**.
+2. The version history of the ai model will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Model ID** | yes | yes | yes |  |
+| **engine type** | yes | yes | yes |  |
+| **Quantization** | yes | yes | yes |  |
+| **Name** | yes | yes | yes |  |
+| **Power Level** | yes | yes | yes |  |
+| **Rank** | yes | yes | yes |  |
+| **Thinking Mode** | yes | yes | yes |  |
+| **Temperature** | yes | yes | yes |  |
+| **Top P** | yes | no | yes |  |
+| **Max Tokens** | yes | yes | yes |  |
+| **Repetition Penalty** | no | no | yes |  |
+| **Sort Order** | no | yes | yes |  |
+| **Download Size** | yes | yes | yes |  |
+| **VRAM Required** | yes | yes | yes |  |
+| **Compatible** | yes | yes | yes |  |
+| **Label Translation** | no | no | yes |  |
+| **Description Translation** | no | no | yes |  |
+| **UUID** | no | yes | yes |  |
+| **Test Scores** | no | yes | yes |  |
+| **kv cache bytes per token** | no | yes | yes |  |
+| **flops per token** | no | yes | yes |  |
+| **working set mb** | no | yes | yes |  |
+| **working set source** | no | yes | yes |  |
+| **working set detail** | no | yes | yes |  |
+| **execution config** | no | yes | yes |  |
+
+- The Model ID column is shown by default and can be sorted and filtered.
+- The engine type column is shown by default and can be sorted and filtered.
+- The Quantization column is shown by default and can be sorted and filtered.
+- The Name column is shown by default and can be sorted and filtered.
+- The Power Level column is shown by default and can be sorted and filtered.
+- The Rank column is shown by default and can be sorted and filtered.
+- The Thinking Mode column is shown by default and can be sorted and filtered.
+- The Temperature column is shown by default and can be sorted and filtered.
+- The Top P column is shown by default and can be filtered but not sorted.
+- The Max Tokens column is shown by default and can be sorted and filtered.
+- The Repetition Penalty column is hidden by default and can be filtered but not sorted.
+- The Sort Order column is hidden by default and can be sorted and filtered.
+- The Download Size column is shown by default and can be sorted and filtered.
+- The VRAM Required column is shown by default and can be sorted and filtered.
+- The Compatible column is shown by default and can be sorted and filtered.
+- The Label Translation column is hidden by default and can be filtered but not sorted.
+- The Description Translation column is hidden by default and can be filtered but not sorted.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The Test Scores column is hidden by default and can be sorted and filtered.
+- The kv cache bytes per token column is hidden by default and can be sorted and filtered.
+- The flops per token column is hidden by default and can be sorted and filtered.
+- The working set mb column is hidden by default and can be sorted and filtered.
+- The working set source column is hidden by default and can be sorted and filtered.
+- The working set detail column is hidden by default and can be sorted and filtered.
+- The execution config column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `_authenticated_admin` | Creates a new ai model | no |
+| **update** | DISABLED | `_authenticated_admin` | Opens the ai model for editing | no |
+| **delete** | ENABLED | `_authenticated_admin` | Marks the ai model as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `_authenticated_admin` | Brings a soft-deleted ai model back | no |
+| **purge** | DISABLED | — | Removes the ai model forever | no |
+| **audit history** | ENABLED | `_authenticated_admin` | Shows the change history of the ai model | no |
+
+- Creating a new ai model is available on this page — the create action opens the create form in the same tab and it requires the `_authenticated_admin` permission.
+- Editing an ai model is not available on this page — if enabled, it would require the `_authenticated_admin` permission.
+- Soft-deleting an ai model is available on this page — marks the ai model as deleted but keeps it so it can be restored and it requires the `_authenticated_admin` permission.
+- Restoring a soft-deleted ai model is available on this page — brings a soft-deleted ai model back and it requires the `_authenticated_admin` permission.
+- Permanently deleting an ai model is not available on this page — no permission is declared for it on ai models.
+- Viewing the change history of an ai model is available on this page — every ai model keeps a full version history and it requires the `_authenticated_admin` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected ai models as deleted | no |
+| **restore** | DISABLED | — | Restores the selected ai models | no |
+| **duplicate** | DISABLED | — | Duplicates the selected ai models | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected ai models is not available on this page — no permission is declared for it on ai models.
+- Restoring the selected ai models is not available on this page — no permission is declared for it on ai models.
+- Duplicating the selected ai models is not available on this page — no permission is declared for it on ai models.
+- Exporting the list is not available on this page — no permission is declared for it on ai models.
+
+## Doc references
+
+- [Ai Models Create](/docs/user-guide/generated/ai_models-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

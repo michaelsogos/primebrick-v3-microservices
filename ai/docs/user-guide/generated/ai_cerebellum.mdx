@@ -1,0 +1,114 @@
+---
+title: AI Cerebellums List
+description: List, search and manage all ai cerebellums.
+entity: ai_cerebellum
+---
+
+List, search and manage all ai cerebellums.
+
+Each row shows the Assistant, the Model ID, the Dtype, the Tuning Name, the Thinking, the Temperature, the Top P, the Max Tokens.
+
+The page is visible with the `access.system.ai.ai_cerebellum` grant.
+
+## Pages routes
+
+- `/system/ai/ai_cerebellum` — List, search and manage all ai cerebellums. *(this page)*
+- `/system/ai/ai_cerebellum/create` — Create a new ai cerebellum.
+
+## What you can do here
+
+### How to create a new ai cerebellum
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Assistant**, **Model ID**, **Tuning Name**, **Compatible**, **Default**.
+3. Click **Save** — the new ai cerebellum is created.
+
+### How to delete an ai cerebellum
+1. Open the row actions menu on the ai cerebellum and click **Delete**.
+2. Confirm the deletion in the dialog — the ai cerebellum is soft-deleted and can be restored.
+
+### How to restore a deleted ai cerebellum
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the ai cerebellum and click **Restore**.
+3. Confirm in the dialog — the ai cerebellum is active again.
+
+### How to view the change history of an ai cerebellum
+1. Open the row actions menu on the ai cerebellum and click **Audit history**.
+2. The version history of the ai cerebellum will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Assistant** | yes | yes | yes |  |
+| **Model ID** | yes | yes | yes |  |
+| **Dtype** | yes | yes | yes |  |
+| **Tuning Name** | yes | yes | yes |  |
+| **Description Translation** | no | no | yes |  |
+| **Thinking** | yes | yes | yes |  |
+| **Temperature** | yes | yes | yes |  |
+| **Top P** | yes | no | yes |  |
+| **Max Tokens** | yes | yes | yes |  |
+| **Repetition Penalty** | no | no | yes |  |
+| **UUID** | no | yes | yes |  |
+| **Execution** | no | yes | yes |  |
+| **test scores** | no | yes | yes |  |
+| **Recommendation** | no | yes | yes |  |
+| **Compatible** | no | yes | yes |  |
+| **Default** | no | yes | yes |  |
+
+- The Assistant column is shown by default and can be sorted and filtered.
+- The Model ID column is shown by default and can be sorted and filtered.
+- The Dtype column is shown by default and can be sorted and filtered.
+- The Tuning Name column is shown by default and can be sorted and filtered.
+- The Description Translation column is hidden by default and can be filtered but not sorted.
+- The Thinking column is shown by default and can be sorted and filtered.
+- The Temperature column is shown by default and can be sorted and filtered.
+- The Top P column is shown by default and can be filtered but not sorted.
+- The Max Tokens column is shown by default and can be sorted and filtered.
+- The Repetition Penalty column is hidden by default and can be filtered but not sorted.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The Execution column is hidden by default and can be sorted and filtered.
+- The test scores column is hidden by default and can be sorted and filtered.
+- The Recommendation column is hidden by default and can be sorted and filtered.
+- The Compatible column is hidden by default and can be sorted and filtered.
+- The Default column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `_authenticated_admin` | Creates a new ai cerebellum | no |
+| **update** | DISABLED | `_authenticated_admin` | Opens the ai cerebellum for editing | no |
+| **delete** | ENABLED | `_authenticated_admin` | Marks the ai cerebellum as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `_authenticated_admin` | Brings a soft-deleted ai cerebellum back | no |
+| **purge** | DISABLED | — | Removes the ai cerebellum forever | no |
+| **audit history** | ENABLED | `_authenticated_admin` | Shows the change history of the ai cerebellum | no |
+
+- Creating a new ai cerebellum is available on this page — the create action opens the create form in the same tab and it requires the `_authenticated_admin` permission.
+- Editing an ai cerebellum is not available on this page — if enabled, it would require the `_authenticated_admin` permission.
+- Soft-deleting an ai cerebellum is available on this page — marks the ai cerebellum as deleted but keeps it so it can be restored and it requires the `_authenticated_admin` permission.
+- Restoring a soft-deleted ai cerebellum is available on this page — brings a soft-deleted ai cerebellum back and it requires the `_authenticated_admin` permission.
+- Permanently deleting an ai cerebellum is not available on this page — no permission is declared for it on ai cerebellums.
+- Viewing the change history of an ai cerebellum is available on this page — every ai cerebellum keeps a full version history and it requires the `_authenticated_admin` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected ai cerebellums as deleted | no |
+| **restore** | DISABLED | — | Restores the selected ai cerebellums | no |
+| **duplicate** | DISABLED | — | Duplicates the selected ai cerebellums | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected ai cerebellums is not available on this page — no permission is declared for it on ai cerebellums.
+- Restoring the selected ai cerebellums is not available on this page — no permission is declared for it on ai cerebellums.
+- Duplicating the selected ai cerebellums is not available on this page — no permission is declared for it on ai cerebellums.
+- Exporting the list is not available on this page — no permission is declared for it on ai cerebellums.
+
+## Doc references
+
+- [Ai Cerebellum Create](/docs/user-guide/generated/ai_cerebellum-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

@@ -1,0 +1,73 @@
+---
+title: Create AI Cerebellum
+description: Create a new ai cerebellum.
+entity: ai_cerebellum
+---
+
+Create a new ai cerebellum.
+
+The page is visible with the `access.system.ai.ai_cerebellum.create` grant.
+
+## Pages routes
+
+- `/system/ai/ai_cerebellum` — List, search and manage all ai cerebellums.
+- `/system/ai/ai_cerebellum/create` — Create a new ai cerebellum. *(this page)*
+
+## What you can do here
+
+### How to create a new ai cerebellum
+1. On the **Ai Cerebellum** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Assistant**, **Model ID**, **Tuning Name**, **Compatible**, **Default**.
+3. Click **Save** — the new ai cerebellum is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Assistant** | required | max 60; min 5 |
+| **Model ID** | required | max 100 |
+| **Dtype** | optional | max 40 |
+| **Tuning Name** | required | max 80 |
+| **Description Translation** | optional | max 200 |
+| **Thinking** | optional | — |
+| **Temperature** | optional | — |
+| **Top P** | optional | — |
+| **Max Tokens** | optional | — |
+| **Repetition Penalty** | optional | — |
+| **Execution** | optional | — |
+| **test scores** | optional | — |
+| **Recommendation** | optional | max 20 |
+| **Compatible** | required | — |
+| **Default** | required | — |
+
+- The **Assistant** field is a required field that allows up to 60 characters and requires at least 5 characters.
+- The **Model ID** field is a required field that allows up to 100 characters.
+- The **Dtype** field is an optional field that allows up to 40 characters.
+- The **Tuning Name** field is a required field that allows up to 80 characters.
+- The **Description Translation** field is an optional field that allows up to 200 characters.
+- The **Thinking** field is an optional field.
+- The **Temperature** field is an optional field.
+- The **Top P** field is an optional field.
+- The **Max Tokens** field is an optional field.
+- The **Repetition Penalty** field is an optional field.
+- The **Execution** field is an optional field.
+- The **test scores** field is an optional field.
+- The **Recommendation** field is an optional field that allows up to 20 characters.
+- The **Compatible** field is a required field.
+- The **Default** field is a required field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `_authenticated_admin` | Validates the form and creates the ai cerebellum | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the ai cerebellum and it requires the `_authenticated_admin` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Ai Cerebellum](/docs/user-guide/generated/ai_cerebellum)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+
