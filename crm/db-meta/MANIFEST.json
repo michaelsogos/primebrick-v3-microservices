@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-11-30T23:50:30.066Z",
+  "key_id": "devin-agent",
+  "issued_at": "2026-12-01T16:50:18.451Z",
   "patches": {
     "0001_crm_schema": "0bb8274fe1964b41393c3025b91f8a2add1f9f19b30570388b6ad14977bd955e",
     "0002_seed_config": "d6b8c2fccb80d686e38648920428be561a1d96fd57d8651c6996bf7eddcd4994",
@@ -53,7 +53,8 @@
     "20270101160000_sequence_revive_action_labels": "8fb6b7ad0be3f2966ad0fdbddccbf58cfbfcb137b87bb3790e2a37f619e31805",
     "20270101170000_i18n_parity_x7": "28b1f9694293a0644bc5666f4b2b9f76d75c82089dfea8b962bc7c3219c758b3",
     "20270101180000_nav_list_composition_x7": "e4d40b6b4acccc4c7e37e1219bb175a757d8e6a1e91ee7ba402fa1cfb394e226",
-    "20270101190000_drop_customers_status_reason": "20bf70af7e063ebc778691c983bf3a93ebfd6228db73592310faf3a4308b9f19"
+    "20270101190000_drop_customers_status_reason": "20bf70af7e063ebc778691c983bf3a93ebfd6228db73592310faf3a4308b9f19",
+    "20270102090000_audit_snapshot": "a7cea989803582ce861f22a69825f7dfce116a78ab92539c6cc18056e4aa22db"
   },
-  "signature": "6fhBeKDlX1VR69dI5gpG02R6joRF6/6KknxxiuxDzFZ9gBIqz3vbqJjJPl2unWbZqdAOzL3Nr7Jb4yXPwA56Cw=="
+  "signature": "q3B03G27D3QlYrL1cg/jy0fqPOJO7xvFxI9f/AzGgG6thO2rjnRtSySau2PWkIObahk794hczL9rRCQ58X2jDA=="
 }
