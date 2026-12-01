@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "devin-agent",
-  "issued_at": "2026-12-01T15:47:33.168Z",
+  "issued_at": "2026-12-01T15:52:37.160Z",
   "patches": {
     "0001_job_schema": "acacd647609451a6f9be00f63415018c34159dfbb65555108bb5d05234952666",
     "0002_seed_config": "2e7541b68a9ff4236080537c16a0b591f6c005f15b74914c99a279dd7a59c45f",
@@ -50,7 +50,8 @@
     "20270101120000_shield_config_cleanup": "c167e1eeb0aebbd50174b9599139a32896c1a8803a9450b30d6867b56f82f439",
     "20270101160000_sequence_revive_action_labels": "3dd6f4e8c1a8ff542cc425727977096029455683ec9ca80d0caaf60fc22c8f88",
     "20270101190000_job_trigger_create_leaf_x7": "06e3e307fa11bd29db11b5b4bf53b6ede1d554b771cb95a9fc39ce638cea826e",
-    "20270101230000_job_schedule_plural_it": "6364c6834843a78c90cce0bb2925a3ef487443e9830272e4e5c20dcffbf9d996"
+    "20270101230000_job_schedule_plural_it": "6364c6834843a78c90cce0bb2925a3ef487443e9830272e4e5c20dcffbf9d996",
+    "20270102000000_job_schedule_plural_bare_x6": "24ed7434e8b15eb1308cea94b67bdd1c4cbe350e2de91735f6cdcc5d05d2843e"
   },
-  "signature": "RC62mKddAxoQ5gdobZ/PEzG3CCX5tRlAQdfbO9YG2c3SKBKNtHazakuniEPpQy7kG7ejWojQO1YJoVcgdS0WCg=="
+  "signature": "RluUT9We8xATkcAkuqyP2f9gWfmjh7I7ve8H+6EzMQfTcSo/R35nmyBXbPAyb9xg98U3fiw4H7j7PuZWaynlBw=="
 }
