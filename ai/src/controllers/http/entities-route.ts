@@ -77,6 +77,11 @@ export const aiEntityDecls: EntityRouteDecl[] = [
   },
   {
     entityName: "ai_cerebellum",
+    // nav:false — cerebellum is managed inside the custom models page together
+    // with ai_model, never as its own list leaf. Its table name is singular
+    // (convention debt — the AI-rework plan carries the rename note); the
+    // derived leaf would violate R1 and the brick would never enroll.
+    nav: false,
     spec: { tag: "ai_cerebellum" },
     service: new AiCerebellumService() as unknown as EntityServiceLike,
     meta: aiCerebellumMeta,
