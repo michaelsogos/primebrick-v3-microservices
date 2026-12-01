@@ -67,12 +67,21 @@ const filterValueSchema = z.union([
   }),
 ]);
 
-export const ListFilterConditionSchema = z.object({
-  field: z.string(),
-  op: z.string(),
-  value: filterValueSchema,
-  connector: z.enum(["AND", "OR"]).optional(),
-});
+export const ListFilterConditionSchema = z
+  .object({
+    field: z.string(),
+    op: z.string(),
+    value: filterValueSchema.optional(),
+    connector: z.enum(["AND", "OR"]).optional(),
+  })
+  .superRefine((cond, ctx) => {
+    // Null tests are the only valueless operators — every other op without
+    // a value is a malformed criterion. Fail closed at the schema boundary:
+    // a filter that cannot mean anything must never reach SQL as a no-op.
+    if (cond.value === undefined && cond.op !== "IS NULL" && cond.op !== "IS NOT NULL") {
+      ctx.addIssue({ code: "custom", path: ["value"], message: "value is required unless the operator is a null test" });
+    }
+  });
 
 export const ListFiltersQuerySchema = z.array(ListFilterConditionSchema).optional();
 
