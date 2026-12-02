@@ -19,6 +19,8 @@
     "generated/local_addresses",
     "generated/local_addresses-create",
     "generated/marketing_qualifications",
-    "generated/qualifications"
+    "generated/qualifications",
+    "generated/customers_deleted_at_reason_graphs",
+    "generated/customers_deleted_at_reasons"
   ]
 }
