@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-30T23:31:18.664Z",
+  "generatedAt": "2026-12-03T22:11:33.149Z",
   "source": "entities",
   "tables": {
     "crm.config_entries": {
@@ -3087,11 +3087,11 @@
         }
       ]
     },
-    "crm.customers_deleted_at_reason_graph": {
+    "crm.customers_deleted_at_reason_graphs": {
       "kind": "table",
       "schema": "crm",
-      "name": "customers_deleted_at_reason_graph",
-      "entityClassName": "CustomersDeletedAtReasonGraphEntity",
+      "name": "customers_deleted_at_reason_graphs",
+      "entityClassName": "CustomersDeletedAtReasonGraphsEntity",
       "isAuditable": true,
       "columns": {
         "created_at": {
@@ -3235,7 +3235,7 @@
       },
       "indexes": [
         {
-          "name": "customers_deleted_at_reason_graph_code_uq",
+          "name": "customers_deleted_at_reason_graphs_code_uq",
           "columns": [
             "code"
           ],
