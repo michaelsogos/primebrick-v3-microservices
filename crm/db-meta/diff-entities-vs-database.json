@@ -1,27 +1,7 @@
 {
   "version": 2,
-  "generatedAt": "2026-11-30T23:31:18.845Z",
-  "onlyInEntityTables": [
-    "crm.customers_deleted_at_reason_graph",
-    "crm.customers_deleted_at_reasons"
-  ],
+  "generatedAt": "2026-12-03T22:11:33.466Z",
+  "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
-  "tables": {
-    "crm.customers": {
-      "onlyInEntityColumns": [
-        "deleted_at_reason"
-      ],
-      "onlyInDatabaseColumns": [],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [],
-      "defaultMismatches": [],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [],
-      "foreignKeyMismatches": []
-    }
-  }
+  "tables": {}
 }
