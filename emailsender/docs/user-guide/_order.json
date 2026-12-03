@@ -6,6 +6,8 @@
     "generated/templates",
     "generated/templates-create",
     "generated/templates-edit",
-    "generated/sequences"
+    "generated/sequences",
+    "generated/email_templates",
+    "generated/email_templates-create"
   ]
 }

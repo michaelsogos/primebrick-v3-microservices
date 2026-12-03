@@ -16,6 +16,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout sdk (verify-release-invariant tool)
+        uses: actions/checkout@v4
+        with:
+          repository: michaelsogos/primebrick-v3-sdk
+          ref: develop
+          path: primebrick-v3-sdk
+
+      - name: Verify release invariant (tag == package.json version)
+        run: node primebrick-v3-sdk/scripts/verify-release-invariant.mjs
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 

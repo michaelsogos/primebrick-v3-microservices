@@ -1,0 +1,57 @@
+---
+title: Create Email Template
+description: Create a new email template.
+entity: email_template
+---
+
+Create a new email template.
+
+The page is visible with the `access.system.emailsender.email_templates.create` grant.
+
+## Pages routes
+
+- `/system/emailsender/email_templates` — List, search and manage all email templates.
+- `/system/emailsender/email_templates/create` — Create a new email template. *(this page)*
+
+## What you can do here
+
+### How to create a new email template
+1. On the **Email Templates** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Code**, **Language**, **Subject**.
+3. Click **Save** — the new email template is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Code** | required | max 100 |
+| **Language** | required | max 10 |
+| **Subject** | required | max 255; min 5 |
+| **variables** | optional | holds structured JSON |
+| **body html** | optional | — |
+| **body text** | optional | — |
+| **mjml source** | optional | — |
+
+- The **Code** field is a required field that allows up to 100 characters.
+- The **Language** field is a required field that allows up to 10 characters.
+- The **Subject** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **variables** field is an optional field.
+- The **body html** field is an optional field.
+- The **body text** field is an optional field.
+- The **mjml source** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `emailsender.email_template.create.single` | Validates the form and creates the email template | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the email template and it requires the `emailsender.email_template.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Email Templates](/docs/user-guide/generated/email_templates)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+
