@@ -72,7 +72,7 @@ export class ConfigEntriesService extends DomainService<ConfigEntryT> {
    *  the route used to hold: static-identity keys rejected
    *  (`assertWritableConfigKey` — deployed-artifact identity). Returns the
    *  re-read row — `null` when the uuid is unknown. */
-  async updateValue(uuid: string, body: { value: unknown; version: number }): Promise<ConfigEntryEntity | null> {
+  async updateValue(uuid: string, body: { value: unknown; version: number | bigint }): Promise<ConfigEntryEntity | null> {
     const target = await this.svc.find<{ key?: string }>(
       [Project.field(field(ConfigEntryEntity, "key"))],
       {
@@ -84,7 +84,7 @@ export class ConfigEntriesService extends DomainService<ConfigEntryT> {
     assertWritableConfigKey(target.key);
     // svc.update — the ambient HTTP session supplies the actor; the
     // beforeUpdate hook re-checks the key guard for every writer.
-    await this.svc.update(uuid, { value: body.value as string, version: Number(body.version) });
+    await this.svc.update(uuid, { value: body.value as string, version: BigInt(body.version) });
     return this.getEntry(uuid);
   }
 }
