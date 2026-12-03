@@ -40,6 +40,11 @@
       "allowPaths": [
         "services/email-service.ts"
       ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
     }
   },
   "i18n_namespaces": [

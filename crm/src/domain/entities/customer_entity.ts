@@ -20,6 +20,9 @@ import {
   Key,
   Unique,
   SequenceField,
+  IanaOf,
+  ReasonOf,
+  WriteOnce,
   AuditTrail,
   EntityBase,
   Auditable,
@@ -77,17 +80,17 @@ export class CustomerEntity
   @Column({ nullable: false })
   status: CustomerStatus;
 
-  @Column({ nullable: true })
-  status_reason?: string;
-
   /**
    * Customer onboarding instant, stored as `timestamptz` (UTC in PostgreSQL).
    * Pair with {@link onboarding_time_zone} so the UI can format in the creator IANA zone (incl. DST).
    */
+  @WriteOnce()
   @Column({ nullable: true, jsType: "instant" })
   onboarding_at?: Date;
 
   /** IANA time zone id (e.g. `Europe/Rome`) captured when onboarding was recorded. */
+  @IanaOf("onboarding_at")
+  @WriteOnce()
   @Column({ length: 100, nullable: true })
   onboarding_time_zone?: string;
 
@@ -96,5 +99,15 @@ export class CustomerEntity
    *  payload maps can resolve `languageIso` for localizable callables. */
   @Column({ length: 35, nullable: true })
   preferred_locale?: string;
+
+  /** WHY the customer was soft-deleted — the vocabulary row's `label_key`
+   *  verbatim, captured through the merged delete dialog (never a form
+   *  widget). The `@ReasonOf` binding derives the write-once badge column,
+   *  the graph/vocabulary companion dict entities and the delete
+   *  interception — self-contained history, independent of the vocabulary
+   *  row lifecycle. */
+  @ReasonOf("deleted_at")
+  @Column({ length: 200, nullable: true })
+  deleted_at_reason?: string;
 
 }

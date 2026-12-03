@@ -1,11 +1,11 @@
 {
   "pages": [
-    "generated/job-schedules",
     "generated/run-detail",
-    "generated/runs",
-    "generated/triggers",
-    "generated/triggers-create",
-    "generated/triggers-edit",
-    "generated/sequences"
+    "generated/sequences",
+    "generated/job_runs",
+    "generated/job_schedules",
+    "generated/job_triggers",
+    "generated/job_triggers-create",
+    "generated/job_triggers-edit"
   ]
 }

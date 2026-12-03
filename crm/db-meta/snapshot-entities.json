@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-24T19:06:38.218Z",
+  "generatedAt": "2026-11-30T23:31:18.664Z",
   "source": "entities",
   "tables": {
     "crm.config_entries": {
@@ -417,20 +417,9 @@
           "propertyKey": "status",
           "isNullable": false
         },
-        "status_reason": {
-          "name": "status_reason",
-          "ordinalPosition": 19,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "status_reason",
-          "isNullable": true
-        },
         "onboarding_at": {
           "name": "onboarding_at",
-          "ordinalPosition": 20,
+          "ordinalPosition": 19,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -441,7 +430,7 @@
         },
         "onboarding_time_zone": {
           "name": "onboarding_time_zone",
-          "ordinalPosition": 21,
+          "ordinalPosition": 20,
           "dataType": "varchar(100)",
           "typname": "varchar(100)",
           "isPrimaryKey": false,
@@ -452,13 +441,24 @@
         },
         "preferred_locale": {
           "name": "preferred_locale",
-          "ordinalPosition": 22,
+          "ordinalPosition": 21,
           "dataType": "varchar(35)",
           "typname": "varchar(35)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "preferred_locale",
+          "isNullable": true
+        },
+        "deleted_at_reason": {
+          "name": "deleted_at_reason",
+          "ordinalPosition": 22,
+          "dataType": "varchar(200)",
+          "typname": "varchar(200)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at_reason",
           "isNullable": true
         }
       },
@@ -733,9 +733,20 @@
           "propertyKey": "code",
           "isNullable": false
         },
+        "sort": {
+          "name": "sort",
+          "ordinalPosition": 10,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "sort",
+          "isNullable": false
+        },
         "label_key": {
           "name": "label_key",
-          "ordinalPosition": 10,
+          "ordinalPosition": 11,
           "dataType": "varchar(100)",
           "typname": "varchar(100)",
           "isPrimaryKey": false,
@@ -746,7 +757,7 @@
         },
         "min_size": {
           "name": "min_size",
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -757,7 +768,7 @@
         },
         "max_size": {
           "name": "max_size",
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -765,17 +776,6 @@
           "isPostgresIdentity": false,
           "propertyKey": "max_size",
           "isNullable": true
-        },
-        "sort": {
-          "name": "sort",
-          "ordinalPosition": 13,
-          "dataType": "int4",
-          "typname": "int4",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "sort",
-          "isNullable": false
         }
       },
       "indexes": [
@@ -902,9 +902,20 @@
           "propertyKey": "code",
           "isNullable": false
         },
+        "sort": {
+          "name": "sort",
+          "ordinalPosition": 10,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "sort",
+          "isNullable": false
+        },
         "country": {
           "name": "country",
-          "ordinalPosition": 10,
+          "ordinalPosition": 11,
           "dataType": "varchar(2)",
           "typname": "varchar(2)",
           "isPrimaryKey": false,
@@ -915,7 +926,7 @@
         },
         "elf_code": {
           "name": "elf_code",
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "dataType": "varchar(4)",
           "typname": "varchar(4)",
           "isPrimaryKey": false,
@@ -926,7 +937,7 @@
         },
         "name_local": {
           "name": "name_local",
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -937,7 +948,7 @@
         },
         "name_transliterated": {
           "name": "name_transliterated",
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -948,7 +959,7 @@
         },
         "abbreviation": {
           "name": "abbreviation",
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -959,24 +970,13 @@
         },
         "status": {
           "name": "status",
-          "ordinalPosition": 15,
+          "ordinalPosition": 16,
           "dataType": "varchar(10)",
           "typname": "varchar(10)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "status",
-          "isNullable": false
-        },
-        "sort": {
-          "name": "sort",
-          "ordinalPosition": 16,
-          "dataType": "int4",
-          "typname": "int4",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "sort",
           "isNullable": false
         }
       },
@@ -1122,26 +1122,26 @@
           "propertyKey": "code",
           "isNullable": false
         },
-        "label_key": {
-          "name": "label_key",
-          "ordinalPosition": 10,
-          "dataType": "varchar(100)",
-          "typname": "varchar(100)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "label_key",
-          "isNullable": false
-        },
         "sort": {
           "name": "sort",
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "sort",
+          "isNullable": false
+        },
+        "label_key": {
+          "name": "label_key",
+          "ordinalPosition": 11,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label_key",
           "isNullable": false
         }
       },
@@ -1269,26 +1269,26 @@
           "propertyKey": "code",
           "isNullable": false
         },
-        "label_key": {
-          "name": "label_key",
-          "ordinalPosition": 10,
-          "dataType": "varchar(100)",
-          "typname": "varchar(100)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "label_key",
-          "isNullable": false
-        },
         "sort": {
           "name": "sort",
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "sort",
+          "isNullable": false
+        },
+        "label_key": {
+          "name": "label_key",
+          "ordinalPosition": 11,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label_key",
           "isNullable": false
         }
       },
@@ -1416,26 +1416,26 @@
           "propertyKey": "code",
           "isNullable": false
         },
-        "label_key": {
-          "name": "label_key",
-          "ordinalPosition": 10,
-          "dataType": "varchar(100)",
-          "typname": "varchar(100)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "label_key",
-          "isNullable": false
-        },
         "sort": {
           "name": "sort",
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "sort",
+          "isNullable": false
+        },
+        "label_key": {
+          "name": "label_key",
+          "ordinalPosition": 11,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label_key",
           "isNullable": false
         }
       },
@@ -1563,9 +1563,20 @@
           "propertyKey": "code",
           "isNullable": false
         },
+        "sort": {
+          "name": "sort",
+          "ordinalPosition": 10,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "sort",
+          "isNullable": false
+        },
         "label_key": {
           "name": "label_key",
-          "ordinalPosition": 10,
+          "ordinalPosition": 11,
           "dataType": "varchar(100)",
           "typname": "varchar(100)",
           "isPrimaryKey": false,
@@ -1576,24 +1587,13 @@
         },
         "value_kind": {
           "name": "value_kind",
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "dataType": "varchar(20)",
           "typname": "varchar(20)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "value_kind",
-          "isNullable": false
-        },
-        "sort": {
-          "name": "sort",
-          "ordinalPosition": 12,
-          "dataType": "int4",
-          "typname": "int4",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "sort",
           "isNullable": false
         }
       },
@@ -1721,26 +1721,26 @@
           "propertyKey": "code",
           "isNullable": false
         },
-        "label_key": {
-          "name": "label_key",
-          "ordinalPosition": 10,
-          "dataType": "varchar(100)",
-          "typname": "varchar(100)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "label_key",
-          "isNullable": false
-        },
         "sort": {
           "name": "sort",
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "sort",
+          "isNullable": false
+        },
+        "label_key": {
+          "name": "label_key",
+          "ordinalPosition": 11,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label_key",
           "isNullable": false
         }
       },
@@ -2026,26 +2026,26 @@
           "propertyKey": "code",
           "isNullable": false
         },
-        "label_key": {
-          "name": "label_key",
-          "ordinalPosition": 10,
-          "dataType": "varchar(100)",
-          "typname": "varchar(100)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "label_key",
-          "isNullable": false
-        },
         "sort": {
           "name": "sort",
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "sort",
+          "isNullable": false
+        },
+        "label_key": {
+          "name": "label_key",
+          "ordinalPosition": 11,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label_key",
           "isNullable": false
         }
       },
@@ -3087,6 +3087,311 @@
         }
       ]
     },
+    "crm.customers_deleted_at_reason_graph": {
+      "kind": "table",
+      "schema": "crm",
+      "name": "customers_deleted_at_reason_graph",
+      "entityClassName": "CustomersDeletedAtReasonGraphEntity",
+      "isAuditable": true,
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "code": {
+          "name": "code",
+          "ordinalPosition": 9,
+          "dataType": "varchar(50)",
+          "typname": "varchar(50)",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "code",
+          "isNullable": false
+        },
+        "sort": {
+          "name": "sort",
+          "ordinalPosition": 10,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "sort",
+          "isNullable": false
+        },
+        "condition": {
+          "name": "condition",
+          "ordinalPosition": 11,
+          "dataType": "jsonb",
+          "typname": "jsonb",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "condition",
+          "isNullable": true
+        },
+        "value": {
+          "name": "value",
+          "ordinalPosition": 12,
+          "dataType": "jsonb",
+          "typname": "jsonb",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "value",
+          "isNullable": false
+        }
+      },
+      "indexes": [
+        {
+          "name": "customers_deleted_at_reason_graph_code_uq",
+          "columns": [
+            "code"
+          ],
+          "using": "btree",
+          "isUnique": true,
+          "where": "deleted_at IS NULL"
+        }
+      ]
+    },
+    "crm.customers_deleted_at_reasons": {
+      "kind": "table",
+      "schema": "crm",
+      "name": "customers_deleted_at_reasons",
+      "entityClassName": "CustomersDeletedAtReasonsEntity",
+      "isAuditable": true,
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "code": {
+          "name": "code",
+          "ordinalPosition": 9,
+          "dataType": "varchar(50)",
+          "typname": "varchar(50)",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "code",
+          "isNullable": false
+        },
+        "sort": {
+          "name": "sort",
+          "ordinalPosition": 10,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "sort",
+          "isNullable": false
+        },
+        "label_key": {
+          "name": "label_key",
+          "ordinalPosition": 11,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label_key",
+          "isNullable": false
+        }
+      },
+      "indexes": [
+        {
+          "name": "customers_deleted_at_reasons_code_uq",
+          "columns": [
+            "code"
+          ],
+          "using": "btree",
+          "isUnique": true,
+          "where": "deleted_at IS NULL"
+        }
+      ]
+    },
     "crm.sequences": {
       "kind": "table",
       "schema": "crm",
@@ -3304,8 +3609,8 @@
         "revive_every": {
           "name": "revive_every",
           "ordinalPosition": 19,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
@@ -3315,8 +3620,8 @@
         "revive_grace": {
           "name": "revive_grace",
           "ordinalPosition": 20,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,

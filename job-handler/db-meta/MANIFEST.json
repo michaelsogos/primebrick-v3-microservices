@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-2",
-  "issued_at": "2026-11-26T14:02:34.904Z",
+  "key_id": "devin-agent",
+  "issued_at": "2026-12-01T16:50:18.898Z",
   "patches": {
     "0001_job_schema": "acacd647609451a6f9be00f63415018c34159dfbb65555108bb5d05234952666",
     "0002_seed_config": "2e7541b68a9ff4236080537c16a0b591f6c005f15b74914c99a279dd7a59c45f",
@@ -47,7 +47,12 @@
     "20261231240000_i18n_sequence_form_contract": "6f8bb1643eee0a0dc4e995ba53dd77a49808a8113027be8604fa3ed77b8b5be0",
     "20270101100000_sequence_revive_spec_varchar40": "656861c8d78583d4d337e254695a8c5ae0eb453f5801b607ca75bc327cbab092",
     "20270101110000_sequence_revive_labels_tooltips": "bf1a7132f0a52c2f3e2c833a6887b2aa2a60bf5e3e41f9279b329831ffd83758",
-    "20270101120000_shield_config_cleanup": "c167e1eeb0aebbd50174b9599139a32896c1a8803a9450b30d6867b56f82f439"
+    "20270101120000_shield_config_cleanup": "c167e1eeb0aebbd50174b9599139a32896c1a8803a9450b30d6867b56f82f439",
+    "20270101160000_sequence_revive_action_labels": "3dd6f4e8c1a8ff542cc425727977096029455683ec9ca80d0caaf60fc22c8f88",
+    "20270101190000_job_trigger_create_leaf_x7": "06e3e307fa11bd29db11b5b4bf53b6ede1d554b771cb95a9fc39ce638cea826e",
+    "20270101230000_job_schedule_plural_it": "6364c6834843a78c90cce0bb2925a3ef487443e9830272e4e5c20dcffbf9d996",
+    "20270102000000_job_schedule_plural_bare_x6": "24ed7434e8b15eb1308cea94b67bdd1c4cbe350e2de91735f6cdcc5d05d2843e",
+    "20270102090000_audit_snapshot": "110eda73ca61cb290eb27296f836d9c29d69a57a0f3f7ffeb2f7b99c42af7f68"
   },
-  "signature": "IQv0o009YVeDC8UYW/TXZUgVF/sA+6Lji70egdsFEztHa3gE5C7QmIbzbPt/heYLA/S7Js5sYkDDX4rNR+Z6Aw=="
+  "signature": "/PfkhBd2523BEG3f67rau/SxNXc5g/7WNrNRBRTL/D6kKBv6mCohxR5KCELOPaPTdXisUMkCbAb1QG4aWKPQDw=="
 }

@@ -1,0 +1,65 @@
+---
+title: Create Address
+description: Create a new address.
+entity: local_address
+---
+
+Create a new address.
+
+The page is visible with the `access.crm.create` grant.
+
+## Pages routes
+
+- `/crm/local_addresses` — List, search and manage all addresses.
+- `/crm/local_addresses/create` — Create a new local addres. *(this page)*
+
+## What you can do here
+
+### How to create a new address
+1. On the **Local Addresses** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Customer**, **Type**, **Street**, **Postal code**, **City**, **Country**.
+3. Click **Save** — the new address is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Customer** | required | — |
+| **Type** | required | — |
+| **Street** | required | max 255; min 5 |
+| **Street (line 2)** | optional | — |
+| **Postal code** | required | max 20 |
+| **City** | required | — |
+| **Province** | optional | — |
+| **Country** | required | max 2 |
+| **Latitude** | optional | — |
+| **Longitude** | optional | — |
+| **POI name** | optional | — |
+
+- The **Customer** field is a required field.
+- The **Type** field is a required field.
+- The **Street** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Street (line 2)** field is an optional field.
+- The **Postal code** field is a required field that allows up to 20 characters.
+- The **City** field is a required field.
+- The **Province** field is an optional field.
+- The **Country** field is a required field that allows up to 2 characters.
+- The **Latitude** field is an optional field.
+- The **Longitude** field is an optional field.
+- The **POI name** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `crm.local_address.create.single` | Validates the form and creates the address | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the address and it requires the `crm.local_address.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Local Addresses](/docs/user-guide/generated/local_addresses)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

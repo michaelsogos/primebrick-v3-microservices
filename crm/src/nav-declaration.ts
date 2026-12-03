@@ -24,70 +24,26 @@ import { entityPaths, type ModuleNavDeclaration } from "@primebrick/sdk";
 const customersPaths = entityPaths("/crm", "customers");
 
 /**
- * Dict surfaces — enum/lookup entities rendered by the `dict` archetype
- * (rows edit inline under the "Impostazioni" sibling node). The route
- * leaf is the entity's TABLE name (already plural — R1); `entity` is the
- * wire name served by the entity-router. Adding a dict = one entry here.
+ * Entity nav is DERIVED, never hand-written — `deriveEntityNav` (sdk,
+ * wired inside `createMicroservice`) reads the SAME entity declarations
+ * that serve the routes and emits list+create leaves and routes for every
+ * standard entity, dict leaves under settings, nothing for bridges.
+ * Derivation is TOTAL: authored leaves are COSMETIC override carriers
+ * only (icon, default, order) — they merge onto the derived leaf by href
+ * and never suppress anything, never change a route or a page kind.
  */
-const DICT_PREFIX = "/crm/settings";
-const dictDecl = (table: string, entity: string) => ({
-  nav: {
-    id: table,
-    label_key: `crm.settings.nav.${table}`,
-    href: `${DICT_PREFIX}/${table}`,
-  },
-  route: {
-    route: `${DICT_PREFIX}/${table}`,
-    kind: "dict" as const,
-    entity,
-    label_key: `crm.settings.nav.${table}`,
-  },
-});
-const customerTypesDict = dictDecl("customer_types", "customer_type");
-const customerLinkTypesDict = dictDecl("customer_link_types", "customer_link_type");
-
 export const CRM_NAV: ModuleNavDeclaration = {
-  route_prefixes: ["/crm", "/system/crm"],
+  route_prefixes: ["/crm"],
   access: "access.crm",
   nav: [
-    { id: "customers", label_key: "crm.customers.nav", href: customersPaths.list, icon: "users-round", default: true },
-    { id: "pipeline", label_key: "crm.pipeline.nav", href: "/system/crm/pipeline", icon: "git-branch" },
+    { id: "customers", label_key: "crm.customers.nav", href: customersPaths.list, icon: "users-round", default: true, order: 1 },
+    // The create leaf override — cosmetics ONLY (user-ratified 2026-11-27): the
+    // derivation owns id/href/sidebar:false; what is authored here is the
+    // user-round icon and nothing else. It never suppresses anything.
+    { id: "customers-create", label_key: "crm.customers.nav.create", href: customersPaths.create, icon: "user-round" },
   ],
-  routes: [
-    // Host-rendered EntityTablePage list — the standard archetype,
-    // delivered statically by the FE; the service declares ownership.
-    { route: customersPaths.list, kind: "list", entity: "customer", label_key: "crm.customers.nav" },
-    // Module-owned remote surfaces on the crm-pages chunk — the create
-    // page is a stub pending the form archetype; pipeline is the static
-    // preview. Both dispatch on ctx.nav.route inside the chunk.
-    {
-      route: customersPaths.create,
-      kind: "create",
-      entity: "customer",
-      label_key: "app.common.new",
-      component_url: "/svc/crm/api/v1/module-assets/crm-pages.js",
-      component_format: "esm-mount",
-    },
-    {
-      route: "/system/crm/pipeline",
-      kind: "page",
-      component_url: "/svc/crm/api/v1/module-assets/crm-pages.js",
-      component_format: "esm-mount",
-    },
-  ],
-  // "Impostazioni" — a SIBLING module node next to CRM under the same
-  // root (never a group inside the module). Discovery emits it as the
-  // `crm-settings` module; its routes live under the `/crm/settings`
-  // prefix (nested under `/crm`), access keys derive as
-  // `access.crm.settings.<leaf>`.
-  siblings: [
-    {
-      id: "settings",
-      label_key: "crm.settings.nav.label",
-      icon: "settings",
-      route_prefixes: [DICT_PREFIX],
-      nav: [{ ...customerTypesDict.nav, default: true }, customerLinkTypesDict.nav],
-      routes: [customerTypesDict.route, customerLinkTypesDict.route],
-    },
-  ],
+  // NO authored routes — derivation is total (user-ratified 2026-11-27):
+  // list + create routes are derived standard surfaces like every other
+  // entity. This file carries ONLY the cosmetic leaf overrides the
+  // derivation can never guess (icon, module default, pinned order).
 };
