@@ -25,7 +25,7 @@ export const customerMeta: EntityMeta = withColumnConstraints({
   translation_key: "customer",
   entities_ns: "crm",
   uid: "uuid",
-  display_field: "code",
+  display_field: "display_name",
   display_name: "${display_name} (${code})",
   columns: CUSTOMER_LIST_COLUMNS,
   table: {

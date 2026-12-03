@@ -3,8 +3,24 @@
     "generated/customers",
     "generated/customer_types",
     "generated/customers-create",
-    "generated/pipeline",
     "generated/customer_link_types",
-    "generated/sequences"
+    "generated/sequences",
+    "generated/account_kinds",
+    "generated/company_dimensions",
+    "generated/consent_types",
+    "generated/contact_types",
+    "generated/customer_accounts",
+    "generated/customer_accounts-create",
+    "generated/customer_consents",
+    "generated/customer_contacts",
+    "generated/customer_contacts-create",
+    "generated/legal_forms",
+    "generated/local_address_types",
+    "generated/local_addresses",
+    "generated/local_addresses-create",
+    "generated/marketing_qualifications",
+    "generated/qualifications",
+    "generated/customers_deleted_at_reason_graphs",
+    "generated/customers_deleted_at_reasons"
   ]
 }

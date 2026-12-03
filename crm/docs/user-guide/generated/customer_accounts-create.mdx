@@ -1,0 +1,59 @@
+---
+title: Create Customer Account
+description: Create a new customer account.
+entity: customer_account
+---
+
+Create a new customer account.
+
+The page is visible with the `access.crm.create` grant.
+
+## Pages routes
+
+- `/crm/customer_accounts` — List, search and manage all customer accounts.
+- `/crm/customer_accounts/create` — Create a new customer account. *(this page)*
+
+## What you can do here
+
+### How to create a new customer account
+1. On the **Customer Accounts** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Customer**, **Type**, **Company name**, **Country**, **Default**.
+3. Click **Save** — the new customer account is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Customer** | required | — |
+| **Type** | required | — |
+| **Company name** | required | max 255; min 5 |
+| **Legal form** | optional | — |
+| **Country** | required | max 2 |
+| **Address** | optional | — |
+| **Contact** | optional | — |
+| **Default** | required | — |
+
+- The **Customer** field is a required field.
+- The **Type** field is a required field.
+- The **Company name** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Legal form** field is an optional field.
+- The **Country** field is a required field that allows up to 2 characters.
+- The **Address** field is an optional field.
+- The **Contact** field is an optional field.
+- The **Default** field is a required field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `crm.customer_account.create.single` | Validates the form and creates the customer account | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the customer account and it requires the `crm.customer_account.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Customer Accounts](/docs/user-guide/generated/customer_accounts)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

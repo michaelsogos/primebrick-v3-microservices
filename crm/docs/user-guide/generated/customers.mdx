@@ -1,5 +1,5 @@
 ---
-title: Customers
+title: List Customers
 description: List, search and manage all customers.
 entity: customer
 ---
@@ -19,7 +19,7 @@ The page is visible with the `access.crm.customers` grant.
 
 ### How to create a new customer
 1. Click **New** in the toolbar.
-2. Fill in the form — required fields are marked.
+2. Fill in the form — required: **Display Name**, **Status**.
 3. Click **Save** — the new customer is created.
 
 ### How to delete a customer
@@ -43,7 +43,6 @@ The page is visible with the `access.crm.customers` grant.
 | **Display Name** | yes | yes | yes |  |
 | **Status** | yes | yes | yes |  |
 | **Onboarded At** | yes | yes | yes |  |
-| **Status reason** | no | no | yes |  |
 | **Onboarding time zone** | no | yes | yes |  |
 | **Preferred locale** | no | yes | yes |  |
 | **Customer type** | no | yes | yes |  |
@@ -51,12 +50,12 @@ The page is visible with the `access.crm.customers` grant.
 | **Marketing qualification** | no | yes | yes |  |
 | **Company dimension** | no | yes | yes |  |
 | **UUID** | no | yes | yes |  |
+| **Deletion reason** | no | yes | yes |  |
 
 - The Code column is shown by default and can be sorted and filtered.
 - The Display Name column is shown by default and can be sorted and filtered.
 - The Status column is shown by default and can be sorted and filtered.
 - The Onboarded At column is shown by default and can be sorted and filtered.
-- The Status reason column is hidden by default and can be filtered but not sorted.
 - The Onboarding time zone column is hidden by default and can be sorted and filtered.
 - The Preferred locale column is hidden by default and can be sorted and filtered.
 - The Customer type column is hidden by default and can be sorted and filtered.
@@ -64,6 +63,7 @@ The page is visible with the `access.crm.customers` grant.
 - The Marketing qualification column is hidden by default and can be sorted and filtered.
 - The Company dimension column is hidden by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
+- The Deletion reason column is hidden by default and can be sorted and filtered.
 
 ## Actions
 

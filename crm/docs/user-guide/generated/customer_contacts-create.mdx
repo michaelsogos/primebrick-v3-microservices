@@ -1,0 +1,53 @@
+---
+title: Create Contact
+description: Create a new contact.
+entity: customer_contact
+---
+
+Create a new contact.
+
+The page is visible with the `access.crm.create` grant.
+
+## Pages routes
+
+- `/crm/customer_contacts` — List, search and manage all contacts.
+- `/crm/customer_contacts/create` — Create a new customer contact. *(this page)*
+
+## What you can do here
+
+### How to create a new contact
+1. On the **Customer Contacts** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Customer**, **Type**, **Value**, **Default**.
+3. Click **Save** — the new contact is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Customer** | required | — |
+| **Type** | required | — |
+| **Value** | required | max 255; min 5 |
+| **Default** | required | — |
+| **Label** | optional | — |
+
+- The **Customer** field is a required field.
+- The **Type** field is a required field.
+- The **Value** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Default** field is a required field.
+- The **Label** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `crm.customer_contact.create.single` | Validates the form and creates the contact | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the contact and it requires the `crm.customer_contact.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Customer Contacts](/docs/user-guide/generated/customer_contacts)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

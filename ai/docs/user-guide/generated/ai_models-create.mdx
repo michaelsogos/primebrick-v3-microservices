@@ -1,0 +1,91 @@
+---
+title: Create AI Model
+description: Create a new ai model.
+entity: ai_model
+---
+
+Create a new ai model.
+
+The page is visible with the `access.system.ai.ai_models.create` grant.
+
+## Pages routes
+
+- `/system/ai/ai_models` — List, search and manage all ai models.
+- `/system/ai/ai_models/create` — Create a new ai model. *(this page)*
+
+## What you can do here
+
+### How to create a new ai model
+1. On the **Ai Models** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Model ID**, **engine type**, **Name**, **Power Level**, **Rank**, **Thinking Mode**, **Temperature**, **Top P**, **Max Tokens**, **Repetition Penalty**, **Sort Order**, **Compatible**, **working set source**.
+3. Click **Save** — the new ai model is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Model ID** | required | max 100; min 5 |
+| **engine type** | required | max 20 |
+| **Quantization** | optional | max 20 |
+| **Name** | required | max 100 |
+| **Power Level** | required | — |
+| **Rank** | required | — |
+| **Thinking Mode** | required | — |
+| **Temperature** | required | — |
+| **Top P** | required | — |
+| **Max Tokens** | required | — |
+| **Repetition Penalty** | required | — |
+| **Sort Order** | required | — |
+| **Download Size** | optional | — |
+| **VRAM Required** | optional | — |
+| **Compatible** | required | — |
+| **Label Translation** | optional | max 200 |
+| **Description Translation** | optional | max 200 |
+| **Test Scores** | optional | — |
+| **kv cache bytes per token** | optional | — |
+| **flops per token** | optional | — |
+| **working set mb** | optional | — |
+| **working set source** | required | max 20 |
+| **working set detail** | optional | — |
+| **execution config** | optional | — |
+
+- The **Model ID** field is a required field that allows up to 100 characters and requires at least 5 characters.
+- The **engine type** field is a required field that allows up to 20 characters.
+- The **Quantization** field is an optional field that allows up to 20 characters.
+- The **Name** field is a required field that allows up to 100 characters.
+- The **Power Level** field is a required field.
+- The **Rank** field is a required field.
+- The **Thinking Mode** field is a required field.
+- The **Temperature** field is a required field.
+- The **Top P** field is a required field.
+- The **Max Tokens** field is a required field.
+- The **Repetition Penalty** field is a required field.
+- The **Sort Order** field is a required field.
+- The **Download Size** field is an optional field.
+- The **VRAM Required** field is an optional field.
+- The **Compatible** field is a required field.
+- The **Label Translation** field is an optional field that allows up to 200 characters.
+- The **Description Translation** field is an optional field that allows up to 200 characters.
+- The **Test Scores** field is an optional field.
+- The **kv cache bytes per token** field is an optional field.
+- The **flops per token** field is an optional field.
+- The **working set mb** field is an optional field.
+- The **working set source** field is a required field that allows up to 20 characters.
+- The **working set detail** field is an optional field.
+- The **execution config** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `_authenticated_admin` | Validates the form and creates the ai model | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the ai model and it requires the `_authenticated_admin` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Ai Models](/docs/user-guide/generated/ai_models)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

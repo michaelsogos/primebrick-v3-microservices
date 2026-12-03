@@ -30,6 +30,11 @@
       "appliesTo": [
         "fe/src/"
       ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
     }
   },
   "i18n_namespaces": [

@@ -6,6 +6,8 @@
     "generated/model-import",
     "generated/model-test-report",
     "generated/docs-index",
-    "generated/sequences"
+    "generated/sequences",
+    "generated/ai_models",
+    "generated/ai_models-create"
   ]
 }

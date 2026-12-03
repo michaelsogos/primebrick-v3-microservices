@@ -35,6 +35,11 @@
       "allowPaths": [
         "controllers/http/router.ts"
       ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
     }
   },
   "i18n_namespaces": [

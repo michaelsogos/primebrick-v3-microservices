@@ -6,18 +6,18 @@ entity: job_trigger
 
 Create a new job trigger.
 
-The page is visible with the `access.system.job.triggers.create` grant.
+The page is visible with the `access.system.job.job_triggers.create` grant.
 
 ## Pages routes
 
-- `/system/job/triggers` — List, search and manage all job triggers.
-- `/system/job/triggers/create` — Create a new job trigger. *(this page)*
-- `/system/job/triggers/{uuid}` — View and edit an existing job trigger.
+- `/system/job/job_triggers` — List, search and manage all job triggers.
+- `/system/job/job_triggers/create` — Create a new job trigger. *(this page)*
+- `/system/job/job_triggers/{uuid}` — View and edit an existing job trigger.
 
 ## What you can do here
 
 ### How to create a new job trigger
-1. On the **Triggers** list page, click **New** in the toolbar.
+1. On the **Job Triggers** list page, click **New** in the toolbar.
 2. Fill in the fields below — required: **Name**, **Destination Event**, **Run As**.
 3. Click **Save** — the new job trigger is created.
 
@@ -26,7 +26,7 @@ The page is visible with the `access.system.job.triggers.create` grant.
 | Field | Required | Notes |
 |-------|----------|-------|
 | **Name** | required | max 200; min 5 |
-| **Listening Event** | optional | The event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (48 declared); only declared values can be selected |
+| **Listening Event** | optional | The event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (50 declared); only declared values can be selected |
 | **Destination Event** | required | What the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (10 declared); only declared values can be selected |
 | **Run As** | required | `originator` runs the action as the user who triggered the event, with their permissions — requires an event source; `author` runs as the trigger's author, identity resolved fresh at dispatch time; `system` runs with module privileges; max 20 |
 | **Schedule** | optional | When the trigger fires — `@every <n><unit>` for intervals, `@at <timestamp>` for one-shot, or a 5-field cron expression. The assistant button builds one for you |
@@ -34,7 +34,7 @@ The page is visible with the `access.system.job.triggers.create` grant.
 | **Payload mapping** | optional | interactive payload-map builder — How to build the request payload for the destination — per destination field, pick a constant value, a path into the event payload, or a trigger context value (actor, trigger id, fire time). Leave empty to forward the event payload unchanged |
 
 - The **Name** field is a required field that allows up to 200 characters and requires at least 5 characters.
-- The **Listening Event** field is an optional field — the event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (48 declared); only declared values can be selected.
+- The **Listening Event** field is an optional field — the event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (50 declared); only declared values can be selected.
 - The **Destination Event** field is a required field — what the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (10 declared); only declared values can be selected.
 - The **Run As** field is a required field that allows up to 20 characters — `originator` runs the action as the user who triggered the event, with their permissions — requires an event source; `author` runs as the trigger's author, identity resolved fresh at dispatch time; `system` runs with module privileges.
 - The **Schedule** field is an optional field — when the trigger fires — `@every <n><unit>` for intervals, `@at <timestamp>` for one-shot, or a 5-field cron expression. The assistant button builds one for you.
@@ -49,6 +49,8 @@ The **Listening Event** field offers these declared published event subjects:
 - `events.job.job_run.>` — **Job Run**
 - `jobs.ctl.triggers.changed` — **Triggers changed** — Fired when the job trigger set changes — `jobs` domain, `ctl` control channel, `triggers` resource, `changed` verb. The triggers engine re-arms schedules on it
 - `events.crm.sequence.>` — **Sequence**
+- `events.crm.customer_deleted_at_reason_graph.>`
+- `events.crm.customer_deleted_at_reasons.>`
 - `events.crm.customer.>` — **customer**
 - `events.crm.customer_type.>` — **Customer Type**
 - `events.crm.company_dimension.>` — **Company Dimension**
@@ -117,7 +119,7 @@ The **Destination Event** field offers these declared callable work subjects:
 
 ## Doc references
 
-- [Triggers](/docs/user-guide/generated/triggers)
-- [Triggers Edit](/docs/user-guide/generated/triggers-edit)
+- [Job Triggers](/docs/user-guide/generated/job_triggers)
+- [Job Triggers Edit](/docs/user-guide/generated/job_triggers-edit)
 - [Entities Crud](/docs/dev-guide/entities-crud)
 

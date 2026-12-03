@@ -23,15 +23,14 @@ export const CUSTOMER_STICKY_COLUMN_KEYS = ["code"] as const;
  * `crm.translations` (`entities_ns: "crm"` on the meta).
  */
 const CUSTOMER_RAW_COLUMNS: CustomerListColumn[] = [
-  { key: "code", label_key: "crm.entities.customer.fields.code", type: "text", order: 0, hideable: false },
-  { key: "display_name", label_key: "crm.entities.customer.fields.display_name", type: "text", order: 1 },
+  { key: "code", label_key: "crm.entities.customer.fields.code", type: "text", order: 1 },
+  { key: "display_name", label_key: "crm.entities.customer.fields.display_name", type: "text", order: 0 },
   { key: "status", label_key: "crm.entities.customer.fields.status", type: "badge", order: 6, searchable: false, hideable: false, badge: { values: { ACTIVE: { label_key: "crm.entities.customer.status.active", color: "emerald-300" }, INACTIVE: { label_key: "crm.entities.customer.status.inactive", color: "zinc-300" } } } },
-  { key: "onboarding_at", label_key: "crm.entities.customer.fields.onboarding_at", type: "datetime", order: 7, default_visible: true, datetime_iana_toggle: { record_iana_field: "onboarding_time_zone" } },
+  { key: "onboarding_at", label_key: "crm.entities.customer.fields.onboarding_at", type: "datetime", order: 7, default_visible: true },
 
   // Extra DTO-exposed fields (hidden by default)
-  { key: "status_reason", label_key: "crm.entities.customer.fields.status_reason", type: "text", order: 8, sortable: false, default_visible: false },
   { key: "onboarding_time_zone", label_key: "crm.entities.customer.fields.onboarding_time_zone", type: "text", order: 14, searchable: false, default_visible: false },
-  { key: "preferred_locale", label_key: "crm.entities.customer.fields.preferred_locale", type: "text", order: 15, searchable: false, default_visible: false },
+  { key: "preferred_locale", label_key: "crm.entities.customer.fields.preferred_locale", type: "text", format: "lang", order: 15, searchable: false, default_visible: false },
   // New model columns — dictionary refs (the customer row carries no
   // flat channels/addresses: contacts, LA and accounts are children).
   { key: "customer_type_uuid", label_key: "crm.entities.customer.fields.customer_type_uuid", type: "ref", order: 24, default_visible: false, ref: { entity: "customer_type" } },
