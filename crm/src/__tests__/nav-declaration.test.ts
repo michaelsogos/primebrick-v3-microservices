@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateNavDeclaration, deriveEntityNav } from "@primebrick/sdk";
+import { validateNavDeclaration, deriveEntityNav, extJsonStringify } from "@primebrick/sdk";
 
 import { CRM_NAV } from "../nav-declaration.js";
 import { crmEntityDecls } from "../controllers/http/entities-route.js";
@@ -75,5 +75,44 @@ describe("CRM_NAV declaration", () => {
   it("read/audit-only entities derive list-only — customer_consent has no create route", () => {
     const consents = (DERIVED.routes ?? []).filter((r) => r.entity === "customer_consent");
     expect(consents.map((r) => r.kind)).toEqual(["list"]);
+  });
+});
+
+describe("CRM derived recursive virtual groups", () => {
+  type NavNode = { id: string; href?: string; children?: NavNode[] };
+  const tree = () => DERIVED.nav as unknown as NavNode[];
+  const group = (id: string) => tree().find((n) => n.id === id);
+
+  it("declares customer_management as the default operational group", () => {
+    expect((CRM_NAV as unknown as Record<string, unknown>).default_operational_group).toBe("customer_management");
+  });
+
+  it("places authored operational groups in pinned order with settings last", () => {
+    expect(tree().map((n) => n.id)).toEqual([
+      "customer_management",
+      "contact_management",
+      "address_management",
+      "settings",
+    ]);
+  });
+
+  it("keeps customers and unassigned standard entities inside customer_management", () => {
+    const hrefs = extJsonStringify(group("customer_management") ?? {});
+    expect(hrefs).toContain("/crm/customers");
+    expect(hrefs).toContain("/crm/customer_accounts");
+    expect(hrefs).toContain("/crm/customer_consents");
+  });
+
+  it("places explicitly assigned entities in their authored groups", () => {
+    expect(extJsonStringify(group("contact_management") ?? {})).toContain("/crm/customer_contacts");
+    expect(extJsonStringify(group("address_management") ?? {})).toContain("/crm/local_addresses");
+  });
+
+  it("places dicts under settings/enumerators and sequences directly under settings", () => {
+    const settings = group("settings");
+    expect(settings?.children?.map((n) => n.id)).toEqual(["enumerators", "sequences"]);
+    const enumerators = settings?.children?.find((n) => n.id === "enumerators");
+    expect(extJsonStringify(enumerators ?? {})).toContain("/crm/settings/customer_types");
+    expect(settings?.children?.find((n) => n.id === "sequences")?.href).toBe("/crm/settings/sequences");
   });
 });
