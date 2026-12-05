@@ -19,7 +19,7 @@ const LEGAL_FORM_RAW_COLUMNS: LegalFormListColumn[] = [
   { key: "name_local", label_key: F("name_local"), type: "text", order: 3 },
   { key: "name_transliterated", label_key: F("name_transliterated"), type: "text", order: 4, default_visible: false },
   { key: "abbreviation", label_key: F("abbreviation"), type: "text", order: 5 },
-  { key: "status", label_key: F("status"), type: "badge", order: 6, badge: { values: { ACTV: { label_key: "crm.entities.legal_form.status.actv", color: "emerald-300" }, INAC: { label_key: "crm.entities.legal_form.status.inac", color: "zinc-300" } } } },
+  { key: "status", label_key: F("status"), type: "badge", order: 6, badge: { values: { ACTV: { label_key: "crm.entities.legal_form.status.actv", color: "emerald-300" }, INAC: { label_key: "crm.entities.legal_form.status.inac" } } } },
   { key: "sort", label_key: F("sort"), type: "number", order: 7, default_visible: false },
 ];
 

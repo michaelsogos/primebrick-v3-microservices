@@ -6,7 +6,7 @@
  * Mirrors the `customers/list-config.ts` pattern but simplified for a small
  * reference table (~3-10 rows).
  */
-import type { MetaColumn } from "../shared/entity-meta-types.js";
+import type { MetaColumn } from "@primebrick/sdk";
 
 /** Raw list column literal — canonical `MetaColumn` shape minus the
  *  flags injected by the normalize step (`sticky`, `audited`).
@@ -19,12 +19,12 @@ export const AI_MODEL_STICKY_COLUMN_KEYS = ["model_id"] as const;
 
 const AI_MODEL_RAW_COLUMNS: AiModelListColumn[] = [
   { key: "model_id", label_key: "ai.entities.ai_model.fields.model_id", type: "text", order: 0, hideable: false },
-  { key: "engine_type", label_key: "ai.entities.ai_model.fields.engine_type", type: "badge", order: 1, searchable: false, default_visible: true, badge: { values: { webllm: { label_key: "ai.entities.ai_model.engine_type.webllm", color: "zinc-300" }, onnx: { label_key: "ai.entities.ai_model.engine_type.onnx", color: "violet-300" } } } },
+  { key: "engine_type", label_key: "ai.entities.ai_model.fields.engine_type", type: "badge", order: 1, searchable: false, default_visible: true, badge: { values: { webllm: { label_key: "ai.entities.ai_model.engine_type.webllm" }, onnx: { label_key: "ai.entities.ai_model.engine_type.onnx", color: "violet-300" } } } },
   { key: "dtype", label_key: "ai.entities.ai_model.fields.dtype", type: "text", order: 2, default_visible: true },
   { key: "name", label_key: "ai.entities.ai_model.fields.name", type: "text", order: 3 },
-  { key: "power_level", label_key: "ai.entities.ai_model.fields.power_level", type: "badge", order: 4, hideable: false, badge: { values: { "1": { label_key: "ai.entities.ai_model.power_level.1", color: "zinc-300" }, "2": { label_key: "ai.entities.ai_model.power_level.2", color: "blue-300" }, "3": { label_key: "ai.entities.ai_model.power_level.3", color: "emerald-300" }, "4": { label_key: "ai.entities.ai_model.power_level.4", color: "amber-300" }, "5": { label_key: "ai.entities.ai_model.power_level.5", color: "rose-300" } } } },
+  { key: "power_level", label_key: "ai.entities.ai_model.fields.power_level", type: "badge", order: 4, hideable: false, badge: { values: { "1": { label_key: "ai.entities.ai_model.power_level.1" }, "2": { label_key: "ai.entities.ai_model.power_level.2", color: "blue-300" }, "3": { label_key: "ai.entities.ai_model.power_level.3", color: "emerald-300" }, "4": { label_key: "ai.entities.ai_model.power_level.4", color: "amber-300" }, "5": { label_key: "ai.entities.ai_model.power_level.5", color: "rose-300" } } } },
   { key: "rank", label_key: "ai.entities.ai_model.fields.rank", type: "text", order: 5 },
-  { key: "enable_thinking", label_key: "ai.entities.ai_model.fields.enable_thinking", type: "badge", order: 6, default_visible: true, badge: { values: { true: { label_key: "ai.entities.ai_model.thinking.true", color: "violet-300" }, false: { label_key: "ai.entities.ai_model.thinking.false", color: "zinc-300" } } } },
+  { key: "enable_thinking", label_key: "ai.entities.ai_model.fields.enable_thinking", type: "badge", order: 6, default_visible: true, badge: { values: { true: { label_key: "ai.entities.ai_model.thinking.true", color: "violet-300" }, false: { label_key: "ai.entities.ai_model.thinking.false" } } } },
   { key: "temperature", label_key: "ai.entities.ai_model.fields.temperature", type: "text", order: 7, default_visible: true },
   { key: "top_p", label_key: "ai.entities.ai_model.fields.top_p", type: "text", order: 8, sortable: false, default_visible: true },
   { key: "max_tokens", label_key: "ai.entities.ai_model.fields.max_tokens", type: "text", order: 9, default_visible: true },

@@ -3,7 +3,7 @@
  * `GET /api/v1/entities/ai_model/meta`.
  */
 
-import type { EntityMeta } from "../shared/entity-meta-types.js";
+import type { EntityMeta } from "@primebrick/sdk";
 import { listColumnKeys } from "@primebrick/sdk";
 import { withColumnConstraints } from "@primebrick/dal-pg";
 import { AiModelEntity } from "../../domain/entities/ai_model_entity.js";

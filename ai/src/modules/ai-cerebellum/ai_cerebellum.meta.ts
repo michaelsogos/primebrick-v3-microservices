@@ -3,7 +3,7 @@
  * `GET /api/v1/entities/ai_cerebellum/meta`.
  */
 
-import type { EntityMeta } from "../shared/entity-meta-types.js";
+import type { EntityMeta } from "@primebrick/sdk";
 import { listColumnKeys } from "@primebrick/sdk";
 import { withColumnConstraints } from "@primebrick/dal-pg";
 import { AiCerebellumEntity } from "../../domain/entities/ai_cerebellum_entity.js";
