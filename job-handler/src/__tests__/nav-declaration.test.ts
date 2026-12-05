@@ -20,17 +20,23 @@ describe("JOB_NAV declaration", () => {
   it("triggers is the module default leaf — GOTO(module) lands there", () => {
     const defaults = JOB_NAV.nav.filter((l) => l.default === true);
     expect(defaults.map((l) => l.id)).toEqual(["triggers"]);
-    expect(defaults[0].href).toBe("/system/job/triggers");
+    // Paths are mechanical wiring (entityPaths × table name) — never an
+    // aesthetic artifact. The AUTHORED UX lives in label/icon/order/default:
+    // the user sees "Triggers" exactly as before, whichever slug the wire
+    // carries. Asserting hand-prettified paths was a pre-entityPaths relic.
+    expect(defaults[0].href).toBe("/system/job/job_triggers");
+    expect(defaults[0].label_key).toBe("job.jobs.nav_triggers");
+    expect(defaults[0].icon).toBe("list-checks");
   });
 
   it("schedules live at the plural leaf under the module prefix", () => {
     const routes = (JOB_NAV.routes ?? []).map((r) => r.route);
-    expect(routes).toContain("/system/job/job-schedules");
+    expect(routes).toContain("/system/job/job_schedules");
     // Manual schedule arming was absorbed into schedule-only triggers —
     // job_schedules is a read+disarm registry now, no create route.
-    expect(routes).not.toContain("/system/job/job-schedules/create");
-    expect(routes).toContain("/system/job/triggers");
-    expect(routes).toContain("/system/job/triggers/create");
+    expect(routes).not.toContain("/system/job/job_schedules/create");
+    expect(routes).toContain("/system/job/job_triggers");
+    expect(routes).toContain("/system/job/job_triggers/create");
     expect(routes).not.toContain("/system/job");
     expect(routes).not.toContain("/system/job/new");
   });

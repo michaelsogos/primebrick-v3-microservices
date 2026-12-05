@@ -20,6 +20,7 @@
     "generated/marketing_qualifications",
     "generated/qualifications",
     "generated/customers_deleted_at_reason_graphs",
-    "generated/customers_deleted_at_reasons"
+    "generated/customers_deleted_at_reasons",
+    "generated/sequences"
   ]
 }

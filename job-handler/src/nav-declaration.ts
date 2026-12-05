@@ -12,7 +12,7 @@
  * `part_of === 'system'` ⇒ access namespace `access.system.job` —
  * `accessNamespace(code, partOf)` derives it and the enrollment validator
  * requires the declaration to carry it. Every leaf's access key is
- * DERIVED from its route (`/system/job/triggers` ⇒ `access.system.job.triggers`;
+ * DERIVED from its route (`/system/job/job_triggers` ⇒ `access.system.job.job_triggers`;
  * sheets `job.<name>` ⇒ `access.system.job.<name>`) — item `access` is
  * not declarable. The module is visible iff at least one leaf key is
  * covered by the user's grants (exact or `*` wildcard); `default: true`
