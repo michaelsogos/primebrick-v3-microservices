@@ -4,7 +4,6 @@
     "generated/customer_types",
     "generated/customers-create",
     "generated/customer_link_types",
-    "generated/sequences",
     "generated/account_kinds",
     "generated/company_dimensions",
     "generated/consent_types",

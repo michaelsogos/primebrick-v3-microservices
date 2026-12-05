@@ -35,15 +35,34 @@ const customersPaths = entityPaths("/crm", "customers");
 export const CRM_NAV: ModuleNavDeclaration = {
   route_prefixes: ["/crm"],
   access: "access.crm",
+  // The authored operational groups — RECURSIVE virtual containers
+  // (2026-12 contract wave, parent A2): groups are hrefless structure,
+  // they open cascade columns in the launcher popover and never navigate.
+  // Unassigned standard operational leaves default into
+  // `customer_management`; contacts/addresses declare their own placement
+  // through `EntityMeta.navigation.group_path` — the derivation merges,
+  // nothing post-processes.
+  default_operational_group: "customer_management",
   nav: [
-    { id: "customers", label_key: "crm.customers.nav", href: customersPaths.list, icon: "users-round", default: true, order: 1 },
-    // The create leaf override — cosmetics ONLY (user-ratified 2026-11-27): the
-    // derivation owns id/href/sidebar:false; what is authored here is the
-    // user-round icon and nothing else. It never suppresses anything.
-    { id: "customers-create", label_key: "crm.customers.nav.create", href: customersPaths.create, icon: "user-round" },
+    {
+      kind: "group",
+      id: "customer_management",
+      label_key: "crm.nav.groups.customer_management",
+      order: 1,
+      children: [
+        // The cosmetic leaf overrides — COSMETICS ONLY (user-ratified
+        // 2026-11-27): the derivation owns id/href/sidebar semantics and
+        // merges icon/label/order/default onto the derived leaf by href.
+        // They never suppress anything, never change a route or page kind.
+        { id: "customers", label_key: "crm.customers.nav", href: customersPaths.list, icon: "users-round", default: true, order: 1 },
+        { id: "customers-create", label_key: "crm.customers.nav.create", href: customersPaths.create, icon: "user-round" },
+      ],
+    },
+    { kind: "group", id: "contact_management", label_key: "crm.nav.groups.contact_management", order: 2, children: [] },
+    { kind: "group", id: "address_management", label_key: "crm.nav.groups.address_management", order: 3, children: [] },
   ],
   // NO authored routes — derivation is total (user-ratified 2026-11-27):
   // list + create routes are derived standard surfaces like every other
-  // entity. This file carries ONLY the cosmetic leaf overrides the
-  // derivation can never guess (icon, module default, pinned order).
+  // entity. This file carries ONLY the structural groups and the cosmetic
+  // leaf overrides the derivation can never guess.
 };

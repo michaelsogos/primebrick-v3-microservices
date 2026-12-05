@@ -17,6 +17,11 @@ export const customerContactMeta: EntityMeta = withColumnConstraints({
   uid: "uuid",
   display_field: "value",
   columns: CUSTOMER_CONTACT_LIST_COLUMNS,
+  // Recursive virtual-group placement (2026-12 contract wave): contacts
+  // live in the authored `contact_management` operational group — declared
+  // as metadata because placement is a property OF THE ENTITY, merged by
+  // the derivation, never post-processed.
+  navigation: { group_path: ["contact_management"] },
   table: {
     default_view: "table",
     default_sort: CUSTOMER_CONTACT_DEFAULT_SORT,
