@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateNavDeclaration } from "@primebrick/sdk";
+import { flattenNavLeaves, validateNavDeclaration } from "@primebrick/sdk";
 
 import { AI_NAV } from "../nav-declaration.js";
 
@@ -44,7 +44,7 @@ describe("AI_NAV declaration", () => {
 
   it("nav links resolve to declared routes and live under ai.* labels", () => {
     const hrefs = (AI_NAV.routes ?? []).map((r) => r.route);
-    for (const link of AI_NAV.nav) {
+    for (const link of flattenNavLeaves(AI_NAV.nav)) {
       expect(hrefs).toContain(link.href);
       expect(link.label_key).toMatch(/^ai\./);
     }
@@ -55,7 +55,7 @@ describe("AI_NAV declaration", () => {
   });
 
   it("the console leaf is the module default — GOTO(module) lands there", () => {
-    const defaults = AI_NAV.nav.filter((l) => l.default === true);
+    const defaults = flattenNavLeaves(AI_NAV.nav).filter((l) => l.default === true);
     expect(defaults.map((l) => l.id)).toEqual(["console"]);
     expect(defaults[0].href).toBe("/system/ai/console");
   });
