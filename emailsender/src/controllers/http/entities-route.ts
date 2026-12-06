@@ -44,6 +44,9 @@ function entityBody(raw: unknown): { entity: Record<string, unknown> } {
 export const emailsenderEntityDecls: EntityRouteDecl[] = [
   {
     entityName: "provider",
+    // nav:false — the module authors the provider nav leaves/routes explicitly;
+    // auto-derivation would duplicate them with unseated table-key labels.
+    nav: false,
     spec: { tag: "providers", label: "email provider" },
     service: new ProvidersService() as unknown as EntityServiceLike,
     meta: providerMeta,
@@ -62,6 +65,9 @@ export const emailsenderEntityDecls: EntityRouteDecl[] = [
   },
   {
     entityName: "email_template",
+    // nav:false — templates use the authored /templates surfaces; table-name
+    // derivation would invent a parallel /email_templates tree and raw keys.
+    nav: false,
     spec: { tag: "templates", label: "email template" },
     service: new TemplatesService() as unknown as EntityServiceLike,
     meta: templateMeta,

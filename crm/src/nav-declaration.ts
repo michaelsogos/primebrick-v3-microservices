@@ -48,6 +48,7 @@ export const CRM_NAV: ModuleNavDeclaration = {
       kind: "group",
       id: "customer_management",
       label_key: "crm.nav.groups.customer_management",
+      icon: "users-round",
       order: 1,
       children: [
         // The cosmetic leaf overrides — COSMETICS ONLY (user-ratified

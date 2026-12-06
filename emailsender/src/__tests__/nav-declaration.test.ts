@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateNavDeclaration } from "@primebrick/sdk";
+import { isNavLeaf, validateNavDeclaration } from "@primebrick/sdk";
 
 import { EMAILSENDER_NAV } from "../nav-declaration.js";
 
@@ -18,7 +18,7 @@ describe("EMAILSENDER_NAV declaration", () => {
   });
 
   it("providers is the module default leaf — GOTO(module) lands there", () => {
-    const defaults = EMAILSENDER_NAV.nav.filter((l) => l.default === true);
+    const defaults = EMAILSENDER_NAV.nav.filter(isNavLeaf).filter((l) => l.default === true);
     expect(defaults.map((l) => l.id)).toEqual(["providers"]);
     expect(defaults[0].href).toBe("/system/emailsender/providers");
   });
@@ -45,6 +45,6 @@ describe("EMAILSENDER_NAV declaration", () => {
 
   it("every nav href resolves to a declared route", () => {
     const routes = new Set((EMAILSENDER_NAV.routes ?? []).map((r) => r.route));
-    for (const link of EMAILSENDER_NAV.nav ?? []) expect(routes.has(link.href)).toBe(true);
+    for (const link of EMAILSENDER_NAV.nav.filter(isNavLeaf)) expect(routes.has(link.href)).toBe(true);
   });
 });
