@@ -485,6 +485,10 @@ export interface ReconcileReport {
   trigger_rescued: string[];
   /** armed row with no live declaration → surfaced (owner re-declares). */
   armed_missing: string[];
+  /** non-terminal mirror rows whose owning trigger is soft-deleted/missing
+   *  → declaration purged (when live) and mirror row dropped. A dead owner
+   *  can never re-arm — the row is a tombstone nobody can operate. */
+  dead_owner_dropped: string[];
   errors: { subject: string; error: string }[];
 }
 
@@ -500,13 +504,33 @@ export async function reconcileSchedules(opts?: {
    * owning trigger record (`refreshTrigger`). Injected by index.ts to
    * keep schedule-service free of the engine dependency. */
   rescueTrigger?: (uuid: string) => Promise<void>;
+  /** Owner-liveness census — batch-resolves which of the given trigger
+   * uuids are dead (soft-deleted or missing). Injected by index.ts for
+   * the same dependency reason as rescueTrigger. */
+  deadTriggerUuids?: (uuids: string[]) => Promise<Set<string>>;
 }): Promise<ReconcileReport> {
   const report: ReconcileReport = {
-    purged_stale: [], purged_orphan: [], self_healed: [], trigger_rescued: [], armed_missing: [], errors: [],
+    purged_stale: [], purged_orphan: [], self_healed: [], trigger_rescued: [], armed_missing: [],
+    dead_owner_dropped: [], errors: [],
   };
   const rows = await schedules.listAllRows();
   const knownSubjects = new Set<string>();
   const now = new Date();
+
+  // Owner liveness — one batch census for the whole pass. A dead owner can
+  // never re-arm: its mirror rows are tombstones and any live declaration
+  // is a trigger-firing residue (bulk-delete never published the changed
+  // event historically; the control plane is lossy by design).
+  let deadOwners = new Set<string>();
+  if (opts?.deadTriggerUuids) {
+    try {
+      deadOwners = await opts.deadTriggerUuids(
+        [...new Set(rows.map((r) => r.trigger_uuid as unknown as string).filter((u) => typeof u === "string" && u.length > 0))],
+      );
+    } catch (error) {
+      report.errors.push({ subject: "jobs.schedule.>", error: `owner census failed: ${String(error)}` });
+    }
+  }
 
   // Direction 1: registry → NATS (authoritative per-row direct-get).
   for (const row of rows) {
@@ -517,6 +541,28 @@ export async function reconcileSchedules(opts?: {
       live = (await getJobSchedule(subject)) !== null;
     } catch (error) {
       report.errors.push({ subject, error: `lookup failed: ${String(error)}` });
+      continue;
+    }
+    if (
+      row.trigger_uuid &&
+      deadOwners.has(row.trigger_uuid) &&
+      !TERMINAL_STATUSES.has(row.status)
+    ) {
+      // Dead-owner pre-check FIRST — before every other branch: the owner
+      // can never re-arm, so rescue must NEVER fire for it (it would
+      // re-derive nothing — refreshTrigger only disarms rows it saw live).
+      // Terminal rows are history, not danger — untouched.
+      try {
+        if (live) {
+          const rest = subject.replace(/^jobs\.schedule\./, "");
+          await cancelJobSchedule(subject, `jobs.cancel.${rest}`);
+        }
+        await dropScheduleMirror(subject, "system:reconcile");
+        report.dead_owner_dropped.push(subject);
+        logger.warn(`reconcile: dropped dead-owner schedule ${subject} (trigger deleted)`, { tags: ["jobs"] });
+      } catch (error) {
+        report.errors.push({ subject, error: `dead-owner drop failed: ${String(error)}` });
+      }
       continue;
     }
     if (TERMINAL_STATUSES.has(row.status) && live) {

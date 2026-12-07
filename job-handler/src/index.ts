@@ -21,6 +21,7 @@ import { startRunRecorder, JOBS_STREAM } from "./services/run-recorder.js";
 import { startDueForwarder } from "./services/due-forwarder.js";
 import { startCallableCatalog } from "./services/callable-catalog.js";
 import { startTriggersEngine, refreshTrigger } from "./services/triggers-engine.js";
+import { JobTriggersService } from "./modules/jobs/jobs.service.js";
 import { JOB_NAV } from "./nav-declaration.js";
 import { JOB_EVENTS } from "./events-declaration.js";
 
@@ -110,7 +111,15 @@ async function main(): Promise<void> {
       // stable. Purges stale declarations left by out-of-band writes;
       // armed-missing rows are rescued via the engine's refreshTrigger
       // (it re-derives the schedule from the owning trigger row).
-      await reconcileSchedules({ rescueTrigger: refreshTrigger });
+      // dead-owner rows are dropped via the triggers liveness census —
+      // a soft-deleted owner can never re-arm, so its schedule mirror and
+      // any live declaration are residues, never rescued.
+      const ownerCensus = new JobTriggersService();
+      const reconcileOpts = {
+        rescueTrigger: refreshTrigger,
+        deadTriggerUuids: (uuids: string[]) => ownerCensus.deadUuidsAmong(uuids),
+      };
+      await reconcileSchedules(reconcileOpts);
       // Periodic reconcile — boot-only left post-boot drift (out-of-band
       // purges, NATS wipes) invisible until restart. Interval is
       // config-governed: `reconcile_interval_ms` in job.config_entries,
@@ -119,7 +128,7 @@ async function main(): Promise<void> {
       const reconcileMs = ctx.configLoader.getTyped("reconcile_interval_ms", Number) ?? 300_000;
       if (reconcileMs > 0) {
         setProcessInterval("schedule-reconcile", reconcileMs, () => {
-          reconcileSchedules({ rescueTrigger: refreshTrigger }).catch((err) => {
+          reconcileSchedules(reconcileOpts).catch((err) => {
             logger.warn(`periodic schedule reconcile failed (${String(err)})`, { tags: ["jobs"] });
           });
         });

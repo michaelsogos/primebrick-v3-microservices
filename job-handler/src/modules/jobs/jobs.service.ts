@@ -329,6 +329,31 @@ export class JobTriggersService extends DomainService<TriggerT> {
     return this.svc.query<TriggerT>(null);
   }
 
+  /** Liveness census for the schedule reconcile — one batch query over the
+   *  input uuids, deleted rows INCLUDED. A trigger is DEAD when its row is
+   *  soft-deleted (user disablement) or missing entirely; everything else
+   *  is live. Dead owners must never keep an armed schedule. */
+  async deadUuidsAmong(uuids: string[]): Promise<Set<string>> {
+    if (uuids.length === 0) return new Set();
+    const rows = await this.svc.query<TriggerT>(null, {
+      filters: [
+        Filter.expr(
+          { sql: "uuid" },
+          "IN",
+          { sql: `(SELECT unnest(?::uuid[]))`, params: [uuids] },
+        ),
+      ],
+      deletedRecords: "INCLUDED",
+    });
+    const byUuid = new Map<string, TriggerT>(rows.map((r) => [r.uuid as unknown as string, r] as const));
+    const dead = new Set<string>();
+    for (const uuid of uuids) {
+      const row = byUuid.get(uuid);
+      if (!row || row.deleted_at != null) dead.add(uuid);
+    }
+    return dead;
+  }
+
   /** Flip soft-delete state — the wire-canonical path (svc): audit row +
    *  entity-changed marker + afterWrite publish all fire; the actor stamps
    *  through the configured `requireActor` supplier. */

@@ -389,4 +389,48 @@ describe("reconcileSchedules — strict enforcement", () => {
     expect(report.errors).toHaveLength(1);
     expect(report.purged_stale).toEqual(["jobs.schedule.job.b"]);
   });
+
+  it("reconcile-drops-dead-owner-schedule — armed mirror + live declaration + dead owner → purged and dropped, never rescued", async () => {
+    h.findAll.mockResolvedValue([mirrorRow({ status: "armed" })]);
+    h.get.mockResolvedValue(decl({ subject: "jobs.schedule.job.trig-1" }));
+    const deadOwners = vi.fn(async () => new Set(["00000000-0000-7000-8000-000000000001"]));
+    const rescue = vi.fn(async () => {});
+
+    const report = await svc.reconcileSchedules({ rescueTrigger: rescue, deadTriggerUuids: deadOwners });
+
+    expect(h.cancel).toHaveBeenCalledWith("jobs.schedule.job.trig-1", "jobs.cancel.job.trig-1");
+    expect(h.hardDelete).toHaveBeenCalled();
+    expect(report.dead_owner_dropped).toEqual(["jobs.schedule.job.trig-1"]);
+    expect(report.trigger_rescued).toEqual([]);
+    expect(rescue).not.toHaveBeenCalled();
+  });
+
+  it("reconcile-keeps-live-owner-armed — live owner + armed + live declaration is untouched", async () => {
+    h.findAll.mockResolvedValue([mirrorRow({ status: "armed" })]);
+    h.get.mockResolvedValue(decl({ subject: "jobs.schedule.job.trig-1" }));
+    const deadOwners = vi.fn(async () => new Set<string>());
+
+    const report = await svc.reconcileSchedules({ deadTriggerUuids: deadOwners });
+
+    expect(h.cancel).not.toHaveBeenCalled();
+    expect(h.hardDelete).not.toHaveBeenCalled();
+    expect(report.dead_owner_dropped).toEqual([]);
+  });
+
+  it("reconcile-dead-owner-without-declaration — mirror dropped, never re-armed", async () => {
+    h.findAll.mockResolvedValue([mirrorRow({ status: "armed" })]);
+    h.get.mockResolvedValue(null);
+    const deadOwners = vi.fn(async () => new Set(["00000000-0000-7000-8000-000000000001"]));
+    const rescue = vi.fn(async () => {});
+
+    const report = await svc.reconcileSchedules({ rescueTrigger: rescue, deadTriggerUuids: deadOwners });
+
+    // No live declaration to purge — but the mirror must drop and the
+    // rescue path must NEVER fire for a dead owner (it would re-arm).
+    expect(h.hardDelete).toHaveBeenCalled();
+    expect(report.dead_owner_dropped).toEqual(["jobs.schedule.job.trig-1"]);
+    expect(rescue).not.toHaveBeenCalled();
+    expect(report.trigger_rescued).toEqual([]);
+    expect(report.armed_missing).toEqual([]);
+  });
 });
