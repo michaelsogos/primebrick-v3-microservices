@@ -185,6 +185,130 @@ describe("run-recorder — own-lane direct runs (schedule_subject only)", () => 
   });
 });
 
+describe("run-recorder — transport-terminal failures on trampoline subjects", () => {
+  // A decrypt/security failure on the due trampoline happens BEFORE the
+  // forwarder handler exists: no forwarder-owned row can ever appear, so
+  // the recorder must own the visibility itself instead of skipping.
+  const POISON_UUID = "01a22462-e24f-7513-af7f-edf0ae6a6f35";
+  const TRAMPOLINE = `jobs.due.system.job.forward.${POISON_UUID}`;
+  const SCHEDULE = `jobs.schedule.job.${POISON_UUID}`;
+  const forwardMeta = { subject: `jobs.result.job.forward.${POISON_UUID}`, info: { redeliveryCount: 0 } };
+
+  it("transport-decrypt-failure-on-trampoline-is-recorded — normalized badge, precise wire detail preserved", async () => {
+    h.getScheduleRow.mockResolvedValue({ trigger_uuid: POISON_UUID, uuid: "sched-9" } as never);
+    const handler = await start();
+    await handler(
+      {
+        status: "failed",
+        error_code: "MESSAGE_KEY_GENERATION_UNKNOWN",
+        error_detail: "MESSAGE_KEY_GENERATION_UNKNOWN: no key available for generation 37",
+        schedule_subject: SCHEDULE,
+        target: TRAMPOLINE,
+        fire_seq: 278912n,
+      },
+      forwardMeta,
+    );
+    expect(h.add).toHaveBeenCalledTimes(1);
+    const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
+    expect(row.status).toBe("failed");
+    // The closed badge vocabulary is unchanged — the precise wire code is
+    // not in it, so the row normalizes to EXECUTION_ERROR while the exact
+    // cause survives at the head of error_detail.
+    expect(row.error_code).toBe("EXECUTION_ERROR");
+    expect(row.error_detail).toContain("MESSAGE_KEY_GENERATION_UNKNOWN");
+    expect(row.error_detail).toContain("no key available for generation 37");
+    expect(row.trigger_uuid).toBe(POISON_UUID);
+    expect(row.schedule_uuid).toBe("sched-9");
+    expect(row.schedule_subject).toBe(SCHEDULE);
+    // The honest consumed subject is the trampoline — the sealed callable
+    // target is unknowable and must never be guessed.
+    expect(row.target_subject).toBe(TRAMPOLINE);
+    expect(row.fire_seq).toBe(278912n);
+    expect(row.run_as).toBe("system");
+  });
+
+  it("lineage-survives-missing-mirror — the trigger uuid derives from the trampoline subject tail", async () => {
+    // Default mock: no schedule mirror row. The forwarder never ran, so no
+    // forwarder-stamped trigger header exists either — the subject tail is
+    // the only lineage left, and the row must still be recorded.
+    const handler = await start();
+    await handler(
+      {
+        status: "failed",
+        error_code: "MESSAGE_KEY_GENERATION_UNKNOWN",
+        error_detail: "MESSAGE_KEY_GENERATION_UNKNOWN: no key available for generation 37",
+        schedule_subject: SCHEDULE,
+        target: TRAMPOLINE,
+        fire_seq: 278912n,
+      },
+      forwardMeta,
+    );
+    expect(h.add).toHaveBeenCalledTimes(1);
+    const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
+    expect(row.trigger_uuid).toBe(POISON_UUID);
+    expect(row.schedule_uuid).toBeUndefined();
+    expect(row.status).toBe("failed");
+  });
+
+  it("legacy-umbrella-decrypt-result-stays-skipped — MESSAGE_DECRYPT_FAILED on a trampoline records nothing", async () => {
+    // The umbrella code could historically be emitted BEFORE terminal proof
+    // (unproven transient failures) — treating it as terminal would record
+    // false rows for fires that later succeed. It stays skipped.
+    const handler = await start();
+    await handler(
+      {
+        status: "failed",
+        error_code: "MESSAGE_DECRYPT_FAILED",
+        error_detail: "MESSAGE_KEY_GENERATION_UNKNOWN: no key available for generation 37",
+        schedule_subject: SCHEDULE,
+        target: TRAMPOLINE,
+        fire_seq: 278912n,
+      },
+      forwardMeta,
+    );
+    expect(h.add).not.toHaveBeenCalled();
+    expect(h.update).not.toHaveBeenCalled();
+  });
+
+  it("terminal-transport-security-failures-are-recorded — plaintext/integrity trampoline rejections follow the same path", async () => {
+    const handler = await start();
+    for (const error_code of ["MESSAGE_PLAINTEXT_REJECTED", "MESSAGE_INTEGRITY_VIOLATION"] as const) {
+      h.add.mockClear();
+      await handler(
+        {
+          status: "failed",
+          error_code,
+          error_detail: `${error_code}: transport rejected the message before any handler existed`,
+          schedule_subject: SCHEDULE,
+          target: TRAMPOLINE,
+          fire_seq: 300000n,
+        },
+        forwardMeta,
+      );
+      expect(h.add, `${error_code} must produce a visible failed row`).toHaveBeenCalledTimes(1);
+      const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
+      expect(row.status).toBe("failed");
+      expect(row.error_code).toBe("EXECUTION_ERROR");
+      expect(row.error_detail).toContain(error_code);
+      expect(row.trigger_uuid).toBe(POISON_UUID);
+    }
+  });
+
+  it("a succeeded trampoline hop is still skipped even next to terminal transport failures", async () => {
+    const handler = await start();
+    await handler(
+      {
+        status: "succeeded",
+        target: TRAMPOLINE,
+        schedule_subject: SCHEDULE,
+      },
+      forwardMeta,
+    );
+    expect(h.add).not.toHaveBeenCalled();
+    expect(h.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("run-recorder — forwarder-correlated runs (run_id)", () => {
   it("updates the dispatched row — bigint duration_ms from the wire", async () => {
     h.findAll.mockResolvedValue([{ uuid: "run-9", version: 2 }]);

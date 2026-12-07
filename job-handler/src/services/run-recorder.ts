@@ -18,7 +18,16 @@
  *   `jobs.due.*.job.forward.*` targets → SKIPPED: the trampoline hop is
  *                           JH-internal and the forwarder already records
  *                           its own dispatch row — a second row per hop
- *                           would be noise, not observability.
+ *                           would be noise, not observability. EXCEPTION:
+ *                           transport-terminal failures (unknown key
+ *                           generation, plaintext/integrity rejection)
+ *                           happen BEFORE the forwarder handler exists —
+ *                           no forwarder-owned row can ever appear, so the
+ *                           recorder owns that visibility itself. The
+ *                           legacy umbrella `MESSAGE_DECRYPT_FAILED` stays
+ *                           skipped: it could be emitted before terminal
+ *                           proof, and recording it would write false rows
+ *                           for fires that later succeed.
  *
  * Sweeper: a `dispatched` row that never receives a result means the
  * callable never consumed the fire (service down on a core-subject
@@ -37,6 +46,7 @@ import {
 } from "@primebrick/sdk";
 import { JobRunsService } from "../modules/jobs/jobs.service.js";
 import { getScheduleRow } from "./schedule-service.js";
+import { trampolineTriggerUuid } from "../domain/entities/job_trigger_entity.js";
 
 /** Owning entity surface — module-scope (I/O-free ctor, lazy DAL). */
 const runs = new JobRunsService();
@@ -62,6 +72,20 @@ function plainJson<T>(v: T): T {
 
 /** JH-internal trampoline outcomes — the forwarder records these itself. */
 const FORWARD_TARGET_RE = /^jobs\.due\.(?:user|system)\.job\.forward\./;
+
+/**
+ * Transport-terminal failure vocabulary — failures the SDK transport
+ * classifies and terminates BEFORE any handler exists. On a trampoline
+ * subject these have no forwarder-owned row, so the recorder must not
+ * skip them. The legacy umbrella `MESSAGE_DECRYPT_FAILED` is deliberately
+ * ABSENT: pre-proof emissions used that code for unproven transient
+ * failures, and treating it as terminal would record false rows.
+ */
+const TRANSPORT_TERMINAL_ERROR_CODES = new Set([
+  "MESSAGE_KEY_GENERATION_UNKNOWN",
+  "MESSAGE_PLAINTEXT_REJECTED",
+  "MESSAGE_INTEGRITY_VIOLATION",
+]);
 
 /**
  * Closed `error_code` vocabulary — the union JH stamps plus the SDK
@@ -144,9 +168,11 @@ async function correlateRun(data: JobResultMessage, redeliveryCount?: number): P
  * INSERT a completed row for an execution that never crossed the
  * forwarder — own-lane due consumers correlate by `schedule_subject`.
  * Every run derives from a trigger: the forward-stamped `trigger_uuid`
- * first, the live mirror's FK second. A result that can prove neither
- * ran outside dispatch lineage — warn and drop instead of recording an
- * unlinked row.
+ * first, the live mirror's FK second, the trampoline subject tail last
+ * (the tail IS the trigger uuid by construction — the only lineage left
+ * when the forwarder never ran and the mirror is already hard-deleted).
+ * A result that can prove none of the three ran outside dispatch
+ * lineage — warn and drop instead of recording an unlinked row.
  */
 async function recordDirectRun(data: JobResultMessage, redeliveryCount?: number): Promise<void> {
   const parsed = parseTarget(data.target ?? "");
@@ -155,7 +181,7 @@ async function recordDirectRun(data: JobResultMessage, redeliveryCount?: number)
   const scheduleRow = data.schedule_subject
     ? await getScheduleRow(data.schedule_subject).catch(() => undefined)
     : undefined;
-  const triggerUuid = data.trigger_uuid ?? scheduleRow?.trigger_uuid;
+  const triggerUuid = data.trigger_uuid ?? scheduleRow?.trigger_uuid ?? trampolineTriggerUuid(data.target ?? "");
   if (triggerUuid === undefined) {
     logger.warn(
       `run-recorder: unresolvable trigger lineage for result on "${data.target ?? "unknown"}" (schedule_subject=${data.schedule_subject ?? "-"}) — dropped`,
@@ -220,9 +246,15 @@ export async function startRunRecorder(): Promise<void> {
     filterSubject: "jobs.result.>",
     verify: dueLaneVerify("system"),
     handler: async (data, meta) => {
-      if (data.target && FORWARD_TARGET_RE.test(data.target)) {
+      const isTransportTerminalFailure =
+        data.status === "failed" && TRANSPORT_TERMINAL_ERROR_CODES.has(data.error_code ?? "");
+      if (data.target && FORWARD_TARGET_RE.test(data.target) && !isTransportTerminalFailure) {
         return; // internal trampoline hop — forwarder records its own row
       }
+      // Transport-terminal failures on the trampoline fall THROUGH: the
+      // decrypt/security rejection happened before the forwarder handler
+      // existed, so no forwarder-owned row can ever appear — the recorder
+      // owns this visibility itself.
       if (data.run_id) {
         const correlated = await correlateRun(data, meta.info?.redeliveryCount);
         if (correlated) return;
