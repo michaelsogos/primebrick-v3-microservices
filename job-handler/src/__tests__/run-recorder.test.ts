@@ -227,6 +227,32 @@ describe("run-recorder — transport-terminal failures on trampoline subjects", 
     expect(row.run_as).toBe("system");
   });
 
+  it("delivery-exhausted-on-trampoline-is-recorded — budget-exhaustion failures are transport-terminal and must not vanish", async () => {
+    h.getScheduleRow.mockResolvedValue({ trigger_uuid: POISON_UUID, uuid: "sched-9" } as never);
+    const handler = await start();
+    await handler(
+      {
+        status: "failed",
+        error_code: "MESSAGE_DELIVERY_EXHAUSTED",
+        error_detail: "MESSAGE_DELIVERY_EXHAUSTED: delivery budget exhausted after 5 deliveries — last error: deterministic boom",
+        schedule_subject: SCHEDULE,
+        target: TRAMPOLINE,
+        fire_seq: 278912n,
+      },
+      forwardMeta,
+    );
+    expect(h.add).toHaveBeenCalledTimes(1);
+    const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
+    expect(row.status).toBe("failed");
+    expect(row.error_code).toBe("EXECUTION_ERROR");
+    expect(row.error_detail).toContain("MESSAGE_DELIVERY_EXHAUSTED");
+    expect(row.error_detail).toContain("deterministic boom");
+    expect(row.trigger_uuid).toBe(POISON_UUID);
+    expect(row.schedule_subject).toBe(SCHEDULE);
+    expect(row.target_subject).toBe(TRAMPOLINE);
+    expect(row.fire_seq).toBe(278912n);
+  });
+
   it("lineage-survives-missing-mirror — the trigger uuid derives from the trampoline subject tail", async () => {
     // Default mock: no schedule mirror row. The forwarder never ran, so no
     // forwarder-stamped trigger header exists either — the subject tail is
