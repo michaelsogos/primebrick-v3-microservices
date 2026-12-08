@@ -10,7 +10,7 @@ import { JobTriggerEntity } from "../../domain/entities/job_trigger_entity.js";
 import { JobScheduleEntity } from "../../domain/entities/job_schedule_entity.js";
 import { JobRunEntity } from "../../domain/entities/job_run_entity.js";
 import { ConfigEntryEntity } from "../../domain/entities/config_entry_entity.js";
-import { callableSubjects, callablePayloadSchema, emitSubjects, emitDeclFor, subjectCoveredBy } from "../../services/callable-catalog.js";
+import { callableSubjects, callablePayloadSchema, callablePermissions, emitSubjects, emitDeclFor, subjectCoveredBy } from "../../services/callable-catalog.js";
 import { editRestores, manualRestoreAllowed } from "../../services/suspension-classes.js";
 import { resolveMapKeySchemas } from "../../services/map-key-schemas.js";
 
@@ -71,6 +71,47 @@ export async function assertEmitSubject(body: Record<string, unknown>): Promise<
   }
   throw new ValidationError(
     `event_subject "${event}" is not a declared emit — pick a subject from census.emits`,
+  );
+}
+
+/**
+ * Lane coherence (IC-1, TOC-6d/D12): `run_as: "system"` × user-required
+ * callable is dead on arrival — the target's default verify chain
+ * (`verifyNatsMessage` → `verifyAuthGatewayResolved`) throws
+ * AUTH_USER_CONTEXT_MISSING unconditionally for dispatches carrying no
+ * user identity, and the system lane carries none by construction. The
+ * user-required signal IS the census row's non-empty `permissions` —
+ * permissions are mandatory on routes riding the default chain, and only
+ * custom-verify replacements may omit them. Non-empty permissions ×
+ * `system` = five guaranteed-wasted executions before the failure budget
+ * even names the failure; the write must be refused here instead.
+ * `author`/`originator` carry user context and can satisfy the chain;
+ * their degradation is dynamic — the failure budget owns it by design.
+ * PATCH bodies merge against the existing row: the lane contract always
+ * sees the whole entity. Skips when either side is absent (presence is
+ * the shape contract's domain) or the target is uncensused
+ * (`assertCallableTarget` owns that rejection).
+ */
+export async function assertLaneCoherence(
+  body: Record<string, unknown>,
+  loadExisting?: () => Promise<Record<string, unknown> | undefined>,
+): Promise<void> {
+  let runAs = body["run_as"];
+  let target = body["target_subject"];
+  if ((runAs === undefined || target === undefined) && loadExisting) {
+    const existing = await loadExisting();
+    if (existing) {
+      if (runAs === undefined) runAs = existing["run_as"];
+      if (target === undefined) target = existing["target_subject"];
+    }
+  }
+  if (typeof runAs !== "string" || typeof target !== "string" || target.length === 0) return;
+  if (runAs !== "system") return;
+  const permissions = await callablePermissions(target);
+  if (permissions === undefined) return; // uncensused target — assertCallableTarget rejects it
+  if (permissions.length === 0) return; // custom-verify lane — system-friendly by declaration
+  throw new ValidationError(
+    `target "${target}" requires a user context (declares permissions) — run_as "system" can never satisfy it; pick run_as "author" or "originator"`,
   );
 }
 
@@ -307,6 +348,7 @@ export class JobTriggersService extends DomainService<TriggerT> {
             assertSystemTriggerMutable(body, true);
             await assertCallableTarget(body);
             await assertEmitSubject(body);
+            await assertLaneCoherence(body);
             await assertPayloadMapConformance(body);
           }
           await assertTriggerShape(body, true, undefined, { allowSystemColumns: isSystemActor(ctx.actor) });
@@ -321,6 +363,7 @@ export class JobTriggersService extends DomainService<TriggerT> {
             assertSystemTriggerMutable(body, false, await loadExisting());
             await assertCallableTarget(body);
             await assertEmitSubject(body);
+            await assertLaneCoherence(body, loadExisting);
             await assertPayloadMapConformance(body, loadExisting);
           }
           await assertTriggerShape(body, false, loadExisting, { allowSystemColumns: isSystemActor(ctx.actor) });

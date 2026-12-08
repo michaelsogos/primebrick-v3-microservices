@@ -28,21 +28,23 @@ import {
  *  `{service_code, emits}` rows for `{census:"events"}` — the source side. */
 interface CensusRow {
   service_code?: string;
-  callables?: { subject?: string; payload_schema?: Record<string, unknown> }[];
+  callables?: { subject?: string; payload_schema?: Record<string, unknown>; permissions?: readonly string[] }[];
   emits?: { subject?: string; payload_schema?: Record<string, unknown> }[];
 }
 
 const catalog = new Map<string, Map<string, Record<string, unknown> | undefined>>(); // service_code → subject → payload_schema
+const laneCatalog = new Map<string, readonly string[]>(); // subject → permissions (the user-required lane signal — non-empty means the default verify chain runs, which system-lane can never satisfy)
 const emitCatalog = new Map<string, Map<string, Record<string, unknown> | undefined>>(); // same, for endpoints.events.emits
 
 function indexPayload(p: ServiceRegisterPayload): void {
   const decl = p.endpoints?.["callables"] as
-    | { callables?: { subject?: string; payload_schema?: Record<string, unknown> }[] }
+    | { callables?: { subject?: string; payload_schema?: Record<string, unknown>; permissions?: readonly string[] }[] }
     | undefined;
   const subjects = new Map<string, Record<string, unknown> | undefined>();
   for (const c of decl?.callables ?? []) {
     if (typeof c?.subject === "string" && c.subject.length > 0) {
       subjects.set(c.subject, c.payload_schema);
+      laneCatalog.set(c.subject, Array.isArray(c.permissions) ? c.permissions : []);
     }
   }
   catalog.set(p.code, subjects);
@@ -69,6 +71,7 @@ async function fetchCensus(): Promise<void> {
       for (const c of row.callables ?? []) {
         if (typeof c?.subject === "string" && c.subject.length > 0) {
           subjects.set(c.subject, c.payload_schema);
+          laneCatalog.set(c.subject, Array.isArray(c.permissions) ? c.permissions : []);
         }
       }
       catalog.set(row.service_code, subjects);
@@ -119,6 +122,17 @@ export async function callablePayloadSchema(
   subject: string,
 ): Promise<Record<string, unknown> | undefined> {
   return (await catalogEntries()).get(subject);
+}
+
+/** The callable's declared RBAC permissions — the user-required lane signal.
+ *  Non-empty means the route rides the default verify chain, which throws
+ *  AUTH_USER_CONTEXT_MISSING for any dispatch carrying no user identity
+ *  (system lane carries none by construction — the engine's own words).
+ *  Empty/absent means custom verify — service-lane-friendly or opportunistic.
+ *  `undefined` when the subject is absent from the census. */
+export async function callablePermissions(subject: string): Promise<readonly string[] | undefined> {
+  await catalogEntries();
+  return laneCatalog.get(subject);
 }
 
 async function emitCatalogEntries(): Promise<Map<string, Record<string, unknown> | undefined>> {
