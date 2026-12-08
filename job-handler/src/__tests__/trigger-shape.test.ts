@@ -207,3 +207,17 @@ describe("assertSystemTriggerMutable", () => {
     ).toThrow(/system_trigger_immutable/);
   });
 });
+
+describe("assertTriggerShape — suspension columns are system-owned", () => {
+  it("rejects a user create carrying suspended_at — never user-writable", async () => {
+    await expect(
+      assertTriggerShape({ schedule_spec: "@every 1d", run_as: "author", suspended_at: new Date() }, true),
+    ).rejects.toThrow(/suspended/);
+  });
+
+  it("rejects a user update carrying suspended_reason — the state machine owns the vocabulary", async () => {
+    await expect(
+      assertTriggerShape({ suspended_reason: null }, false),
+    ).rejects.toThrow(/suspended/);
+  });
+});

@@ -416,3 +416,50 @@ describe("triggers-engine — reload tap", () => {
     expect(h.dropScheduleMirror).toHaveBeenCalledWith("jobs.schedule.job.trig-10", expect.any(String));
   });
 });
+
+describe("triggers-engine — suspended triggers never dispatch (failure-budget freeze)", () => {
+  it("a suspended schedule-bearing trigger never arms — the fire path is dead at the gate", async () => {
+    const t = mkTrigger({
+      uuid: "trig-susp-1",
+      schedule_spec: "@every 1h",
+      event_subject: undefined,
+      run_as: "system",
+      suspended_at: new Date(),
+      suspended_reason: "job_fault:HANDLER_ERROR",
+    });
+    await boot([t]);
+    expect(h.declareSchedule, "suspended — never declared at boot").not.toHaveBeenCalled();
+  });
+
+  it("a suspended event-only trigger skips a matching event — no dispatch, no per-event audit flood", async () => {
+    const t = mkTrigger({
+      uuid: "trig-susp-2",
+      event_subject: "customer.updated",
+      schedule_spec: undefined,
+      run_as: "originator",
+      suspended_at: new Date(),
+      suspended_reason: "transient:DISPATCH_TIMEOUT",
+    });
+    const { events } = await boot([t]);
+    const handler = events.get("customer.updated");
+    expect(handler).toBeTruthy();
+    await handler!({}, userMsg);
+    expect(h.jetstreamPublish, "suspended — the event never dispatches").not.toHaveBeenCalled();
+    expect(h.declareSchedule).not.toHaveBeenCalled();
+  });
+
+  it("a suspended event+schedule trigger never re-arms on a matching event", async () => {
+    const t = mkTrigger({
+      uuid: "trig-susp-3",
+      event_subject: "customer.updated",
+      schedule_spec: "@every 1h",
+      run_as: "originator",
+      suspended_at: new Date(),
+      suspended_reason: "platform_crypto:MESSAGE_KEY_GENERATION_UNKNOWN",
+    });
+    const { events } = await boot([t]);
+    const handler = events.get("customer.updated");
+    await handler!({}, userMsg);
+    expect(h.declareSchedule, "event-match re-arm suppressed while suspended").not.toHaveBeenCalled();
+  });
+});

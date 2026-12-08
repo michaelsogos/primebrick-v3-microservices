@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   setProcessInterval: vi.fn(),
   // No live schedule mirror by default — lineage lookup is best-effort.
   getScheduleRow: vi.fn(async (_subject?: unknown) => null as unknown),
+  evaluateFailureBudget: vi.fn(async (_uuid?: unknown) => {}),
 }));
 
 vi.mock("@primebrick/sdk", async (importOriginal) => ({
@@ -49,6 +50,7 @@ beforeEach(() => {
     h.handler = opts.handler as typeof h.handler;
   });
   h.getScheduleRow.mockReset().mockResolvedValue(null);
+  h.evaluateFailureBudget.mockClear();
 });
 
 async function start() {
@@ -399,5 +401,72 @@ describe("run-recorder — dispatched sweeper", () => {
     await sweep();
     const row = h.update.mock.calls[0]![1] as Record<string, unknown>;
     expect(row).toMatchObject({ uuid: "old-run", status: "lost", error_code: "DISPATCH_TIMEOUT" });
+  });
+});
+
+describe("run-recorder — failure-budget wiring + vocabulary gap closures", () => {
+  it("AUTH_USER_CONTEXT_MISSING is recorded VERBATIM — the class survives (GAP-1)", async () => {
+    const handler = await start();
+    await handler(
+      {
+        status: "failed",
+        error_code: "AUTH_USER_CONTEXT_MISSING",
+        error_detail: "No user identity in the verified request",
+        schedule_subject: "jobs.schedule.job.trig-9",
+        trigger_uuid: "trig-9",
+        target: "crm.emit_fake_event",
+        fire_seq: 5n,
+      },
+      meta,
+    );
+    const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
+    expect(row.error_code, "never normalized away — the closed vocabulary carries it").toBe("AUTH_USER_CONTEXT_MISSING");
+  });
+
+  it("a terminal failure recording evaluates the trigger's failure budget", async () => {
+    const handler = await start();
+    await handler(
+      {
+        status: "failed",
+        error_code: "HANDLER_ERROR",
+        error_detail: "boom",
+        schedule_subject: "jobs.schedule.job.trig-9",
+        trigger_uuid: "trig-9",
+        target: "emailsender.send",
+        fire_seq: 6n,
+      },
+      meta,
+    );
+    expect(h.evaluateFailureBudget, "the budget hook fires on terminal failure").toHaveBeenCalledWith("trig-9");
+  });
+
+  it("a succeeded result never evaluates the budget — the chain is broken by construction", async () => {
+    const handler = await start();
+    await handler(
+      {
+        status: "succeeded",
+        schedule_subject: "jobs.schedule.job.trig-9",
+        trigger_uuid: "trig-9",
+        target: "emailsender.send",
+        fire_seq: 7n,
+      },
+      meta,
+    );
+    expect(h.evaluateFailureBudget).not.toHaveBeenCalled();
+  });
+
+  it("the lost-sweep evaluates the budget per lost run — DISPATCH_TIMEOUT counts", async () => {
+    h.findAll.mockImplementation(async (entity?: unknown) => {
+      const name = (entity as { name?: string })?.name ?? "";
+      if (name.includes("job_runs")) {
+        return [{ uuid: "run-lost-1", version: 1n, status: "dispatched", trigger_uuid: "trig-lost", created_at: new Date(Date.now() - 3600_000) }];
+      }
+      return [];
+    });
+    await svc.startRunRecorder();
+    const sweeper = h.setProcessInterval.mock.calls.find((c) => c[0] === "job-run-sweeper");
+    expect(sweeper).toBeTruthy();
+    await (sweeper![2] as () => Promise<void>)();
+    expect(h.evaluateFailureBudget).toHaveBeenCalledWith("trig-lost");
   });
 });
