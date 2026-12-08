@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-24T19:07:13.898Z",
+  "generatedAt": "2026-12-08T13:10:39.760Z",
   "source": "entities",
   "tables": {
     "job.config_entries": {
@@ -828,6 +828,28 @@
           "isPostgresIdentity": false,
           "propertyKey": "run_as",
           "isNullable": false
+        },
+        "suspended_at": {
+          "name": "suspended_at",
+          "ordinalPosition": 17,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "suspended_at",
+          "isNullable": true
+        },
+        "suspended_reason": {
+          "name": "suspended_reason",
+          "ordinalPosition": 18,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "suspended_reason",
+          "isNullable": true
         }
       },
       "indexes": [
@@ -1068,8 +1090,8 @@
         "revive_every": {
           "name": "revive_every",
           "ordinalPosition": 19,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
@@ -1079,8 +1101,8 @@
         "revive_grace": {
           "name": "revive_grace",
           "ordinalPosition": 20,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
