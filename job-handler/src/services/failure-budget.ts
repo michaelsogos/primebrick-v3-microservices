@@ -22,13 +22,15 @@
  *     the incoherent configuration IS the cure);
  *   - safe by construction: suspended is system-owned, so every automatic
  *     restore only ever undoes the system's own action — never user intent.
+ *
+ * Data access follows the repo doctrine: reads/writes flow through the
+ * owning DomainServices (JobTriggersService/JobRunsService — svc pipeline,
+ * hooks, actor sessions, optimistic locking), never raw dal handles.
  */
 
-import { logger, NatsClient } from "@primebrick/sdk";
-import { Filter, field, Sort } from "@primebrick/dal-pg";
-import { getDal } from "../db/dal.js";
-import { JobTriggerEntity, TRIGGER_SCHEDULE_SUBJECT_PREFIX } from "../domain/entities/job_trigger_entity.js";
-import { JobRunEntity } from "../domain/entities/job_run_entity.js";
+import { logger } from "@primebrick/sdk";
+import { TRIGGER_SCHEDULE_SUBJECT_PREFIX } from "../domain/entities/job_trigger_entity.js";
+import { JobTriggersService, JobRunsService, publishTriggerChanged } from "../modules/jobs/jobs.service.js";
 import { disarmSchedule } from "./schedule-service.js";
 
 /** The ratified budget — 5 consecutive terminal failures (D1). */
@@ -40,7 +42,7 @@ export const SUSPENSION_ACTOR = "system:failure-budget";
 
 export type FailureClass = "job_fault" | "transient" | "platform_crypto" | "identity_config";
 
-/** The closed classification vocabulary — error codes emesso → restore-routing
+/** The closed classification vocabulary — error code → restore-routing
  *  class. Unknown codes classify `job_fault`: deterministic is the safe
  *  default (a transient that never heals still suspends; a job-fault
  *  misclassified as transient would loop). */
@@ -65,11 +67,8 @@ export function failureClass(errorCode: string): FailureClass {
 /** Terminal outcomes that count toward the budget. */
 const COUNTING_STATUSES = new Set(["failed", "lost"]);
 
-interface RunRow {
-  status?: string;
-  error_code?: string;
-  created_at?: Date | string;
-}
+const triggers = new JobTriggersService();
+const runs = new JobRunsService();
 
 /**
  * Evaluate the consecutive-failure chain for one trigger and suspend it
@@ -80,32 +79,21 @@ interface RunRow {
  * suspended at all.
  */
 export async function evaluateFailureBudget(triggerUuid: string): Promise<void> {
-  const dal = getDal() as unknown as {
-    findAll: (entity: unknown, fields?: unknown, options?: unknown) => Promise<unknown[]>;
-    update: (entity: unknown, patch: Record<string, unknown>, options?: unknown) => Promise<unknown>;
-  };
-
-  const triggers = (await dal.findAll(JobTriggerEntity, null, {
-    filters: [Filter.fieldValue(field(JobTriggerEntity, "uuid"), "=", triggerUuid)],
-  })) as Array<Record<string, unknown>>;
-  const trigger = triggers[0];
+  const trigger = await triggers.findByUuid(triggerUuid);
   if (!trigger) return; // not live — soft-deleted (user intent) or never existed
-  if (trigger.suspended_at != null) return; // already suspended — never re-suspend
+  const row = trigger as unknown as Record<string, unknown>;
+  if (row.suspended_at != null) return; // already suspended — never re-suspend
 
-  const runs = (await dal.findAll(JobRunEntity, null, {
-    filters: [Filter.fieldValue(field(JobRunEntity, "trigger_uuid"), "=", triggerUuid)],
-    sorting: [Sort.by(field(JobRunEntity, "created_at"), "DESC")],
-  })) as RunRow[];
-
-  // Walk newest-first (JS sort is the belt on top of the SQL sort —
-  // the chain order is load-bearing, never delegate it entirely).
-  const ordered = [...runs].sort(
-    (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
-  );
+  // The service returns the chain newest-first (created_at DESC) — the
+  // ordering is load-bearing and owned by the query, not re-derived here.
+  const chain = (await runs.listChainForTrigger(triggerUuid)) as Array<{
+    status?: string;
+    error_code?: string;
+  }>;
 
   let consecutive = 0;
   let chainErrorCode: string | undefined;
-  for (const run of ordered) {
+  for (const run of chain) {
     if (run.status === "succeeded") break; // a terminal success breaks the chain
     if (!COUNTING_STATUSES.has(run.status ?? "")) continue; // skipped/dispatched: neither count nor break
     if (consecutive === 0) chainErrorCode = run.error_code; // the newest failure IS what the trigger fails on now
@@ -116,32 +104,26 @@ export async function evaluateFailureBudget(triggerUuid: string): Promise<void> 
 
   const errorCode = chainErrorCode ?? "EXECUTION_ERROR";
   const reason = `${failureClass(errorCode)}:${errorCode}`;
-  await dal.update(
-    JobTriggerEntity,
-    {
-      uuid: triggerUuid,
-      version: trigger.version,
-      suspended_at: new Date(),
-      suspended_reason: reason,
-    },
-    { actor: SUSPENSION_ACTOR },
+  await triggers.patchRow(
+    triggerUuid,
+    row.version as bigint,
+    { suspended_at: new Date(), suspended_reason: reason },
+    SUSPENSION_ACTOR,
   );
 
   // Schedule-bearing triggers disarm onto the `suspended` mirror status —
   // the queued dues are purged and the due-lane gate suppresses leftovers.
   // Event-only triggers carry no declaration: suspension is the engine
   // gate alone (zero consumption, zero audit rows — the trigger is deaf).
-  if (trigger.schedule_spec != null) {
+  if (row.schedule_spec != null) {
     await disarmSchedule(`${TRIGGER_SCHEDULE_SUBJECT_PREFIX}${triggerUuid}`, SUSPENSION_ACTOR, "suspended");
   }
 
   // The live engine must reload the row — its in-memory copy predates the
   // suspension and would keep dispatching event-only triggers until the
-  // next restart. Same control-plane contract jobs.service uses (core
-  // pub/sub, lossy by design: a miss self-heals at restart).
-  NatsClient.publishEphemeralLossy("jobs.ctl.triggers.changed", { trigger_uuid: triggerUuid }).catch((err) => {
-    logger.warn(`suspension reload publish failed (${String(err)})`, { tags: ["jobs"] });
-  });
+  // next restart. The SAME publish helper the entity writes use — one
+  // mechanism, one doctrinal justification for the lossy control plane.
+  publishTriggerChanged(triggerUuid);
 
   logger.warn(`trigger ${triggerUuid} suspended after ${FAILURE_BUDGET} consecutive failures (${reason})`, {
     tags: ["jobs"],

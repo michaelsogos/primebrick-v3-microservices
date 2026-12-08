@@ -152,6 +152,23 @@ export const jobTriggerMeta: EntityMeta = withColumnConstraints({
       tooltip: H("job_trigger", "next_run"), tooltip_title: HT("job_trigger", "next_run"),
     },
     {
+      // System-imposed suspension instant (failure budget) — SYSTEM-OWNED:
+      // visible in list/detail so the user sees WHEN the machinery fired,
+      // never editable (immutable keeps it off the form; the wire rejects
+      // it regardless). A filled value IS the suspension.
+      key: "suspended_at", label_key: F("job_trigger", "suspended_at"), type: "datetime", order: 86,
+      immutable: true,
+      tooltip: H("job_trigger", "suspended_at"), tooltip_title: HT("job_trigger", "suspended_at"), tooltip_priority: "HINT",
+    },
+    {
+      // Why the system suspended — `<class>:<error_code>` composite; the
+      // class routes the restore (transient/job_fault/platform_crypto/
+      // identity_config). Read-only like its sibling.
+      key: "suspended_reason", label_key: F("job_trigger", "suspended_reason"), type: "text", order: 87,
+      immutable: true, default_visible: false,
+      tooltip: H("job_trigger", "suspended_reason"), tooltip_title: HT("job_trigger", "suspended_reason"), tooltip_priority: "HINT",
+    },
+    {
       // The module's stable job id — the materialization anchor. Written
       // once by the declaring service (never by the form — it is not in
       // page_props.form — and never by API: the wire rejects it); NULL
@@ -234,7 +251,7 @@ export const jobScheduleMeta: EntityMeta = withColumnConstraints<EntityMeta>({
       } },
     },
     { key: "run_as", label_key: F("job_schedule", "run_as"), type: "badge", order: 60, default_visible: true, badge: { values: { user: { label_key: V("job_schedule", "user"), color: "primary" }, system: { label_key: V("job_schedule", "system"), color: "#000000" } } }, tooltip: H("job_schedule", "run_as"), tooltip_title: HT("job_schedule", "run_as"), tooltip_priority: "HINT" },
-    { key: "status", label_key: F("job_schedule", "status"), type: "badge", order: 70, badge: { values: { armed: { label_key: V("job_schedule", "armed"), color: "green" }, stopped: { label_key: V("job_schedule", "stopped"), color: "amber" }, paused: { label_key: V("job_schedule", "paused"), color: "amber" }, disarmed: { label_key: V("job_schedule", "disarmed"), color: "red" }, fired: { label_key: V("job_schedule", "fired"), color: "gray" }, expired: { label_key: V("job_schedule", "expired"), color: "gray" } } } },
+    { key: "status", label_key: F("job_schedule", "status"), type: "badge", order: 70, badge: { values: { armed: { label_key: V("job_schedule", "armed"), color: "green" }, stopped: { label_key: V("job_schedule", "stopped"), color: "amber" }, paused: { label_key: V("job_schedule", "paused"), color: "amber" }, disarmed: { label_key: V("job_schedule", "disarmed"), color: "red" }, suspended: { label_key: V("job_schedule", "suspended"), color: "red" }, fired: { label_key: V("job_schedule", "fired"), color: "gray" }, expired: { label_key: V("job_schedule", "expired"), color: "gray" } } } },
     // Virtual columns — decorated per-row by JobSchedulesService from the
     // live JetStream enumeration (external source, never queryable).
     {
@@ -426,6 +443,11 @@ export const jobRunMeta: EntityMeta = withColumnConstraints<EntityMeta>({
           DISPATCH_ERROR: { label_key: V("job_run", "dispatch_error"), color: "red" },
           DISPATCH_TIMEOUT: { label_key: V("job_run", "dispatch_timeout"), color: "amber" },
           AUTH_ACTOR_UNRESOLVABLE: { label_key: V("job_run", "auth_actor_unresolvable"), color: "red" },
+          AUTH_USER_CONTEXT_MISSING: { label_key: V("job_run", "auth_user_context_missing"), color: "red" },
+          MESSAGE_KEY_GENERATION_UNKNOWN: { label_key: V("job_run", "message_key_generation_unknown"), color: "red" },
+          MESSAGE_PLAINTEXT_REJECTED: { label_key: V("job_run", "message_plaintext_rejected"), color: "red" },
+          MESSAGE_INTEGRITY_VIOLATION: { label_key: V("job_run", "message_integrity_violation"), color: "red" },
+          MESSAGE_DECRYPT_FAILED: { label_key: V("job_run", "message_decrypt_failed"), color: "amber" },
           SCHEDULE_PAUSED: { label_key: V("job_run", "schedule_paused"), color: "gray" },
           SCHEDULE_DISARMED: { label_key: V("job_run", "schedule_disarmed"), color: "gray" },
         },

@@ -81,13 +81,17 @@ export async function assertTriggerShape(
   body: Record<string, unknown>,
   isCreate: boolean,
   loadExisting?: () => Promise<Record<string, unknown> | undefined>,
+  opts?: { allowSystemColumns?: boolean },
 ): Promise<void> {
   // `suspended_at`/`suspended_reason` are SYSTEM-OWNED — the failure-budget
   // state machine is the only writer. A user write carrying them (even
   // null — clearing IS writing) is rejected: suspension is system-imposed
   // by doctrine, user actions stay pause/resume/disable. The key's mere
-  // presence in the body is the violation.
-  if ("suspended_at" in body || "suspended_reason" in body) {
+  // presence in the body is the violation. System actors (the budget
+  // machinery itself) write through the hook with allowSystemColumns —
+  // ownership is discriminated by actor, exactly like the other
+  // system-owned protections in the write hooks.
+  if (!opts?.allowSystemColumns && ("suspended_at" in body || "suspended_reason" in body)) {
     throw new ValidationError(
       "suspended_at/suspended_reason are system-owned — the failure-budget machinery writes them; users pause, resume or disable",
     );
@@ -287,7 +291,7 @@ export class JobTriggersService extends DomainService<TriggerT> {
             await assertEmitSubject(body);
             await assertPayloadMapConformance(body);
           }
-          await assertTriggerShape(body, true);
+          await assertTriggerShape(body, true, undefined, { allowSystemColumns: isSystemActor(ctx.actor) });
           return body;
         },
         beforeUpdate: async (uuid: string, body: Record<string, unknown>, ctx: { actor: string }) => {
@@ -301,7 +305,7 @@ export class JobTriggersService extends DomainService<TriggerT> {
             await assertEmitSubject(body);
             await assertPayloadMapConformance(body, loadExisting);
           }
-          await assertTriggerShape(body, false, loadExisting);
+          await assertTriggerShape(body, false, loadExisting, { allowSystemColumns: isSystemActor(ctx.actor) });
           return body;
         },
         afterWrite: async (_op: string, row: Record<string, unknown>) => { publishTriggerChanged(row.uuid as string); },
@@ -526,6 +530,20 @@ export class JobRunsService extends DomainService<RunT> {
    *  sweep-to-lost. */
   async patchRow(uuid: string, version: bigint, patch: Record<string, unknown>, actor: string): Promise<void> {
     await runWithSession(actorSession(actor), () => this.svc.update(uuid, { ...patch, version }));
+  }
+
+  /** Newest-first run chain for one trigger — the failure-budget
+   *  evaluator's source. Bounded to the terminal statuses the chain
+   *  walks plus the non-terminal rows it must skip over (the evaluator
+   *  applies the skip semantics — SQL cannot express "ignore but don't
+   *  break"); the budget only ever reads a handful, but a broken trigger
+   *  fails forever, so the read is capped. */
+  async listChainForTrigger(triggerUuid: string, cap = 64): Promise<JobRunEntity[]> {
+    const rows = await this.svc.query<JobRunEntity>(null, {
+      filters: [Filter.fieldValue(field(JobRunEntity, "trigger_uuid"), "=", triggerUuid)],
+      sorting: [Sort.by(field(JobRunEntity, "created_at"), "DESC")],
+    });
+    return rows.slice(0, cap);
   }
 
   /** Dispatched runs older than the cutoff — the lost-sweep source. */
