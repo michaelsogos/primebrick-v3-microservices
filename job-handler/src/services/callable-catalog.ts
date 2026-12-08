@@ -23,6 +23,7 @@ import {
   type ServiceUnregisterPayload,
 } from "@primebrick/sdk";
 
+
 /** `{service_code, callables}` rows returned by `service.registry.get {census:"callables"}`;
  *  `{service_code, emits}` rows for `{census:"events"}` — the source side. */
 interface CensusRow {
@@ -196,6 +197,17 @@ export async function emitDeclFor(
 export async function startCallableCatalog(): Promise<void> {
   await NatsClient.subscribe<ServiceRegisterPayload>(SERVICE_SUBJECTS.REGISTER, async (p) => {
     indexPayload(p);
+    // The registration broadcast IS the fix signal for the suspension
+    // restore paths (transient/job_fault/platform_crypto — ratified
+    // matrix): a service that re-registers is back, so its suspended
+    // triggers re-arm. Lazy import breaks the static cycle (catalog →
+    // restore → jobs.service → catalog — the hook validates against the
+    // catalog). Fire-and-forget — the catalog must never block on the scan.
+    void import("./suspension-restore.js")
+      .then((m) => m.restoreOnServiceRegistration(p.code))
+      .catch((err) => {
+        logger.warn(`suspension-restore scan failed for ${p.code}: ${String(err)}`, { tags: ["jobs"] });
+      });
   });
   await NatsClient.subscribe<ServiceUnregisterPayload>(SERVICE_SUBJECTS.UNREGISTER, async (p) => {
     catalog.delete(p.code);

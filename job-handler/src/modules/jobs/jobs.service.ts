@@ -11,7 +11,13 @@ import { JobScheduleEntity } from "../../domain/entities/job_schedule_entity.js"
 import { JobRunEntity } from "../../domain/entities/job_run_entity.js";
 import { ConfigEntryEntity } from "../../domain/entities/config_entry_entity.js";
 import { callableSubjects, callablePayloadSchema, emitSubjects, emitDeclFor, subjectCoveredBy } from "../../services/callable-catalog.js";
+import { editRestores } from "../../services/suspension-classes.js";
 import { resolveMapKeySchemas } from "../../services/map-key-schemas.js";
+
+/** The configuration-bearing trigger fields — a user write touching any of
+ *  them is a configuration edit (the identity_config edit-restore signal).
+ *  presentation/read-only keys (description, ui_*) are not configuration. */
+const TRIGGER_CONFIG_KEYS = ["event_subject", "target_subject", "run_as", "payload_map", "filter", "schedule_spec"];
 import { listJobScheduleSubjects } from "../../nats/schedule-mechanism.js";
 import { scheduleDrift } from "../../services/schedule-drift.js";
 import { jobTriggerMeta, jobScheduleMeta, jobRunMeta } from "./job.meta.js";
@@ -306,6 +312,18 @@ export class JobTriggersService extends DomainService<TriggerT> {
             await assertPayloadMapConformance(body, loadExisting);
           }
           await assertTriggerShape(body, false, loadExisting, { allowSystemColumns: isSystemActor(ctx.actor) });
+          // Edit-restore (identity_config — ratified D11-A): the failure
+          // verdict was configuration-bound, so a user write touching the
+          // configuration IS the cure — the suspension clear merges into
+          // the same write. Injected AFTER validation: users still cannot
+          // write the columns directly (the shape guard above stands).
+          if (!isSystemActor(ctx.actor) && TRIGGER_CONFIG_KEYS.some((k) => k in body)) {
+            const existing = await loadExisting();
+            if (existing?.suspended_at != null && editRestores(existing.suspended_reason as string)) {
+              body.suspended_at = null;
+              body.suspended_reason = null;
+            }
+          }
           return body;
         },
         afterWrite: async (_op: string, row: Record<string, unknown>) => { publishTriggerChanged(row.uuid as string); },
@@ -315,6 +333,17 @@ export class JobTriggersService extends DomainService<TriggerT> {
 
   // ─── Domain queries — the owning service's surface for non-router
   // consumers (engine modules, action routes, system reconcile). ────────
+
+  /** Suspended triggers — the restore paths' scan set. Suspension is rare
+   *  by design (the budget fires at 5 consecutive failures), so the full
+   *  scan is a handful of rows; soft-deleted rows stay excluded (user
+   *  intent is filtered again at the restore site anyway). */
+  async listSuspended(): Promise<TriggerT[]> {
+    // No null-operator in the filter DSL — the live trigger set is small
+    // and re-registration is a rare event; the JS filter costs nothing.
+    const rows = await this.svc.query<TriggerT>(null, {});
+    return rows.filter((r) => (r as unknown as Record<string, unknown>).suspended_at != null);
+  }
 
   /** Single trigger by uuid — `includeDeleted` for paths that must see
    *  user-disabled rows (soft-delete IS the disable flag). */

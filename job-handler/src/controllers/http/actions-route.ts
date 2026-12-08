@@ -48,6 +48,7 @@ const schedules = new JobSchedulesService();
 const triggersSvc = new JobTriggersService();
 const runs = new JobRunsService();
 import { refreshTrigger } from "../../services/triggers-engine.js";
+import { manualRestoreAllowed } from "../../services/suspension-restore.js";
 import { listJobScheduleSubjects } from "../../nats/schedule-mechanism.js";
 
 interface RunStatsBody {
@@ -287,12 +288,35 @@ async function disableSchedule(scheduleSubject: string, actor: string): Promise<
  * ENABLE — owner-level re-arm: clear the suppression (`stopped`), then
  * restore + re-derive the owning trigger.
  */
+/** Manual suspension restore (ratified matrix): the user's deliberate
+ *  re-arm clears the system suspension — EXCEPT for identity_config
+ *  (D11-A): a bare resume there re-produces the identical failure, so it
+ *  is rejected with guidance (the edit IS the cure). Clears BEFORE the
+ *  mirror write so a rejection never half-mutates state. */
+async function manualRestoreGate(triggerUuid: string, actor: string): Promise<void> {
+  const trig = await loadOwnerTrigger(triggerUuid, true);
+  if (!trig || trig.suspended_at == null) return;
+  if (!manualRestoreAllowed(trig.suspended_reason)) {
+    throw new ValidationError(
+      "trigger suspended for an identity configuration fault — resuming as-is re-produces the same failure. Edit the trigger configuration to restore it.",
+    );
+  }
+  await triggersSvc.patchRow(
+    trig.uuid,
+    trig.version,
+    { suspended_at: null, suspended_reason: null },
+    actor,
+  );
+}
+
 async function enableSchedule(scheduleSubject: string, actor: string): Promise<{ enabled: true }> {
   // Dead owner → the tombstone drops instead of pretending an enable:
   // there is nothing to re-arm, so the request fails honestly.
   if (await dropIfDeadOwner(await getScheduleRow(scheduleSubject), actor)) {
     throw new ValidationError("owner trigger deleted — schedule mirror dropped");
   }
+  const seed = await getScheduleRow(scheduleSubject);
+  if (seed?.trigger_uuid) await manualRestoreGate(seed.trigger_uuid, actor);
   const row = await unsuppressSchedule(scheduleSubject, actor);
   if (row?.trigger_uuid) {
     await setTriggerDeleted(row.trigger_uuid, false);
@@ -306,6 +330,8 @@ async function resumeSchedule(scheduleSubject: string, actor: string): Promise<{
   if (await dropIfDeadOwner(await getScheduleRow(scheduleSubject), actor)) {
     throw new ValidationError("owner trigger deleted — schedule mirror dropped");
   }
+  const seed = await getScheduleRow(scheduleSubject);
+  if (seed?.trigger_uuid) await manualRestoreGate(seed.trigger_uuid, actor);
   const row = await unsuppressSchedule(scheduleSubject, actor);
   if (row?.trigger_uuid) {
     await refreshTrigger(row.trigger_uuid);

@@ -29,6 +29,7 @@ import { logger } from "@primebrick/sdk";
 import { JobTriggerEntity } from "../domain/entities/job_trigger_entity.js";
 import { canonJson } from "../utils/canon-json.js";
 import { JobTriggersService, publishTriggerChanged } from "../modules/jobs/jobs.service.js";
+import { maybeRestoreOnContractChange } from "./suspension-restore.js";
 
 /** Owning entity surface — module-scope (I/O-free ctor, lazy DAL). */
 const triggers = new JobTriggersService();
@@ -118,7 +119,19 @@ async function reconcileOne(caller: string, decl: SystemJobDecl): Promise<Materi
   // `version` is the auditable write's optimistic-concurrency token —
   // the row read above carries it, so a user edit racing the reconcile
   // fails loudly instead of silently losing either side's write.
-  await triggers.patchRow(uuid, row.version as bigint, patch, actor);
+  //
+  // Contract-change restore (ratified matrix): when the row is a suspended
+  // module-owned trigger whose reason class the contract-change path owns
+  // (job_fault/platform_crypto), the drift write IS the fix arriving via
+  // release — the suspension clear merges into the SAME atomic write.
+  const merged = await maybeRestoreOnContractChange(
+    row as unknown as Parameters<typeof maybeRestoreOnContractChange>[0],
+    true,
+    patch,
+  );
+  if (!merged) {
+    await triggers.patchRow(uuid, row.version as bigint, patch, actor);
+  }
   publishTriggerChanged(uuid);
   return { key: decl.key, action: "updated", uuid, changed_fields: drifted };
 }
