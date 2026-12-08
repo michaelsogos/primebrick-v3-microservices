@@ -74,12 +74,13 @@ function triggerRow(over: Record<string, unknown> = {}) {
   };
 }
 
-function runRow(status: string, error_code?: string, minutesAgo = 1) {
+function runRow(status: string, error_code?: string, minutesAgo = 1, error_detail?: string) {
   return {
     uuid: `run-${Math.random()}`,
     trigger_uuid: TRIGGER_UUID,
     status,
     error_code,
+    error_detail,
     created_at: new Date(Date.now() - minutesAgo * 60_000),
   };
 }
@@ -277,5 +278,64 @@ describe("failure-budget — classification", () => {
 
   it("unknown codes classify job_fault — deterministic is the safe default", () => {
     expect(svc.failureClass("SOME_FUTURE_CODE")).toBe("job_fault");
+  });
+});
+
+// ─── TOC-6c — GAP-2 cause attribution (D8, ratified) ───────────────────
+// DELIVERY_EXHAUSTED rows classify by the embedded upstream cause when one
+// is provable: crypto causes must NEVER misattribute to job_fault — the
+// restore routing depends on the class being truthful. Unproven causes
+// keep the deterministic safe default.
+describe("failure-budget — DELIVERY_EXHAUSTED cause attribution (GAP-2)", () => {
+  it("exhaustion caused by crypto classifies platform_crypto — the reseal restore path stays reachable", async () => {
+    seed({
+      triggers: [triggerRow()],
+      runs: chain(
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 5), error_detail: "MESSAGE_DELIVERY_EXHAUSTED: delivery budget exhausted after 5 deliveries — cause:MESSAGE_DECRYPT_FAILED — last error: MESSAGE_DECRYPT_FAILED: envelope integrity check failed" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 4), error_detail: "MESSAGE_DELIVERY_EXHAUSTED: — cause:MESSAGE_DECRYPT_FAILED — last error: x" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 3), error_detail: "cause:MESSAGE_DECRYPT_FAILED" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 2), error_detail: "cause:MESSAGE_DECRYPT_FAILED" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 1), error_detail: "cause:MESSAGE_DECRYPT_FAILED" },
+      ),
+    });
+    const { evaluateFailureBudget } = await import("../services/failure-budget.js");
+    await evaluateFailureBudget(TRIGGER_UUID);
+    const write = h.update.mock.calls.find((c) => (c[1] as Record<string, unknown>)?.suspended_reason);
+    expect(write, "the suspension write happens at 5").toBeTruthy();
+    expect((write![1] as Record<string, unknown>).suspended_reason).toBe("platform_crypto:MESSAGE_DELIVERY_EXHAUSTED");
+  });
+
+  it("exhaustion caused by a handler error classifies job_fault — the deterministic default family", async () => {
+    seed({
+      triggers: [triggerRow()],
+      runs: chain(
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 5), error_detail: "cause:HANDLER_ERROR — last error: deterministic boom" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 4), error_detail: "cause:HANDLER_ERROR" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 3), error_detail: "cause:HANDLER_ERROR" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 2), error_detail: "cause:HANDLER_ERROR" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 1), error_detail: "cause:HANDLER_ERROR" },
+      ),
+    });
+    const { evaluateFailureBudget } = await import("../services/failure-budget.js");
+    await evaluateFailureBudget(TRIGGER_UUID);
+    const write = h.update.mock.calls.find((c) => (c[1] as Record<string, unknown>)?.suspended_reason);
+    expect((write![1] as Record<string, unknown>).suspended_reason).toBe("job_fault:MESSAGE_DELIVERY_EXHAUSTED");
+  });
+
+  it("exhaustion WITHOUT a provable cause classifies job_fault — never re-labelled, deterministic safe default", async () => {
+    seed({
+      triggers: [triggerRow()],
+      runs: chain(
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 5), error_detail: "MESSAGE_DELIVERY_EXHAUSTED: delivery budget exhausted after 5 deliveries — last error: deterministic boom" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 4), error_detail: "last error: boom" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 3), error_detail: "last error: boom" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 2), error_detail: "last error: boom" },
+        { ...runRow("failed", "MESSAGE_DELIVERY_EXHAUSTED", 1), error_detail: "last error: boom" },
+      ),
+    });
+    const { evaluateFailureBudget } = await import("../services/failure-budget.js");
+    await evaluateFailureBudget(TRIGGER_UUID);
+    const write = h.update.mock.calls.find((c) => (c[1] as Record<string, unknown>)?.suspended_reason);
+    expect((write![1] as Record<string, unknown>).suspended_reason).toBe("job_fault:MESSAGE_DELIVERY_EXHAUSTED");
   });
 });

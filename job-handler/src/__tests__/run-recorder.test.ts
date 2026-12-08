@@ -246,8 +246,10 @@ describe("run-recorder — transport-terminal failures on trampoline subjects", 
     expect(h.add).toHaveBeenCalledTimes(1);
     const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
     expect(row.status).toBe("failed");
-    expect(row.error_code).toBe("EXECUTION_ERROR");
-    expect(row.error_detail).toContain("MESSAGE_DELIVERY_EXHAUSTED");
+    // D8/GAP-2 (ratified): the exhaustion is a first-class terminal state —
+    // recorded VERBATIM, never demoted to EXECUTION_ERROR. Declared spec
+    // maintenance: replaces the pre-D8 lossy-normalization assertion.
+    expect(row.error_code).toBe("MESSAGE_DELIVERY_EXHAUSTED");
     expect(row.error_detail).toContain("deterministic boom");
     expect(row.trigger_uuid).toBe(POISON_UUID);
     expect(row.schedule_subject).toBe(SCHEDULE);

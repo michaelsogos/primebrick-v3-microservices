@@ -56,9 +56,24 @@ const CLASS_VOCABULARY: Record<string, FailureClass> = {
   MESSAGE_KEY_GENERATION_UNKNOWN: "platform_crypto",
   MESSAGE_PLAINTEXT_REJECTED: "platform_crypto",
   MESSAGE_INTEGRITY_VIOLATION: "platform_crypto",
+  MESSAGE_DECRYPT_FAILED: "platform_crypto",
+  MESSAGE_KEY_PROVIDER_UNAVAILABLE: "platform_crypto",
   AUTH_ACTOR_UNRESOLVABLE: "identity_config",
   AUTH_USER_CONTEXT_MISSING: "identity_config",
 };
+
+/**
+ * Budget-time classification (GAP-2/D8): `MESSAGE_DELIVERY_EXHAUSTED` is an
+ * umbrella terminal state — its class is the embedded upstream `cause:<CODE>`
+ * when one is provable (the SDK embeds it only for self-classifying transport
+ * errors, never re-labelling the unproven). Bare exhaustion falls to the
+ * deterministic safe default (`job_fault` — ratified vocabulary philosophy).
+ */
+function classifyForBudget(errorCode: string, errorDetail: string | undefined): FailureClass {
+  if (errorCode !== "MESSAGE_DELIVERY_EXHAUSTED") return failureClass(errorCode);
+  const cause = /cause:([A-Z_]+)/.exec(errorDetail ?? "")?.[1];
+  return cause ? failureClass(cause) : "job_fault";
+}
 
 export function failureClass(errorCode: string): FailureClass {
   return CLASS_VOCABULARY[errorCode] ?? "job_fault";
@@ -89,21 +104,29 @@ export async function evaluateFailureBudget(triggerUuid: string): Promise<void> 
   const chain = (await runs.listChainForTrigger(triggerUuid)) as Array<{
     status?: string;
     error_code?: string;
+    error_detail?: string;
   }>;
 
   let consecutive = 0;
   let chainErrorCode: string | undefined;
+  let chainErrorDetail: string | undefined;
   for (const run of chain) {
     if (run.status === "succeeded") break; // a terminal success breaks the chain
     if (!COUNTING_STATUSES.has(run.status ?? "")) continue; // skipped/dispatched: neither count nor break
-    if (consecutive === 0) chainErrorCode = run.error_code; // the newest failure IS what the trigger fails on now
+    if (consecutive === 0) {
+      // the newest failure IS what the trigger fails on now — code AND
+      // detail (the detail carries the classified cause for the
+      // DELIVERY_EXHAUSTED umbrella, GAP-2/D8)
+      chainErrorCode = run.error_code;
+      chainErrorDetail = run.error_detail;
+    }
     consecutive += 1;
     if (consecutive >= FAILURE_BUDGET) break;
   }
   if (consecutive < FAILURE_BUDGET) return;
 
   const errorCode = chainErrorCode ?? "EXECUTION_ERROR";
-  const reason = `${failureClass(errorCode)}:${errorCode}`;
+  const reason = `${classifyForBudget(errorCode, chainErrorDetail)}:${errorCode}`;
   await triggers.patchRow(
     triggerUuid,
     row.version as bigint,
