@@ -6,7 +6,7 @@ entity: job_trigger
 
 List, search and manage all job triggers.
 
-Each row shows the Name, the Listening Event, the Schedule, the Destination Event, the Run As, the Runs, the Last Run, the Next Run, the Run Stats.
+Each row shows the Name, the Listening Event, the Schedule, the Destination Event, the Run As, the Runs, the Last Run, the Next Run, the Suspended at, the Run Stats.
 
 The page is visible with the `access.system.job.job_triggers` grant.
 
@@ -56,6 +56,8 @@ The page is visible with the `access.system.job.job_triggers` grant.
 | **Runs** | yes | yes | yes |  |
 | **Last Run** | yes | yes | yes | When this trigger last produced a run. |
 | **Next Run** | yes | yes | yes | Next scheduled fire of the armed trigger. Empty when disarmed, event-only, or cron-based. |
+| **Suspended at** | yes | yes | yes | The system stopped this job after repeated failures. It will not run again until the cause is fixed and the job is re-enabled. |
+| **Suspension reason** | no | yes | yes | Why the system suspended the job. The first part is the failure category, which decides how the job can be re-enabled. |
 | **Run Stats** | yes | no | no |  |
 | **UUID** | no | yes | yes |  |
 
@@ -70,6 +72,8 @@ The page is visible with the `access.system.job.job_triggers` grant.
 - The Runs column is shown by default and can be sorted and filtered.
 - The Last Run column is shown by default and can be sorted and filtered — when this trigger last produced a run.
 - The Next Run column is shown by default and can be sorted and filtered — next scheduled fire of the armed trigger. Empty when disarmed, event-only, or cron-based.
+- The Suspended at column is shown by default and can be sorted and filtered — the system stopped this job after repeated failures. It will not run again until the cause is fixed and the job is re-enabled.
+- The Suspension reason column is hidden by default and can be sorted and filtered — why the system suspended the job. The first part is the failure category, which decides how the job can be re-enabled.
 - The Run Stats column is shown by default and cannot be sorted or filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
 
