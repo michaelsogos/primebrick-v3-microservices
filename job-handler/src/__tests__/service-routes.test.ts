@@ -190,3 +190,30 @@ describe("jobServiceRouteHandler construction", () => {
     expect(bad).toThrow(/exec-stop.*destructive|destructive.*exec-stop/i);
   });
 });
+
+// ─── TOC-6e closeout regression — the FE entity_op body contract ─────────
+// The live prova del 9 (2026-12-08) caught a 400 on the wire: the FE row
+// action machinery binds `row_key` verbatim into the POST body — for the
+// trigger row the only identity field is `uuid`, so the wire contract is
+// `{ uuid }`. The route parser was hand-written expecting `trigger_uuid`,
+// a field the row does not even have — the action could NEVER succeed from
+// the UI. This spec encodes the end-user truth at the transport seam.
+describe("resume-trigger transport contract (entity_op row_key binding)", () => {
+  it("accepts the FE-dispatched body { uuid } — the only body the row machinery can ever send", async () => {
+    const { jobActionsRoutes } = await import("../controllers/http/actions-route.js");
+    const route = jobActionsRoutes.find((r) => r.path === "/api/v1/actions/resume-trigger");
+    expect(route).toBeDefined();
+    const parse = route!.body as (raw: unknown) => unknown;
+    expect(() => parse({ uuid: "01a1efb3-f804-77c3-ab9e-9928c9871207" })).not.toThrow();
+    const parsed = parse({ uuid: "01a1efb3-f804-77c3-ab9e-9928c9871207" }) as Record<string, unknown>;
+    expect(parsed.uuid).toBe("01a1efb3-f804-77c3-ab9e-9928c9871207");
+  });
+
+  it("still rejects a body without the trigger identity — honest 400, never a silent no-op", async () => {
+    const { jobActionsRoutes } = await import("../controllers/http/actions-route.js");
+    const route = jobActionsRoutes.find((r) => r.path === "/api/v1/actions/resume-trigger");
+    const parse = route!.body as (raw: unknown) => unknown;
+    expect(() => parse({})).toThrow();
+    expect(() => parse({ uuid: "" })).toThrow();
+  });
+});

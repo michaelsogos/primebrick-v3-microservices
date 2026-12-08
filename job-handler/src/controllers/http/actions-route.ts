@@ -230,12 +230,16 @@ function scheduleSubjectBody(raw: unknown): ScheduleSubjectBody {
   return b as ScheduleSubjectBody;
 }
 
-type TriggerUuidBody = { trigger_uuid: string };
+/** The wire contract is `{ uuid }` — never `trigger_uuid`: the FE entity_op
+ *  row machinery binds `row_key` verbatim into the POST body, and the trigger
+ *  row's only identity field is `uuid`. A parser expecting anything else is a
+ *  400 the user can never escape (caught live in the TOC-6e closeout proof). */
+type TriggerUuidBody = { uuid: string };
 
 function triggerUuidBody(raw: unknown): TriggerUuidBody {
-  const b = raw as { trigger_uuid?: string };
-  if (typeof b?.trigger_uuid !== "string" || b.trigger_uuid.length === 0) {
-    throw new ValidationError("body.trigger_uuid must be a trigger uuid");
+  const b = raw as { uuid?: string };
+  if (typeof b?.uuid !== "string" || b.uuid.length === 0) {
+    throw new ValidationError("body.uuid must be a trigger uuid");
   }
   return b as TriggerUuidBody;
 }
@@ -419,7 +423,7 @@ export const jobActionsRoutes: RpcRoute[] = [
     openapi: {
       summary: "Resume a suspended trigger (admin)",
       description:
-        "Body: { trigger_uuid } — THE manual resume surface for every trigger shape: the suspension " +
+        "Body: { uuid } — THE manual resume surface for every trigger shape: the suspension " +
         "state lives on the trigger, so the resume lives on the trigger (ratified). Clears the " +
         "system-imposed suspension and re-derives the engine. Rejected for identity_config faults " +
         "(editing the trigger configuration is the only cure) and for non-suspended triggers.",
@@ -427,7 +431,7 @@ export const jobActionsRoutes: RpcRoute[] = [
     },
     body: triggerUuidBody,
     handler: async (ctx) => {
-      await resumeTriggerManual((ctx.body as TriggerUuidBody).trigger_uuid, actorOf(ctx));
+      await resumeTriggerManual((ctx.body as TriggerUuidBody).uuid, actorOf(ctx));
       return { resumed: true };
     },
   },
