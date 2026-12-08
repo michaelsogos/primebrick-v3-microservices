@@ -114,7 +114,7 @@ function matchFilter(filters: unknown, payload: unknown): boolean {
   });
 }
 
-function triggerScheduleSubject(trigger: JobTriggerEntity): string {
+export function triggerScheduleSubject(trigger: JobTriggerEntity): string {
   // UUID-keyed — stable across renames: a name change must never orphan
   // the old declaration subject or tombstone the mirror.
   return `${TRIGGER_SCHEDULE_SUBJECT_PREFIX}${trigger.uuid}`;

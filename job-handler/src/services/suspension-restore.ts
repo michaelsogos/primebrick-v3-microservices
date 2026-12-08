@@ -20,8 +20,12 @@
  * construction (re-declaring re-seals with the current key generation).
  */
 
-import { logger } from "@primebrick/sdk";
+import { logger, ValidationError } from "@primebrick/sdk";
 import { JobTriggersService, publishTriggerChanged } from "../modules/jobs/jobs.service.js";
+import { manualRestoreAllowed } from "./suspension-classes.js";
+import { unsuppressSchedule } from "./schedule-service.js";
+import { refreshTrigger } from "./triggers-engine.js";
+import { triggerScheduleSubject } from "./triggers-engine.js";
 
 /** The system actor writing restores — distinct from the suspension actor
  *  so audit trails read the direction (budget suspends, restore re-arms). */
@@ -98,5 +102,51 @@ export async function maybeRestoreOnContractChange(
     { ...(driftPatch ?? {}), suspended_at: null, suspended_reason: null },
     RESTORE_ACTOR,
   );
+  return true;
+}
+
+/**
+ * The trigger-level user resume — THE manual surface for every trigger
+ * shape (ratified 2026-12-08: the suspension state lives on the trigger,
+ * so the resume lives on the trigger). This closes the event-only gap:
+ * schedule actions can never reach a trigger without a mirror. The user's
+ * deliberate act clears the columns, unsuppresses the mirror when one
+ * exists, and re-derives the engine — the same proven enable-schedule
+ * flow, keyed on the trigger itself. Guards:
+ *   - identity_config → rejected: a bare resume re-produces the identical
+ *     failure; the edit IS the cure (D11-A)
+ *   - not suspended   → honest error, the action never pretends
+ *   - soft-deleted    → user intent outranks; restore the trigger first
+ */
+export async function resumeTriggerManual(triggerUuid: string, actor: string): Promise<boolean> {
+  const trig = (await triggers.findByUuid(triggerUuid, { includeDeleted: true })) as
+    | Record<string, unknown>
+    | undefined;
+  if (!trig) throw new ValidationError(`trigger ${triggerUuid} not found`);
+  if (trig.deleted_at != null) {
+    throw new ValidationError("trigger is disabled (soft-deleted) — restore it before resuming");
+  }
+  if (trig.suspended_at == null) {
+    throw new ValidationError("trigger is not suspended — nothing to resume");
+  }
+  if (!manualRestoreAllowed(trig.suspended_reason as string)) {
+    throw new ValidationError(
+      "trigger suspended for an identity configuration fault — resuming as-is re-produces the same failure. Edit the trigger configuration to restore it.",
+    );
+  }
+  await triggers.patchRow(
+    trig.uuid as string,
+    trig.version as bigint,
+    { suspended_at: null, suspended_reason: null },
+    actor,
+  );
+  // Schedule-bearing mirrors carry the `suspended` suppression — unsuppress
+  // before the re-derive so the arm path is free to re-declare. Event-only
+  // triggers have no mirror: nothing to unsuppress, the re-derive resubscribes.
+  if (trig.schedule_spec != null) {
+    await unsuppressSchedule(triggerScheduleSubject(trig as never), actor);
+  }
+  await refreshTrigger(triggerUuid);
+  logger.done(`suspension-restore: trigger ${triggerUuid} manually resumed by ${actor}`, { tags: ["jobs"] });
   return true;
 }

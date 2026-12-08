@@ -48,7 +48,7 @@ const schedules = new JobSchedulesService();
 const triggersSvc = new JobTriggersService();
 const runs = new JobRunsService();
 import { refreshTrigger } from "../../services/triggers-engine.js";
-import { manualRestoreAllowed } from "../../services/suspension-restore.js";
+import { manualRestoreAllowed, resumeTriggerManual } from "../../services/suspension-restore.js";
 import { listJobScheduleSubjects } from "../../nats/schedule-mechanism.js";
 
 interface RunStatsBody {
@@ -230,6 +230,16 @@ function scheduleSubjectBody(raw: unknown): ScheduleSubjectBody {
   return b as ScheduleSubjectBody;
 }
 
+type TriggerUuidBody = { trigger_uuid: string };
+
+function triggerUuidBody(raw: unknown): TriggerUuidBody {
+  const b = raw as { trigger_uuid?: string };
+  if (typeof b?.trigger_uuid !== "string" || b.trigger_uuid.length === 0) {
+    throw new ValidationError("body.trigger_uuid must be a trigger uuid");
+  }
+  return b as TriggerUuidBody;
+}
+
 /** Audit actor — the DAL convention is `user_profiles.uuid` or `"system"`.
  *  `ctx.user.id` IS the internal uuid (see sdk auth/types). Never fabricate
  *  `user:<email>` actors: the `<key>_name` join only resolves uuids. */
@@ -400,6 +410,26 @@ export const jobActionsRoutes: RpcRoute[] = [
     },
     body: scheduleSubjectBody,
     handler: async (ctx) => resumeSchedule((ctx.body as ScheduleSubjectBody).schedule_subject, actorOf(ctx)),
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/resume-trigger",
+    entity_op: { entity: "job_trigger", op: "resume", cta: { icon: "play:filled", color: "success", row_key: "uuid", translation_key: "job.jobs.actions.resume_trigger" } },
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "Resume a suspended trigger (admin)",
+      description:
+        "Body: { trigger_uuid } — THE manual resume surface for every trigger shape: the suspension " +
+        "state lives on the trigger, so the resume lives on the trigger (ratified). Clears the " +
+        "system-imposed suspension and re-derives the engine. Rejected for identity_config faults " +
+        "(editing the trigger configuration is the only cure) and for non-suspended triggers.",
+      tags: ["jobs", "actions"],
+    },
+    body: triggerUuidBody,
+    handler: async (ctx) => {
+      await resumeTriggerManual((ctx.body as TriggerUuidBody).trigger_uuid, actorOf(ctx));
+      return { resumed: true };
+    },
   },
   {
     method: "POST",

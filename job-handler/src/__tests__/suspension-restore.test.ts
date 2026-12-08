@@ -62,6 +62,10 @@ vi.mock("../services/callable-catalog.js", async (importOriginal) => ({
   emitDeclFor: async () => undefined,
   subjectCoveredBy: () => false,
 }));
+vi.mock("../services/triggers-engine.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/triggers-engine.js")>()),
+  refreshTrigger: h.refreshTrigger,
+}));
 
 const svc = await import("../services/suspension-restore.js");
 
@@ -73,7 +77,7 @@ function suspendedTrigger(over: Record<string, unknown> = {}) {
     version: 3n,
     name: "restorable",
     schedule_spec: "@every 1h",
-    event_subject: null,
+    event_subject: "customer.updated",
     target_subject: "emailsender.send",
     run_as: "system",
     system_key: null,
@@ -214,5 +218,46 @@ describe("suspension-restore — the user surfaces", () => {
     await triggers.patchRow(UUID, 3n, { target_subject: "emailsender.send" }, "user:micha@primebrick.local");
     const cleared = h.update.mock.calls.filter((c) => (c[1] as Record<string, unknown>)?.suspended_at === null);
     expect(cleared, "job_fault verdicts survive the edit — re-registration/contract-change/manual own the restore").toHaveLength(0);
+  });
+});
+
+// ─── resumeTriggerManual — the trigger-level user resume surface ───────
+// Ratified 2026-12-08: the suspension state lives ON THE TRIGGER, so the
+// manual resume surface lives on the trigger too — for ALL shapes. This
+// closes the event-only gap (no schedule mirror → no schedule action can
+// ever reach them). No limbo: auto-resume + user-resume always both exist.
+describe("suspension-restore — resumeTriggerManual (the trigger-level user surface)", () => {
+  it("event-only suspended trigger resumes — columns cleared, engine reloads (THE gap closure)", async () => {
+    const { JobTriggersService } = await import("../modules/jobs/jobs.service.js");
+    void JobTriggersService;
+    seedTriggers([suspendedTrigger({ schedule_spec: null })]);
+    const ok = await svc.resumeTriggerManual(UUID, "user:micha@primebrick.local");
+    expect(ok).toBe(true);
+    const write = h.update.mock.calls.find((c) => (c[1] as Record<string, unknown>)?.suspended_at === null);
+    expect(write, "the suspension columns clear").toBeTruthy();
+    expect(h.refreshTrigger, "the engine re-derives — the trigger is live again").toHaveBeenCalledWith(UUID);
+  });
+
+  it("schedule-bearing suspended trigger resumes — mirror unsuppressed AND re-armed", async () => {
+    seedTriggers([suspendedTrigger()]);
+    const ok = await svc.resumeTriggerManual(UUID, "user:micha@primebrick.local");
+    expect(ok).toBe(true);
+    expect(h.refreshTrigger).toHaveBeenCalledWith(UUID);
+  });
+
+  it("identity_config is REJECTED with guidance — the edit is the only cure (D11-A)", async () => {
+    seedTriggers([suspendedTrigger({ suspended_reason: "identity_config:AUTH_USER_CONTEXT_MISSING" })]);
+    await expect(svc.resumeTriggerManual(UUID, "user:micha@primebrick.local")).rejects.toThrow(/edit/i);
+    expect(h.update.mock.calls.filter((c) => (c[1] as Record<string, unknown>)?.suspended_at === null)).toHaveLength(0);
+  });
+
+  it("a non-suspended trigger is an honest error — the action never pretends", async () => {
+    seedTriggers([suspendedTrigger({ suspended_at: null, suspended_reason: null })]);
+    await expect(svc.resumeTriggerManual(UUID, "user:micha@primebrick.local")).rejects.toThrow(/not suspended/i);
+  });
+
+  it("a soft-deleted trigger is rejected — user intent outranks; restore the trigger first", async () => {
+    seedTriggers([suspendedTrigger({ deleted_at: new Date() })]);
+    await expect(svc.resumeTriggerManual(UUID, "user:micha@primebrick.local")).rejects.toThrow(/deleted/i);
   });
 });

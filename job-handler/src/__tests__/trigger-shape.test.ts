@@ -215,9 +215,23 @@ describe("assertTriggerShape — suspension columns are system-owned", () => {
     ).rejects.toThrow(/suspended/);
   });
 
-  it("rejects a user update carrying suspended_reason — the state machine owns the vocabulary", async () => {
+  it("rejects a user update SETTING suspended_reason — users can never forge system state", async () => {
     await expect(
-      assertTriggerShape({ suspended_reason: null }, false),
+      assertTriggerShape({ suspended_reason: "transient:DISPATCH_TIMEOUT" }, false, async () => undefined),
     ).rejects.toThrow(/suspended/);
+  });
+
+  it("allows a user update CLEARING the columns on a resumable class — the manual resume IS a user capability (ratified)", async () => {
+    const existing = { schedule_spec: "@every 1d", run_as: "author", suspended_at: new Date(), suspended_reason: "transient:DISPATCH_TIMEOUT" };
+    await expect(
+      assertTriggerShape({ suspended_at: null, suspended_reason: null }, false, async () => existing),
+    ).resolves.toBeUndefined();
+  });
+
+  it("rejects a user CLEAR on identity_config even via direct entity write — D11-A enforced at the lowest layer", async () => {
+    const existing = { schedule_spec: "@every 1d", run_as: "author", suspended_at: new Date(), suspended_reason: "identity_config:AUTH_USER_CONTEXT_MISSING" };
+    await expect(
+      assertTriggerShape({ suspended_at: null }, false, async () => existing),
+    ).rejects.toThrow(/edit/i);
   });
 });

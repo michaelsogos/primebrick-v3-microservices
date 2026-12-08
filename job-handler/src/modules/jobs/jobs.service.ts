@@ -11,7 +11,7 @@ import { JobScheduleEntity } from "../../domain/entities/job_schedule_entity.js"
 import { JobRunEntity } from "../../domain/entities/job_run_entity.js";
 import { ConfigEntryEntity } from "../../domain/entities/config_entry_entity.js";
 import { callableSubjects, callablePayloadSchema, emitSubjects, emitDeclFor, subjectCoveredBy } from "../../services/callable-catalog.js";
-import { editRestores } from "../../services/suspension-classes.js";
+import { editRestores, manualRestoreAllowed } from "../../services/suspension-classes.js";
 import { resolveMapKeySchemas } from "../../services/map-key-schemas.js";
 
 /** The configuration-bearing trigger fields — a user write touching any of
@@ -90,19 +90,31 @@ export async function assertTriggerShape(
   opts?: { allowSystemColumns?: boolean },
 ): Promise<void> {
   // `suspended_at`/`suspended_reason` are SYSTEM-OWNED — the failure-budget
-  // state machine is the only writer. A user write carrying them (even
-  // null — clearing IS writing) is rejected: suspension is system-imposed
-  // by doctrine, user actions stay pause/resume/disable. The key's mere
-  // presence in the body is the violation. System actors (the budget
-  // machinery itself) write through the hook with allowSystemColumns —
-  // ownership is discriminated by actor, exactly like the other
-  // system-owned protections in the write hooks.
-  if (!opts?.allowSystemColumns && ("suspended_at" in body || "suspended_reason" in body)) {
-    throw new ValidationError(
-      "suspended_at/suspended_reason are system-owned — the failure-budget machinery writes them; users pause, resume or disable",
-    );
-  }
+  // state machine is the only writer of the suspension itself. User writes
+  // discriminate by direction:
+  //   SET (non-null)  — always rejected: users can never forge system state
+  //   CLEAR (null)    — the manual resume, ratified as a user capability:
+  //     allowed for manually-resumable classes (transient/job_fault/
+  //     platform_crypto) so the audit truthfully names the user; rejected
+  //     for identity_config (D11-A enforced at the lowest layer — even a
+  //     direct entity PATCH cannot bypass the edit-is-the-cure rule).
+  // System actors (the budget/restore machinery) write through the hook
+  // with allowSystemColumns — ownership discriminated by actor, exactly
+  // like the other system-owned protections in the write hooks.
   const existing = !isCreate && loadExisting ? await loadExisting() : undefined;
+  if (!opts?.allowSystemColumns && ("suspended_at" in body || "suspended_reason" in body)) {
+    const setting = body.suspended_at != null || body.suspended_reason != null;
+    if (setting || isCreate) {
+      throw new ValidationError(
+        "suspended_at/suspended_reason are system-owned — the failure-budget machinery writes them; users pause, resume or disable",
+      );
+    }
+    if (existing?.suspended_at != null && !manualRestoreAllowed(existing.suspended_reason as string)) {
+      throw new ValidationError(
+        "trigger suspended for an identity configuration fault — clearing as-is re-produces the same failure. Edit the trigger configuration to restore it.",
+      );
+    }
+  }
   const entity = isCreate ? body : { ...existing, ...body };
   const issues = jobTriggerShapeIssues(entity);
   if (issues.length > 0) {
