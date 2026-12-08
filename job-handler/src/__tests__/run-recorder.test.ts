@@ -37,6 +37,7 @@ vi.mock("@primebrick/dal-pg", async (importOriginal) =>
 vi.mock("../services/schedule-service.js", () => ({
   getScheduleRow: h.getScheduleRow,
   markScheduleFired: vi.fn(),
+  evaluateFailureBudget: h.evaluateFailureBudget,
 }));
 
 const svc = await import("../services/run-recorder.js");
@@ -213,11 +214,10 @@ describe("run-recorder — transport-terminal failures on trampoline subjects", 
     expect(h.add).toHaveBeenCalledTimes(1);
     const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
     expect(row.status).toBe("failed");
-    // The closed badge vocabulary is unchanged — the precise wire code is
-    // not in it, so the row normalizes to EXECUTION_ERROR while the exact
-    // cause survives at the head of error_detail.
-    expect(row.error_code).toBe("EXECUTION_ERROR");
-    expect(row.error_detail).toContain("MESSAGE_KEY_GENERATION_UNKNOWN");
+    // TIC-6 freeze: the crypto codes are IN the closed vocabulary now —
+    // recorded VERBATIM so the failure budget can classify platform_crypto
+    // (a normalized EXECUTION_ERROR would destroy the restore routing).
+    expect(row.error_code).toBe("MESSAGE_KEY_GENERATION_UNKNOWN");
     expect(row.error_detail).toContain("no key available for generation 37");
     expect(row.trigger_uuid).toBe(POISON_UUID);
     expect(row.schedule_uuid).toBe("sched-9");
@@ -316,7 +316,8 @@ describe("run-recorder — transport-terminal failures on trampoline subjects", 
       expect(h.add, `${error_code} must produce a visible failed row`).toHaveBeenCalledTimes(1);
       const row = h.add.mock.calls[0]![1] as Record<string, unknown>;
       expect(row.status).toBe("failed");
-      expect(row.error_code).toBe("EXECUTION_ERROR");
+      // TIC-6 freeze — verbatim, same platform_crypto preservation as above.
+      expect(row.error_code).toBe(error_code);
       expect(row.error_detail).toContain(error_code);
       expect(row.trigger_uuid).toBe(POISON_UUID);
     }
@@ -456,13 +457,7 @@ describe("run-recorder — failure-budget wiring + vocabulary gap closures", () 
   });
 
   it("the lost-sweep evaluates the budget per lost run — DISPATCH_TIMEOUT counts", async () => {
-    h.findAll.mockImplementation(async (entity?: unknown) => {
-      const name = (entity as { name?: string })?.name ?? "";
-      if (name.includes("job_runs")) {
-        return [{ uuid: "run-lost-1", version: 1n, status: "dispatched", trigger_uuid: "trig-lost", created_at: new Date(Date.now() - 3600_000) }];
-      }
-      return [];
-    });
+    h.findAll.mockResolvedValue([{ uuid: "run-lost-1", version: 1n, status: "dispatched", trigger_uuid: "trig-lost", created_at: new Date(Date.now() - 3600_000) }]);
     await svc.startRunRecorder();
     const sweeper = h.setProcessInterval.mock.calls.find((c) => c[0] === "job-run-sweeper");
     expect(sweeper).toBeTruthy();

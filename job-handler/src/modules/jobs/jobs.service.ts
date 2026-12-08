@@ -82,6 +82,16 @@ export async function assertTriggerShape(
   isCreate: boolean,
   loadExisting?: () => Promise<Record<string, unknown> | undefined>,
 ): Promise<void> {
+  // `suspended_at`/`suspended_reason` are SYSTEM-OWNED — the failure-budget
+  // state machine is the only writer. A user write carrying them (even
+  // null — clearing IS writing) is rejected: suspension is system-imposed
+  // by doctrine, user actions stay pause/resume/disable. The key's mere
+  // presence in the body is the violation.
+  if ("suspended_at" in body || "suspended_reason" in body) {
+    throw new ValidationError(
+      "suspended_at/suspended_reason are system-owned — the failure-budget machinery writes them; users pause, resume or disable",
+    );
+  }
   const existing = !isCreate && loadExisting ? await loadExisting() : undefined;
   const entity = isCreate ? body : { ...existing, ...body };
   const issues = jobTriggerShapeIssues(entity);

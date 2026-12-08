@@ -230,6 +230,12 @@ async function dispatch(
   eventPayload: unknown,
   msg?: { headers?: Parameters<typeof forwardAuthHeaders>[0]["headers"] },
 ): Promise<void> {
+  // Suspension gate — the single chokepoint for EVERY event-driven path
+  // (immediate dispatch AND event-match timer arm). A suspended trigger
+  // is deaf: zero dispatch, zero audit rows — the events keep flowing to
+  // every other listener, this one simply does not consume them. The
+  // badge + the 5-failure chain in the runs ARE the audit trail.
+  if (trigger.suspended_at != null) return;
   const auth = await laneAuth(trigger, msg);
   if (!auth) return;
 
@@ -422,8 +428,11 @@ export async function refreshTrigger(uuid: string): Promise<void> {
   liveTriggers.set(uuid, trigger);
   // A trigger enabled at runtime can carry an event_subject nobody was
   // subscribed to at boot — bind it now or its events never arrive.
+  // The suspended never re-arm: the re-arm path is the restore flow's
+  // job (resume/contract-change/service re-registration), never a bare
+  // row reload.
   if (trigger.event_subject) await bindSubject(trigger.event_subject);
-  else if (trigger.schedule_spec) await armTimer(trigger);
+  else if (trigger.schedule_spec && trigger.suspended_at == null) await armTimer(trigger);
 }
 
 export async function startTriggersEngine(): Promise<void> {
@@ -444,8 +453,11 @@ export async function startTriggersEngine(): Promise<void> {
   }
 
   // Schedule-only triggers arm at boot — there is no event to gate them.
+  // Suspended ones never do: the restart must not resurrect what the
+  // failure budget killed (the mirror purge is only half the hold — this
+  // gate is the other half).
   for (const trigger of liveTriggers.values()) {
-    if (!trigger.event_subject && trigger.schedule_spec) await armTimer(trigger);
+    if (!trigger.event_subject && trigger.schedule_spec && trigger.suspended_at == null) await armTimer(trigger);
   }
 
   // Reload tap: trigger CRUD publishes here so a running instance picks up

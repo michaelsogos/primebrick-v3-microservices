@@ -40,6 +40,11 @@
  *   - every arm/disarm is mirrored in job.job_schedules (observability)
  */
 
+// Re-exported hook — the run-recorder pulls the budget evaluation from
+// here (spec contract). The failure-budget ⇄ schedule-service cycle is
+// runtime-resolved: neither module touches the other's exports at init.
+export { evaluateFailureBudget } from "./failure-budget.js";
+
 import {
   ensureJobSchedule,
   cancelJobSchedule,
@@ -329,7 +334,7 @@ export async function declareSchedule(
  * this schedule; only an explicit arm/resume action may clear them.
  * `disarmed` = permanent off; `paused` = suspended until resume.
  */
-export const SUPPRESSED_STATUSES = new Set(["disarmed", "paused"]);
+export const SUPPRESSED_STATUSES = new Set(["disarmed", "paused", "suspended"]);
 
 /**
  * Disarm — cancel + read-back-absent verify + registry flip. Idempotent.

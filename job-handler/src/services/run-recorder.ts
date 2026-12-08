@@ -45,7 +45,7 @@ import {
   type JobResultMessage,
 } from "@primebrick/sdk";
 import { JobRunsService } from "../modules/jobs/jobs.service.js";
-import { getScheduleRow } from "./schedule-service.js";
+import { getScheduleRow, evaluateFailureBudget } from "./schedule-service.js";
 import { trampolineTriggerUuid } from "../domain/entities/job_trigger_entity.js";
 
 /** Owning entity surface — module-scope (I/O-free ctor, lazy DAL). */
@@ -103,6 +103,11 @@ const KNOWN_ERROR_CODES = new Set([
   "DISPATCH_ERROR",
   "DISPATCH_TIMEOUT",
   "AUTH_ACTOR_UNRESOLVABLE",
+  "AUTH_USER_CONTEXT_MISSING",
+  "MESSAGE_KEY_GENERATION_UNKNOWN",
+  "MESSAGE_PLAINTEXT_REJECTED",
+  "MESSAGE_INTEGRITY_VIOLATION",
+  "MESSAGE_DECRYPT_FAILED",
   "SCHEDULE_PAUSED",
   "SCHEDULE_DISARMED",
 ]);
@@ -162,6 +167,14 @@ async function correlateRun(data: JobResultMessage, redeliveryCount?: number): P
     },
     "system:job",
   );
+  // Terminal failure → the trigger's consecutive-failure chain may have
+  // hit the budget. Fire-and-forget: the recording is the truth being
+  // written, the suspension is its consequence — never block one on the
+  // other. `succeeded` breaks the chain by construction (no evaluation).
+  if (data.status === "failed") {
+    const triggerUuid = row.trigger_uuid ?? data.trigger_uuid;
+    if (triggerUuid) void evaluateFailureBudget(triggerUuid).catch(() => {});
+  }
   return true;
 }
 
@@ -207,6 +220,9 @@ async function recordDirectRun(data: JobResultMessage, redeliveryCount?: number)
     },
     `system:${parsed?.service_code ?? "job"}`,
   );
+  // Same budget hook as the correlate path — a terminal failure counts
+  // toward the trigger's consecutive chain whoever recorded it.
+  if (data.status === "failed") void evaluateFailureBudget(triggerUuid).catch(() => {});
 }
 
 /**
@@ -234,6 +250,9 @@ async function sweepLostRuns(): Promise<void> {
       logger.warn(`run-recorder: run ${row.uuid} (${row.trigger ?? row.trigger_uuid}) dispatched but never reported — lost`, {
         tags: ["jobs"],
       });
+      // `lost` counts toward the budget (transient class) — the sweeper
+      // IS a terminal write path like any other.
+      if (row.trigger_uuid) void evaluateFailureBudget(row.trigger_uuid).catch(() => {});
     } catch (err) {
       logger.warn(`run-recorder: lost-sweep update failed for ${row.uuid} (${String(err)})`, { tags: ["jobs"] });
     }

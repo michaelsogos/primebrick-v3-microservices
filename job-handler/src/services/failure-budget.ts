@@ -24,7 +24,7 @@
  *     restore only ever undoes the system's own action — never user intent.
  */
 
-import { logger } from "@primebrick/sdk";
+import { logger, NatsClient } from "@primebrick/sdk";
 import { Filter, field, Sort } from "@primebrick/dal-pg";
 import { getDal } from "../db/dal.js";
 import { JobTriggerEntity, TRIGGER_SCHEDULE_SUBJECT_PREFIX } from "../domain/entities/job_trigger_entity.js";
@@ -134,6 +134,14 @@ export async function evaluateFailureBudget(triggerUuid: string): Promise<void> 
   if (trigger.schedule_spec != null) {
     await disarmSchedule(`${TRIGGER_SCHEDULE_SUBJECT_PREFIX}${triggerUuid}`, SUSPENSION_ACTOR, "suspended");
   }
+
+  // The live engine must reload the row — its in-memory copy predates the
+  // suspension and would keep dispatching event-only triggers until the
+  // next restart. Same control-plane contract jobs.service uses (core
+  // pub/sub, lossy by design: a miss self-heals at restart).
+  NatsClient.publishEphemeralLossy("jobs.ctl.triggers.changed", { trigger_uuid: triggerUuid }).catch((err) => {
+    logger.warn(`suspension reload publish failed (${String(err)})`, { tags: ["jobs"] });
+  });
 
   logger.warn(`trigger ${triggerUuid} suspended after ${FAILURE_BUDGET} consecutive failures (${reason})`, {
     tags: ["jobs"],
