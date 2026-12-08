@@ -82,9 +82,10 @@ vi.mock("../services/callable-catalog.js", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../services/callable-catalog.js")>();
   return {
     ...orig,
-    callableSubjects: async () => new Set(["emailsender.send"]),
+    callableSubjectKnown: async (s: string) => s === "emailsender.send",
     callablePayloadSchema: async () => CALLABLE_SCHEMA,
-    emitSubjects: async () => new Set(EMITS.keys()),
+    emitSubjectKnown: async (s: string) =>
+      EMITS.has(s) || [...EMITS.keys()].some((p) => orig.subjectCoveredBy(p, s)),
     emitDeclFor: emitDeclForMock,
   };
 });

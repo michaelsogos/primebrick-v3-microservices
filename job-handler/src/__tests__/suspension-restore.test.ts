@@ -56,9 +56,9 @@ vi.mock("../modules/jobs/jobs.service.js", async (importOriginal) => ({
 }));
 vi.mock("../services/callable-catalog.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/callable-catalog.js")>()),
-  callableSubjects: async () => new Set(["emailsender.send", "crm.emit_fake_event"]),
+  callableSubjectKnown: async (s: string) => s === "emailsender.send" || s === "crm.emit_fake_event",
   callablePayloadSchema: async () => undefined,
-  emitSubjects: async () => new Set(["customer.updated"]),
+  emitSubjectKnown: async (s: string) => s === "customer.updated",
   emitDeclFor: async () => undefined,
   subjectCoveredBy: () => false,
 }));

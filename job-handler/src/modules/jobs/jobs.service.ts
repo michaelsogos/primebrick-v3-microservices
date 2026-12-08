@@ -10,7 +10,7 @@ import { JobTriggerEntity } from "../../domain/entities/job_trigger_entity.js";
 import { JobScheduleEntity } from "../../domain/entities/job_schedule_entity.js";
 import { JobRunEntity } from "../../domain/entities/job_run_entity.js";
 import { ConfigEntryEntity } from "../../domain/entities/config_entry_entity.js";
-import { callableSubjects, callablePayloadSchema, callablePermissions, emitSubjects, emitDeclFor, subjectCoveredBy } from "../../services/callable-catalog.js";
+import { callableSubjectKnown, emitSubjectKnown, callablePayloadSchema, callablePermissions, emitDeclFor } from "../../services/callable-catalog.js";
 import { editRestores, manualRestoreAllowed } from "../../services/suspension-classes.js";
 import { resolveMapKeySchemas } from "../../services/map-key-schemas.js";
 
@@ -45,8 +45,7 @@ export function publishTriggerChanged(uuid: unknown): void {
 async function assertCallableTarget(body: Record<string, unknown>): Promise<void> {
   const target = body["target_subject"];
   if (typeof target !== "string" || target.length === 0) return; // NOT NULL violations surface as column errors
-  const subjects = await callableSubjects();
-  if (!subjects.has(target)) {
+  if (!(await callableSubjectKnown(target))) {
     throw new ValidationError(
       `target_subject "${target}" is not a declared callable — pick a subject from census.callables`,
     );
@@ -64,14 +63,11 @@ async function assertCallableTarget(body: Record<string, unknown>): Promise<void
 export async function assertEmitSubject(body: Record<string, unknown>): Promise<void> {
   const event = body["event_subject"];
   if (typeof event !== "string" || event.length === 0) return; // NOT NULL/shape violations surface elsewhere
-  const subjects = await emitSubjects();
-  if (subjects.has(event)) return;
-  for (const pattern of subjects) {
-    if (subjectCoveredBy(pattern, event)) return;
+  if (!(await emitSubjectKnown(event))) {
+    throw new ValidationError(
+      `event_subject "${event}" is not a declared emit — pick a subject from census.emits`,
+    );
   }
-  throw new ValidationError(
-    `event_subject "${event}" is not a declared emit — pick a subject from census.emits`,
-  );
 }
 
 /**

@@ -94,8 +94,7 @@ async function fetchCensus(): Promise<void> {
   }
 }
 
-async function catalogEntries(): Promise<Map<string, Record<string, unknown> | undefined>> {
-  if (catalog.size === 0) await fetchCensus();
+function mergedCallableEntries(): Map<string, Record<string, unknown> | undefined> {
   const all = new Map<string, Record<string, unknown> | undefined>();
   for (const subjects of catalog.values()) {
     for (const [s, schema] of subjects) if (!all.has(s)) all.set(s, schema);
@@ -103,12 +102,35 @@ async function catalogEntries(): Promise<Map<string, Record<string, unknown> | u
   return all;
 }
 
+async function catalogEntries(): Promise<Map<string, Record<string, unknown> | undefined>> {
+  if (catalog.size === 0) await fetchCensus();
+  return mergedCallableEntries();
+}
+
 /**
- * Union of every callable subject declared by live services. Lazy backstop
- * for callers that race the boot-time `startCallableCatalog` census fetch.
+ * Negative-lookup census re-fetch — the boot-race healer (TOC-8, user
+ * direction 2026-12-08: exactly ONE re-fetch per lookup, never a double,
+ * never a loop). The race, proven live: job-handler booting in parallel
+ * with another service can miss it in BOTH the cold census fetch and the
+ * registration broadcast (±100ms window); the catalog then rejects a LIVE
+ * service's callables for minutes, because nothing ever reconciles a
+ * partially populated catalog. The heal happens at exactly the decision
+ * point: a lookup about to answer "unknown" re-reads the census ONCE —
+ * the service is registered in the registry by then, so the catalog
+ * heals itself. A subject still unknown after that single re-read is
+ * final: the caller rejects, no retries. Fetch budget per lookup: the
+ * cold-start population fetch counts as the lookup's one fetch — a fresh
+ * full census that lacks the subject has already answered.
  */
-export async function callableSubjects(): Promise<Set<string>> {
-  return new Set((await catalogEntries()).keys());
+export async function callableSubjectKnown(subject: string): Promise<boolean> {
+  let fetched = false;
+  if (catalog.size === 0) {
+    await fetchCensus();
+    fetched = true;
+  }
+  if (mergedCallableEntries().has(subject)) return true;
+  if (!fetched) await fetchCensus();
+  return mergedCallableEntries().has(subject);
 }
 
 /**
@@ -135,13 +157,17 @@ export async function callablePermissions(subject: string): Promise<readonly str
   return laneCatalog.get(subject);
 }
 
-async function emitCatalogEntries(): Promise<Map<string, Record<string, unknown> | undefined>> {
-  if (emitCatalog.size === 0) await fetchCensus();
+function mergedEmitEntries(): Map<string, Record<string, unknown> | undefined> {
   const all = new Map<string, Record<string, unknown> | undefined>();
   for (const subjects of emitCatalog.values()) {
     for (const [s, schema] of subjects) if (!all.has(s)) all.set(s, schema);
   }
   return all;
+}
+
+async function emitCatalogEntries(): Promise<Map<string, Record<string, unknown> | undefined>> {
+  if (emitCatalog.size === 0) await fetchCensus();
+  return mergedEmitEntries();
 }
 
 /**
@@ -157,12 +183,33 @@ export async function emitPayloadSchema(
   return (await emitCatalogEntries()).get(subject);
 }
 
+/** Coverage check over a merged emit view — exact declaration first, then
+ *  the first wildcard pattern spanning the subject. */
+function emitCoveredBy(entries: Map<string, Record<string, unknown> | undefined>, subject: string): boolean {
+  if (entries.has(subject)) return true;
+  for (const pattern of entries.keys()) {
+    if (subjectCoveredBy(pattern, subject)) return true;
+  }
+  return false;
+}
+
 /**
- * Union of every emit subject declared by live services — wildcard
- * patterns included (the form's `census.emits` combo is the same list).
+ * Emit-side twin of `callableSubjectKnown` — same contract, same budget:
+ * a lookup about to answer "uncovered" re-reads the census exactly ONCE
+ * (the cold-start population counts as that one fetch), healing the
+ * boot-race hole at the decision point; still uncovered after the single
+ * re-read is final. Coverage is wildcard-aware — a concrete subject is
+ * known when any declared pattern spans it.
  */
-export async function emitSubjects(): Promise<Set<string>> {
-  return new Set((await emitCatalogEntries()).keys());
+export async function emitSubjectKnown(subject: string): Promise<boolean> {
+  let fetched = false;
+  if (emitCatalog.size === 0) {
+    await fetchCensus();
+    fetched = true;
+  }
+  if (emitCoveredBy(mergedEmitEntries(), subject)) return true;
+  if (!fetched) await fetchCensus();
+  return emitCoveredBy(mergedEmitEntries(), subject);
 }
 
 /**

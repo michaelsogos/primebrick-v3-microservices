@@ -51,7 +51,7 @@ vi.mock("../services/callable-catalog.js", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../services/callable-catalog.js")>();
   return {
     ...orig,
-    callableSubjects: async () => new Set(PERMISSIONS.keys()),
+    callableSubjectKnown: async (subject: string) => PERMISSIONS.has(subject),
     callablePermissions: async (subject: string) => PERMISSIONS.get(subject),
   };
 });

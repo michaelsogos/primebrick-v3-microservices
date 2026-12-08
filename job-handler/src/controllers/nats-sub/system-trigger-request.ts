@@ -22,7 +22,7 @@ import {
   logger,
 } from "@primebrick/sdk";
 import { callerServiceCode } from "../../services/schedule-service.js";
-import { callableSubjects } from "../../services/callable-catalog.js";
+import { callableSubjectKnown } from "../../services/callable-catalog.js";
 import { materializeSystemJobs, type SystemJobDecl } from "../../services/system-triggers.js";
 import { ScheduleDeclarationError } from "../../services/schedule-service.js";
 
@@ -92,7 +92,6 @@ export async function registerSystemTriggerRoutes(): Promise<void> {
         handler: async ({ request, msg }) => {
           const caller = callerServiceCode(msg.headers?.get("user-agent") ?? undefined);
           const { jobs } = request as { jobs: SystemJobDecl[] };
-          const callables = await callableSubjects();
           for (const j of jobs) {
             if (!j.key.startsWith(`${caller}.`)) {
               throw new ScheduleDeclarationError(
@@ -100,7 +99,7 @@ export async function registerSystemTriggerRoutes(): Promise<void> {
                 `service "${caller}" cannot materialize "${j.key}" — keys live inside the caller's namespace`,
               );
             }
-            if (!j.target_subject.startsWith(`${caller}.`) && !callables.has(j.target_subject)) {
+            if (!j.target_subject.startsWith(`${caller}.`) && !(await callableSubjectKnown(j.target_subject))) {
               throw new ScheduleDeclarationError(
                 "FOREIGN_NAMESPACE",
                 `job "${j.key}" target "${j.target_subject}" is neither in the caller's namespace nor a declared callable`,
