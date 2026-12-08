@@ -341,7 +341,7 @@ export const SUPPRESSED_STATUSES = new Set(["disarmed", "paused"]);
 export async function disarmSchedule(
   scheduleSubject: string,
   actor: string,
-  to: "disarmed" | "stopped" | "paused" = "disarmed",
+  to: "disarmed" | "stopped" | "paused" | "suspended" = "disarmed",
 ): Promise<void> {
   if (!SUBJECT_RE.test(scheduleSubject)) {
     throw new ScheduleDeclarationError(

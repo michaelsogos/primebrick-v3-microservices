@@ -117,6 +117,24 @@ export class JobTriggerEntity
   @Column({ length: 20, nullable: false })
   run_as!: string;
 
+  /** System-imposed suspension instant — written ONLY by the failure-budget
+   *  machinery, NEVER user-writable (suspension is system-imposed by
+   *  doctrine; user actions stay pause/resume/disable). A non-NULL value
+   *  IS the suspension: the engine never arms nor dispatches a suspended
+   *  trigger, and every automatic restore only undoes the system's own
+   *  action — safe by construction. */
+  @Column({ pgType: "timestamptz", nullable: true })
+  suspended_at?: Date;
+
+  /** Why the system suspended — `<class>:<error_code>` composite. The
+   *  class routes the restore: transient → silent at the target service's
+   *  re-registration; job_fault → module contract change / manual;
+   *  platform_crypto → re-arm re-seals with the current key generation
+   *  (the cure); identity_config → editing the incoherent configuration
+   *  is the cure. System-owned like `suspended_at`. */
+  @Column({ nullable: true })
+  suspended_reason?: string;
+
   /** System-owned trigger — `system_key IS NOT NULL`. True rows carry a
    *  code-owned interchange contract: event/target/run_as/payload_map/
    *  filter are frozen (the `depends_on.set` gate on `system_key` + the

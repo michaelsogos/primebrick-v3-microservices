@@ -30,7 +30,7 @@ import { JobRunEntity } from "../domain/entities/job_run_entity.js";
 const h = vi.hoisted(() => ({
   findAll: vi.fn(async (_entity?: unknown, ..._rest: unknown[]) => [] as unknown[]),
   add: vi.fn(async () => ({ uuid: "row-1" })),
-  update: vi.fn(async () => ({})),
+  update: vi.fn(async (..._args: unknown[]) => ({})),
   disarmSchedule: vi.fn(async (_subject?: unknown, _actor?: unknown, _to?: unknown) => {}),
   reset() {
     this.findAll.mockReset().mockResolvedValue([]);
