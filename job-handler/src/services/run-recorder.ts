@@ -141,6 +141,19 @@ function parseTarget(target: string): { service_code: string; run_as: "user" | "
 }
 
 /**
+ * The run row's attempt count (TOC-6(c), user-ratified 1-based semantics:
+ * 1 = first-try success). The truthful source is `fire_attempts` — the
+ * FIRE stream's own delivery count embedded in the result contract.
+ * Legacy publishers lack the field: degrade to the result message's
+ * delivery count (pre-TOC-6 behavior — a number that says nothing about
+ * the fire, but the best a legacy wire can do).
+ */
+function fireAttemptsOf(data: JobResultMessage, resultRedeliveryCount?: number): number | undefined {
+  if (data.fire_attempts !== undefined) return Number(data.fire_attempts);
+  return resultRedeliveryCount;
+}
+
+/**
  * UPDATE the `dispatched` row the forwarder inserted before stamping
  * `x-job-run-id`. Last write wins: redelivered executions and late
  * results after a `lost` verdict all land here — the most recent
@@ -277,7 +290,7 @@ export async function startRunRecorder(): Promise<void> {
       // existed, so no forwarder-owned row can ever appear — the recorder
       // owns this visibility itself.
       if (data.run_id) {
-        const correlated = await correlateRun(data, meta.info?.redeliveryCount);
+        const correlated = await correlateRun(data, fireAttemptsOf(data, meta.info?.redeliveryCount));
         if (correlated) return;
         logger.warn(
           `run-recorder: result for unknown run_id ${data.run_id} on "${meta.subject}" — falling back to trigger lineage`,
@@ -291,7 +304,7 @@ export async function startRunRecorder(): Promise<void> {
         logger.warn(`run-recorder: uncorrelated result on "${meta.subject}" — dropped`, { tags: ["jobs"] });
         return;
       }
-      await recordDirectRun(data, meta.info?.redeliveryCount);
+      await recordDirectRun(data, fireAttemptsOf(data, meta.info?.redeliveryCount));
     },
   });
 
