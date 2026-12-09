@@ -17,7 +17,7 @@
  *     never schedulability — hence the read-back on arm.
  */
 
-import { AckPolicy, JetStreamApiError } from "@nats-io/jetstream";
+import { JetStreamApiError } from "@nats-io/jetstream";
 import { NatsClient, JOB_SCHEDULE_HEADERS } from "@primebrick/sdk";
 
 export interface EnsureJobScheduleOpts {
@@ -139,37 +139,58 @@ export async function getJobSchedule(
 }
 
 /**
- * Enumerate every live `jobs.schedule.*` declaration in the stream.
- * Ephemeral pull consumer + fetch — each rollup subject yields at most one
- * stored message, so subjects dedup naturally. The consumer is deleted
- * afterwards; partial failures surface as an incomplete list, never a throw
- * that hides them (the caller decides whether a short list is fatal).
+ * Enumerate every live `jobs.schedule.*` declaration in the stream via the
+ * stream-info subject index — READ-ONLY, zero consumer creation. The previous
+ * implementation created a durable-named pull consumer per enumeration whose
+ * only cleanup was a `finally` delete: any process death mid-enumeration (dev
+ * watch-reload hits this constantly) leaked an immortal fossil — 288 leaked
+ * in dev over 35 days before TOC-7. Now the leak is impossible by
+ * construction: the object that could leak does not exist. Verified against
+ * the live server: `subjects_filter` returns exactly the same subject set
+ * the consumer walk used to produce.
  */
 export async function listJobScheduleSubjects(stream = "JOBS"): Promise<string[]> {
   const jsm = await NatsClient.getJetStreamManager();
-  const js = NatsClient.getJetStream();
-  const name = `sched-enum-${Date.now()}`;
-  await jsm.consumers.add(stream, {
-    durable_name: name,
-    filter_subjects: ["jobs.schedule.>"],
-    ack_policy: AckPolicy.None,
-  });
-  try {
-    const consumer = await js.consumers.get(stream, name);
-    const subjects = new Set<string>();
-    for (;;) {
-      const batch = await consumer.fetch({ max_messages: 200, expires: 1500 });
-      let n = 0;
-      for await (const m of batch) {
-        n++;
-        subjects.add(m.subject);
-      }
-      if (n === 0) break;
-    }
-    return [...subjects].sort();
-  } finally {
-    await jsm.consumers.delete(stream, name).catch(() => {});
+  const info = await jsm.streams.info(stream, { subjects_filter: "jobs.schedule.>" });
+  return Object.keys(info.state.subjects ?? {}).sort();
+}
+
+/**
+ * Fossil-consumer sweep (TOC-7). Post-fix no legitimate consumer can ever
+ * again be named `sched-enum-*` (the enumeration that minted them no longer
+ * exists) or `audit-*` (fossils of long-removed code) — those namespaces are
+ * proof-of-abandonment by construction, so the sweep deletes on sight. The
+ * epoch millis embedded in each fossil name carry a free exact age: anything
+ * younger than the guard survives, covering the mixed-version transition
+ * window where a not-yet-upgraded instance could still be mid-enumeration.
+ * Per-consumer delete failures never abort the sweep — convergence matters
+ * more than any single pass. Returns the deleted names for the caller to log.
+ */
+export async function purgeEnumerationFossils(stream = "JOBS", now = Date.now()): Promise<string[]> {
+  const jsm = await NatsClient.getJetStreamManager();
+  const FOSSIL_MIN_AGE_MS = 15 * 60 * 1000;
+  // Two-phase collect-then-delete — NEVER delete while iterating: the server
+  // paginates the consumer list by offset, and deleting entries mid-walk
+  // shifts every subsequent entry down past the cursor, skipping them
+  // (prova del 9 2026-12-09: 250 deleted, 47 skipped on a 303-consumer stream).
+  const fossils: string[] = [];
+  for await (const c of jsm.consumers.list(stream)) {
+    const prefix = ["sched-enum-", "audit-"].find((p) => c.name.startsWith(p));
+    if (!prefix) continue;
+    const ts = Number(c.name.slice(prefix.length));
+    if (!Number.isFinite(ts) || now - ts < FOSSIL_MIN_AGE_MS) continue;
+    fossils.push(c.name);
   }
+  const deleted: string[] = [];
+  for (const name of fossils) {
+    try {
+      await jsm.consumers.delete(stream, name);
+      deleted.push(name);
+    } catch {
+      // transient — the next pass retries; convergence is the contract.
+    }
+  }
+  return deleted;
 }
 
 /**

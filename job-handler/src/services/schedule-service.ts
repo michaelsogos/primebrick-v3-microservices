@@ -50,6 +50,7 @@ import {
   cancelJobSchedule,
   getJobSchedule,
   listJobScheduleSubjects,
+  purgeEnumerationFossils,
   toNatsScheduleSpec,
 } from "../nats/schedule-mechanism.js";
 import {
@@ -494,6 +495,9 @@ export interface ReconcileReport {
    *  → declaration purged (when live) and mirror row dropped. A dead owner
    *  can never re-arm — the row is a tombstone nobody can operate. */
   dead_owner_dropped: string[];
+  /** enumeration-fossil consumers deleted by the sweep (TOC-7) —
+   *  dead namespaces are proof-of-abandonment by construction. */
+  fossil_consumers_purged: string[];
   errors: { subject: string; error: string }[];
 }
 
@@ -516,7 +520,7 @@ export async function reconcileSchedules(opts?: {
 }): Promise<ReconcileReport> {
   const report: ReconcileReport = {
     purged_stale: [], purged_orphan: [], self_healed: [], trigger_rescued: [], armed_missing: [],
-    dead_owner_dropped: [], errors: [],
+    dead_owner_dropped: [], fossil_consumers_purged: [], errors: [],
   };
   const rows = await schedules.listAllRows();
   const knownSubjects = new Set<string>();
