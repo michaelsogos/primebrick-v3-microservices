@@ -17,6 +17,7 @@ import { JobAuthConfigPort } from "./adapters/auth-ports-adapter.js";
 import { jobServiceRouteHandler } from "./service-routes.js";
 import { registerSystemTriggerRoutes } from "./controllers/nats-sub/system-trigger-request.js";
 import { reconcileSchedules } from "./services/schedule-service.js";
+import { resealPayloadSources } from "./services/source-resealer.js";
 import { startRunRecorder, JOBS_STREAM } from "./services/run-recorder.js";
 import { startDueForwarder } from "./services/due-forwarder.js";
 import { startCallableCatalog } from "./services/callable-catalog.js";
@@ -135,6 +136,22 @@ async function main(): Promise<void> {
         setProcessInterval("schedule-reconcile", reconcileMs, () => {
           reconcileSchedules(reconcileOpts).catch((err) => {
             logger.warn(`periodic schedule reconcile failed (${String(err)})`, { tags: ["jobs"] });
+          });
+        });
+      }
+      // TOC-5b payload-source reseal — boot pass + config-governed periodic
+      // (`reseal_interval_ms`, 0 disables, default 12h). Rotation runs on a
+      // 7-day cap, so a twice-daily pass re-wraps every source long before
+      // its generation leaves the retained window. Same one-function rule
+      // as reconcile: boot and steady state share the single code path.
+      await resealPayloadSources().catch((err) => {
+        logger.warn(`boot source reseal failed (${String(err)})`, { tags: ["jobs"] });
+      });
+      const resealMs = ctx.configLoader.getTyped("reseal_interval_ms", Number) ?? 43_200_000;
+      if (resealMs > 0) {
+        setProcessInterval("source-reseal", resealMs, () => {
+          resealPayloadSources().catch((err) => {
+            logger.warn(`periodic source reseal failed (${String(err)})`, { tags: ["jobs"] });
           });
         });
       }
