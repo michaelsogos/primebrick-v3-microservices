@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   cancel: vi.fn(async (_subject?: unknown, _cancel?: unknown) => BigInt(8)),
   get: vi.fn(async (_subject?: unknown) => null as unknown),
   list: vi.fn(async () => [] as string[]),
+  purge: vi.fn(async () => [] as string[]),
+  logDone: vi.fn(),
   findAll: vi.fn(async () => [] as unknown[]),
   add: vi.fn(async (_entity?: unknown, _row?: unknown) => ({ uuid: "sched-row-1" })),
   update: vi.fn(async () => ({})),
@@ -35,6 +37,9 @@ const h = vi.hoisted(() => ({
     this.get.mockResolvedValue(null);
     this.list.mockReset();
     this.list.mockResolvedValue([]);
+    this.purge.mockReset();
+    this.purge.mockResolvedValue([]);
+    this.logDone.mockReset();
     this.findAll.mockReset();
     this.findAll.mockResolvedValue([]);
     this.add.mockReset();
@@ -52,10 +57,11 @@ vi.mock("../nats/schedule-mechanism.js", async (importOriginal) => ({
   cancelJobSchedule: h.cancel,
   getJobSchedule: h.get,
   listJobScheduleSubjects: h.list,
+  purgeEnumerationFossils: h.purge,
 }));
 vi.mock("@primebrick/sdk", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@primebrick/sdk")>()),
-  logger: { done: () => {}, warn: () => {}, info: () => {}, error: () => {}, debug: () => {} },
+  logger: { done: h.logDone, warn: () => {}, info: () => {}, error: () => {}, debug: () => {} },
 }));
 vi.mock("@primebrick/dal-pg", async (importOriginal) =>
   dalPgMock({ findAll: h.findAll, add: h.add, update: h.update, hardDelete: h.hardDelete }, importOriginal),
@@ -432,5 +438,38 @@ describe("reconcileSchedules — strict enforcement", () => {
     expect(rescue).not.toHaveBeenCalled();
     expect(report.trigger_rescued).toEqual([]);
     expect(report.armed_missing).toEqual([]);
+  });
+
+  it("reconcile-invokes-fossil-sweep — TOC-7 wiring: the periodic reconcile runs purgeEnumerationFossils and reports fossils in the report", async () => {
+    h.findAll.mockResolvedValue([]);
+    h.purge.mockResolvedValue(["sched-enum-1700000000000"]);
+
+    const report = await svc.reconcileSchedules();
+
+    expect(h.purge).toHaveBeenCalledTimes(1);
+    expect(report.fossil_consumers_purged).toEqual(["sched-enum-1700000000000"]);
+  });
+
+  it("reconcile-log-line-truth — the one line operators read reports the dead_owner and fossils buckets, never hides them", async () => {
+    h.findAll.mockResolvedValue([mirrorRow({ status: "armed" })]);
+    h.get.mockResolvedValue(decl({ subject: "jobs.schedule.job.trig-1" }));
+    const deadOwners = vi.fn(async () => new Set(["00000000-0000-7000-8000-000000000001"]));
+    h.purge.mockResolvedValue(["audit-1700000000000"]);
+
+    await svc.reconcileSchedules({ deadTriggerUuids: deadOwners });
+
+    const line = String((h.logDone.mock.calls[0] ?? [])[0] ?? "");
+    expect(line).toContain("1 dead-owner-dropped");
+    expect(line).toContain("1 fossils-purged");
+    expect(line).toContain("errors");
+  });
+
+  it("reconcile-sweep-failure-is-contained — a sweep error lands in report.errors, never aborts the pass", async () => {
+    h.findAll.mockResolvedValue([]);
+    h.purge.mockRejectedValue(new Error("nats away"));
+
+    const report = await svc.reconcileSchedules();
+
+    expect(report.errors.some((e) => e.error.includes("fossil sweep failed"))).toBe(true);
   });
 });

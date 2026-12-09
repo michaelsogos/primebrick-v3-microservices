@@ -650,11 +650,22 @@ export async function reconcileSchedules(opts?: {
     }
   }
 
+  // Enumeration-fossil sweep — post-TOC-7 nothing legitimate can carry the
+  // sched-enum-*/audit-* names, so they are proof-of-abandonment on sight.
+  // Idempotent, self-healing: converges to zero and stays there without any
+  // retention policy.
+  try {
+    report.fossil_consumers_purged = await purgeEnumerationFossils();
+  } catch (error) {
+    report.errors.push({ subject: "JOBS", error: `fossil sweep failed: ${String(error)}` });
+  }
+
   lastReconcileReport = report;
   logger.done(
     `schedule reconcile: ${report.purged_stale.length} stale-purged, ${report.purged_orphan.length} orphan-purged, ` +
       `${report.self_healed.length} self-healed, ${report.trigger_rescued.length} trigger-rescued, ` +
-      `${report.armed_missing.length} armed-missing, ${report.errors.length} errors`,
+      `${report.armed_missing.length} armed-missing, ${report.dead_owner_dropped.length} dead-owner-dropped, ` +
+      `${report.fossil_consumers_purged.length} fossils-purged, ${report.errors.length} errors`,
     { tags: ["jobs"] },
   );
   return report;
