@@ -281,14 +281,29 @@ async function dispatch(
     // a service-owned callable subject does not. The schedule fires on the
     // JH-internal forward trampoline; the due-forwarder republishes
     // `payload` verbatim to `trigger.target_subject`.
+    //
+    // TOC-5a — ADR-51 fire-time indirection (fork B, ratified D1/D2/D3
+    // 2026-12-09): the declaration is pure timing + pointers and never
+    // embeds the business envelope. The envelope lives on the per-trigger
+    // source subject `jobs.payload.job.<uuid>` (stream-captured) as the
+    // latest rollup-compacted message; at fire time the scheduler reads
+    // THAT message and fires its payload+headers verbatim. Resealing the
+    // payload (key rotation) never moves the schedule — the declaration
+    // is never republished for maintenance. Publish ordering: source
+    // BEFORE declaration, so a fire can never beat the source into the
+    // stream. `Nats-Rollup: sub` keeps exactly one source message per
+    // trigger and never propagates into fires — the server does not
+    // forward reserved `Nats-*` headers at fire republication (verified
+    // live: real due-lane fires carry no Nats-Rollup).
+    const sourceSubject = `jobs.payload.job.${trigger.uuid}`;
+    await NatsClient.publish(sourceSubject, envelope, { ...auth.headers, "Nats-Rollup": "sub" });
     await declareSchedule({
       schedule_subject: triggerScheduleSubject(trigger),
       schedule: trigger.schedule_spec,
       target: forwardSubject(auth.lane, trigger),
       trigger_uuid: trigger.uuid,
-      payload: envelope,
+      source: sourceSubject,
       mirror_target: trigger.target_subject,
-      forwardHeaders: auth.headers,
     });
   } else {
     // Immediate — the envelope lands on the same trampoline the due-

@@ -152,15 +152,26 @@ describe("triggers-engine — event + schedule (gated timer)", () => {
         target: "jobs.due.user.job.forward.trig-1",
         mirror_target: "emailsender.send",
         trigger_uuid: "trig-1",
-        forwardHeaders: { "x-user-id": "actor-9", "x-user-locale": "it-IT" },
-        payload: expect.objectContaining({
-          target: "emailsender.send",
-          payload: { vip: true },
-          schedule_subject: "jobs.schedule.job.trig-1",
-        }),
+        source: "jobs.payload.job.trig-1",
       }),
     );
-    expect(h.jetstreamPublish).not.toHaveBeenCalled(); // gated → armed, not fired
+    // TOC-5a: envelope + auth headers ride the rollup'd source message —
+    // the declaration stays pure timing + pointers.
+    const src = h.jetstreamPublish.mock.calls.find((c) => c[0] === "jobs.payload.job.trig-1");
+    expect(src, "source publish on jobs.payload.job.trig-1").toBeTruthy();
+    const [, srcPayload, srcHeaders] = src as [string, Record<string, unknown>, Record<string, string>];
+    expect(srcPayload).toEqual(
+      expect.objectContaining({
+        target: "emailsender.send",
+        payload: { vip: true },
+        schedule_subject: "jobs.schedule.job.trig-1",
+      }),
+    );
+    expect(srcHeaders).toEqual(
+      expect.objectContaining({ "x-user-id": "actor-9", "x-user-locale": "it-IT", "Nats-Rollup": "sub" }),
+    );
+    // gated → armed, not fired: nothing lands on the due trampoline
+    expect(h.jetstreamPublish.mock.calls.filter((c) => String(c[0]).startsWith("jobs.due."))).toHaveLength(0);
   });
 
   it("a non-matching event disarms (fail-closed)", async () => {
@@ -324,8 +335,14 @@ describe("triggers-engine — schedule only (pure timer)", () => {
     expect(h.declareSchedule).toHaveBeenCalledWith(
       expect.objectContaining({
         target: "jobs.due.user.job.forward.trig-4",
-        forwardHeaders: { "x-user-id": "author-7", "x-resolved": "yes" },
+        source: "jobs.payload.job.trig-4",
       }),
+    );
+    // the resolved author identity rides the source message headers (TOC-5a)
+    const src = h.jetstreamPublish.mock.calls.find((c) => c[0] === "jobs.payload.job.trig-4");
+    expect(src).toBeTruthy();
+    expect((src as [string, unknown, Record<string, string>])[2]).toEqual(
+      expect.objectContaining({ "x-user-id": "author-7", "x-resolved": "yes" }),
     );
   });
 
@@ -461,5 +478,75 @@ describe("triggers-engine — suspended triggers never dispatch (failure-budget 
     const handler = events.get("customer.updated");
     await handler!({}, userMsg);
     expect(h.declareSchedule, "event-match re-arm suppressed while suspended").not.toHaveBeenCalled();
+  });
+});
+
+describe("triggers-engine — TOC-5a source-based arm (ADR-51 fire-time indirection)", () => {
+  // End-user contract (fork B, ratified D1/D2/D3 2026-12-09): the schedule
+  // declaration is pure timing + pointers and NEVER embeds the business
+  // envelope. The envelope lives on a per-trigger source subject
+  // (`jobs.payload.job.<uuid>`, stream-captured) as the latest rollup'd
+  // message. At fire time the scheduler reads THAT message and fires its
+  // payload+headers verbatim — so resealing the payload never moves the
+  // schedule, and key rotation can re-wrap the source in place.
+  const timer = () =>
+    mkTrigger({
+      uuid: "trig-src",
+      name: "src-timer",
+      event_subject: undefined,
+      schedule_spec: "@every 1h",
+      run_as: "system",
+    });
+
+  it("arming publishes the envelope on the per-trigger source subject with rollup compaction", async () => {
+    await boot([timer()]);
+    const call = h.jetstreamPublish.mock.calls.find(
+      (c) => c[0] === "jobs.payload.job.trig-src",
+    );
+    expect(call, "a durable publish on jobs.payload.job.trig-src").toBeTruthy();
+    const [, payload, headers] = call as [string, Record<string, unknown>, Record<string, string>];
+    expect(payload).toEqual(
+      expect.objectContaining({
+        target: "emailsender.send",
+        schedule_subject: "jobs.schedule.job.trig-src",
+      }),
+    );
+    expect(headers?.["Nats-Rollup"]).toBe("sub");
+  });
+
+  it("the declaration is lightweight: carries the source pointer and NO embedded payload", async () => {
+    await boot([timer()]);
+    expect(h.declareSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({
+        schedule_subject: "jobs.schedule.job.trig-src",
+        source: "jobs.payload.job.trig-src",
+      }),
+    );
+    const arg = h.declareSchedule.mock.calls[0][0] as Record<string, unknown>;
+    expect(arg.payload ?? null).toBeNull();
+  });
+
+  it("the source publish precedes the declaration (a fire can never beat the source)", async () => {
+    await boot([timer()]);
+    const order: string[] = [];
+    for (const c of h.jetstreamPublish.mock.calls) if (c[0] === "jobs.payload.job.trig-src") order.push("source");
+    for (const _c of h.declareSchedule.mock.calls) order.push("decl");
+    expect(order[0]).toBe("source");
+  });
+
+  it("the immediate (no-schedule) path is untouched — no source publish, envelope straight to the trampoline", async () => {
+    const { events } = await boot([
+      mkTrigger({
+        uuid: "trig-imm",
+        event_subject: "customer.updated",
+        schedule_spec: undefined,
+        filter: [{ field: "vip", op: "eq", value: true }],
+      }),
+    ]);
+    await events.get("customer.updated")!({ vip: true }, userMsg);
+    const stray = h.jetstreamPublish.mock.calls.filter(
+      (c) => typeof c[0] === "string" && (c[0] as string).startsWith("jobs.payload."),
+    );
+    expect(stray).toHaveLength(0);
   });
 });

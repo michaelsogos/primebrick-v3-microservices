@@ -94,11 +94,16 @@ async function main(): Promise<void> {
       // JOBS stream — scheduler storage. Wildcards kept NARROW on purpose:
       // `jobs.ctl.*` request subjects must NOT be captured by the stream
       // or the PubAck impersonates the correlation reply.
+      // `jobs.payload.>` — the TOC-5a source subjects (`jobs.payload.job.<uuid>`,
+      // rollup-compacted one-per-trigger) the scheduler dereferences at fire
+      // time; outside the stream they would evaporate and the fire would
+      // carry nothing.
       await NatsClient.ensureStream(JOBS_STREAM, [
         "jobs.schedule.>",
         "jobs.due.>",
         "jobs.result.>",
         "jobs.cancel.>",
+        "jobs.payload.>",
       ], { allowMsgSchedules: true, syncSubjects: true });
 
       await registerSystemTriggerRoutes();
