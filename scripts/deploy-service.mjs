@@ -24,8 +24,8 @@
  * become real versions, CI switches to a plain `pnpm install --prod` flow.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const service = process.argv[2];
@@ -33,6 +33,19 @@ if (!service) {
   console.error("usage: node scripts/deploy-service.mjs <service-dir-name>");
   process.exit(1);
 }
+
+const DEPLOY_CONTEXT_ENTRIES = [
+  "package.json",
+  "node_modules",
+  "dist",
+  "db-meta",
+  "scripts",
+  "docs",
+  "THIRD-PARTY-NOTICES.md",
+  "licensing-manifest.json",
+  "licensing-sbom.spdx.json",
+  "licenses",
+];
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const serviceDir = join(repoRoot, service);
@@ -78,6 +91,12 @@ run([
   "deploy", "--prod", outDir,
 ]);
 
+rmSync(join(outDir, ".dockerignore"), { force: true });
+syncDeployContextEntries(serviceDir, outDir);
+pruneDeployContext(outDir);
+normalizeNodeModulesLinks(join(outDir, "node_modules"), outDir, serviceDir);
+assertDeployContext(outDir);
+
 // pnpm deploy vendors node_modules but leaves `workspace:*` specifiers
 // literal in the emitted package.json. Rewrite them to the pinned version
 // of the injected package so the deployed manifest is truthful and
@@ -95,3 +114,73 @@ writeFileSync(deployedPkgPath, JSON.stringify(deployedPkg, null, 2) + "\n");
 
 console.log(`\ndeployed → ${outDir}`);
 console.log(`docker build -f primebrick-us-v3/${service}/Dockerfile ${outDir}`);
+
+function syncDeployContextEntries(sourceDir, targetDir) {
+  for (const rel of DEPLOY_CONTEXT_ENTRIES) {
+    if (rel === "package.json" || rel === "node_modules") continue;
+    const source = join(sourceDir, rel);
+    if (!existsSync(source)) continue;
+    const target = join(targetDir, rel);
+    rmSync(target, { recursive: true, force: true });
+    cpSync(source, target, { recursive: true });
+  }
+}
+
+function pruneDeployContext(dir) {
+  for (const entry of readdirSync(dir)) {
+    if (DEPLOY_CONTEXT_ENTRIES.includes(entry)) continue;
+    console.log(`removing ${entry} outside the runtime allowlist`);
+    rmSync(join(dir, entry), { recursive: true, force: true });
+  }
+}
+
+function normalizeNodeModulesLinks(nodeModulesDir, artifactDir, sourceDir) {
+  const root = resolve(nodeModulesDir);
+  const artifactRoot = resolve(artifactDir);
+  const artifactPrefix = artifactRoot.endsWith(sep) ? artifactRoot : artifactRoot + sep;
+  const sourceRoot = resolve(sourceDir);
+  let normalized = 0;
+
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isSymbolicLink()) {
+        const target = readlinkSync(full);
+        if (!isAbsolute(target)) continue;
+        let absoluteTarget = resolve(target);
+        if (absoluteTarget === sourceRoot) absoluteTarget = artifactRoot;
+        if (absoluteTarget !== artifactRoot && !absoluteTarget.startsWith(artifactPrefix)) {
+          console.error(`invalid deploy context: symlink ${full} points outside the artifact (${target})`);
+          process.exit(1);
+        }
+        if (!existsSync(absoluteTarget)) {
+          console.error(`invalid deploy context: symlink ${full} target does not exist (${target})`);
+          process.exit(1);
+        }
+        const type = statSync(absoluteTarget).isDirectory() ? "dir" : "file";
+        const rel = relative(dirname(full), absoluteTarget).split(sep).join("/");
+        rmSync(full);
+        symlinkSync(rel, full, type);
+        normalized++;
+      } else if (entry.isDirectory()) {
+        walk(full);
+      }
+    }
+  };
+
+  walk(root);
+  console.log(`normalized ${normalized} absolute node_modules symlinks`);
+}
+
+function assertDeployContext(dir) {
+  for (const rel of DEPLOY_CONTEXT_ENTRIES) {
+    if (!existsSync(join(dir, rel))) {
+      console.error(`invalid deploy context: missing ${rel} — Dockerfile expects COPY ${rel}`);
+      process.exit(1);
+    }
+  }
+  if (existsSync(join(dir, ".dockerignore"))) {
+    console.error("invalid deploy context: .dockerignore survived — it can exclude COPY node_modules / COPY dist payload");
+    process.exit(1);
+  }
+}
