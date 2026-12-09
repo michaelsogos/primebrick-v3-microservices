@@ -22,6 +22,7 @@
 import "reflect-metadata";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDecipheriv } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const PART_A = "pb-mkroot-v1:8f3c2a91e47b4d06f1a593c7d28b4e05a6c1f902d7b3485e96a0c3d51f2e7b89";
 
@@ -78,7 +79,7 @@ const key = (g: number) => deriveMessageKey(PART_A, PART_B, g);
 /** decipher an envelope manually — the byte-identity proof needs the raw
  *  plaintext STRING, before any ext-json parsing can normalize it. */
 function decipherPlaintextString(wire: string, k: Buffer): string {
-  const env = JSON.parse(wire) as { iv: string; data: string };
+  const env = extJsonParse(wire) as { iv: string; data: string };
   const sealed = Buffer.from(env.data, "base64url");
   const ct = sealed.subarray(0, sealed.length - 16);
   const tag = sealed.subarray(sealed.length - 16);
@@ -108,14 +109,14 @@ beforeEach(async () => {
 describe("rewrapEnvelope — the cryptographic-copy primitive", () => {
   it("rewraps under the current generation with BYTE-IDENTICAL plaintext", async () => {
     const original = sealEnvelope(key(1), 1, { probe: "5b", deep: { list: [1, 2, 3] } }, { "x-user-id": "u-1" });
-    const wire = rewrapEnvelope(JSON.parse(original), (g) => key(g), key(2), 2);
-    const gen = Number((JSON.parse(wire) as { gen: number }).gen);
+    const wire = rewrapEnvelope(extJsonParse(original), (g) => key(g), key(2), 2);
+    const gen = Number((extJsonParse(wire) as { gen: number }).gen);
     expect(gen).toBe(2);
     // byte-identity: the deciphered plaintext STRINGS match exactly — no
     // parse/re-serialize round-trip can have normalized anything.
     expect(decipherPlaintextString(wire, key(2))).toBe(decipherPlaintextString(original, key(1)));
     // and it opens semantically under gen 2 alone
-    const opened = openEnvelope(JSON.parse(wire), (g) => (g === 2 ? key(2) : null));
+    const opened = openEnvelope(extJsonParse(wire), (g) => (g === 2 ? key(2) : null));
     expect(opened.payload).toEqual({ probe: "5b", deep: { list: [1n, 2n, 3n] } });
     expect(opened.headers["x-user-id"]).toBe("u-1");
   });
@@ -131,7 +132,7 @@ describe("resealPayloadSources — the periodic pass", () => {
     expect(pub).toBeTruthy();
     expect(pub!.headers["Nats-Rollup"]).toBe("sub");
     expect(pub!.headers["user-agent"]).toBe("test/1");
-    const opened = openEnvelope(JSON.parse(new TextDecoder().decode(pub!.payload)), (g) => key(g));
+    const opened = openEnvelope(extJsonParse(new TextDecoder().decode(pub!.payload)), (g) => key(g));
     expect(opened.payload).toEqual({ amount: 5n });
     expect(opened.headers["x-user-id"]).toBe("u-9");
   });
@@ -147,9 +148,9 @@ describe("resealPayloadSources — the periodic pass", () => {
 
   it("contains a tampered ciphertext as a per-subject error — the pass survives", async () => {
     const good = sealEnvelope(key(1), 1, { ok: 1 }, {});
-    const tamperedEnv = JSON.parse(sealEnvelope(key(1), 1, { bad: 1 }, {})) as { data: string };
+    const tamperedEnv = extJsonParse(sealEnvelope(key(1), 1, { bad: 1 }, {})) as { data: string };
     tamperedEnv.data = tamperedEnv.data.slice(0, -4) + "AAAA";
-    const tampered = JSON.stringify(tamperedEnv);
+    const tampered = extJsonStringify(tamperedEnv);
     h.fetchBatches.push([fakeMsg("jobs.payload.job.good", wire2wire(good)), fakeMsg("jobs.payload.job.bad", tampered)]);
     const report = await resealer.resealPayloadSources({ keyProvider: provider });
     expect(report.resealed).toEqual(["jobs.payload.job.good"]);
