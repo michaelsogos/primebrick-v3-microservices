@@ -552,15 +552,15 @@ export async function reconcileSchedules(opts?: {
       report.errors.push({ subject, error: `lookup failed: ${String(error)}` });
       continue;
     }
-    if (
-      row.trigger_uuid &&
-      deadOwners.has(row.trigger_uuid) &&
-      !TERMINAL_STATUSES.has(row.status)
-    ) {
+    if (row.trigger_uuid && deadOwners.has(row.trigger_uuid)) {
       // Dead-owner pre-check FIRST — before every other branch: the owner
       // can never re-arm, so rescue must NEVER fire for it (it would
       // re-derive nothing — refreshTrigger only disarms rows it saw live).
-      // Terminal rows are history, not danger — untouched.
+      // Row 19: the drop is unconditional at ANY status — the live delete
+      // path already drops tombstones regardless (a row nobody can ever
+      // operate must not exist); this enforces the same doctrine
+      // retroactively on fossils of the lossy bulk-delete era. Live-owner
+      // terminal rows are untouched below: audit history is preserved.
       try {
         if (live) {
           const rest = subject.replace(/^jobs\.schedule\./, "");

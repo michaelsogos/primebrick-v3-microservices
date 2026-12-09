@@ -440,6 +440,47 @@ describe("reconcileSchedules — strict enforcement", () => {
     expect(report.armed_missing).toEqual([]);
   });
 
+  it("reconcile-drops-dead-owner-terminal-tombstones — fired/disarmed mirrors + dead owner → dropped: the delete-path doctrine enforced retroactively (row 19)", async () => {
+    // Row 19: the live delete path (refreshTrigger) drops the mirror row
+    // UNCONDITIONALLY at any status — a row nobody can ever operate must not
+    // exist. Tombstones in the DB are fossils of the lossy bulk-delete era;
+    // the reconcile must enforce the same doctrine retroactively, at any status.
+    h.findAll.mockResolvedValue([
+      mirrorRow({ uuid: "t1", schedule_subject: "jobs.schedule.job.trig-fired", status: "fired" }),
+      mirrorRow({ uuid: "t2", schedule_subject: "jobs.schedule.job.trig-disarmed", status: "disarmed" }),
+    ]);
+    h.get.mockResolvedValue(null);
+    const deadOwners = vi.fn(async () => new Set(["00000000-0000-7000-8000-000000000001"]));
+
+    const report = await svc.reconcileSchedules({ deadTriggerUuids: deadOwners });
+
+    expect(h.hardDelete).toHaveBeenCalledTimes(2);
+    expect(report.dead_owner_dropped).toEqual(["jobs.schedule.job.trig-fired", "jobs.schedule.job.trig-disarmed"]);
+  });
+
+  it("reconcile-keeps-live-owner-terminal-history — fired mirror + live owner → untouched: audit history is never garbage-collected", async () => {
+    h.findAll.mockResolvedValue([mirrorRow({ status: "fired" })]);
+    h.get.mockResolvedValue(null);
+    const deadOwners = vi.fn(async () => new Set<string>());
+
+    const report = await svc.reconcileSchedules({ deadTriggerUuids: deadOwners });
+
+    expect(h.hardDelete).not.toHaveBeenCalled();
+    expect(report.dead_owner_dropped).toEqual([]);
+  });
+
+  it("reconcile-dead-owner-terminal-with-live-declaration — disarmed zombie declaration cancelled before the mirror drops, no orphan fire left behind", async () => {
+    h.findAll.mockResolvedValue([mirrorRow({ status: "disarmed" })]);
+    h.get.mockResolvedValue(decl({ subject: "jobs.schedule.job.trig-1" }));
+    const deadOwners = vi.fn(async () => new Set(["00000000-0000-7000-8000-000000000001"]));
+
+    const report = await svc.reconcileSchedules({ deadTriggerUuids: deadOwners });
+
+    expect(h.cancel).toHaveBeenCalledWith("jobs.schedule.job.trig-1", "jobs.cancel.job.trig-1");
+    expect(h.hardDelete).toHaveBeenCalled();
+    expect(report.dead_owner_dropped).toEqual(["jobs.schedule.job.trig-1"]);
+  });
+
   it("reconcile-invokes-fossil-sweep — TOC-7 wiring: the periodic reconcile runs purgeEnumerationFossils and reports fossils in the report", async () => {
     h.findAll.mockResolvedValue([]);
     h.purge.mockResolvedValue(["sched-enum-1700000000000"]);
