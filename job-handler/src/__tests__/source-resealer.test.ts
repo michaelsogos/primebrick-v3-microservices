@@ -130,8 +130,14 @@ describe("resealPayloadSources — the periodic pass", () => {
     expect(report.resealed.sort()).toEqual(["jobs.payload.job.abc"]);
     const pub = h.publishes.find((p) => p.subject === "jobs.payload.job.abc");
     expect(pub).toBeTruthy();
-    expect(pub!.headers["Nats-Rollup"]).toBe("sub");
-    expect(pub!.headers["user-agent"]).toBe("test/1");
+    // the nats.js v3 client refuses plain-object headers at publish time
+    // (hdrs.encode is not a function — verified live 2026-12-09): the
+    // resealed republication MUST carry a real factory-built MsgHdrs.
+    const hdrs = pub!.headers as { get?: unknown; encode?: unknown };
+    expect(typeof hdrs.get, "headers must be a factory-built MsgHdrs, not a plain object").toBe("function");
+    expect(typeof hdrs.encode).toBe("function");
+    expect((pub!.headers as unknown as { get(k: string): string }).get("Nats-Rollup")).toBe("sub");
+    expect((pub!.headers as unknown as { get(k: string): string }).get("user-agent")).toBe("test/1");
     const opened = openEnvelope(extJsonParse(new TextDecoder().decode(pub!.payload)), (g) => key(g));
     expect(opened.payload).toEqual({ amount: 5n });
     expect(opened.headers["x-user-id"]).toBe("u-9");

@@ -32,6 +32,7 @@ import {
   extJsonParse,
 } from "@primebrick/sdk";
 import type { MessageKeyProvider } from "@primebrick/sdk";
+import { buildMsgHeaders } from "@primebrick/sdk";
 
 export interface ResealReport {
   resealed: string[];
@@ -85,15 +86,20 @@ export async function resealPayloadSources(opts?: {
       // Transport headers travel verbatim — they carry no secrets (the
       // sensitive ones are sealed inside); rollup re-stamped because the
       // republish IS the compaction directive for the new generation.
-      const headers: Record<string, string> = {};
-      if (msg.headers) for (const k of msg.headers.keys()) headers[k] = msg.headers.get(k);
-      headers["Nats-Rollup"] = "sub";
-      await js.publish(subject, new TextEncoder().encode(wire), { headers: headers as never });
+      // buildMsgHeaders is MANDATORY: the nats.js v3 client calls
+      // hdrs.encode() at publish time and rejects plain objects — a
+      // compile-time cast hid exactly that until the live proof caught it.
+      const record: Record<string, string> = {};
+      if (msg.headers) for (const k of msg.headers.keys()) record[k] = msg.headers.get(k);
+      record["Nats-Rollup"] = "sub";
+      await js.publish(subject, new TextEncoder().encode(wire), { headers: buildMsgHeaders(record) });
       report.resealed.push(subject);
     } catch (error) {
       // Never leak payload material into the report — the error string is
       // the exception message only, never the ciphertext or plaintext.
-      report.errors.push({ subject, error: String(error instanceof Error ? error.message : error) });
+      const message = String(error instanceof Error ? error.message : error);
+      report.errors.push({ subject, error: message });
+      logger.warn(`source reseal: ${subject} failed (${message})`, { tags: ["jobs"] });
     }
   }
   logger.done(
