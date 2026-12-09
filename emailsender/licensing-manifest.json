@@ -1,0 +1,446 @@
+{
+  "artifact": "us-emailsender-docker",
+  "platform": "linux-x64",
+  "generator": "@primebrick/licensing-engine",
+  "counts": {
+    "total": 29,
+    "families": {
+      "permissive": 29
+    }
+  },
+  "packages": [
+    {
+      "packageKey": "@nats-io/jetstream@3.4.0",
+      "name": "@nats-io/jetstream",
+      "version": "3.4.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/nats-io/nats.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/nats-core@3.4.0",
+      "name": "@nats-io/nats-core",
+      "version": "3.4.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/nats-io/nats.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/nkeys@2.0.3",
+      "name": "@nats-io/nkeys",
+      "version": "2.0.3",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/nats-io/nkeys.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/nuid@3.0.0",
+      "name": "@nats-io/nuid",
+      "version": "3.0.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://nats.io/nuid.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/transport-node@3.4.0",
+      "name": "@nats-io/transport-node",
+      "version": "3.4.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://nats.io",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "dotenv@18.0.8",
+      "name": "dotenv",
+      "version": "18.0.8",
+      "licenseDeclared": "BSD-2-Clause",
+      "licenseConcluded": "BSD-2-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2015, Scott Motte",
+      "upstreamUrl": "https://github.com/motdotla/dotenv#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "handlebars@4.7.10",
+      "name": "handlebars",
+      "version": "4.7.10",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (C) 2011-2019 by Yehuda Katz",
+      "upstreamUrl": "https://handlebarsjs.com/",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "minimist@1.2.8",
+      "name": "minimist",
+      "version": "1.2.8",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright notice and this permission notice shall be included in all",
+      "upstreamUrl": "https://github.com/minimistjs/minimist",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "neo-async@2.6.2",
+      "name": "neo-async",
+      "version": "2.6.2",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2014-2018 Suguru Motegi",
+      "upstreamUrl": "https://github.com/suguru03/neo-async",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-cloudflare@1.4.1",
+      "name": "pg-cloudflare",
+      "version": "1.4.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
+      "upstreamUrl": "git://github.com/brianc/node-postgres",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-connection-string@2.14.1",
+      "name": "pg-connection-string",
+      "version": "2.14.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2014 Iced Development",
+      "upstreamUrl": "https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-int8@1.0.1",
+      "name": "pg-int8",
+      "version": "1.0.1",
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright © 2017, Charmander <~@charmander.me>",
+      "upstreamUrl": "https://github.com/charmander/pg-int8",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-pool@3.14.0",
+      "name": "pg-pool",
+      "version": "3.14.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2017 Brian M. Carlson",
+      "upstreamUrl": "https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-protocol@1.16.1",
+      "name": "pg-protocol",
+      "version": "1.16.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
+      "upstreamUrl": "git://github.com/brianc/node-postgres",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-types@2.2.0",
+      "name": "pg-types",
+      "version": "2.2.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/brianc/node-pg-types",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg@8.23.1",
+      "name": "pg",
+      "version": "8.23.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
+      "upstreamUrl": "https://github.com/brianc/node-postgres",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pgpass@1.0.5",
+      "name": "pgpass",
+      "version": "1.0.5",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/hoegaarden/pgpass",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-array@2.0.0",
+      "name": "postgres-array",
+      "version": "2.0.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-array",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-bytea@1.0.1",
+      "name": "postgres-bytea",
+      "version": "1.0.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-bytea",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-date@1.0.7",
+      "name": "postgres-date",
+      "version": "1.0.7",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-date",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-interval@1.2.0",
+      "name": "postgres-interval",
+      "version": "1.2.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-interval",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "reflect-metadata@0.2.2",
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by the copyright owner that is granting the License.",
+      "upstreamUrl": "http://rbuckton.github.io/reflect-metadata",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "source-map@0.6.1",
+      "name": "source-map",
+      "version": "0.6.1",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2009-2011, Mozilla Foundation and contributors",
+      "upstreamUrl": "https://github.com/mozilla/source-map",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "split2@4.2.0",
+      "name": "split2",
+      "version": "4.2.0",
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2014-2018, Matteo Collina <hello@matteocollina.com>",
+      "upstreamUrl": "https://github.com/mcollina/split2",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "tweetnacl@1.0.3",
+      "name": "tweetnacl",
+      "version": "1.0.3",
+      "licenseDeclared": "Unlicense",
+      "licenseConcluded": "Unlicense",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright laws, the author or authors",
+      "upstreamUrl": "https://tweetnacl.js.org",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "uglify-js@3.19.3",
+      "name": "uglify-js",
+      "version": "3.19.3",
+      "licenseDeclared": "BSD-2-Clause",
+      "licenseConcluded": "BSD-2-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright 2012-2024 (c) Mihai Bazon <mihai.bazon@gmail.com>",
+      "upstreamUrl": "mishoo/UglifyJS",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "wordwrap@1.0.0",
+      "name": "wordwrap",
+      "version": "1.0.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright notice and this permission notice shall be included in all",
+      "upstreamUrl": "git://github.com/substack/node-wordwrap",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "xtend@4.0.2",
+      "name": "xtend",
+      "version": "4.0.2",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2012-2014 Raynos.",
+      "upstreamUrl": "https://github.com/Raynos/xtend",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "zod@4.6.7",
+      "name": "zod",
+      "version": "4.6.7",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2025 Colin McDonnell",
+      "upstreamUrl": "https://zod.dev",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    }
+  ]
+}

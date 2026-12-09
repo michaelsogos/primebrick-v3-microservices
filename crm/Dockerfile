@@ -14,6 +14,8 @@ COPY dist ./dist
 COPY db-meta ./db-meta
 COPY scripts ./scripts
 COPY docs ./docs
+COPY THIRD-PARTY-NOTICES.md licensing-manifest.json licensing-sbom.spdx.json ./
+COPY licenses ./licenses
 
 ENV NODE_ENV=production
 # Internal port is always 3007 — comes from config table, not ENV.
