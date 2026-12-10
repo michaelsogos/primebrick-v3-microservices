@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-26T16:38:46.839Z",
+  "generatedAt": "2026-12-10T23:15:16.062Z",
   "source": "entities",
   "tables": {
     "emailsender.providers": {
@@ -337,20 +337,53 @@
           "propertyKey": "body_text",
           "isNullable": true
         },
-        "mjml_source": {
-          "name": "mjml_source",
+        "content_mjml": {
+          "name": "content_mjml",
           "ordinalPosition": 14,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
-          "propertyKey": "mjml_source",
+          "propertyKey": "content_mjml",
+          "isNullable": true
+        },
+        "header_section_code": {
+          "name": "header_section_code",
+          "ordinalPosition": 15,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "header_section_code",
+          "isNullable": true
+        },
+        "footer_section_code": {
+          "name": "footer_section_code",
+          "ordinalPosition": 16,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "footer_section_code",
+          "isNullable": true
+        },
+        "text_override": {
+          "name": "text_override",
+          "ordinalPosition": 17,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "text_override",
           "isNullable": true
         },
         "variables": {
           "name": "variables",
-          "ordinalPosition": 15,
+          "ordinalPosition": 18,
           "dataType": "jsonb",
           "typname": "jsonb",
           "isPrimaryKey": false,
@@ -360,6 +393,165 @@
           "isNullable": true
         }
       }
+    },
+    "emailsender.email_template_sections": {
+      "kind": "table",
+      "schema": "emailsender",
+      "name": "email_template_sections",
+      "entityClassName": "EmailTemplateSectionEntity",
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "code": {
+          "name": "code",
+          "ordinalPosition": 9,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "code",
+          "isNullable": false
+        },
+        "language_iso": {
+          "name": "language_iso",
+          "ordinalPosition": 10,
+          "dataType": "varchar(10)",
+          "typname": "varchar(10)",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "language_iso",
+          "isNullable": false
+        },
+        "kind": {
+          "name": "kind",
+          "ordinalPosition": 11,
+          "dataType": "varchar(10)",
+          "typname": "varchar(10)",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "kind",
+          "isNullable": false
+        },
+        "mjml_source": {
+          "name": "mjml_source",
+          "ordinalPosition": 12,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "mjml_source",
+          "isNullable": false
+        }
+      },
+      "indexes": [
+        {
+          "name": "uq_email_template_sections_code_lang_kind",
+          "columns": [
+            "code",
+            "language_iso",
+            "kind"
+          ],
+          "using": "btree",
+          "isUnique": true,
+          "where": "deleted_at IS NULL"
+        }
+      ]
     },
     "emailsender.sender_log": {
       "kind": "table",

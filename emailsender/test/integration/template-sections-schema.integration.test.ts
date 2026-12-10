@@ -49,7 +49,7 @@ describe("R2 schema — migration facts on the live emailsender schema", () => {
   it("every real template carries content_mjml populated with valid refs", async () => {
     const r = await pool.query(
       `SELECT code, language_iso, content_mjml, header_section_code, footer_section_code
-       FROM emailsender.email_templates WHERE code NOT LIKE 'e2e_gate_%'`,
+       FROM emailsender.email_templates WHERE code NOT LIKE 'e2e_gate_%' AND created_by != 'e2e-test'`,
     );
     expect(r.rows.length).toBeGreaterThan(0);
     for (const row of r.rows) {
@@ -62,7 +62,7 @@ describe("R2 schema — migration facts on the live emailsender schema", () => {
   it("template refs resolve to same-language sections of the correct kind (or en-US fallback)", async () => {
     const r = await pool.query(
       `SELECT t.code, t.language_iso, t.header_section_code, t.footer_section_code
-       FROM emailsender.email_templates t WHERE t.code NOT LIKE 'e2e_gate_%'`,
+       FROM emailsender.email_templates t WHERE t.code NOT LIKE 'e2e_gate_%' AND t.created_by != 'e2e-test'`,
     );
     for (const row of r.rows) {
       for (const [refCol, kind] of [["header_section_code", "header"], ["footer_section_code", "footer"]] as const) {
@@ -94,7 +94,7 @@ describe("R2 schema — migration facts on the live emailsender schema", () => {
 describe("R2 end-user proof — real DB rows feed the render pipeline", () => {
   it("a real template + its sections render valid html+text through the R1 engine", async () => {
     const t = await pool.query(
-      `SELECT * FROM emailsender.email_templates WHERE code NOT LIKE 'e2e_gate_%' AND content_mjml IS NOT NULL ORDER BY code LIMIT 1`,
+      `SELECT * FROM emailsender.email_templates WHERE code NOT LIKE 'e2e_gate_%' AND created_by != 'e2e-test' AND content_mjml IS NOT NULL ORDER BY code LIMIT 1`,
     );
     expect(t.rows.length).toBe(1);
     const row = t.rows[0];

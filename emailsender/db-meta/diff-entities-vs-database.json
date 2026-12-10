@@ -1,7 +1,31 @@
 {
   "version": 2,
-  "generatedAt": "2026-11-26T16:38:46.932Z",
-  "onlyInEntityTables": [],
+  "generatedAt": "2026-12-10T23:15:16.139Z",
+  "onlyInEntityTables": [
+    "emailsender.email_template_sections"
+  ],
   "onlyInDatabaseTables": [],
-  "tables": {}
+  "tables": {
+    "emailsender.email_templates": {
+      "onlyInEntityColumns": [
+        "content_mjml",
+        "header_section_code",
+        "footer_section_code",
+        "text_override"
+      ],
+      "onlyInDatabaseColumns": [
+        "mjml_source"
+      ],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    }
+  }
 }

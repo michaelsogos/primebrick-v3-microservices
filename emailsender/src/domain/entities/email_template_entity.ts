@@ -31,8 +31,23 @@ export class EmailTemplateEntity
   @Column({ nullable: true })
   body_text?: string;
 
+  /** The template IS the content (SEC1 ratified model): the mjml body of this
+   *  mail. header/footer are shared fragments referenced by code, resolved
+   *  lazily at render time. body_html/body_text remain until the R3 cutover
+   *  (expand-contract), then drop. */
   @Column({ nullable: true })
-  mjml_source?: string;
+  content_mjml?: string;
+
+  @Column({ length: 100, nullable: true })
+  header_section_code?: string;
+
+  @Column({ length: 100, nullable: true })
+  footer_section_code?: string;
+
+  /** Optional hand-authored plain-text body — when null the text version is
+   *  auto-generated from the rendered html (ratified default). */
+  @Column({ nullable: true })
+  text_override?: string;
 
   /** Declared template placeholders as `{name: descriptor}` — the keys are
    *  the interpolation vocabulary the `variables` payload feeds at send

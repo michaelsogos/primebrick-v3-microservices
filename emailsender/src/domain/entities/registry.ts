@@ -7,15 +7,17 @@ import "reflect-metadata";
 import type { EntityClass } from "@primebrick/dal-pg";
 import { ProviderEntity } from "./provider_entity.js";
 import { EmailTemplateEntity } from "./email_template_entity.js";
+import { EmailTemplateSectionEntity } from "./email_template_section_entity.js";
 import { SenderLogEntity } from "./sender_log_entity.js";
 import { ConfigEntryEntity } from "./config_entry_entity.js";
 
 export const ENTITY_REGISTRY = [
   ProviderEntity,
   EmailTemplateEntity,
+  EmailTemplateSectionEntity,
   SenderLogEntity,
   ConfigEntryEntity,
 ] as const;
 
-export { ProviderEntity, EmailTemplateEntity, SenderLogEntity, ConfigEntryEntity };
+export { ProviderEntity, EmailTemplateEntity, EmailTemplateSectionEntity, SenderLogEntity, ConfigEntryEntity };
 export type { EntityClass };
