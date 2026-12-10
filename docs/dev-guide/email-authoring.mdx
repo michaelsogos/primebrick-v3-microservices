@@ -1,0 +1,83 @@
+---
+title: Email authoring standard (MJML)
+description: How transactional email templates are authored, validated, and rendered in emailsender — the sections model, the pipeline contract, and the hard rules.
+---
+
+# Email authoring standard (MJML)
+
+Transactional emails render through the mjml pipeline in
+`emailsender/src/modules/templates/`. This page is the contract every
+template author and every session touching email rendering MUST follow.
+
+## The sections model (ratified SEC1)
+
+**The template IS the content.** A template row carries its own
+`content_mjml` — the body of the mail. Only genuinely reusable fragments
+live externally, in `email_template_sections`, and today that means
+exactly two kinds: `header` and `footer`. Templates reference them by
+code (`header_section_code` / `footer_section_code`).
+
+- **Lazy resolution**: refs resolve at render time, never at save time.
+  Editing `std_footer` propagates to every mail without re-saving any
+  template. That is the entire point of the model.
+- **The kind CHECK constraint** on `email_template_sections` makes
+  wrong-kind references impossible by construction — only header/footer
+  rows can exist, so a content fragment can never be externalized.
+- Composition order is fixed: `header + content + footer` concatenated
+  inside one `<mjml><mj-body>` document.
+
+## The pipeline contract
+
+```
+fragments → manual concatenation → Handlebars interpolation (escape ON)
+→ mjml2html strict → html + auto-generated text
+```
+
+- **Interpolation before compilation** — variables never see raw mjml.
+- **Handlebars default escaping is the injection boundary.** Never use
+  triple-stash `{{{ }}}` in authored content.
+- **Text version is auto-generated** from the final html (ratified D-TXT).
+  The optional `text_override` column is the escape valve for the rare
+  mail needing hand-authored plaintext — it wins when present.
+- **Language fallback chain** (ratified L2=B): user language → org-default
+  `default_language_iso` config row (when seeded) → en-US last resort.
+
+## `mj-include` is permanently forbidden
+
+`mj-include` is a **no-op feature, documented as dangerous**: path
+traversal risk, and mjml v5 disables it by default anyway. The render
+engine goes further — it **actively rejects** any document containing
+`<mj-include` at construction time. Composition is manual concatenation,
+full stop. Do not re-enable, do not work around, do not "temporarily"
+use it.
+
+## Validation is enforcement, not verification
+
+- **Write path** (`TemplatesService.create/update`): content mjml must
+  pass strict validation and section refs must resolve — malformed
+  authoring never enters the database.
+- **Strict validation covers semantic errors** — unknown elements and
+  invalid nesting throw with line-precise errors.
+- **Known leniency (D-WF1, open)**: unclosed tags are invisible to every
+  validation level and their content can be silently DROPPED from the
+  output with zero errors. Mitigation today: the designer preview shows
+  the loss live; always eyeball the rendered output when authoring.
+
+## Authoring rules
+
+- **Dark-mode adaptive**: never force light backgrounds — gmail dark
+  theme auto-inverts gracefully. Text colors on `mj-text` are fine.
+- **Footer contract**: every transactional mail carries the shared footer
+  — disclaimer, no-reply notice, pseudonymous support mailto. Never a
+  plaintext email address in the html.
+- **Structure**: one `mj-section` + `mj-column` per logical block;
+  `mj-text` for copy, `mj-image` only in the header, `mj-divider` for
+  separation. Look at the seeded templates for the reference shapes.
+- **Variables**: declare them in the template `variables` jsonb — it is
+  the interpolation vocabulary documentation.
+
+## Testing
+
+- `render-pipeline.test.ts` — engine contract (14 specs).
+- `template-sections-schema.integration.test.ts` — schema/migration facts.
+- `template-composition-r3.integration.test.ts` — resolution + fallback.

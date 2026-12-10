@@ -4,6 +4,7 @@
     "architecture",
     "conventions",
     "adding-a-service",
-    "job-failure-budget"
+    "job-failure-budget",
+    "email-authoring"
   ]
 }
