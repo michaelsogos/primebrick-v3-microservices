@@ -1,0 +1,75 @@
+/**
+ * TURN R3 — composition resolution + send-path wiring contract.
+ * RED-first: written before template-composition.ts exists.
+ *
+ * Contract:
+ *  1. resolveComposition lazy-resolves header/footer refs in the template
+ *     language, producing validatable mjml fragments from the live DB.
+ *  2. Language fallback chain (ratified L2=B): user lang → org-default
+ *     config (`default_language_iso` when seeded) → en-US hardcoded last.
+ *  3. A fully-composed render from real DB rows interpolates every variable
+ *     and carries the shared branded fragments (logo, footer disclaimer).
+ *  4. text_override wins over the auto-generated text version.
+ */
+import { describe, it, expect, afterAll } from "vitest";
+import { Pool } from "pg";
+import {
+  resolveComposition,
+  resolveTemplateWithFallback,
+  pgCompositionStore,
+} from "../../src/modules/templates/template-composition.js";
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const store = pgCompositionStore(pool);
+
+afterAll(async () => { await pool.end(); });
+
+describe("R3 composition — resolution facts on the live schema", () => {
+  it("resolveTemplateWithFallback finds invitation_welcome in en-US directly", async () => {
+    const t = await resolveTemplateWithFallback(store, "invitation_welcome", "en-US");
+    expect(t.code).toBe("invitation_welcome");
+    expect(t.language_iso).toBe("en-US");
+    expect(t.content_mjml).toBeTruthy();
+  });
+
+  it("language fallback: a missing language resolves to the en-US row (chain end)", async () => {
+    const t = await resolveTemplateWithFallback(store, "invitation_welcome", "de-DE");
+    expect(t.language_iso).toBe("en-US");
+  });
+
+  it("resolveComposition returns 3 non-empty fragments in the template language", async () => {
+    const t = await resolveTemplateWithFallback(store, "invitation_welcome", "en-US");
+    const comp = await resolveComposition(store, t);
+    expect(comp.header).toContain("mj-image");
+    expect(comp.content).toContain("Welcome to Primebrick");
+    expect(comp.footer).toContain("automated message");
+  });
+
+  it("composition fragments render end-to-end with every variable interpolated", async () => {
+    const { renderEmail } = await import("../../src/modules/templates/render-pipeline.js");
+    const t = await resolveTemplateWithFallback(store, "invitation_welcome", "en-US");
+    const comp = await resolveComposition(store, t);
+    const out = await renderEmail(comp, {
+      display_name: "Mario Rossi",
+      welcome_link: "https://app.primebrick.dev/welcome/xyz",
+      support_email: "support@primebrick.dev",
+    });
+    expect(out.html).toContain("Mario Rossi");
+    expect(out.html).toContain("welcome/xyz");
+    expect(out.html).toContain("logo-mail.png");
+    expect(out.html).not.toContain("{{");
+    expect(out.text).toContain("Contact support");
+  });
+
+  it("text_override wins over auto-generated text", async () => {
+    const { renderEmail } = await import("../../src/modules/templates/render-pipeline.js");
+    const t = await resolveTemplateWithFallback(store, "invitation_welcome", "en-US");
+    const comp = await resolveComposition(store, t);
+    const out = await renderEmail(comp, { display_name: "X", welcome_link: "https://x", support_email: "s@x" }, { text_override: "OVERRIDE TEXT" });
+    expect(out.text.trim()).toBe("OVERRIDE TEXT");
+  });
+
+  it("missing template code throws a precise error", async () => {
+    await expect(resolveTemplateWithFallback(store, "no_such_template_xyz", "en-US")).rejects.toThrow(/no_such_template_xyz/);
+  });
+});

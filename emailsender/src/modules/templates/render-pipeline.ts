@@ -31,6 +31,9 @@ export interface RenderEmailOptions {
   partials?: Record<string, string>;
   /** testing seam: render an already-composed document instead of sections */
   precomposedDocument?: string;
+  /** hand-authored plain-text body — when present it wins over the
+   *  auto-generated text version (ratified D-TXT escape valve). */
+  text_override?: string;
 }
 
 export interface RenderedEmail {
@@ -94,7 +97,7 @@ export async function renderEmail(
   const interpolated = handlebars.compile(document)(variables);
 
   const html = await compileStrict(interpolated);
-  const text = htmlToText(html, { wordwrap: false });
+  const text = options?.text_override ?? htmlToText(html, { wordwrap: false });
   return { html, text };
 }
 

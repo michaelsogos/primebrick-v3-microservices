@@ -2,9 +2,15 @@ import Handlebars from "handlebars";
 import { logger, runWithSession, NatsClient } from "@primebrick/sdk";
 import { BrevoClient, type BrevoEmailRequest } from "../providers/brevo.js";
 import type { SendEmailRequest, SendEmailResponse } from "../controllers/nats-sub/types.js";
-import { ProviderEntity, EmailTemplateEntity, SenderLogEntity } from "../domain/entities/registry.js";
+import { ProviderEntity, EmailTemplateEntity, EmailTemplateSectionEntity, SenderLogEntity, ConfigEntryEntity } from "../domain/entities/registry.js";
 import { DomainService, Filter, field, NotFoundError } from "@primebrick/dal-pg";
 import { actorSession, entityActor } from "../db/entity-repo.js";
+import { renderEmail } from "../modules/templates/render-pipeline.js";
+import {
+  resolveComposition,
+  resolveTemplateWithFallback,
+  type CompositionStore,
+} from "../modules/templates/template-composition.js";
 
 /**
  * Email execution reliability — the taken-charge state machine.
@@ -113,8 +119,24 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
         const template = await this.resolveTemplate(request);
         templateUuid = template.uuid;
         const subject = Handlebars.compile(template.subject || "")(request.variables || {});
-        const htmlContent = Handlebars.compile(template.body_html || "")(request.variables || {});
-        const textContent = Handlebars.compile(template.body_text || "")(request.variables || {});
+        let htmlContent: string;
+        let textContent: string;
+        if (template.content_mjml) {
+          // R3 cutover: the mjml pipeline owns rendering — composition is
+          // lazy-resolved from shared fragments, the text version is
+          // auto-generated unless the template carries a text_override.
+          const composition = await resolveComposition(this.compositionStore, template);
+          const rendered = await renderEmail(composition, request.variables || {}, {
+            text_override: template.text_override || undefined,
+          });
+          htmlContent = rendered.html;
+          textContent = rendered.text;
+        } else {
+          // legacy expand-contract lane: rows without content_mjml (test
+          // litter, unmigrated data) compile the old inline bodies.
+          htmlContent = Handlebars.compile(template.body_html || "")(request.variables || {});
+          textContent = Handlebars.compile(template.body_text || "")(request.variables || {});
+        }
         renderedHtml = htmlContent;
         renderedText = textContent;
 
@@ -222,21 +244,60 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
     }
   }
 
+  /** Governed CompositionStore over svcFor — no raw SQL in the service
+   *  layer; every lookup goes through the entity-service machinery. */
+  private readonly compositionStore: CompositionStore = {
+    template: async (code, language) => {
+      try {
+        return (await this.svcFor(EmailTemplateEntity).find<EmailTemplateEntity>(null, {
+          filters: [
+            Filter.fieldValue(field(EmailTemplateEntity, "code"), "=", code),
+            Filter.fieldValue(field(EmailTemplateEntity, "language_iso"), "=", language),
+          ],
+        })) as EmailTemplateEntity ?? null;
+      } catch (err) {
+        if (err instanceof NotFoundError) return null;
+        throw err;
+      }
+    },
+    section: async (code, kind, language) => {
+      for (const lang of language === "en-US" ? ["en-US"] : [language, "en-US"]) {
+        try {
+          const row = await this.svcFor(EmailTemplateSectionEntity).find<EmailTemplateSectionEntity>(null, {
+            filters: [
+              Filter.fieldValue(field(EmailTemplateSectionEntity, "code"), "=", code),
+              Filter.fieldValue(field(EmailTemplateSectionEntity, "kind"), "=", kind),
+              Filter.fieldValue(field(EmailTemplateSectionEntity, "language_iso"), "=", lang),
+            ],
+          });
+          if (row) return row.mjml_source;
+        } catch (err) {
+          if (!(err instanceof NotFoundError)) throw err;
+        }
+      }
+      return null;
+    },
+    configValue: async (key) => {
+      try {
+        const row = await this.svcFor(ConfigEntryEntity).find<ConfigEntryEntity>(null, {
+          filters: [Filter.fieldValue(field(ConfigEntryEntity, "key"), "=", key)],
+        });
+        return (row as unknown as { value?: string })?.value;
+      } catch (err) {
+        if (err instanceof NotFoundError) return undefined;
+        throw err;
+      }
+    },
+  };
+
   private async resolveTemplate(request: SendEmailRequest): Promise<EmailTemplateEntity> {
     // Request fields are camelCase (NATS contract); entity/DB columns are snake_case.
-    try {
-      return (await this.svcFor(EmailTemplateEntity).find<EmailTemplateEntity>(null, {
-        filters: [
-          Filter.fieldValue(field(EmailTemplateEntity, "code"), "=", request.templateCode),
-          Filter.fieldValue(field(EmailTemplateEntity, "language_iso"), "=", request.languageIso),
-        ],
-      }))!;
-    } catch (err) {
-      if (err instanceof NotFoundError) {
-        throw new Error(`Template not found: ${request.templateCode} (${request.languageIso})`);
-      }
-      throw err;
-    }
+    // Ratified L2=B chain: user language → org-default config → en-US.
+    return (await resolveTemplateWithFallback(
+      this.compositionStore,
+      request.templateCode,
+      request.languageIso,
+    )) as EmailTemplateEntity;
   }
 
   /**
