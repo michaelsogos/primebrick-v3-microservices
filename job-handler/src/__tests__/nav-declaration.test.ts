@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateNavDeclaration } from "@primebrick/sdk";
+import { validateNavDeclaration, isNavLeaf } from "@primebrick/sdk";
 
 import { JOB_NAV } from "../nav-declaration.js";
 
@@ -18,7 +18,7 @@ describe("JOB_NAV declaration", () => {
   });
 
   it("triggers is the module default leaf — GOTO(module) lands there", () => {
-    const defaults = JOB_NAV.nav.filter((l) => l.default === true);
+    const defaults = JOB_NAV.nav.filter(isNavLeaf).filter((l) => l.default === true);
     expect(defaults.map((l) => l.id)).toEqual(["triggers"]);
     // Paths are mechanical wiring (entityPaths × table name) — never an
     // aesthetic artifact. The AUTHORED UX lives in label/icon/order/default:
@@ -43,6 +43,6 @@ describe("JOB_NAV declaration", () => {
 
   it("every nav href resolves to a declared route", () => {
     const routes = new Set((JOB_NAV.routes ?? []).map((r) => r.route));
-    for (const link of JOB_NAV.nav ?? []) expect(routes.has(link.href)).toBe(true);
+    for (const link of (JOB_NAV.nav ?? []).filter(isNavLeaf)) expect(routes.has(link.href)).toBe(true);
   });
 });
