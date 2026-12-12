@@ -72,4 +72,41 @@ describe("R3 composition — resolution facts on the live schema", () => {
   it("missing template code throws a precise error", async () => {
     await expect(resolveTemplateWithFallback(store, "no_such_template_xyz", "en-US")).rejects.toThrow(/no_such_template_xyz/);
   });
+
+  it("absent language uses org-default as the requested language before availability fallback", async () => {
+    const calls: string[] = [];
+    const rows = [
+      { uuid: "tpl-it", code: "user_locked", language_iso: "it-IT", content_mjml: "<mj-text>it</mj-text>" },
+      { uuid: "tpl-en", code: "user_locked", language_iso: "en-US", content_mjml: "<mj-text>en</mj-text>" },
+    ];
+    const fakeStore = {
+      template: async (code: string, language: string) => {
+        calls.push(language);
+        return rows.find((row) => row.code === code && row.language_iso === language) ?? null;
+      },
+      section: async () => null,
+      configValue: async () => "it-IT",
+    };
+    const resolved = await resolveTemplateWithFallback(fakeStore, "user_locked", undefined);
+    expect(resolved.language_iso).toBe("it-IT");
+    expect(calls).toEqual(["it-IT"]);
+  });
+
+  it("absent language uses en-US as the requested last resort when no org-default exists", async () => {
+    const calls: string[] = [];
+    const rows = [
+      { uuid: "tpl-en", code: "user_locked", language_iso: "en-US", content_mjml: "<mj-text>en</mj-text>" },
+    ];
+    const fakeStore = {
+      template: async (code: string, language: string) => {
+        calls.push(language);
+        return rows.find((row) => row.code === code && row.language_iso === language) ?? null;
+      },
+      section: async () => null,
+      configValue: async () => undefined,
+    };
+    const resolved = await resolveTemplateWithFallback(fakeStore, "user_locked", undefined);
+    expect(resolved.language_iso).toBe("en-US");
+    expect(calls).toEqual(["en-US"]);
+  });
 });

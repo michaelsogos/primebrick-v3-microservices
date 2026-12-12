@@ -33,11 +33,11 @@ export const SendEmailSchema = z.object({
       icon_dashed: true,
     },
   }),
-  languageIso: z.string().regex(LANG_RE).meta({
+  languageIso: z.string().regex(LANG_RE).optional().meta({
     x_help_key: "emailsender.callable.send.language_iso",
     format: "lang",
     description:
-      "The email language — picks which language variant of the template is sent to the recipient (e.g. it-IT, en-US). Uses the standard BCP-47 locale format.",
+      "The recipient's preferred email language (e.g. it-IT, en-US), when known. Leave unmapped when the source does not know it — the sender uses its configured default email language.",
     x_options: { values_source: "locales" },
   }),
   to: z.array(z.string().email()).min(1).meta({

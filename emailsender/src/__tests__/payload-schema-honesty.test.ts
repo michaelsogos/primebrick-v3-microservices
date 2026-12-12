@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pathCompatible, schemaHonestyIssue, walkSchemaProps } from "@primebrick/sdk";
 
-import { SEND_EMAIL_PAYLOAD_SCHEMA } from "../controllers/nats-sub/types.js";
+import { SEND_EMAIL_PAYLOAD_SCHEMA, SendEmailSchema } from "../controllers/nats-sub/types.js";
 
 /**
  * Empirical honesty proof for the service's declared callable contract —
@@ -14,6 +14,16 @@ describe("emailsender.send payload_schema", () => {
     for (const { field, path, prop } of walkSchemaProps(SEND_EMAIL_PAYLOAD_SCHEMA)) {
       expect(schemaHonestyIssue(field, prop), path).toBeNull();
     }
+  });
+
+  it("languageIso is optional on the governed wire contract — absence means unknown recipient preference", () => {
+    const parsed = SendEmailSchema.parse({
+      requestId: "req-language-optional",
+      templateCode: "user_locked",
+      to: ["mario.rossi@example.com"],
+    });
+    expect(parsed.languageIso).toBeUndefined();
+    expect(SEND_EMAIL_PAYLOAD_SCHEMA["required"] ?? []).not.toContain("languageIso");
   });
 
   it("languageIso declares format:\"lang\" — only locale-shaped sources are mappable", () => {

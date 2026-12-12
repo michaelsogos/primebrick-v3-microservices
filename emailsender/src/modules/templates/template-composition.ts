@@ -3,9 +3,11 @@
  *
  * The template IS the content; header/footer are shared fragments resolved
  * AT RENDER TIME so editing a section propagates without re-saving any
- * template (ratified SEC1 model). Language fallback chain (ratified L2=B):
- * user language → org-default `default_language_iso` config row (when
- * seeded) → en-US hardcoded last resort. Resolution failures throw —
+ * template (ratified SEC1 model). Language ownership chain (ratified L2=B,
+ * corrected COMM-only): an explicit recipient language wins; when absent,
+ * EmailSender resolves org-default `default_language_iso` as the requested
+ * language (en-US last resort when unconfigured), then applies template
+ * availability fallback → org-default → en-US. Resolution failures throw —
  * a template that cannot compose never silently degrades.
  *
  * Store is dependency-injected: no SQL leaks into this module. Consumers
@@ -63,24 +65,26 @@ export function pgCompositionStore(pool: Pool): CompositionStore {
 export async function resolveTemplateWithFallback(
   store: CompositionStore,
   code: string,
-  languageIso: string,
+  languageIso?: string,
 ): Promise<TemplateRow> {
-  const direct = await store.template(code, languageIso);
+  // Absence means "recipient preference unknown": EmailSender owns the
+  // org-default resolution before any template-availability fallback starts.
+  const orgDefault = await store.configValue("default_language_iso");
+  const requested = languageIso ?? orgDefault ?? "en-US";
+
+  const direct = await store.template(code, requested);
   if (direct) return direct;
 
-  // org-default position of the chain — the config row is ops data; when
-  // absent the chain simply skips to the en-US last resort.
-  const orgDefault = await store.configValue("default_language_iso");
-  if (orgDefault && orgDefault !== languageIso) {
+  if (orgDefault && orgDefault !== requested) {
     const orgRow = await store.template(code, orgDefault);
     if (orgRow) return orgRow;
   }
 
-  if (languageIso !== "en-US") {
+  if (requested !== "en-US") {
     const fallback = await store.template(code, "en-US");
     if (fallback) return fallback;
   }
-  throw new Error(`Template not found in any fallback language: ${code} (requested ${languageIso})`);
+  throw new Error(`Template not found in any fallback language: ${code} (requested ${requested})`);
 }
 
 export async function resolveComposition(
