@@ -69,7 +69,7 @@ export async function resolveTemplateWithFallback(
 ): Promise<TemplateRow> {
   // Absence means "recipient preference unknown": EmailSender owns the
   // org-default resolution before any template-availability fallback starts.
-  const orgDefault = await store.configValue("default_language_iso");
+  const orgDefault = await store.configValue("default_transactional_communication_language_iso");
   const requested = languageIso ?? orgDefault ?? "en-US";
 
   const direct = await store.template(code, requested);

@@ -37,7 +37,7 @@ export const SendEmailSchema = z.object({
     x_help_key: "emailsender.callable.send.language_iso",
     format: "lang",
     description:
-      "The recipient's preferred email language (e.g. it-IT, en-US), when known. Leave unmapped when the source does not know it — the sender uses its configured default email language.",
+      "The recipient's preferred email language (e.g. it-IT, en-US), when known. Leave unmapped when the source does not know it — the sender uses its configured default transactional communication language.",
     x_options: { values_source: "locales" },
   }),
   to: z.array(z.string().email()).min(1).meta({

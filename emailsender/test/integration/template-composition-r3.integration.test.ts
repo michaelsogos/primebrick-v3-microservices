@@ -73,6 +73,36 @@ describe("R3 composition — resolution facts on the live schema", () => {
     await expect(resolveTemplateWithFallback(store, "no_such_template_xyz", "en-US")).rejects.toThrow(/no_such_template_xyz/);
   });
 
+  it("seeds the org-default transactional communication language config and admin copy", async () => {
+    const config = await pool.query(
+      `SELECT key, value, type, label_key, description_key, reserved, group_key, deleted_at
+         FROM emailsender.config_entries WHERE key = 'default_transactional_communication_language_iso'`,
+    );
+    expect(config.rows).toHaveLength(1);
+    expect(config.rows[0]).toMatchObject({
+      value: 'en-US',
+      type: 'string',
+      label_key: 'emailsender.settings.config.localization.transactional_communication_language.label',
+      description_key: 'emailsender.settings.config.localization.transactional_communication_language.description',
+      reserved: true,
+      deleted_at: null,
+    });
+    const translations = await pool.query(
+      `SELECT key, language, value, deleted_at FROM emailsender.translations
+        WHERE key IN (
+          'emailsender.settings.config.localization.transactional_communication_language.label',
+          'emailsender.settings.config.localization.transactional_communication_language.description'
+        )`,
+    );
+    expect(translations.rows).toHaveLength(14);
+    const value = (key: string, language: string) =>
+      translations.rows.find((row) => row.key === key && row.language === language)?.value;
+    expect(value(config.rows[0].label_key, 'en-US')).toBe('Default transactional communication language');
+    expect(value(config.rows[0].description_key, 'en-US')).toBe('Language used for transactional communications when the recipient has no language preference.');
+    expect(value(config.rows[0].label_key, 'it-IT')).toBe('Lingua predefinita delle comunicazioni transazionali');
+    expect(value(config.rows[0].description_key, 'it-IT')).toBe('Lingua usata per le comunicazioni transazionali quando il destinatario non ha una preferenza di lingua.');
+  });
+
   it("absent language uses org-default as the requested language before availability fallback", async () => {
     const calls: string[] = [];
     const rows = [
