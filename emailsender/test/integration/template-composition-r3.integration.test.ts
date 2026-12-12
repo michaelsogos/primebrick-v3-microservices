@@ -11,15 +11,44 @@
  *     and carries the shared branded fragments (logo, footer disclaimer).
  *  4. text_override wins over the auto-generated text version.
  */
+import "dotenv/config";
 import { describe, it, expect, afterAll } from "vitest";
 import { Pool } from "pg";
 import {
   resolveComposition,
   resolveTemplateWithFallback,
-  pgCompositionStore,
+  type CompositionStore,
+  type TemplateRow,
 } from "../../src/modules/templates/template-composition.js";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+/** Test-local pg adapter for the dependency-injected composition contract. */
+function pgCompositionStore(p: Pool): CompositionStore {
+  return {
+    async template(code, language) {
+      const r = await p.query(
+        `SELECT * FROM emailsender.email_templates WHERE code = $1 AND language_iso = $2 AND deleted_at IS NULL`,
+        [code, language],
+      );
+      return (r.rows[0] as TemplateRow) ?? null;
+    },
+    async section(code, kind, language) {
+      const r = await p.query(
+        `SELECT mjml_source FROM emailsender.email_template_sections
+         WHERE code = $1 AND kind = $2 AND language_iso = ANY($3) AND deleted_at IS NULL
+         ORDER BY CASE WHEN language_iso = $4 THEN 0 ELSE 1 END LIMIT 1`,
+        [code, kind, [language, "en-US"], language],
+      );
+      return (r.rows[0]?.mjml_source as string) ?? null;
+    },
+    async configValue(key) {
+      const r = await p.query(`SELECT value FROM emailsender.config_entries WHERE key = $1`, [key]);
+      return r.rows[0]?.value as string | undefined;
+    },
+  };
+}
+
 const store = pgCompositionStore(pool);
 
 afterAll(async () => { await pool.end(); });

@@ -5,16 +5,15 @@
  * AT RENDER TIME so editing a section propagates without re-saving any
  * template (ratified SEC1 model). Language ownership chain (ratified L2=B,
  * corrected COMM-only): an explicit recipient language wins; when absent,
- * EmailSender resolves org-default `default_language_iso` as the requested
- * language (en-US last resort when unconfigured), then applies template
+ * EmailSender resolves org-default `default_transactional_communication_language_iso`
+ * as the requested language (en-US last resort when unconfigured), then applies template
  * availability fallback → org-default → en-US. Resolution failures throw —
  * a template that cannot compose never silently degrades.
  *
- * Store is dependency-injected: no SQL leaks into this module. Consumers
- * wire `pgCompositionStore` (tests/tooling) or the governed svcFor
- * lookups (services) — both are thin adapters over the same contract.
+ * Store is dependency-injected: no SQL leaks into this module. Services wire
+ * the governed svcFor lookups; tests may provide their own adapters over the
+ * same contract.
  */
-import type { Pool } from "pg";
 import type { EmailSections } from "./render-pipeline.js";
 
 export interface TemplateRow {
@@ -34,32 +33,6 @@ export interface CompositionStore {
   template(code: string, language: string): Promise<TemplateRow | null>;
   section(code: string, kind: "header" | "footer", language: string): Promise<string | null>;
   configValue(key: string): Promise<string | undefined>;
-}
-
-/** Thin pg-backed store — integration tests and operational tooling. */
-export function pgCompositionStore(pool: Pool): CompositionStore {
-  return {
-    async template(code, language) {
-      const r = await pool.query(
-        `SELECT * FROM emailsender.email_templates WHERE code = $1 AND language_iso = $2 AND deleted_at IS NULL`,
-        [code, language],
-      );
-      return (r.rows[0] as TemplateRow) ?? null;
-    },
-    async section(code, kind, language) {
-      const r = await pool.query(
-        `SELECT mjml_source FROM emailsender.email_template_sections
-         WHERE code = $1 AND kind = $2 AND language_iso = ANY($3) AND deleted_at IS NULL
-         ORDER BY CASE WHEN language_iso = $4 THEN 0 ELSE 1 END LIMIT 1`,
-        [code, kind, [language, "en-US"], language],
-      );
-      return (r.rows[0]?.mjml_source as string) ?? null;
-    },
-    async configValue(key) {
-      const r = await pool.query(`SELECT value FROM emailsender.config_entries WHERE key = $1`, [key]);
-      return r.rows[0]?.value as string | undefined;
-    },
-  };
 }
 
 export async function resolveTemplateWithFallback(

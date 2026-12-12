@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-2",
-  "issued_at": "2026-12-12T21:47:04.816Z",
+  "issued_at": "2026-12-12T22:25:17.884Z",
   "patches": {
     "0001_emailsender_schema": "c235b258b9bee59faa933952087cad68ac84c7387a89374c9cc4a4cb35dff8f5",
     "0002_seed_config": "8e82a3c9e32352b6f0822cce5b2e7f6cf6a2c5dd11fea37403d82d18e2791dcc",
@@ -31,7 +31,8 @@
     "20270101160000_sequence_revive_action_labels": "d57fb6175dd59cc294490a04a405a9ff184b10dcff7e8095f22aa56e529f9015",
     "20270102090000_audit_snapshot": "0ba2a3e0a53d07ef8337fb9b05bd270e0d93093f385587696c55bfeb43bc5900",
     "20270102100000_sender_log_request_id": "08d6d7515aa867ef521d5ba58409e13e15d5686086fc56c3eba0b5669df767f8",
-    "20270102110000_seed_transactional_communication_default_language": "c51911e4b00f55e9dbdf1bc2376220dd3706394d4807ded205b0f3554681fc5b"
+    "20270102110000_seed_transactional_communication_default_language": "c51911e4b00f55e9dbdf1bc2376220dd3706394d4807ded205b0f3554681fc5b",
+    "20270102120000_seed_support_email": "e385520ce40dc3db69883721f571964da5a204911e7363a94bf9f3c2c35b5ec3"
   },
-  "signature": "WBNWofkNjtiekXrsxAuVpPPWZtEQsZCUOdsI1gGnme9kDrZnOYMEd9XmwyEsElqyP/ZJRUDWUz+NWGHnSAoGBA=="
+  "signature": "ZXY++pkxpq+W+wEpPyKILACgNm0qg3U77aX5aAbku4swfmFMgv+wcNh+zkczcaINCBIk3NbNx/JZVdHksxA5BA=="
 }

@@ -91,7 +91,7 @@ requests and the microservice processes them asynchronously.
 |-------|------|----------|-------------|
 | `requestId` | string | yes | Unique request identifier (used in response subject) |
 | `templateCode` | string | yes | Template code to look up in `email_templates` |
-| `languageIso` | string | yes | Template language ISO code (e.g. `en`, `it`) |
+| `languageIso` | string | no | Recipient's preferred template language when known; omitted means EmailSender resolves its configured default transactional communication language |
 | `to` | string[] | yes | Recipient email addresses |
 | `cc` | string[] | no | CC recipients |
 | `bcc` | string[] | no | BCC recipients |
@@ -229,7 +229,7 @@ over JetStream (`webhook.emailsender.received`). The durable consumer in
 Called by the NATS `emailsender.send` handler. Flow:
 1. Load Brevo™ provider config from `providers` table (filter by `provider = 'brevo'`)
 2. Load email template from `email_templates` by `code` + `language_iso`
-3. Render subject/HTML/text with Handlebars using `request.variables`
+3. Render subject/HTML/text with Handlebars using EmailSender config defaults merged with `request.variables` (caller values win)
 4. Send via `BrevoClient.sendEmail()`
 5. Log to `sender_log` with status `sent` + `provider_message_id`
 6. On failure: log to `sender_log` with status `failed` + error message

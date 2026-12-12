@@ -39,8 +39,14 @@ fragments → manual concatenation → Handlebars interpolation (escape ON)
 - **Text version is auto-generated** from the final html (ratified D-TXT).
   The optional `text_override` column is the escape valve for the rare
   mail needing hand-authored plaintext — it wins when present.
-- **Language fallback chain** (ratified L2=B): user language → org-default
-  `default_language_iso` config row (when seeded) → en-US last resort.
+- **Language fallback chain** (ratified L2=B, COMM-only): explicit recipient
+  language → org-default `default_transactional_communication_language_iso`
+  config row (when seeded) → en-US last resort.
+- **Config defaults are render variables, never hardcoded fallbacks**:
+  EmailSender merges seeded communication config (today `support_email`)
+  into the render variables before interpolation; caller-provided variables
+  always win. Missing config contributes nothing — service code never
+  invents a literal default.
 
 ## `mj-include` is permanently forbidden
 

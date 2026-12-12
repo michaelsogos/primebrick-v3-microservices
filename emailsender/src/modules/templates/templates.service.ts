@@ -48,7 +48,7 @@ export class TemplatesService extends DomainService<EmailTemplateEntity & Record
       const ref = body[col];
       if (typeof ref !== "string" || ref.length === 0) continue;
       const kind = col === "header_section_code" ? "header" : "footer";
-      const rows = await this.svcFor(EmailTemplateSectionEntity).query(null, {
+      const rows = await this.svcFor(EmailTemplateSectionEntity).query<EmailTemplateSectionEntity>(null, {
         filters: [
           Filter.fieldValue(field(EmailTemplateSectionEntity, "code"), "=", ref),
           Filter.fieldValue(field(EmailTemplateSectionEntity, "kind"), "=", kind),

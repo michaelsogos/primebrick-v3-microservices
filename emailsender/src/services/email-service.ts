@@ -118,7 +118,8 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
         );
         const template = await this.resolveTemplate(request);
         templateUuid = template.uuid;
-        const subject = Handlebars.compile(template.subject || "")(request.variables || {});
+        const renderVariables = await this.resolveRenderVariables(request);
+        const subject = Handlebars.compile(template.subject || "")(renderVariables);
         let htmlContent: string;
         let textContent: string;
         if (template.content_mjml) {
@@ -126,7 +127,7 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
           // lazy-resolved from shared fragments, the text version is
           // auto-generated unless the template carries a text_override.
           const composition = await resolveComposition(this.compositionStore, template);
-          const rendered = await renderEmail(composition, request.variables || {}, {
+          const rendered = await renderEmail(composition, renderVariables, {
             text_override: template.text_override || undefined,
           });
           htmlContent = rendered.html;
@@ -134,8 +135,8 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
         } else {
           // legacy expand-contract lane: rows without content_mjml (test
           // litter, unmigrated data) compile the old inline bodies.
-          htmlContent = Handlebars.compile(template.body_html || "")(request.variables || {});
-          textContent = Handlebars.compile(template.body_text || "")(request.variables || {});
+          htmlContent = Handlebars.compile(template.body_html || "")(renderVariables);
+          textContent = Handlebars.compile(template.body_text || "")(renderVariables);
         }
         renderedHtml = htmlContent;
         renderedText = textContent;
@@ -292,12 +293,25 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
 
   private async resolveTemplate(request: SendEmailRequest): Promise<EmailTemplateEntity> {
     // Request fields are camelCase (NATS contract); entity/DB columns are snake_case.
-    // Ratified L2=B chain: user language → org-default config → en-US.
+    // Ratified L2=B chain: explicit recipient language → org-default config → en-US.
     return (await resolveTemplateWithFallback(
       this.compositionStore,
       request.templateCode,
       request.languageIso,
     )) as EmailTemplateEntity;
+  }
+
+  /**
+   * Render variables — EmailSender-owned config supplies defaults only.
+   * Caller-provided variables always win (ratified D-C1); a missing config
+   * row contributes nothing rather than inventing a literal fallback.
+   */
+  private async resolveRenderVariables(request: SendEmailRequest): Promise<Record<string, unknown>> {
+    const supportEmail = await this.compositionStore.configValue("support_email");
+    return {
+      ...(supportEmail ? { support_email: supportEmail } : {}),
+      ...(request.variables ?? {}),
+    };
   }
 
   /**
