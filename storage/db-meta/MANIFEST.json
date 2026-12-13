@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "key_id": "dev-micha-3",
+  "issued_at": "2026-12-13T18:18:36.956Z",
+  "patches": {
+    "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
+    "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
+    "20261116900000_seed_storage_config": "e2d59dc92038d24e0525a1d8e1596874ceac003d2dc8ecc64d68da2065ac9a35",
+    "20261116910000_seed_storage_translations": "577c90f85019f443e3a45cb2331268083c697a514243f55f2ecaa3aed27453cd",
+    "20261124112111_create_storage_sequences_storage_sequence_counters": "19335f7b9673a50b22291bfa72c4eb6177ee8d12643a5a92bb7c807dde204baa",
+    "20261124180342_indexes_storage_config_entries_storage_test_items_storage_se": "3f8e55f6a24c907169e01e5c9a19682b41643c7f84faa12bfcad6a141aba4b38",
+    "20261124190659_defaults_storage_config_entries_storage_test_items_storage_s": "890ac85ecbaed4c6262124c2d647e9102b0e2ba8eb689eaf612312e3a409d09f",
+    "20261208000000_i18n_segregation_config_keys": "a01cb420d54c50ee90c9ace8f48995a0193d38fd4a08da3ae3afb1947f3aebe1",
+    "20261215000000_create_storage_object_model": "31419b2d6a832c13af274e6327272d59868c52208208b9413b4eff7ede61136a",
+    "20261215100000_seed_storage_seaweedfs_dev_secret": "c9aff7cdbf405dd38e19e2559c75855f6ccf9157e10f981d1266cd44d92be2f5",
+    "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
+    "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f"
+  },
+  "signature": "5oYobKDG73lbTdXcsxLtUqQ8VsMNbaxKpqz7CKLWaZcZVUhrHimE8t+auKDZ0WTUTGhmrQCeLELI/KBglHz2Aw=="
+}
