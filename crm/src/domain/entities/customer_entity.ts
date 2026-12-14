@@ -28,6 +28,7 @@ import {
   Auditable,
   Clonable,
   Deletable,
+  FieldSecured,
 } from "@primebrick/dal-pg";
 import { Cached } from "@primebrick/sdk";
 
@@ -109,5 +110,20 @@ export class CustomerEntity
   @ReasonOf("deleted_at")
   @Column({ length: 200, nullable: true })
   deleted_at_reason?: string;
+
+  /** Primary email — born-secured column (FLE first adoption, canon
+   *  `crm-customer-model-local-address.md:294-300`): the value NEVER lives
+   *  in the base table; it is sealed per-record into `customers_pii` with
+   *  the row-uuid key. Tier hot: mirrored into the RAM query index when M5
+   *  lands — fragment search on email is a product requirement. */
+  @FieldSecured({ tier: "encrypted+hot" })
+  @Column({ length: 320, nullable: true })
+  email?: string;
+
+  /** Tax code / VAT identifier — born-secured like `email` (same canon);
+   *  ciphertext-only persistence, hot tier for VAT fragment search. */
+  @FieldSecured({ tier: "encrypted+hot" })
+  @Column({ length: 64, nullable: true })
+  tax_code?: string;
 
 }
