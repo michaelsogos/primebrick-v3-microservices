@@ -36,6 +36,7 @@ export const namespaceMeta: EntityMeta = withColumnConstraints({
     { key: "visibility", label_key: F_namespace("visibility"), type: "text", order: 30 },
     { key: "status", label_key: F_namespace("status"), type: "text", order: 40 },
     { key: "org_uuid", label_key: F_namespace("org_uuid"), type: "uuid", order: 50 },
+    { key: "lifecycle_policy", label_key: F_namespace("lifecycle_policy"), type: "text", format: "json", order: 60 },
   ],
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, NamespaceEntity);
@@ -53,6 +54,7 @@ export const objectMeta: EntityMeta = withColumnConstraints({
     { key: "namespace_uuid", label_key: F_object("namespace_uuid"), type: "uuid", order: 20 },
     { key: "visibility", label_key: F_object("visibility"), type: "text", order: 30 },
     { key: "entity_table", label_key: F_object("entity_table"), type: "text", order: 40 },
+    { key: "metadata", label_key: F_object("metadata"), type: "text", format: "json", order: 50 },
   ],
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, ObjectEntity);

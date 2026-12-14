@@ -6,7 +6,7 @@ entity: object
 
 List, search and manage all files.
 
-Each row shows the Path, the Namespace, the Visibility, the Linked record type.
+Each row shows the Path, the Namespace, the Visibility, the Linked record type, the metadata.
 
 The page is visible with the `access.system.storage.objects` grant.
 
@@ -20,12 +20,12 @@ The page is visible with the `access.system.storage.objects` grant.
 
 ### How to create a new file
 1. Click **New** in the toolbar.
-2. Fill in the form — required fields are marked.
+2. Fill in the form — required: **Path**, **Namespace**, **Visibility**.
 3. Click **Save** — the new file is created.
 
 ### How to edit a file
 1. Open the row actions menu on the file and click **Edit**.
-2. Update the fields.
+2. Update the fields — required: **Path**, **Namespace**, **Visibility**.
 3. Click **Save** — the changes to the file are saved.
 
 ### How to delete a file
@@ -49,6 +49,7 @@ The page is visible with the `access.system.storage.objects` grant.
 | **Namespace** | yes | yes | yes |  |
 | **Visibility** | yes | yes | yes |  |
 | **Linked record type** | yes | yes | yes |  |
+| **metadata** | yes | yes | yes |  |
 | **UUID** | no | yes | yes |  |
 | **owner user uuid** | no | yes | yes |  |
 | **org uuid** | no | yes | yes |  |
@@ -58,12 +59,12 @@ The page is visible with the `access.system.storage.objects` grant.
 | **retention mode** | no | yes | yes |  |
 | **legal hold** | no | yes | yes |  |
 | **entity uuid** | no | yes | yes |  |
-| **metadata** | no | yes | yes |  |
 
 - The Path column is shown by default and can be sorted and filtered.
 - The Namespace column is shown by default and can be sorted and filtered.
 - The Visibility column is shown by default and can be sorted and filtered.
 - The Linked record type column is shown by default and can be sorted and filtered.
+- The metadata column is shown by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
 - The owner user uuid column is hidden by default and can be sorted and filtered.
 - The org uuid column is hidden by default and can be sorted and filtered.
@@ -73,7 +74,6 @@ The page is visible with the `access.system.storage.objects` grant.
 - The retention mode column is hidden by default and can be sorted and filtered.
 - The legal hold column is hidden by default and can be sorted and filtered.
 - The entity uuid column is hidden by default and can be sorted and filtered.
-- The metadata column is hidden by default and can be sorted and filtered.
 
 ## Actions
 

@@ -14,6 +14,37 @@ The page is visible with the `access.system.storage.notification_rules.create` g
 - `/system/storage/notification_rules/create` — Create a new notification rule. *(this page)*
 - `/system/storage/notification_rules/{uuid}` — View and edit an existing notification rule.
 
+## What you can do here
+
+### How to create a new notification rule
+1. On the **Notification Rules** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Event**, **Channel**, **Scope**, **Active**.
+3. Click **Save** — the new notification rule is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Event** | required | max 40; min 5 |
+| **Channel** | required | max 16 |
+| **Email recipient** | optional | max 320 |
+| **User recipient** | optional | — |
+| **org uuid** | optional | — |
+| **Namespace** | optional | — |
+| **Scope** | required | max 16 |
+| **Active** | required | — |
+| **Label** | optional | max 255 |
+
+- The **Event** field is a required field that allows up to 40 characters and requires at least 5 characters.
+- The **Channel** field is a required field that allows up to 16 characters.
+- The **Email recipient** field is an optional field that allows up to 320 characters.
+- The **User recipient** field is an optional field.
+- The **org uuid** field is an optional field.
+- The **Namespace** field is an optional field.
+- The **Scope** field is a required field that allows up to 16 characters.
+- The **Active** field is a required field.
+- The **Label** field is an optional field that allows up to 255 characters.
+
 ## Actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |

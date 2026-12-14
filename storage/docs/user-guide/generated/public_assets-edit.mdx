@@ -18,11 +18,29 @@ The page is visible with the `access.system.storage.public_assets` grant.
 
 ### How to edit a published asset
 1. On the **Public Assets** list page, open the row actions menu on the published asset you want to edit and click **Edit**.
-2. Update the fields below.
+2. Update the fields below — required: **object uuid**, **object version uuid**, **Asset**, **Public address**, **sha256**, **Status**.
 3. Click **Save** — the changes to the published asset are saved.
 
 
 The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the published asset while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **object uuid** | required | — |
+| **object version uuid** | required | — |
+| **Asset** | required | max 255; min 5 |
+| **Public address** | required | — |
+| **sha256** | required | max 64 |
+| **Status** | required | max 32 |
+
+- The **object uuid** field is a required field.
+- The **object version uuid** field is a required field.
+- The **Asset** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Public address** field is a required field.
+- The **sha256** field is a required field that allows up to 64 characters.
+- The **Status** field is a required field that allows up to 32 characters.
 
 ## Actions
 

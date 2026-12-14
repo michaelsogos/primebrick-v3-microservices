@@ -14,6 +14,33 @@ The page is visible with the `access.system.storage.quarantine_cases.create` gra
 - `/system/storage/quarantine_cases/create` — Create a new quarantine case. *(this page)*
 - `/system/storage/quarantine_cases/{uuid}` — View and edit an existing quarantine case.
 
+## What you can do here
+
+### How to create a new quarantine case
+1. On the **Quarantine Cases** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **File**, **object version uuid**, **Status**, **Reason**, **Kept until**.
+3. Click **Save** — the new quarantine case is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **File** | required | — |
+| **object version uuid** | required | — |
+| **Status** | required | max 32 |
+| **Reason** | required | max 255; min 5 |
+| **Detected by** | optional | max 80 |
+| **Kept until** | required | — |
+| **resolution notes** | optional | — |
+
+- The **File** field is a required field.
+- The **object version uuid** field is a required field.
+- The **Status** field is a required field that allows up to 32 characters.
+- The **Reason** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Detected by** field is an optional field that allows up to 80 characters.
+- The **Kept until** field is a required field.
+- The **resolution notes** field is an optional field.
+
 ## Actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |

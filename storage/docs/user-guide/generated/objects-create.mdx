@@ -14,6 +14,33 @@ The page is visible with the `access.system.storage.objects.create` grant.
 - `/system/storage/objects/create` — Create a new object. *(this page)*
 - `/system/storage/objects/{uuid}` — View and edit an existing object.
 
+## What you can do here
+
+### How to create a new file
+1. On the **Objects** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Path**, **Namespace**, **Visibility**.
+3. Click **Save** — the new file is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Path** | required | max 255; min 5 |
+| **Namespace** | required | — |
+| **Visibility** | required | max 32 |
+| **org uuid** | optional | — |
+| **owner user uuid** | optional | — |
+| **Linked record type** | optional | max 120 |
+| **entity uuid** | optional | — |
+
+- The **Path** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Namespace** field is a required field.
+- The **Visibility** field is a required field that allows up to 32 characters.
+- The **org uuid** field is an optional field.
+- The **owner user uuid** field is an optional field.
+- The **Linked record type** field is an optional field that allows up to 120 characters.
+- The **entity uuid** field is an optional field.
+
 ## Actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |

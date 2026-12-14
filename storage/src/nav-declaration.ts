@@ -2,16 +2,19 @@
  * The storage module's nav self-declaration — persisted verbatim into
  * service_registry.endpoints.nav at registration.
  *
- * Route paths are DERIVED via `entityPaths`, never literals. part_of
- * 'system' ⇒ access namespace access.system.storage. Every leaf access key
- * derives from its route; item access is never declarable.
+ * Route paths are DERIVED via entityPaths, never literals. part_of 'system'
+ * ⇒ access namespace access.system.storage. Every leaf access key derives
+ * from its route; item access is never declarable.
  *
- * S4.2 scope: admin governance surfaces only — namespaces, objects (the
- * explorer is a later slice), quarantine cases, public assets, notification
- * rules, s3 credentials. All pages are host-rendered archetypes
- * (list/create/detail — no module-owned components yet).
+ * S4.2 scope: admin governance surfaces — namespaces, objects, quarantine
+ * cases, public assets, notification rules, s3 credentials. Lists are the
+ * host-rendered EntityTablePage archetype; create/detail are the host
+ * entity_form archetype — the form auto-generates from the entity meta,
+ * page_props.form supplies the ordered field placement (never column
+ * semantics — those live in the meta). NO component_url anywhere: every
+ * page is host-rendered.
  */
-import { entityPaths, type ModuleNavDeclaration } from "@primebrick/sdk";
+import { entityPaths, type ModuleNavDeclaration, type FormPageDecl } from "@primebrick/sdk";
 
 const objectsPaths = entityPaths("/system/storage", "objects");
 const namespacesPaths = entityPaths("/system/storage", "namespaces");
@@ -19,6 +22,30 @@ const quarantinePaths = entityPaths("/system/storage", "quarantine_cases");
 const assetsPaths = entityPaths("/system/storage", "public_assets");
 const rulesPaths = entityPaths("/system/storage", "notification_rules");
 const credentialsPaths = entityPaths("/system/storage", "s3_credentials");
+
+const NAMESPACE_FORM: FormPageDecl = {
+  fields: [{ key: "code" }, { key: "display_name" }, { key: "description" }, { key: "visibility" }, { key: "status" }, { key: "org_uuid" }, { key: "owning_module" }, { key: "default_retention_days" }, { key: "lifecycle_policy", default_value: "{}" }],
+};
+
+const OBJECT_FORM: FormPageDecl = {
+  fields: [{ key: "key" }, { key: "namespace_uuid" }, { key: "visibility" }, { key: "org_uuid" }, { key: "owner_user_uuid" }, { key: "entity_table" }, { key: "entity_uuid" }],
+};
+
+const QUARANTINE_CASE_FORM: FormPageDecl = {
+  fields: [{ key: "object_uuid" }, { key: "object_version_uuid" }, { key: "status" }, { key: "reason" }, { key: "engine" }, { key: "retention_until" }, { key: "resolution_notes" }],
+};
+
+const PUBLIC_ASSET_FORM: FormPageDecl = {
+  fields: [{ key: "object_uuid" }, { key: "object_version_uuid" }, { key: "asset_key" }, { key: "public_path" }, { key: "sha256" }, { key: "status" }],
+};
+
+const NOTIFICATION_RULE_FORM: FormPageDecl = {
+  fields: [{ key: "event_type" }, { key: "channel" }, { key: "target_email" }, { key: "target_user_uuid" }, { key: "org_uuid" }, { key: "namespace_uuid" }, { key: "perimeter" }, { key: "enabled" }, { key: "label" }],
+};
+
+const S3_CREDENTIAL_FORM: FormPageDecl = {
+  fields: [{ key: "label" }, { key: "access_key_id" }, { key: "secret_key_ciphertext" }, { key: "org_uuid" }, { key: "namespace_uuid" }, { key: "status" }, { key: "expires_at" }, { key: "status_reason" }],
+};
 
 export const STORAGE_NAV: ModuleNavDeclaration = {
   route_prefixes: ["/system/storage"],
@@ -33,22 +60,22 @@ export const STORAGE_NAV: ModuleNavDeclaration = {
   ],
   routes: [
     { route: objectsPaths.list, kind: "list", entity: "object", label_key: "storage.nav.objects" },
-    { route: objectsPaths.create, kind: "create", entity: "object", label_key: "storage.entities.object.singular" },
-    { route: objectsPaths.detail, kind: "detail", entity: "object", label_key: "storage.entities.object.singular" },
+    { route: objectsPaths.create, kind: "create", entity: "object", label_key: "storage.entities.object.singular", page_props: { form: OBJECT_FORM } },
+    { route: objectsPaths.detail, kind: "detail", entity: "object", label_key: "storage.entities.object.singular", page_props: { form: OBJECT_FORM } },
     { route: namespacesPaths.list, kind: "list", entity: "namespace", label_key: "storage.nav.namespaces" },
-    { route: namespacesPaths.create, kind: "create", entity: "namespace", label_key: "storage.entities.namespace.singular" },
-    { route: namespacesPaths.detail, kind: "detail", entity: "namespace", label_key: "storage.entities.namespace.singular" },
+    { route: namespacesPaths.create, kind: "create", entity: "namespace", label_key: "storage.entities.namespace.singular", page_props: { form: NAMESPACE_FORM } },
+    { route: namespacesPaths.detail, kind: "detail", entity: "namespace", label_key: "storage.entities.namespace.singular", page_props: { form: NAMESPACE_FORM } },
     { route: quarantinePaths.list, kind: "list", entity: "quarantine_case", label_key: "storage.nav.quarantine_cases" },
-    { route: quarantinePaths.create, kind: "create", entity: "quarantine_case", label_key: "storage.entities.quarantine_case.singular" },
-    { route: quarantinePaths.detail, kind: "detail", entity: "quarantine_case", label_key: "storage.entities.quarantine_case.singular" },
+    { route: quarantinePaths.create, kind: "create", entity: "quarantine_case", label_key: "storage.entities.quarantine_case.singular", page_props: { form: QUARANTINE_CASE_FORM } },
+    { route: quarantinePaths.detail, kind: "detail", entity: "quarantine_case", label_key: "storage.entities.quarantine_case.singular", page_props: { form: QUARANTINE_CASE_FORM } },
     { route: assetsPaths.list, kind: "list", entity: "public_asset", label_key: "storage.nav.public_assets" },
-    { route: assetsPaths.create, kind: "create", entity: "public_asset", label_key: "storage.entities.public_asset.singular" },
-    { route: assetsPaths.detail, kind: "detail", entity: "public_asset", label_key: "storage.entities.public_asset.singular" },
+    { route: assetsPaths.create, kind: "create", entity: "public_asset", label_key: "storage.entities.public_asset.singular", page_props: { form: PUBLIC_ASSET_FORM } },
+    { route: assetsPaths.detail, kind: "detail", entity: "public_asset", label_key: "storage.entities.public_asset.singular", page_props: { form: PUBLIC_ASSET_FORM } },
     { route: rulesPaths.list, kind: "list", entity: "notification_rule", label_key: "storage.nav.notification_rules" },
-    { route: rulesPaths.create, kind: "create", entity: "notification_rule", label_key: "storage.entities.notification_rule.singular" },
-    { route: rulesPaths.detail, kind: "detail", entity: "notification_rule", label_key: "storage.entities.notification_rule.singular" },
+    { route: rulesPaths.create, kind: "create", entity: "notification_rule", label_key: "storage.entities.notification_rule.singular", page_props: { form: NOTIFICATION_RULE_FORM } },
+    { route: rulesPaths.detail, kind: "detail", entity: "notification_rule", label_key: "storage.entities.notification_rule.singular", page_props: { form: NOTIFICATION_RULE_FORM } },
     { route: credentialsPaths.list, kind: "list", entity: "s3_credential", label_key: "storage.nav.s3_credentials" },
-    { route: credentialsPaths.create, kind: "create", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular" },
-    { route: credentialsPaths.detail, kind: "detail", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular" },
+    { route: credentialsPaths.create, kind: "create", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", page_props: { form: S3_CREDENTIAL_FORM } },
+    { route: credentialsPaths.detail, kind: "detail", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", page_props: { form: S3_CREDENTIAL_FORM } },
   ],
 };
