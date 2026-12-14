@@ -1,9 +1,7 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-14T17:45:10.170Z",
-  "onlyInEntityTables": [
-    "storage.notification_rules"
-  ],
+  "generatedAt": "2026-12-14T21:14:01.615Z",
+  "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
   "tables": {
     "storage.object_versions": {
@@ -38,10 +36,7 @@
     },
     "storage.access_tickets": {
       "onlyInEntityColumns": [],
-      "onlyInDatabaseColumns": [
-        "deleted_at",
-        "deleted_by"
-      ],
+      "onlyInDatabaseColumns": [],
       "likelyRenames": [],
       "typeMismatches": [
         {
@@ -55,13 +50,7 @@
         }
       ],
       "nullabilityMismatches": [],
-      "defaultMismatches": [
-        {
-          "column": "max_uses",
-          "entityDefault": "1",
-          "databaseDefault": null
-        }
-      ],
+      "defaultMismatches": [],
       "onlyInEntityIndexes": [],
       "onlyInDatabaseIndexes": [
         "access_tickets_token_uq",
@@ -73,27 +62,6 @@
         "access_tickets_namespace_uuid_fkey",
         "access_tickets_object_uuid_fkey",
         "access_tickets_object_version_uuid_fkey"
-      ],
-      "foreignKeyMismatches": []
-    },
-    "storage.scan_events": {
-      "onlyInEntityColumns": [],
-      "onlyInDatabaseColumns": [
-        "deleted_at",
-        "deleted_by"
-      ],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [],
-      "defaultMismatches": [],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [
-        "scan_events_version_idx"
-      ],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [
-        "scan_events_object_version_uuid_fkey"
       ],
       "foreignKeyMismatches": []
     },
@@ -123,51 +91,6 @@
       "onlyInDatabaseForeignKeys": [
         "public_assets_object_uuid_fkey",
         "public_assets_object_version_uuid_fkey"
-      ],
-      "foreignKeyMismatches": []
-    },
-    "storage.s3_credentials": {
-      "onlyInEntityColumns": [
-        "status_reason",
-        "deleted_at_reason"
-      ],
-      "onlyInDatabaseColumns": [
-        "owner_user_uuid"
-      ],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [],
-      "defaultMismatches": [],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [
-        "s3_credentials_access_key_live_uq"
-      ],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [
-        "s3_credentials_namespace_uuid_fkey"
-      ],
-      "foreignKeyMismatches": []
-    },
-    "storage.multipart_uploads": {
-      "onlyInEntityColumns": [],
-      "onlyInDatabaseColumns": [
-        "owner_user_uuid"
-      ],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [],
-      "defaultMismatches": [],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [
-        "multipart_uploads_upload_id_uq",
-        "multipart_uploads_state_idx"
-      ],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [
-        "multipart_uploads_namespace_uuid_fkey",
-        "multipart_uploads_completed_object_uuid_fkey"
       ],
       "foreignKeyMismatches": []
     }

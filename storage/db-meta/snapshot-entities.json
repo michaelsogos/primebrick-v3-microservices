@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-14T17:45:10.004Z",
+  "generatedAt": "2026-12-14T21:14:01.394Z",
   "source": "entities",
   "tables": {
     "storage.config_entries": {
@@ -1130,9 +1130,31 @@
           "isNullable": false,
           "defaultSql": "1"
         },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
         "uuid": {
           "name": "uuid",
-          "ordinalPosition": 6,
+          "ordinalPosition": 8,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": true,
@@ -1144,7 +1166,7 @@
         },
         "token_hash": {
           "name": "token_hash",
-          "ordinalPosition": 7,
+          "ordinalPosition": 9,
           "dataType": "char(64)",
           "typname": "char(64)",
           "isPrimaryKey": false,
@@ -1155,7 +1177,7 @@
         },
         "operation": {
           "name": "operation",
-          "ordinalPosition": 8,
+          "ordinalPosition": 10,
           "dataType": "varchar(16)",
           "typname": "varchar(16)",
           "isPrimaryKey": false,
@@ -1166,7 +1188,7 @@
         },
         "namespace_uuid": {
           "name": "namespace_uuid",
-          "ordinalPosition": 9,
+          "ordinalPosition": 11,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -1177,7 +1199,7 @@
         },
         "object_uuid": {
           "name": "object_uuid",
-          "ordinalPosition": 10,
+          "ordinalPosition": 12,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -1188,7 +1210,7 @@
         },
         "object_version_uuid": {
           "name": "object_version_uuid",
-          "ordinalPosition": 11,
+          "ordinalPosition": 13,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -1199,7 +1221,7 @@
         },
         "upload_key": {
           "name": "upload_key",
-          "ordinalPosition": 12,
+          "ordinalPosition": 14,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -1210,19 +1232,18 @@
         },
         "max_uses": {
           "name": "max_uses",
-          "ordinalPosition": 13,
+          "ordinalPosition": 15,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "max_uses",
-          "isNullable": false,
-          "defaultSql": "1"
+          "isNullable": false
         },
         "use_count": {
           "name": "use_count",
-          "ordinalPosition": 14,
+          "ordinalPosition": 16,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -1234,7 +1255,7 @@
         },
         "expires_at": {
           "name": "expires_at",
-          "ordinalPosition": 15,
+          "ordinalPosition": 17,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1245,7 +1266,7 @@
         },
         "consumed_at": {
           "name": "consumed_at",
-          "ordinalPosition": 16,
+          "ordinalPosition": 18,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1322,9 +1343,31 @@
           "isNullable": false,
           "defaultSql": "1"
         },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
         "uuid": {
           "name": "uuid",
-          "ordinalPosition": 6,
+          "ordinalPosition": 8,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": true,
@@ -1336,7 +1379,7 @@
         },
         "object_version_uuid": {
           "name": "object_version_uuid",
-          "ordinalPosition": 7,
+          "ordinalPosition": 9,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -1347,7 +1390,7 @@
         },
         "layer": {
           "name": "layer",
-          "ordinalPosition": 8,
+          "ordinalPosition": 10,
           "dataType": "varchar(32)",
           "typname": "varchar(32)",
           "isPrimaryKey": false,
@@ -1358,7 +1401,7 @@
         },
         "result": {
           "name": "result",
-          "ordinalPosition": 9,
+          "ordinalPosition": 11,
           "dataType": "varchar(16)",
           "typname": "varchar(16)",
           "isPrimaryKey": false,
@@ -1369,7 +1412,7 @@
         },
         "engine": {
           "name": "engine",
-          "ordinalPosition": 10,
+          "ordinalPosition": 12,
           "dataType": "varchar(80)",
           "typname": "varchar(80)",
           "isPrimaryKey": false,
@@ -1380,7 +1423,7 @@
         },
         "signature_version": {
           "name": "signature_version",
-          "ordinalPosition": 11,
+          "ordinalPosition": 13,
           "dataType": "varchar(120)",
           "typname": "varchar(120)",
           "isPrimaryKey": false,
@@ -1391,7 +1434,7 @@
         },
         "detail": {
           "name": "detail",
-          "ordinalPosition": 12,
+          "ordinalPosition": 14,
           "dataType": "jsonb",
           "typname": "jsonb",
           "isPrimaryKey": false,

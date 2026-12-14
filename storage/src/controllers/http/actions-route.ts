@@ -6,14 +6,16 @@
  */
 import { z } from "zod";
 import type { RpcRoute } from "@primebrick/sdk";
-import { Permission } from "@primebrick/sdk";
-import { initUpload, performUpload, initDownload, performDownload, BytepathError } from "../../services/bytepath.js";
+import { Permission, logger } from "@primebrick/sdk";
+import { bytepathService, BytepathError } from "../../services/bytepath.js";
 
 const uploadInitSchema = z.object({
   namespace_uuid: z.string().uuid(),
   key: z.string().min(1).max(1024),
   mime: z.string().min(1).max(255),
-  size_bytes: z.number().int().min(0),
+  // ext-json contract: every wire integer arrives as bigint (ext-json.mdx).
+  // Documented preprocess pattern — strictness preserved, number at consumption.
+  size_bytes: z.preprocess((v) => (typeof v === "bigint" ? Number(v) : v), z.number().int().min(0)),
 });
 
 const downloadInitSchema = z.object({
@@ -34,7 +36,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
     body: (raw) => uploadInitSchema.parse(raw),
     handler: async (ctx) => {
       const actor = ctx.user?.id ?? "system";
-      const r = await initUpload(ctx.body as z.infer<typeof uploadInitSchema>, actor);
+      const r = await bytepathService.initUpload(ctx.body as z.infer<typeof uploadInitSchema>, actor, ctx.user?.org_uuid ?? null);
       return {
         upload_url: `/svc/storage/api/v1/actions/upload_object?ticket=${r.ticket}`,
         ticket: r.ticket,
@@ -65,7 +67,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
       if (!ticket) {
         throw new BytepathError(403, "TICKET_REQUIRED", "query parameter 'ticket' is required");
       }
-      const r = await performUpload(ticket, ctx.body as unknown as Buffer);
+      const r = await bytepathService.performUpload(ticket, ctx.body as unknown as Buffer, ctx.user?.org_uuid ?? null);
       return { object_uuid: r.object_uuid, version_uuid: r.version_uuid, scan_state: r.scan_state };
     },
   },
@@ -84,7 +86,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
       const actor = ctx.user?.id ?? "system";
       const orgUuid = ctx.user?.org_uuid ?? null;
       const input = ctx.body as z.infer<typeof downloadInitSchema>;
-      const r = await initDownload(input.object_uuid, actor, orgUuid);
+      const r = await bytepathService.initDownload(input.object_uuid, actor, orgUuid);
       return {
         download_url: `/svc/storage/api/v1/actions/download_object?ticket=${r.ticket}`,
         ticket: r.ticket,
@@ -108,7 +110,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
       if (!ticket) {
         throw new BytepathError(403, "TICKET_REQUIRED", "query parameter 'ticket' is required");
       }
-      const r = await performDownload(ticket);
+      const r = await bytepathService.performDownload(ticket);
       ctx.res.writeHead(200, {
         "Content-Type": r.mime,
         "Content-Length": r.bytes.length,
