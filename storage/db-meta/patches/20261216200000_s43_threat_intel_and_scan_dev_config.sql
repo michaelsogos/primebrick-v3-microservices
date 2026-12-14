@@ -13,9 +13,9 @@ CREATE TABLE IF NOT EXISTS storage.threat_intel_hashes (
 -- max_upload_bytes — contract config entry missing from dev seeds. v1 buffers
 -- whole bodies at two hops (BE proxy + service) because the internal signing
 -- contract hashes entire bodies; 64 MiB is the honest dev ceiling.
-INSERT INTO storage.config_entries (key, value, type, secret)
-VALUES ('max_upload_bytes', '67108864', 'bigint', false)
-ON CONFLICT (key) DO NOTHING;
+INSERT INTO storage.config_entries (key, value, type, reserved)
+SELECT 'max_upload_bytes', '67108864', 'bigint', false
+WHERE NOT EXISTS (SELECT 1 FROM storage.config_entries WHERE key = 'max_upload_bytes');
 
 -- Dev reality: no clamd engine exists in the dev stack until S4.5 ships avscan.
 -- scan_l3 enabled-but-engineless would strand every upload in pending forever
