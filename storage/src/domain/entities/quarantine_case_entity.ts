@@ -1,0 +1,53 @@
+/**
+ * QuarantineCaseEntity — storage.quarantine_cases: compliance archive for
+ * infected/investigated objects. Physical separation, explicit resolution.
+ */
+import type { UUID, IExposableEntity } from "@primebrick/dal-pg";
+import { Column, Entity, Key, AuditTrail, EntityBase, Auditable, Deletable } from "@primebrick/dal-pg";
+
+@Entity("quarantine_cases", "storage")
+@AuditTrail()
+export class QuarantineCaseEntity extends Deletable(Auditable(EntityBase)) implements IExposableEntity {
+  @Key()
+  @Column({ pgType: "uuid" })
+  uuid!: UUID;
+
+  @Column({ pgType: "uuid", nullable: false })
+  object_uuid!: UUID;
+
+  @Column({ pgType: "uuid", nullable: false })
+  object_version_uuid!: UUID;
+
+  @Column({ length: 32, nullable: false, defaultSql: "'open'" })
+  status!: string;
+
+  @Column({ nullable: false })
+  reason!: string;
+
+  @Column({ length: 80, nullable: true })
+  engine?: string;
+
+  @Column({ length: 120, nullable: true })
+  signature_version?: string;
+
+  @Column({ jsType: "instant", nullable: false })
+  retention_until!: Date;
+
+  @Column({ pgType: "uuid", nullable: true })
+  acknowledged_by?: UUID;
+
+  @Column({ jsType: "instant", nullable: true })
+  acknowledged_at?: Date;
+
+  @Column({ nullable: true })
+  resolution_notes?: string;
+
+  @Column({ jsType: "instant", nullable: true })
+  notification_requested_at?: Date;
+
+  @Column({ jsType: "instant", nullable: true })
+  notification_sent_at?: Date;
+
+  @Column({ nullable: true })
+  notification_error?: string;
+}

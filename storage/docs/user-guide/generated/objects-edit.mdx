@@ -1,0 +1,42 @@
+---
+title: Edit File
+description: View and edit an existing file.
+entity: object
+---
+
+View and edit an existing file.
+
+The page is visible with the `access.system.storage.objects` grant.
+
+## Pages routes
+
+- `/system/storage/objects` — List, search and manage all files.
+- `/system/storage/objects/create` — Create a new object.
+- `/system/storage/objects/{uuid}` — View and edit an existing object. *(this page)*
+
+## What you can do here
+
+### How to edit a file
+1. On the **Objects** list page, open the row actions menu on the file you want to edit and click **Edit**.
+2. Update the fields below.
+3. Click **Save** — the changes to the file are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the file while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.object.update.single` | Validates the form and saves changes to the file | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the file and it requires the `storage.object.update.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Objects](/docs/user-guide/generated/objects)
+- [Objects Create](/docs/user-guide/generated/objects-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

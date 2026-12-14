@@ -1,0 +1,42 @@
+---
+title: Edit Published asset
+description: View and edit an existing published asset.
+entity: public_asset
+---
+
+View and edit an existing published asset.
+
+The page is visible with the `access.system.storage.public_assets` grant.
+
+## Pages routes
+
+- `/system/storage/public_assets` — List, search and manage all published assets.
+- `/system/storage/public_assets/create` — Create a new public asset.
+- `/system/storage/public_assets/{uuid}` — View and edit an existing public asset. *(this page)*
+
+## What you can do here
+
+### How to edit a published asset
+1. On the **Public Assets** list page, open the row actions menu on the published asset you want to edit and click **Edit**.
+2. Update the fields below.
+3. Click **Save** — the changes to the published asset are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the published asset while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.public_asset.update.single` | Validates the form and saves changes to the published asset | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the published asset and it requires the `storage.public_asset.update.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Public Assets](/docs/user-guide/generated/public_assets)
+- [Public Assets Create](/docs/user-guide/generated/public_assets-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

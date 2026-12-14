@@ -1,0 +1,42 @@
+---
+title: Edit Namespace
+description: View and edit an existing namespace.
+entity: namespace
+---
+
+View and edit an existing namespace.
+
+The page is visible with the `access.system.storage.namespaces` grant.
+
+## Pages routes
+
+- `/system/storage/namespaces` — List, search and manage all namespaces.
+- `/system/storage/namespaces/create` — Create a new namespace.
+- `/system/storage/namespaces/{uuid}` — View and edit an existing namespace. *(this page)*
+
+## What you can do here
+
+### How to edit a namespace
+1. On the **Namespaces** list page, open the row actions menu on the namespace you want to edit and click **Edit**.
+2. Update the fields below.
+3. Click **Save** — the changes to the namespace are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the namespace while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.namespace.update.single` | Validates the form and saves changes to the namespace | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the namespace and it requires the `storage.namespace.update.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Namespaces](/docs/user-guide/generated/namespaces)
+- [Namespaces Create](/docs/user-guide/generated/namespaces-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

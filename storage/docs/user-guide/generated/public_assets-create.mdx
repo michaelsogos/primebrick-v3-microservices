@@ -1,0 +1,32 @@
+---
+title: Create Published asset
+description: Create a new published asset.
+entity: public_asset
+---
+
+Create a new published asset.
+
+The page is visible with the `access.system.storage.public_assets.create` grant.
+
+## Pages routes
+
+- `/system/storage/public_assets` — List, search and manage all published assets.
+- `/system/storage/public_assets/create` — Create a new public asset. *(this page)*
+- `/system/storage/public_assets/{uuid}` — View and edit an existing public asset.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.public_asset.create.single` | Validates the form and creates the published asset | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the published asset and it requires the `storage.public_asset.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Public Assets](/docs/user-guide/generated/public_assets)
+- [Public Assets Edit](/docs/user-guide/generated/public_assets-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

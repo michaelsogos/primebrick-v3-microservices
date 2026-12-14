@@ -1,0 +1,32 @@
+---
+title: Create Quarantine case
+description: Create a new quarantine case.
+entity: quarantine_case
+---
+
+Create a new quarantine case.
+
+The page is visible with the `access.system.storage.quarantine_cases.create` grant.
+
+## Pages routes
+
+- `/system/storage/quarantine_cases` — List, search and manage all quarantine cases.
+- `/system/storage/quarantine_cases/create` — Create a new quarantine case. *(this page)*
+- `/system/storage/quarantine_cases/{uuid}` — View and edit an existing quarantine case.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.quarantine_case.create.single` | Validates the form and creates the quarantine case | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the quarantine case and it requires the `storage.quarantine_case.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Quarantine Cases](/docs/user-guide/generated/quarantine_cases)
+- [Quarantine Cases Edit](/docs/user-guide/generated/quarantine_cases-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

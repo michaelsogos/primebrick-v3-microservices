@@ -19,6 +19,7 @@ import {
 } from "./adapters/index.js";
 import { storageRouteHandler } from "./service-routes.js";
 import { STORAGE_EVENTS } from "./events-declaration.js";
+import { STORAGE_NAV } from "./nav-declaration.js";
 import { provisionPhysicalBuckets } from "./services/bucket-provisioning.js";
 
 async function main(): Promise<void> {
@@ -36,8 +37,9 @@ async function main(): Promise<void> {
     // Root level — system module: route prefix /system/storage.
     partOf: "system",
 
-    // Emitted-event vocabulary (empty on the template) — declare your
-    // subjects in events-declaration.ts.
+    // Module self-declaration — persisted in service_registry.endpoints.nav.
+    // S4.2: host-rendered admin governance surfaces only (list/create/detail).
+    nav: STORAGE_NAV,
     events: STORAGE_EVENTS,
 
     // Closed-set env contract (DATABASE_URL only) is enforced by

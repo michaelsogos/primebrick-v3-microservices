@@ -1,0 +1,32 @@
+---
+title: Create File
+description: Create a new file.
+entity: object
+---
+
+Create a new file.
+
+The page is visible with the `access.system.storage.objects.create` grant.
+
+## Pages routes
+
+- `/system/storage/objects` — List, search and manage all files.
+- `/system/storage/objects/create` — Create a new object. *(this page)*
+- `/system/storage/objects/{uuid}` — View and edit an existing object.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.object.create.single` | Validates the form and creates the file | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the file and it requires the `storage.object.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Objects](/docs/user-guide/generated/objects)
+- [Objects Edit](/docs/user-guide/generated/objects-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

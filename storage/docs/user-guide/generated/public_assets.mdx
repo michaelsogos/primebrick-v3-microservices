@@ -1,0 +1,109 @@
+---
+title: Published assets
+description: List, search and manage all published assets.
+entity: public_asset
+---
+
+List, search and manage all published assets.
+
+Each row shows the Asset, the Public address, the Status, the Published, the Withdrawn.
+
+The page is visible with the `access.system.storage.public_assets` grant.
+
+## Pages routes
+
+- `/system/storage/public_assets` — List, search and manage all published assets. *(this page)*
+- `/system/storage/public_assets/create` — Create a new public asset.
+- `/system/storage/public_assets/{uuid}` — View and edit an existing public asset.
+
+## What you can do here
+
+### How to create a new published asset
+1. Click **New** in the toolbar.
+2. Fill in the form — required fields are marked.
+3. Click **Save** — the new published asset is created.
+
+### How to edit a published asset
+1. Open the row actions menu on the published asset and click **Edit**.
+2. Update the fields.
+3. Click **Save** — the changes to the published asset are saved.
+
+### How to delete a published asset
+1. Open the row actions menu on the published asset and click **Delete**.
+2. Confirm the deletion in the dialog — the published asset is soft-deleted and can be restored.
+
+### How to restore a deleted published asset
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the published asset and click **Restore**.
+3. Confirm in the dialog — the published asset is active again.
+
+### How to view the change history of a published asset
+1. Open the row actions menu on the published asset and click **Audit history**.
+2. The version history of the published asset will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Asset** | yes | yes | yes |  |
+| **Public address** | yes | yes | yes |  |
+| **Status** | yes | yes | yes |  |
+| **Published** | yes | yes | yes |  |
+| **Withdrawn** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **object uuid** | no | yes | yes |  |
+| **object version uuid** | no | yes | yes |  |
+| **sha256** | no | yes | yes |  |
+| **published by** | no | yes | yes |  |
+
+- The Asset column is shown by default and can be sorted and filtered.
+- The Public address column is shown by default and can be sorted and filtered.
+- The Status column is shown by default and can be sorted and filtered.
+- The Published column is shown by default and can be sorted and filtered.
+- The Withdrawn column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The object uuid column is hidden by default and can be sorted and filtered.
+- The object version uuid column is hidden by default and can be sorted and filtered.
+- The sha256 column is hidden by default and can be sorted and filtered.
+- The published by column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `storage.public_asset.create.single` | Creates a new published asset | no |
+| **update** | ENABLED | `storage.public_asset.update.single` | Opens the published asset for editing | no |
+| **delete** | ENABLED | `storage.public_asset.delete.single` | Marks the published asset as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `storage.public_asset.restore.single` | Brings a soft-deleted published asset back | no |
+| **purge** | DISABLED | — | Removes the published asset forever | no |
+| **audit history** | ENABLED | `storage.public_asset.read.audit` | Shows the change history of the published asset | no |
+
+- Creating a new published asset is available on this page — the create action opens the create form in the same tab and it requires the `storage.public_asset.create.single` permission.
+- Editing a published asset is available on this page — the row action opens the record in the same tab and it requires the `storage.public_asset.update.single` permission.
+- Soft-deleting a published asset is available on this page — marks the published asset as deleted but keeps it so it can be restored and it requires the `storage.public_asset.delete.single` permission.
+- Restoring a soft-deleted published asset is available on this page — brings a soft-deleted published asset back and it requires the `storage.public_asset.restore.single` permission.
+- Permanently deleting a published asset is not available on this page — no permission is declared for it on published assets.
+- Viewing the change history of a published asset is available on this page — every published asset keeps a full version history and it requires the `storage.public_asset.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `storage.public_asset.delete.bulk` | Marks the selected published assets as deleted | no |
+| **restore** | ENABLED | `storage.public_asset.restore.bulk` | Restores the selected published assets | no |
+| **duplicate** | DISABLED | — | Duplicates the selected published assets | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected published assets is available on this page — marks the selected published assets as deleted and it requires the `storage.public_asset.delete.bulk` permission.
+- Restoring the selected published assets is available on this page — restores the selected published assets and it requires the `storage.public_asset.restore.bulk` permission.
+- Duplicating the selected published assets is not available on this page — no permission is declared for it on published assets.
+- Exporting the list is not available on this page — no permission is declared for it on published assets.
+
+## Doc references
+
+- [Public Assets Create](/docs/user-guide/generated/public_assets-create)
+- [Public Assets Edit](/docs/user-guide/generated/public_assets-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

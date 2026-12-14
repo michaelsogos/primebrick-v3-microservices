@@ -5,11 +5,44 @@
 import "reflect-metadata";
 
 import { ConfigEntryEntity } from "./config_entry_entity.js";
-import { TestItemEntity } from "./test_item_entity.js";
+import { NamespaceEntity } from "./namespace_entity.js";
+import { ObjectEntity } from "./object_entity.js";
+import { ObjectVersionEntity } from "./object_version_entity.js";
+import { ObjectGrantEntity } from "./object_grant_entity.js";
+import { AccessTicketEntity } from "./access_ticket_entity.js";
+import { ScanEventEntity } from "./scan_event_entity.js";
+import { QuarantineCaseEntity } from "./quarantine_case_entity.js";
+import { PublicAssetEntity } from "./public_asset_entity.js";
+import { NotificationRuleEntity } from "./notification_rule_entity.js";
+import { S3CredentialEntity } from "./s3_credential_entity.js";
+import { MultipartUploadEntity } from "./multipart_upload_entity.js";
 
 export const ENTITY_REGISTRY = [
   ConfigEntryEntity,
-  TestItemEntity,
+  NamespaceEntity,
+  ObjectEntity,
+  ObjectVersionEntity,
+  ObjectGrantEntity,
+  AccessTicketEntity,
+  ScanEventEntity,
+  QuarantineCaseEntity,
+  PublicAssetEntity,
+  NotificationRuleEntity,
+  S3CredentialEntity,
+  MultipartUploadEntity,
 ] as const;
 
-export { ConfigEntryEntity, TestItemEntity };
+export {
+  ConfigEntryEntity,
+  NamespaceEntity,
+  ObjectEntity,
+  ObjectVersionEntity,
+  ObjectGrantEntity,
+  AccessTicketEntity,
+  ScanEventEntity,
+  QuarantineCaseEntity,
+  PublicAssetEntity,
+  NotificationRuleEntity,
+  S3CredentialEntity,
+  MultipartUploadEntity,
+};

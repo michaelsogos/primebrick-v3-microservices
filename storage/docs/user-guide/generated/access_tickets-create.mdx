@@ -1,0 +1,63 @@
+---
+title: Create Access ticket
+description: Create a new access ticket.
+entity: access_ticket
+---
+
+Create a new access ticket.
+
+The page is visible with the `access.system.storage.access_tickets.create` grant.
+
+## Pages routes
+
+- `/system/storage/access_tickets` — List, search and manage all access tickets.
+- `/system/storage/access_tickets/create` — Create a new access ticket. *(this page)*
+
+## What you can do here
+
+### How to create a new access ticket
+1. On the **Access Tickets** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Operation**, **Uses**, **Maximum uses**, **Expires**, **token hash**.
+3. Click **Save** — the new access ticket is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Operation** | required | max 16; min 5 |
+| **Uses** | required | — |
+| **Maximum uses** | required | — |
+| **Expires** | required | — |
+| **Consumed** | optional | — |
+| **token hash** | required | max 64 |
+| **namespace uuid** | optional | — |
+| **object uuid** | optional | — |
+| **object version uuid** | optional | — |
+| **upload key** | optional | — |
+
+- The **Operation** field is a required field that allows up to 16 characters and requires at least 5 characters.
+- The **Uses** field is a required field.
+- The **Maximum uses** field is a required field.
+- The **Expires** field is a required field.
+- The **Consumed** field is an optional field.
+- The **token hash** field is a required field that allows up to 64 characters.
+- The **namespace uuid** field is an optional field.
+- The **object uuid** field is an optional field.
+- The **object version uuid** field is an optional field.
+- The **upload key** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.access_ticket.create.single` | Validates the form and creates the access ticket | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the access ticket and it requires the `storage.access_ticket.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Access Tickets](/docs/user-guide/generated/access_tickets)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

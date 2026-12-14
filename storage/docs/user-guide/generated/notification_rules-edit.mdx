@@ -1,0 +1,42 @@
+---
+title: Edit Notification rule
+description: View and edit an existing notification rule.
+entity: notification_rule
+---
+
+View and edit an existing notification rule.
+
+The page is visible with the `access.system.storage.notification_rules` grant.
+
+## Pages routes
+
+- `/system/storage/notification_rules` — List, search and manage all notification rules.
+- `/system/storage/notification_rules/create` — Create a new notification rule.
+- `/system/storage/notification_rules/{uuid}` — View and edit an existing notification rule. *(this page)*
+
+## What you can do here
+
+### How to edit a notification rule
+1. On the **Notification Rules** list page, open the row actions menu on the notification rule you want to edit and click **Edit**.
+2. Update the fields below.
+3. Click **Save** — the changes to the notification rule are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the notification rule while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.notification_rule.update.single` | Validates the form and saves changes to the notification rule | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the notification rule and it requires the `storage.notification_rule.update.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Notification Rules](/docs/user-guide/generated/notification_rules)
+- [Notification Rules Create](/docs/user-guide/generated/notification_rules-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

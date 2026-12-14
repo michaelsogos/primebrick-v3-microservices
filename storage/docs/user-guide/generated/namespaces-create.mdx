@@ -1,0 +1,32 @@
+---
+title: Create Namespace
+description: Create a new namespace.
+entity: namespace
+---
+
+Create a new namespace.
+
+The page is visible with the `access.system.storage.namespaces.create` grant.
+
+## Pages routes
+
+- `/system/storage/namespaces` — List, search and manage all namespaces.
+- `/system/storage/namespaces/create` — Create a new namespace. *(this page)*
+- `/system/storage/namespaces/{uuid}` — View and edit an existing namespace.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.namespace.create.single` | Validates the form and creates the namespace | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the namespace and it requires the `storage.namespace.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Namespaces](/docs/user-guide/generated/namespaces)
+- [Namespaces Edit](/docs/user-guide/generated/namespaces-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

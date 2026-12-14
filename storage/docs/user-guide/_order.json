@@ -1,0 +1,33 @@
+{
+  "pages": [
+    "generated/access_tickets",
+    "generated/access_tickets-create",
+    "generated/multipart_uploads",
+    "generated/multipart_uploads-create",
+    "generated/namespaces",
+    "generated/namespaces-create",
+    "generated/namespaces-edit",
+    "generated/notification_rules",
+    "generated/notification_rules-create",
+    "generated/notification_rules-edit",
+    "generated/object_grants",
+    "generated/object_grants-create",
+    "generated/object_versions",
+    "generated/object_versions-create",
+    "generated/objects",
+    "generated/objects-create",
+    "generated/objects-edit",
+    "generated/public_assets",
+    "generated/public_assets-create",
+    "generated/public_assets-edit",
+    "generated/quarantine_cases",
+    "generated/quarantine_cases-create",
+    "generated/quarantine_cases-edit",
+    "generated/s3_credentials",
+    "generated/s3_credentials-create",
+    "generated/s3_credentials-edit",
+    "generated/scan_events",
+    "generated/scan_events-create",
+    "generated/sequences"
+  ]
+}
