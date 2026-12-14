@@ -30,9 +30,11 @@ const ports = (): GenesisPorts & {
   const redisStore = new Map<string, string>();
   const anchorRows: unknown[] = [];
   const published: string[] = [];
-  const state = { redisStore, anchorRows, published, setNxCalls: 0 };
-  return {
-    ...state,
+  const state = {
+    redisStore,
+    anchorRows,
+    published,
+    setNxCalls: 0,
     redisGet: async (key: string) => redisStore.get(key) ?? null,
     redisSetNx: async (key: string, value: string) => {
       state.setNxCalls++;
@@ -47,7 +49,8 @@ const ports = (): GenesisPorts & {
     meshPublish: async (payload: string) => {
       published.push(payload);
     },
-  } as GenesisPorts & typeof state;
+  };
+  return state;
 };
 
 describe("auto-genesis — one-time root birth, race-safe, never self-shredding", () => {
