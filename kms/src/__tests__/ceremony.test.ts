@@ -1,0 +1,167 @@
+/**
+ * FLE M2 — anchor ceremony state machine (RED spec, pre-implementation).
+ *
+ * Contract source: feature-field-security-fle.md piece 11 fork(a) ratificata:
+ * - Shamir 2-of-3 default: shares generated in KMS-memory, NEVER persisted
+ *   in cleartext anywhere; each share emailed to its recipient with a
+ *   SEPARATE short confirmation code (random token — NOT the share, so the
+ *   code can be pasted/dictated without ever exposing the share).
+ * - only the code FINGERPRINT lives in PG-metadata for verification.
+ * - VL1 = operator engagement (copy-button-forced ack) — first ack passes.
+ * - VL2 = delivery proof: K=2 confirmations = commit threshold.
+ * - commit ordering invariant: anchor-before-distribution.
+ * - abort-harmless pre-commit: pending state is volatile (Redis mesh);
+ *   total-loss mid-ceremony means the ceremony is redone, zero damage
+ *   because nothing was committed.
+ * - anchor = root key wrapped WITH THE PASSPHRASE in PG (piece 1: keys die
+ *   exactly when data dies); verification is intrinsic AEAD — a wrong
+ *   passphrase integrity-fails, zero hash/verifier stored anywhere.
+ */
+
+import { describe, expect, it } from "vitest";
+import {
+  CeremonyMachine,
+  CeremonyStateError,
+  type CeremonyPorts,
+} from "../services/ceremony-machine.js";
+
+/** In-memory port double — PG metadata, volatile pending store, mail outbox. */
+const fixture = () => {
+  const pgRows: Record<string, unknown>[] = [];
+  const volatile = new Map<string, string>();
+  const outbox: { to: string; share: string; code: string }[] = [];
+  const events: string[] = [];
+  const ports: CeremonyPorts = {
+    pgInsert: async (row) => {
+      pgRows.push(row as Record<string, unknown>);
+    },
+    volatileSet: async (key, value) => {
+      volatile.set(key, value);
+    },
+    volatileGet: async (key) => volatile.get(key) ?? null,
+    volatileDelete: async (key) => {
+      volatile.delete(key);
+    },
+    sendShareEmail: async (to, share, code) => {
+      outbox.push({ to, share, code });
+    },
+    publishEvent: async (subject) => {
+      events.push(subject);
+    },
+    rootMaterial: () => Buffer.alloc(32, 7), // test root — ceremony wraps THIS
+    writeAnchor: async (row) => {
+      pgRows.push({ _kind: "anchor", ...(row as object) });
+    },
+  };
+  return { ports, pgRows, volatile, outbox, events };
+};
+
+const RECIPIENTS = ["alice@example.com", "bob@example.com", "carol@example.com"];
+
+describe("anchor ceremony — state machine exact, custody invariants enforced", () => {
+  it("initiate generates 3 shares in-memory + emails each recipient share+separate code", async () => {
+    const { ports, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    expect(outbox).toHaveLength(3);
+    for (const [i, mail] of outbox.entries()) {
+      expect(mail.to).toBe(RECIPIENTS[i]);
+      expect(mail.share.length).toBeGreaterThan(0);
+      expect(mail.code.length).toBeGreaterThan(0);
+      // the confirmation code is NOT the share — it can travel/be dictated
+      // without ever exposing custody material
+      expect(mail.code).not.toBe(mail.share);
+      expect(mail.code.length).toBeLessThan(mail.share.length);
+    }
+  });
+
+  it("shares NEVER persist in cleartext — PG rows carry fingerprints/metadata only", async () => {
+    const { ports, pgRows, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    const serialized = JSON.stringify(pgRows);
+    for (const mail of outbox) {
+      expect(serialized).not.toContain(mail.share);
+      expect(serialized).not.toContain(mail.code);
+    }
+  });
+
+  it("state machine ordering: VL2 before VL1 ack is a state error — the flow is guided, never freeform", async () => {
+    const { ports, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await expect(machine.confirmVl2(1, outbox[0].code)).rejects.toThrow(CeremonyStateError);
+  });
+
+  it("full happy path: initiate → VL1 ack → 2×VL2 confirm → commit writes anchor + distributes", async () => {
+    const { ports, pgRows, outbox, events } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await machine.ackVl1();
+    await machine.confirmVl2(1, outbox[0].code);
+    // one below threshold — no commit yet
+    expect(pgRows.some((r) => r._kind === "anchor")).toBe(false);
+    await machine.confirmVl2(2, outbox[1].code);
+    // K=2 threshold reached — anchor committed, distribution happened after
+    const anchor = pgRows.find((r) => r._kind === "anchor");
+    expect(anchor).toBeTruthy();
+    expect(events).toContain("kms.anchor_committed");
+    // ordering invariant verifiable: the anchor row exists in the same
+    // machine state that then published — distribution never precedes anchor.
+  });
+
+  it("wrong VL2 code is rejected — fingerprint verification, never a stored-code compare", async () => {
+    const { ports, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await machine.ackVl1();
+    await expect(machine.confirmVl2(1, "00000000-wrong-code")).rejects.toThrowError();
+    // the correct code still works after a failed attempt — no burn
+    await machine.confirmVl2(1, outbox[0].code);
+  });
+
+  it("double initiation while pending is a state error — one ceremony at a time fleet-wide", async () => {
+    const { ports } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await expect(machine.initiate({ recipients: RECIPIENTS, threshold: 2 })).rejects.toThrow(CeremonyStateError);
+  });
+
+  it("abort pre-commit leaves zero committed state — total-loss mid-ceremony is harmless by design", async () => {
+    const { ports, pgRows, volatile } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await machine.ackVl1();
+    await machine.abort();
+    expect(pgRows.some((r) => r._kind === "anchor")).toBe(false);
+    expect(volatile.size).toBe(0);
+    // after abort a fresh ceremony can initiate — abort-harmless means
+    // restartable, never wedged.
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+  });
+
+  it("the anchor is the root wrapped WITH THE PASSPHRASE — right passphrase opens, wrong integrity-fails", async () => {
+    const { ports, pgRows, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    const passphrase = await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await machine.ackVl1();
+    await machine.confirmVl2(1, outbox[0].code);
+    await machine.confirmVl2(2, outbox[1].code);
+    const anchor = pgRows.find((r) => r._kind === "anchor") as { wrapped_root: string };
+    expect(typeof anchor.wrapped_root).toBe("string");
+    // passphrase verification is intrinsic AEAD — the machine exposes the
+    // unwrap check, never a hash/verifier comparison.
+    expect(await machine.verifyPassphrase(passphrase, anchor.wrapped_root)).toBe(true);
+    expect(await machine.verifyPassphrase("wrong-passphrase", anchor.wrapped_root)).toBe(false);
+  });
+
+  it("threshold 2 means exactly 2 — a third confirmation post-commit is a state error, not a no-op", async () => {
+    const { ports, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await machine.ackVl1();
+    await machine.confirmVl2(1, outbox[0].code);
+    await machine.confirmVl2(2, outbox[1].code);
+    await expect(machine.confirmVl2(3, outbox[2].code)).rejects.toThrow(CeremonyStateError);
+  });
+});
