@@ -1,0 +1,269 @@
+/**
+ * kms-actions-route — the KMS RPC surface, declared as RpcRoute[] and
+ * served exclusively through makeRpcRouter. Thin transport controllers
+ * (controller-boundary): validation + ONE service call + error mapping.
+ *
+ * The six M2 actions (feature-field-security-fle piece 11) plus the
+ * dev-only fixture outbox. ALL routes are auth "user" + admin-permission
+ * provisional shape (M2 ledgered decision — the real MFA-stepup admin
+ * permission model is M8 scope). The provenance gate is NEVER relaxed:
+ * unsigned direct calls are impossible in every mode, KMS_FIXTURE only
+ * adds the outbox route.
+ *
+ * Error mapping: custody/ceremony domain errors surface as RFC7807 400
+ * with the stable machine `internal_code` in the body (FLE_CUSTODY_UNSEALED
+ * is the codified fail-closed surface — piece 11 F11.3 binding).
+ */
+
+import { randomBytes } from "node:crypto";
+import {
+  Permission,
+  ValidationError,
+  FleCustodyUnsealedError,
+  type RpcRoute,
+} from "@primebrick/sdk";
+import { CeremonyStateError, CeremonyCodeMismatchError } from "../../services/ceremony-machine.js";
+import { getKmsRuntime, getFixtureOutbox, KMS_FIXTURE_ENABLED } from "../../services/kms-runtime.js";
+
+/** Domain errors → RFC7807 400 with stable machine codes. Unknown errors
+ *  rethrow untouched (they are bugs/infra failures → 500, honestly). */
+function rethrowMapped(err: unknown): never {
+  if (err instanceof FleCustodyUnsealedError) {
+    throw new ValidationError(err.message, "FLE_CUSTODY_UNSEALED");
+  }
+  if (err instanceof CeremonyStateError) {
+    throw new ValidationError(err.message, "KMS_CEREMONY_STATE");
+  }
+  if (err instanceof CeremonyCodeMismatchError) {
+    throw new ValidationError(err.message, "KMS_CEREMONY_CODE_MISMATCH");
+  }
+  throw err;
+}
+
+interface CeremonyInitiateBody {
+  recipients: string[];
+}
+
+interface Vl2ConfirmBody {
+  share_index: number;
+  code: string;
+}
+
+interface UnwrapProbeBody {
+  wrapped: string;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const kmsActionRoutes: RpcRoute[] = [
+  {
+    method: "GET",
+    path: "/api/v1/actions/kms-status",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "Mesh custody status",
+      description:
+        "Observes the memory-mesh custody state: root presence, anchor seal state, current generation. Read-only — never mutates custody.",
+      tags: ["kms"],
+      responseSchema: {
+        type: "object",
+        properties: {
+          mesh_root_present: { type: "boolean" },
+          anchor_sealed: { type: "boolean" },
+          generation: { type: ["integer", "null"] },
+        },
+      },
+    },
+    handler: async () => {
+      let runtime = null;
+      try {
+        runtime = getKmsRuntime();
+      } catch {
+        // pre-onReady window — the truthful answer is "nothing present yet"
+      }
+      const generation = runtime?.store.currentGeneration() ?? null;
+      return {
+        mesh_root_present: generation !== null,
+        anchor_sealed: runtime?.store.anchorSealed() ?? false,
+        generation,
+      };
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/kms-ceremony-initiate",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "Initiate the anchor ceremony",
+      description:
+        "Mints the one-time master passphrase, splits it into Shamir shares and distributes share+confirmation-code to each recipient by email. The passphrase returns in this response ONE TIME (VL1 copy surface) — the system never persists it in cleartext.",
+      tags: ["kms"],
+      requestSchema: {
+        type: "object",
+        required: ["recipients"],
+        properties: {
+          recipients: { type: "array", items: { type: "string", format: "email" }, minItems: 2 },
+        },
+      },
+    },
+    body: (raw): CeremonyInitiateBody => {
+      const body = raw as Record<string, unknown>;
+      const recipients = body?.recipients;
+      if (!Array.isArray(recipients) || recipients.length < 2) {
+        throw new ValidationError("Request body must be { recipients: string[] } with at least 2 recipients");
+      }
+      if (!recipients.every((r) => typeof r === "string" && EMAIL_RE.test(r))) {
+        throw new ValidationError("every recipient must be a valid email address");
+      }
+      return { recipients: recipients as string[] };
+    },
+    handler: async (ctx) => {
+      try {
+        const { recipients } = ctx.body as CeremonyInitiateBody;
+        // K=2 of N — the ratified M2 ceremony arithmetic (piece 11)
+        const passphrase = await getKmsRuntime().ceremony.initiate({ recipients, threshold: 2 });
+        return { initiated: true, passphrase };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/kms-ceremony-vl1-ack",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "VL1 — operator engagement acknowledgment",
+      description:
+        "Confirms the operator captured the passphrase (copy-button-forced capture in the UI). Gates the VL2 proof phase — the flow is guided, never skippable.",
+      tags: ["kms"],
+    },
+    handler: async () => {
+      try {
+        await getKmsRuntime().ceremony.ackVl1();
+        return { acknowledged: true };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/kms-ceremony-vl2-confirm",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "VL2 — recipient delivery proof",
+      description:
+        "A recipient's confirmation code proves the share email was delivered. K=2 confirmations commit the anchor — the durability chain seals.",
+      tags: ["kms"],
+      requestSchema: {
+        type: "object",
+        required: ["share_index", "code"],
+        properties: {
+          share_index: { type: "integer" },
+          code: { type: "string" },
+        },
+      },
+    },
+    body: (raw): Vl2ConfirmBody => {
+      const body = raw as Record<string, unknown>;
+      // ext-json wire codec: integers arrive as bigint — accept both and
+      // normalize to number (share indices are tiny, never near unsafe range).
+      const si = body?.share_index;
+      if ((typeof si !== "number" && typeof si !== "bigint") || typeof body?.code !== "string" || body.code.length === 0) {
+        throw new ValidationError("Request body must be { share_index: number, code: string }");
+      }
+      return { share_index: Number(si), code: body.code };
+    },
+    handler: async (ctx) => {
+      try {
+        const { share_index, code } = ctx.body as Vl2ConfirmBody;
+        const runtime = getKmsRuntime();
+        await runtime.ceremony.confirmVl2(share_index, code);
+        return { confirmed: true, committed: runtime.store.anchorSealed() };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/kms-wrap-probe",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "Custody wrap probe",
+      description:
+        "Wraps fresh random key material with the mesh root — the custody write-path probe. Fail-closed pre-anchor: refuses with the codified FLE_CUSTODY_UNSEALED error.",
+      tags: ["kms"],
+    },
+    handler: async () => {
+      try {
+        const wrapped = await getKmsRuntime().provider.wrap(randomBytes(32));
+        return { wrapped };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/kms-unwrap-probe",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "Custody unwrap probe",
+      description:
+        "Unwraps a blob previously produced by the wrap probe. AEAD success IS the roundtrip proof — roundtrip_ok=true iff no integrity exception occurred.",
+      tags: ["kms"],
+      requestSchema: {
+        type: "object",
+        required: ["wrapped"],
+        properties: { wrapped: { type: "string" } },
+      },
+    },
+    body: (raw): UnwrapProbeBody => {
+      const body = raw as Record<string, unknown>;
+      if (typeof body?.wrapped !== "string" || body.wrapped.length === 0) {
+        throw new ValidationError("Request body must be { wrapped: string }");
+      }
+      return { wrapped: body.wrapped };
+    },
+    handler: async (ctx) => {
+      try {
+        const { wrapped } = ctx.body as UnwrapProbeBody;
+        await getKmsRuntime().provider.unwrap(wrapped);
+        return { roundtrip_ok: true };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+];
+
+// Dev-fixture outbox — the mailbox stand-in, mounted ONLY in KMS_FIXTURE=1
+// mode (never in production): in the real world these codes exist only
+// inside the recipients' emails. The route literally does not exist in
+// production mode — there is no flag check to bypass at runtime.
+if (KMS_FIXTURE_ENABLED) {
+  kmsActionRoutes.push({
+    method: "GET",
+    path: "/api/v1/actions/kms-fixture-outbox",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "Dev fixture outbox",
+      description:
+        "KMS_FIXTURE dev mode only — exposes the confirmation codes captured before the email transport, standing in for the mailbox.",
+      tags: ["kms"],
+    },
+    handler: async () => ({
+      codes: getFixtureOutbox().map((m) => m.code),
+      recipients: getFixtureOutbox().map((m) => ({ to: m.to, share_index: m.share_index })),
+    }),
+  });
+}

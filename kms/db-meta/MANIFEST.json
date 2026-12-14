@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "key_id": "dev-micha-2",
+  "issued_at": "2026-12-14T21:47:13.824Z",
+  "patches": {
+    "20261214200000_kms_infra": "41bd142c25146db1674c3ab2a4407349c5ac8e370da8e83eca84cee390f75935",
+    "20261214201000_create_kms_config_entries": "5992d24255e54ba981fac7a0c9f34496faf362527ba54ed4edd9c06f36c3c65f",
+    "20261214202000_create_kms_custody": "e70fd611fff5828f1e4d0570caf22dfea343a0fda894d4981b4da5a2f818e3df",
+    "20261214203000_seed_kms_config": "e434b5c5bc394b1fe6e516310f953447888571e76eed8d17b81e7b0286fad7fc"
+  },
+  "signature": "bJG4p63jqmJb7LMh2tJ8XnHJDRgLg77tOrPaW9Y0PaX0esqYcgr24iXJzOb8YiFJuHGp6b/5UwPl1JOB4pXaDQ=="
+}
