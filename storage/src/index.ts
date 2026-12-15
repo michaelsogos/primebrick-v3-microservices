@@ -10,7 +10,7 @@ import {
   getSdkCachePort,
 } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
-import { initDal, getDal, OWNED_SCHEMAS } from "./db/dal.js";
+import { initDal, getDal, OWNED_SCHEMAS, syncStorageMesh } from "./db/dal.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import {
   ConfigRepositoryAdapter,
@@ -82,6 +82,9 @@ async function main(): Promise<void> {
     endpoints: {},
 
     onReady: async (ctx) => {
+      // FLE mesh boot sync (CRM precedent) — after the factory boot wired the
+      // Redis cache; secured writes fail closed until a sync succeeds.
+      await syncStorageMesh();
       // Boot-time physical bucket provisioning — fixed shape-A buckets from the
       // T3 contract. Idempotent; failure is fatal-ish: log and rethrow so the
       // boot surfaces the object store being unreachable instead of serving a

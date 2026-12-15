@@ -4,7 +4,7 @@
  * (P5-ratified governance). Secrets are ciphertext — never plaintext.
  */
 import type { UUID, IExposableEntity } from "@primebrick/dal-pg";
-import { Column, Entity, Key, AuditTrail, ReasonOf, EntityBase, Auditable, Deletable } from "@primebrick/dal-pg";
+import { Column, Entity, Key, AuditTrail, ReasonOf, EntityBase, Auditable, Deletable, FieldSecured } from "@primebrick/dal-pg";
 
 @Entity("s3_credentials", "storage")
 @AuditTrail()
@@ -25,8 +25,18 @@ export class S3CredentialEntity extends Deletable(Auditable(EntityBase)) impleme
   @Column({ length: 80, nullable: false })
   access_key_id!: string;
 
+  /** SigV4 secret — born-secured FLE column (CRM precedent): sealed at write,
+   *  transparently opened on server-side reads only; wire guard strips it from
+   *  every outward response. Never plaintext at rest by construction. */
+  @FieldSecured({ tier: "encrypted" })
   @Column({ nullable: false })
   secret_key_ciphertext!: string;
+
+  /** M2M capability set — the api_keys family precedent: permissions attached
+   *  to the credential row itself as jsonb (ratified family model, plan :656).
+   *  Closed storage.* vocabulary enforced at issuance; never step-up-only. */
+  @Column({ pgType: "jsonb", nullable: false, defaultSql: "'[]'::jsonb" })
+  permissions!: string[];
 
   @Column({ length: 32, nullable: false, defaultSql: "'active'" })
   status!: string;
