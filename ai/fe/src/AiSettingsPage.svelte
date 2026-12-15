@@ -206,7 +206,7 @@
         entity: 'ai_model',
         uuid: model.uuid,
         name: model.name,
-        version: model.version,
+        version: Number(model.version),
       };
     } else if (tuning) {
       deleteTarget = {
@@ -214,7 +214,7 @@
         entity: 'ai_cerebellum',
         uuid: tuning.uuid,
         name: $t(tuning.name),
-        version: tuning.version,
+        version: Number(tuning.version),
       };
     } else {
       return;
@@ -628,7 +628,7 @@
                       <Button
                         variant="soft"
                         size="sm"
-                        onclick={() => handleRestore(model.uuid, model.version)}
+                        onclick={() => handleRestore(model.uuid, Number(model.version))}
                         disabled={aiModels.state.loading}
                         title={$t('app.common.restore')}
                         data-testid={`ai-model-restore-${modelVariantKey(model)}`}

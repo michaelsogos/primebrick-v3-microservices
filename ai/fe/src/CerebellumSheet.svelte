@@ -17,7 +17,7 @@
    * Writes ride `ctx.api` (ws-bound → /svc/ai/api/v1/entities/ai_cerebellum).
    */
   import type { ModuleSheetHost } from '@primebrick/ui';
-  import { modelVariantKey, type AiCerebellum, type AiModel, extJsonStringify } from '@primebrick/ui';
+  import { type AiCerebellum, type AiModel, extJsonStringify } from '@primebrick/ui';
   import { ComboSelect } from '@primebrick/ui';
   import { AiModelOption } from '@primebrick/ui';
   import { CerebellumRecommendationBadge } from '@primebrick/ui';
@@ -74,8 +74,7 @@
     models.filter((m) => m.model_id === model_id && m.dtype).map((m) => m.dtype as string),
   );
 
-  /** Variant identity stored in `ai_cerebellum.model_id` ("<model_id>#<dtype>"). */
-  const variantModelId = $derived(modelVariantKey({ model_id, dtype: dtype || null }));
+  const storageDtype = $derived(dtype || null);
 
   // Default/reset dtype when the selected model changes.
   $effect(() => {
@@ -83,14 +82,18 @@
     dtype = opts.length === 1 ? opts[0] : (opts.includes(dtype) ? dtype : '');
   });
 
-  /** Existing row for the selected pair — non-null = edit mode. */
+  /** Existing row for the selected (assistant, model, dtype) triple — non-null = edit mode. */
   const existing = $derived(
-    rows.find((r) => r.assistant_key === assistant_key && r.model_id === variantModelId) ?? null,
+    rows.find((r) =>
+      r.assistant_key === assistant_key
+      && r.model_id === model_id
+      && (r.dtype ?? null) === storageDtype
+    ) ?? null,
   );
 
-  /** Selected model — its defaults are the values inherited when a field is NULL. */
+  /** Selected model variant — its defaults are the values inherited when a field is NULL. */
   const selectedModel = $derived(
-    models.find((m) => modelVariantKey(m) === variantModelId) ?? null,
+    models.find((m) => m.model_id === model_id && (m.dtype ?? null) === storageDtype) ?? null,
   );
 
   // Prepopulate when the selected pair matches an existing row (edit mode).
@@ -120,7 +123,8 @@
       ?? `app.smart.${assistant_key}.ai.cerebellum_name`;
     const entity = {
       assistant_key,
-      model_id: variantModelId,
+      model_id,
+      dtype: storageDtype,
       name: existing?.name ?? storedName,
       enable_thinking,
       temperature,
@@ -208,7 +212,7 @@
           data-testid="ai-cerebellum-model"
         >
           {#snippet itemSnippet({ option })}
-            {@const rec = (rows ?? []).find((r) => r.assistant_key === assistant_key && r.model_id === modelVariantKey(option as AiModel))?.recommendation}
+            {@const rec = (rows ?? []).find((r) => r.assistant_key === assistant_key && r.model_id === (option as AiModel).model_id && (r.dtype ?? null) === ((option as AiModel).dtype ?? null))?.recommendation}
             <div class="flex min-w-0 flex-1 items-center gap-2">
               <div class="min-w-0 flex-1">
                 <AiModelOption model={option as AiModel} />
@@ -309,7 +313,7 @@
 
   {#snippet footer()}
     <SheetPanelFooter>
-      <Button variant="default" onclick={save} disabled={saving || !assistant_key || !model_id} data-testid="ai-cerebellum-save">
+      <Button variant="default" onclick={save} disabled={saving || !assistant_key || !model_id || (dtypeOptions.length > 0 && !dtype)} data-testid="ai-cerebellum-save">
         {t('app.common.save')}
       </Button>
     </SheetPanelFooter>
