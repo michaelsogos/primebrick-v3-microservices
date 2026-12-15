@@ -108,6 +108,14 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     return { endpoint, accessKey, secretKey };
   }
 
+  /** Physical bytes read — the single governed seam every serving path
+   *  (ticket download, S3 surface) funnels through. Never bypasses the
+   *  object-store client config resolution. */
+  async readPhysicalBytes(physicalBucket: string, physicalKey: string): Promise<Buffer | null> {
+    const cfg = await this.s3Config();
+    return s3GetObject(cfg, physicalBucket, physicalKey);
+  }
+
   // --- tickets ----------------------------------------------------------------
 
   /** Mint a ticket — returns the cleartext token (shown once, never stored). */
@@ -250,6 +258,15 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     if (!ticket || !ticket.upload_key || !ticket.namespace_uuid) {
       throw new BytepathError(403, "TICKET_INVALID", "upload ticket is unknown, expired, exhausted, or wrong-operation");
     }
+    return this.ingestBytes(ticket.namespace_uuid, ticket.upload_key, bytes, callerOrgUuid, "ticket:bytepath");
+  }
+
+  /** The ticket-independent ingest core (S4.4 extraction): L1/L2 sync gates →
+   *  scan resolution → duplicate guard → tenant authority → metadata tx commit
+   *  → physical bytes staging+promotion. Both the ticket frame (browser uploads)
+   *  and the S3 surface (SigV4 machine uploads) funnel through the SAME gates —
+   *  one pipeline, never two. */
+  async ingestBytes(namespaceUuid: string, uploadKey: string, bytes: Buffer, callerOrgUuid: string | null, actor: string): Promise<{ object_uuid: string; version_uuid: string; scan_state: string }> {
     const maxBytes = await this.configInt("max_upload_bytes", 64 * 1024 * 1024);
     if (bytes.length > maxBytes) {
       throw new BytepathError(413, "UPLOAD_SIZE_EXCEEDS_CAP", `body exceeds max_upload_bytes (${maxBytes})`);
@@ -269,8 +286,6 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     const l3Enabled = (await this.configValue("scan_l3_clamav_enabled")) === "true";
     const scanState = l3Enabled ? "pending" : "clean";
     const mime = "application/octet-stream";
-    const namespaceUuid = ticket.namespace_uuid;
-    const uploadKey = ticket.upload_key;
 
     // Duplicate key guard — versioning arrives with the explorer slice.
     const dup = await this.svc.find<{ uuid?: string }>(null, {
@@ -287,7 +302,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     // Tenant authority: the namespace row owns org_uuid (artifact invariant);
     // the byte-leg caller context is only a fallback for org-less namespaces.
     const nsRow = await this.svcFor(NamespaceEntity as never).find<{ org_uuid: string | null }>([Project.field(field(NamespaceEntity, "org_uuid"))], {
-      filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", ticket.namespace_uuid as string)],
+      filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", namespaceUuid)],
       throwIfNotFound: false,
     });
     const nsOrgUuid = (nsRow?.org_uuid as string | null) ?? null;
@@ -303,7 +318,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         visibility: "private",
         org_uuid: nsOrgUuid ?? callerOrgUuid,
         metadata: {},
-      }, { actor: "ticket:bytepath" })) as { uuid: string; version: bigint };
+      }, { actor: actor })) as { uuid: string; version: bigint };
       const objectUuid = obj.uuid;
       const versionSeq = 1;
       const physicalKey = `ns/${namespaceUuid}/obj/${objectUuid}/v/${versionSeq}/${digest}`;
@@ -321,9 +336,9 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         scan_detail: {},
         scan_engine: "primebrick-internal",
         scanned_at: scanState === "clean" ? new Date() : null,
-      }, { actor: "ticket:bytepath" })) as { uuid: string };
+      }, { actor: actor })) as { uuid: string };
       const versionUuid = ver.uuid;
-      await repo.update(ObjectEntity, { uuid: objectUuid, version: obj.version, current_version_uuid: versionUuid }, { actor: "ticket:bytepath" });
+      await repo.update(ObjectEntity, { uuid: objectUuid, version: obj.version, current_version_uuid: versionUuid }, { actor: actor });
       // scan_events artifact vocabulary verbatim (storage-schema.sql:139-140):
       // layer l1_hash_reputation/l2_structural_validation, result clean/infected/error/rejected,
       // engine required (internal gates stamp the service engine), detail jsonb object.
@@ -333,14 +348,14 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         result: "clean",
         engine: "primebrick-internal",
         detail: { message: l1.detail },
-      }, { actor: "ticket:bytepath" });
+      }, { actor: actor });
       await repo.add(ScanEventEntity, {
         object_version_uuid: versionUuid,
         layer: "l2_structural_validation",
         result: "clean",
         engine: "primebrick-internal",
         detail: { message: l2.detail },
-      }, { actor: "ticket:bytepath" });
+      }, { actor: actor });
       return { objectUuid, versionUuid, physicalKey };
     });
 

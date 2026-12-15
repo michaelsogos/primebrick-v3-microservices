@@ -129,6 +129,14 @@ export function verifySigV4(input: SigV4VerifyInput): SigV4VerifyResult {
   const a = Buffer.from(computed, "utf8");
   const b = Buffer.from(providedSignature, "utf8");
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    // Security-boundary observability (permanent): mismatch diagnostics carry
+    // the reconstruction inputs — NEVER the secret, never the signing key.
+    console.warn("[sigv4] signature mismatch diagnostics", {
+      canonicalRequest,
+      stringToSign,
+      computedPrefix: computed.slice(0, 12),
+      providedPrefix: providedSignature.slice(0, 12),
+    });
     return { ok: false, error: "signature mismatch" };
   }
   return { ok: true, accessKeyId };
