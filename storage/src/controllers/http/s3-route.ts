@@ -62,6 +62,37 @@ function keyOf(ctx: { params: Record<string, string> }): string {
   return ctx.params["key"] ?? ctx.params["key*"] ?? "";
 }
 
+
+/** Bucket-level listing — shared by the bare-bucket route AND the object
+ *  route with an empty key: the AWS SDK ListObjectsV2 hits `/s3/{bucket}/`
+ *  WITH trailing slash (empirically captured), which the anchored bare-bucket
+ *  pattern can never match — the object wildcard route is what catches it. */
+async function writeListResult(
+  ctx: { req: import("node:http").IncomingMessage; res: import("node:http").ServerResponse; query: URLSearchParams },
+  auth: S3AuthContext,
+  bucket: string,
+): Promise<null> {
+  const prefix = ctx.query.get("prefix") ?? "";
+  const maxKeys = Number(ctx.query.get("max-keys") ?? "1000");
+  const rows = await s3surface.listObjects(auth, bucket, prefix, maxKeys);
+  const contents = rows
+    .map(
+      (r) =>
+        `<Contents><Key>${xmlEscape(r.key)}</Key>` +
+        `<LastModified>${r.last_modified instanceof Date ? r.last_modified.toISOString() : xmlEscape(String(r.last_modified ?? ""))}</LastModified>` +
+        `<ETag>&quot;${xmlEscape(r.sha256)}&quot;</ETag><Size>${r.size.toString()}</Size><StorageClass>STANDARD</StorageClass></Contents>`,
+    )
+    .join("");
+  const body =
+    `<?xml version="1.0" encoding="UTF-8"?>` +
+    `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">` +
+    `<Name>${xmlEscape(bucket)}</Name><Prefix>${xmlEscape(prefix)}</Prefix><MaxKeys>${maxKeys}</MaxKeys>` +
+    `<KeyCount>${rows.length}</KeyCount><IsTruncated>false</IsTruncated>${contents}</ListBucketResult>`;
+  ctx.res.writeHead(200, { "Content-Type": "application/xml", "Content-Length": Buffer.byteLength(body) });
+  ctx.res.end(body);
+  return null;
+}
+
 export const s3SurfaceRoutes: RpcRoute[] = [
   {
     method: "PUT",
@@ -102,6 +133,10 @@ export const s3SurfaceRoutes: RpcRoute[] = [
       const bucket = ctx.params["bucket"];
       const key = keyOf(ctx);
       await s3Guard(ctx, async (auth) => {
+        // Bucket-level dispatch: an empty key IS a bucket listing request —
+        // the SDK's ListObjectsV2 trailing-slash shape lands here by path
+        // structure, exactly like real S3 routing semantics.
+        if (key === "") return writeListResult(ctx, auth, bucket);
         const r = await s3surface.getObject(auth, bucket, key);
         ctx.res.writeHead(200, {
           "Content-Type": r.mime,
@@ -169,27 +204,7 @@ export const s3SurfaceRoutes: RpcRoute[] = [
     },
     handler: async (ctx) => {
       const bucket = ctx.params["bucket"];
-      await s3Guard(ctx, async (auth) => {
-        const prefix = ctx.query.get("prefix") ?? "";
-        const maxKeys = Number(ctx.query.get("max-keys") ?? "1000");
-        const rows = await s3surface.listObjects(auth, bucket, prefix, maxKeys);
-        const contents = rows
-          .map(
-            (r) =>
-              `<Contents><Key>${xmlEscape(r.key)}</Key>` +
-              `<LastModified>${r.last_modified instanceof Date ? r.last_modified.toISOString() : xmlEscape(String(r.last_modified ?? ""))}</LastModified>` +
-              `<ETag>&quot;${xmlEscape(r.sha256)}&quot;</ETag><Size>${r.size.toString()}</Size><StorageClass>STANDARD</StorageClass></Contents>`,
-          )
-          .join("");
-        const body =
-          `<?xml version="1.0" encoding="UTF-8"?>` +
-          `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">` +
-          `<Name>${xmlEscape(bucket)}</Name><Prefix>${xmlEscape(prefix)}</Prefix><MaxKeys>${maxKeys}</MaxKeys>` +
-          `<KeyCount>${rows.length}</KeyCount><IsTruncated>false</IsTruncated>${contents}</ListBucketResult>`;
-        ctx.res.writeHead(200, { "Content-Type": "application/xml", "Content-Length": Buffer.byteLength(body) });
-        ctx.res.end(body);
-        return null;
-      });
+      await s3Guard(ctx, async (auth) => writeListResult(ctx, auth, bucket));
     },
   },
 ];

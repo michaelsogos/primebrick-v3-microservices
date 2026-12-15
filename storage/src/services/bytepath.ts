@@ -301,11 +301,28 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
 
     // Tenant authority: the namespace row owns org_uuid (artifact invariant);
     // the byte-leg caller context is only a fallback for org-less namespaces.
-    const nsRow = await this.svcFor(NamespaceEntity as never).find<{ org_uuid: string | null }>([Project.field(field(NamespaceEntity, "org_uuid"))], {
+    // Tenant pinning lives HERE — in the shared ingest core, never in the
+    // ticket frame: the namespace boundary decision is transport-independent,
+    // and the S3 machine path never mints a ticket (empirically proven: the
+    // frame-side pinning never fires for SigV4 uploads). Org-less namespaces
+    // pin to the first authenticated uploading tenant; a pinned namespace
+    // never changes tenant.
+    const nsRow = await this.svcFor(NamespaceEntity as never).find<{ org_uuid: string | null; version: number }>([Project.field(field(NamespaceEntity, "org_uuid")), Project.field(field(NamespaceEntity, "version"))], {
       filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", namespaceUuid)],
       throwIfNotFound: false,
     });
-    const nsOrgUuid = (nsRow?.org_uuid as string | null) ?? null;
+    let nsOrgUuid = (nsRow?.org_uuid as string | null) ?? null;
+    if (nsOrgUuid == null && callerOrgUuid != null && nsRow) {
+      await runWithSession(actorSession(actor), () =>
+        this.svcFor(NamespaceEntity as never).update(namespaceUuid, {
+          version: BigInt(nsRow.version),
+          org_uuid: callerOrgUuid,
+        } as never),
+      );
+      nsOrgUuid = callerOrgUuid;
+    } else if (nsOrgUuid != null && callerOrgUuid != null && nsOrgUuid !== callerOrgUuid) {
+      throw new BytepathError(403, "TENANT_MISMATCH", "namespace is pinned to a different organization");
+    }
 
     // Metadata commit — object + version + scan events in ONE declared tx seam;
     // repo ops carry the actor explicitly (the sanctioned seam contract).

@@ -98,7 +98,18 @@ export function verifySigV4(input: SigV4VerifyInput): SigV4VerifyResult {
   const signedList = signedHeaders.split(";").filter((h) => h.length > 0);
   const canonicalHeadersLines: string[] = [];
   for (const name of signedList) {
-    const value = headerValue(input.headers, name);
+    let value = headerValue(input.headers, name);
+    // Proxy-aware inverse reconstruction: `host` is a Fetch-spec forbidden
+    // header — undici drops it on the BE outbound hop by construction, so the
+    // verbatim client-signed host can never arrive AS `host`. The BE
+    // transports it in `x-forwarded-host` (port included). Soundness: this is
+    // transport, not trust — verification stays self-consistent because the
+    // signature must match the reconstruction either way; a client spoofing
+    // x-forwarded-host only changes what they must have signed to pass.
+    if (name === "host") {
+      const forwarded = headerValue(input.headers, "x-forwarded-host");
+      if (forwarded !== undefined) value = forwarded;
+    }
     if (value === undefined) {
       return { ok: false, error: `signed header '${name}' absent from the request` };
     }
@@ -133,6 +144,7 @@ export function verifySigV4(input: SigV4VerifyInput): SigV4VerifyResult {
     // Security-boundary observability (permanent): mismatch diagnostics carry
     // the reconstruction inputs — NEVER the secret, never the signing key.
     logger.warn("[sigv4] signature mismatch diagnostics", {
+      keyShape: input.secretKey.startsWith("enc:v1:") ? "SEALED-CIPHERTEXT-USED-AS-KEY" : `plaintext len ${input.secretKey.length}`,
       canonicalRequest,
       stringToSign,
       computedPrefix: computed.slice(0, 12),

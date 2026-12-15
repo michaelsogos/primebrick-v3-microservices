@@ -9,6 +9,7 @@
  * permission check against the credential's own grants → namespace scoping.
  */
 import { DomainService, Filter, field } from "@primebrick/dal-pg";
+import { logger } from "@primebrick/sdk";
 import { S3CredentialEntity } from "../domain/entities/s3_credential_entity.js";
 import { NamespaceEntity } from "../domain/entities/namespace_entity.js";
 import { ObjectEntity } from "../domain/entities/object_entity.js";
@@ -83,9 +84,13 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
     if (cred.expires_at instanceof Date && cred.expires_at.getTime() < Date.now()) {
       throw new S3Error(403, "AccessDenied", "credential is expired");
     }
-    // Transparent FLE read — the DAL opens the ciphertext at the read-path
-    // transition; the plaintext never leaves the server.
-    const plaintext = cred.secret_key_ciphertext as string | undefined;
+    // Transparent FLE read — empirically proven: `find` is a repo pass-through
+    // that never crosses the decrypt edge (entity-service decryptSecuredRows
+    // fires in list/get only); `get` projects the secured columns through the
+    // ext join AND opens the ciphertext at the one ratified transition. The
+    // plaintext never leaves the server.
+    const full = await (this.svc.get as (u: string) => Promise<Record<string, unknown> | null>)(cred.uuid as string);
+    const plaintext = (full ?? cred).secret_key_ciphertext as string | undefined;
     if (!plaintext) {
       throw new S3Error(500, "InternalError", "credential secret unreadable");
     }
@@ -150,7 +155,7 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
     return { sha256: ver?.sha256 ?? "" };
   }
 
-  private async currentVersion(namespaceUuid: string, key: string): Promise<Record<string, unknown>> {
+  private async currentVersion(namespaceUuid: string, key: string, op = "?"): Promise<Record<string, unknown>> {
     const obj = await this.svcFor(ObjectEntity as never).find<Record<string, unknown>>(null, {
       filters: [
         Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", namespaceUuid),
@@ -158,7 +163,10 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
       ],
       throwIfNotFound: false,
     });
-    if (!obj) throw new S3Error(404, "NoSuchKey", "the key does not exist");
+    if (!obj) {
+      logger.warn("[s3surface] object lookup miss", { namespaceUuid, key, keyLength: key.length, op });
+      throw new S3Error(404, "NoSuchKey", "the key does not exist");
+    }
     const ver = await this.svcFor(ObjectVersionEntity as never).find<Record<string, unknown>>(null, {
       filters: [Filter.fieldValue(field(ObjectVersionEntity, "uuid"), "=", obj.current_version_uuid as string)],
       throwIfNotFound: false,
@@ -174,7 +182,7 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
 
   async getObject(auth: S3AuthContext, bucket: string, key: string): Promise<{ bytes: Buffer; mime: string; sha256: string }> {
     const ns = await this.authorizeNamespace(auth, "GetObject", bucket);
-    const ver = await this.currentVersion(ns.uuid, key);
+    const ver = await this.currentVersion(ns.uuid, key, "GetObject");
     const bytes = await bytepathService.readPhysicalBytes(ver.physical_bucket as string, ver.physical_key as string);
     if (!bytes) throw new S3Error(500, "InternalError", "bytes missing from the object store");
     this.touchUsed(auth);
@@ -183,7 +191,7 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
 
   async headObject(auth: S3AuthContext, bucket: string, key: string): Promise<{ size: bigint; mime: string; sha256: string }> {
     const ns = await this.authorizeNamespace(auth, "HeadObject", bucket);
-    const ver = await this.currentVersion(ns.uuid, key);
+    const ver = await this.currentVersion(ns.uuid, key, "HeadObject");
     this.touchUsed(auth);
     return { size: ver.size_bytes as bigint, mime: (ver.mime as string) ?? "application/octet-stream", sha256: ver.sha256 as string };
   }
@@ -191,10 +199,11 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
   async listObjects(auth: S3AuthContext, bucket: string, prefix: string, maxKeys: number): Promise<Array<{ key: string; size: bigint; sha256: string; last_modified: unknown }>> {
     const ns = await this.authorizeNamespace(auth, "ListObjectsV2", bucket);
     this.touchUsed(auth);
-    const listResult = (await this.svcFor(ObjectEntity as never).list({
+    // svc.query — the multi-row code-authored DSL door (list() takes the
+    // wire-shaped EntityListQuery instead — wrong tool for internal queries).
+    const rows = (await this.svcFor(ObjectEntity as never).query(null, {
       filters: [Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", ns.uuid)],
-    } as never)) as { rows: Array<Record<string, unknown>> };
-    const rows = listResult.rows;
+    })) as Array<Record<string, unknown>>;
     const out: Array<{ key: string; size: bigint; sha256: string; last_modified: unknown }> = [];
     for (const obj of rows) {
       const key = obj.key as string;
