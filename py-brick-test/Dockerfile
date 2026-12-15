@@ -49,7 +49,6 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY libs ./libs
 COPY src ./src
 COPY db-meta ./db-meta
-COPY dev_watch.py ./
 
 # The brick + the product libraries as source trees. The __main__.py
 # bootstrap's host-workspace resolution no-ops here (those paths do not
