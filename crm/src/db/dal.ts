@@ -65,6 +65,7 @@ export async function syncCrmMesh(): Promise<void> {
       redisGet: async (key) => redis.get(key),
       anchorExists: () =>
         anchorExistsPg(async (sql, params) => {
+          // standards-exempt: getPool — mesh anchorExistsPg execute port: infra seam mirroring the migration-engine sanctioned pattern
           const r = await getDal().getPool().query(sql, params);
           return { rows: r.rows as unknown[] };
         }),
