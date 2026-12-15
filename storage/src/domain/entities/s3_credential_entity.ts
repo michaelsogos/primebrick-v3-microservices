@@ -29,8 +29,8 @@ export class S3CredentialEntity extends Deletable(Auditable(EntityBase)) impleme
    *  transparently opened on server-side reads only; wire guard strips it from
    *  every outward response. Never plaintext at rest by construction. */
   @FieldSecured({ tier: "encrypted" })
-  @Column({ nullable: false })
-  secret_key_ciphertext!: string;
+  @Column({ nullable: true })
+  secret_key_ciphertext?: string;
 
   /** M2M capability set — the api_keys family precedent: permissions attached
    *  to the credential row itself as jsonb (ratified family model, plan :656).

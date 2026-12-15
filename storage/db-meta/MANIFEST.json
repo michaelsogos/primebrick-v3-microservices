@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-15T12:52:46.990Z",
+  "issued_at": "2026-12-15T13:44:02.264Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -19,8 +19,10 @@
     "20261216200000_s43_threat_intel_and_scan_dev_config": "2497b4a6b2b205282382f3a9d34626bf3c02df648a1c81a0b24c35310ec9beda",
     "20261217120000_s44_credential_permissions": "badd35b0fac7698d52ce347e854112256349ac3efac6887fd1241c46077f3121",
     "20261217123000_s44_credential_anonymized_at": "97fbdae048e4ad54771dd06927962bbbded9abcfc65ff14d09fc9982cba5ad69",
+    "20261217190000_s44_fle_physical_layout": "2e4bdf8cc57588393cf0ff1712b528d0809a781bf273827b980cc5dacb00e561",
+    "20261217193000_s44_crypto_keys": "1d1a01c07ec6b9cd41332acf0706ee4cc668bcbb8691a38d37078b9430d7e9d1",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f"
   },
-  "signature": "6CdAB34Ua4EqXJdOKZoa4BwAESs3pKX6++M20+u8FaF2o49iPeoUuLrQ8/9OJHG236kmROa5fgoOq7m+dJvsCA=="
+  "signature": "tE3s5DLQMFo83y4IyimT5laFYUiK3o5uHXsObESMVs7Z1/qqSA8g/dF8Ve0C1gUybhxOTZ042eVWmnUFMrujDw=="
 }
