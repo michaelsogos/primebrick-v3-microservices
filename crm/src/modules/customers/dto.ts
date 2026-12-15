@@ -52,6 +52,14 @@ const CustomerBaseSchema = z.object({
   qualification_uuid: z.string().uuid().optional(),
   marketing_qualification_uuid: z.string().uuid().optional(),
   company_dimension_uuid: z.string().uuid().optional(),
+  // FLE born-secured columns (@FieldSecured on the entity): the wire shape
+  // is a plain optional string exactly like any text field — the sealing is
+  // a write-path concern the schema never sees. Declared explicitly because
+  // zod strips undeclared keys: an undeclared secured field would silently
+  // die here and NEVER reach custody — the worst kind of failure (no error,
+  // no data). The fieldSecured meta enforcement owns the rest.
+  email: z.string().max(320).nullish(),
+  tax_code: z.string().max(64).nullish(),
 });
 
 // No cross-field refinements here by design: the onboarding pair is ONE

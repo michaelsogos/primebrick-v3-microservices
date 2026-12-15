@@ -1,7 +1,27 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-03T22:11:33.466Z",
-  "onlyInEntityTables": [],
+  "generatedAt": "2026-12-14T23:52:09.451Z",
+  "onlyInEntityTables": [
+    "crm.customers_pii",
+    "crm.crypto_keys"
+  ],
   "onlyInDatabaseTables": [],
-  "tables": {}
+  "tables": {
+    "crm.customers": {
+      "onlyInEntityColumns": [
+        "anonymized_at"
+      ],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    }
+  }
 }

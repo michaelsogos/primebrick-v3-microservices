@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-03T22:11:33.149Z",
+  "generatedAt": "2026-12-14T23:52:09.144Z",
   "source": "entities",
   "tables": {
     "crm.config_entries": {
@@ -460,6 +460,17 @@
           "isPostgresIdentity": false,
           "propertyKey": "deleted_at_reason",
           "isNullable": true
+        },
+        "anonymized_at": {
+          "name": "anonymized_at",
+          "ordinalPosition": 23,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "anonymized_at",
+          "isNullable": true
         }
       },
       "indexes": [
@@ -473,6 +484,38 @@
           "where": "deleted_at IS NULL"
         }
       ]
+    },
+    "crm.customers_pii": {
+      "kind": "table",
+      "schema": "crm",
+      "name": "customers_pii",
+      "artifact": "fle_ext",
+      "columns": {
+        "entity_uuid": {
+          "name": "entity_uuid",
+          "ordinalPosition": 1,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isNullable": false
+        },
+        "email": {
+          "name": "email",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isNullable": true
+        },
+        "tax_code": {
+          "name": "tax_code",
+          "ordinalPosition": 3,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isNullable": true
+        }
+      }
     },
     "crm.customer_types": {
       "kind": "table",
@@ -3896,6 +3939,47 @@
           "isUnique": true
         }
       ]
+    },
+    "crm.crypto_keys": {
+      "kind": "table",
+      "schema": "crm",
+      "name": "crypto_keys",
+      "artifact": "fle_crypto_keys",
+      "columns": {
+        "subject_id": {
+          "name": "subject_id",
+          "ordinalPosition": 1,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": true,
+          "isNullable": false
+        },
+        "wrapped_dek": {
+          "name": "wrapped_dek",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isNullable": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "destroyed_at": {
+          "name": "destroyed_at",
+          "ordinalPosition": 4,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isNullable": true
+        }
+      }
     }
   }
 }
