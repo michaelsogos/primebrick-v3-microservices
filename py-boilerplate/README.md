@@ -5,7 +5,9 @@ polyglot program — governed by `primebrick-workspace/ai-plans/arch-polyglot-py
 
 ## Clone procedure
 
-1. Copy this repo (never fork the git history): `cp -r primebrick-py-boilerplate primebrick-py-<code>`
+1. Copy this template out of the monorepo (never fork the git history) — it lives
+   at `primebrick-us-v3/py-boilerplate` for system bricks; external teams receive
+   the directory as a self-contained export: `cp -r primebrick-us-v3/py-boilerplate primebrick-py-<code>`
 2. Choose the service code — **snake_case, no dashes, no exceptions**. The
    platform registry rejects anything outside `^[a-z][a-z0-9_]*$` at
    enrollment; the dash form does not exist in production. One token is used

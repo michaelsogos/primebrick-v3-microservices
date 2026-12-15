@@ -1,6 +1,7 @@
 # primebrick-py-brick-test
 
-Python brick cloned from `primebrick-py-boilerplate` — governed by
+Python brick cloned from the boilerplate template — a **system brick** living
+inside the `primebrick-us-v3` monorepo (`py-brick-test/`), governed by
 `primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md`.
 
 Identity: service code `py_brick_test` — snake_case everywhere (package,
