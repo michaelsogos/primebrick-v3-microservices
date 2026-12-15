@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "py-brick-test"
+name = "primebrick-py-brick-test"
 version = "0.1.0"
 description = "Pilot python brick — full-citizenship proof of the Primebrick polyglot fabric (WP3 pilot)"
 requires-python = ">=3.13"

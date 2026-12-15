@@ -37,7 +37,7 @@ from .service_routes import build_route_handler  # noqa: E402
 async def main() -> None:
 
     await create_microservice(
-        service_name="py-brick-test",
+        service_name="py_brick_test",
         service_display_name="Py Brick Test",
         service_description="Pilot python brick — full-citizenship proof of the polyglot fabric (WP3 pilot P1)",
         icon="package",

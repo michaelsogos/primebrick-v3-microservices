@@ -58,10 +58,10 @@ ENV PYTHONPATH=/app/src:/libs/sdk/src:/libs/dal/src:/libs/core/src
 
 # Internal port — comes from <schema>.config_entries (seed), never ENV.
 # Host mapping is the orchestrator's concern.
-EXPOSE 3020
+EXPOSE 3010
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:3020/health', timeout=5).status == 200 else 1)" || exit 1
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:3010/health', timeout=5).status == 200 else 1)" || exit 1
 
 CMD ["python", "-m", "py_brick_test"]
 
