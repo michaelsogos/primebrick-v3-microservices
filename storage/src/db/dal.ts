@@ -5,7 +5,7 @@
  * owned schema list is service identity declared as CODE in OWNED_SCHEMAS
  * — deliberately not env-configurable.
  */
-import { getDal } from "@primebrick/dal-pg";
+import { getDal, openFieldValue } from "@primebrick/dal-pg";
 import { assertDbEnv, wireEntityEventEmission, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, getRedisClient, logger } from "@primebrick/sdk";
 
 /**
@@ -16,18 +16,50 @@ import { assertDbEnv, wireEntityEventEmission, RedisMeshRootStore, MeshDekCustod
  */
 export const OWNED_SCHEMAS = ["storage"] as const;
 let meshStore: RedisMeshRootStore | null = null;
+let custody: MeshDekCustody | null = null;
+
+/** Service-internal FLE custody accessor — the same port instance injected
+ *  into the Dal. Vertical compositions that must open a ciphertext for
+ *  SERVER-SIDE consumption (the SigV4 verifier is the one sanctioned case:
+ *  HMAC physics demands the plaintext secret) resolve the subject DEK
+ *  through here. Never a wire concern: writeMode:"only" columns never
+ *  leave PG on generic read paths regardless. */
+export function getFieldKeyCustody(): MeshDekCustody {
+  if (custody === null) throw new Error("storage custody accessed before initDal");
+  return custody;
+}
+
+/** Open one FLE ciphertext for SERVER-SIDE consumption — the vertical escape
+ *  composition for writeMode:"only" columns (arch ratified: the value never
+ *  leaves PG on generic read paths; the ONLY consumer is internal machine
+ *  logic whose physics demands the plaintext — the SigV4 verifier's HMAC).
+ *  The plumbing lives here because this is the sanctioned low-level file
+ *  (raw-query/getPool allowlist): service code composes semantics, never
+ *  driver channels. The plaintext must NEVER leave the calling process. */
+export async function openSecuredFieldForService(input: { subject: string; ciphertext: string }): Promise<string> {
+  const dek = await getFieldKeyCustody().resolveDek({
+    schema: "storage",
+    subject: input.subject,
+    execute: async (sql, params) => {
+      const r = await getDal().getPool().query(sql, params);
+      return { rows: r.rows as unknown[] };
+    },
+  });
+  return openFieldValue(dek, input.ciphertext);
+}
 
 export async function initDal(): Promise<void> {
   const { url } = assertDbEnv();
 
   meshStore = new RedisMeshRootStore();
+  custody = new MeshDekCustody(meshStore);
   getDal({
     connectionString: url,
     schemas: [...OWNED_SCHEMAS],
     max: 10,
     statementTimeoutMs: 30000,
     applicationName: "primebrick-storage",
-    fieldKeyCustody: new MeshDekCustody(meshStore),
+    fieldKeyCustody: custody,
   });
 
   await wireEntityEventEmission(getDal(), "storage");

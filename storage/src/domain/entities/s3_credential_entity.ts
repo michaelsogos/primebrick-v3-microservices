@@ -25,11 +25,16 @@ export class S3CredentialEntity extends Deletable(Auditable(EntityBase)) impleme
   @Column({ length: 80, nullable: false })
   access_key_id!: string;
 
-  /** SigV4 secret — born-secured FLE column (CRM precedent): sealed at write,
-   *  transparently opened on server-side reads only; wire guard strips it from
-   *  every outward response. Never plaintext at rest by construction. */
+  /** SigV4 secret — born-secured FLE column (CRM precedent) AND
+   *  writeMode:"only" (arch ratified): sealed at write, never plaintext at
+   *  rest, AND never readable through any generic read path — the column is
+   *  excluded from the SQL projection itself, so no grant, admin or endpoint
+   *  can ever materialize it on a wire. The ONLY consumer is the SigV4
+   *  verifier, reading ciphertext through an explicit code-authored
+   *  projection and opening it service-side (vertical composition — the
+   *  OWASP automated-delivery seam). Rotation = rewrite, never read-back. */
   @FieldSecured({ tier: "encrypted" })
-  @Column({ nullable: true })
+  @Column({ nullable: true, writeMode: "only" })
   secret_key_ciphertext?: string;
 
   /** M2M capability set — the api_keys family precedent: permissions attached

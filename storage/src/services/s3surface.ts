@@ -8,7 +8,7 @@
  * secret via transparent FLE read → inverse-verify the signature → per-operation
  * permission check against the credential's own grants → namespace scoping.
  */
-import { DomainService, Filter, field } from "@primebrick/dal-pg";
+import { DomainService, Filter, field, Project } from "@primebrick/dal-pg";
 import { logger } from "@primebrick/sdk";
 import { S3CredentialEntity } from "../domain/entities/s3_credential_entity.js";
 import { NamespaceEntity } from "../domain/entities/namespace_entity.js";
@@ -16,6 +16,7 @@ import { ObjectEntity } from "../domain/entities/object_entity.js";
 import { ObjectVersionEntity } from "../domain/entities/object_version_entity.js";
 import { verifySigV4 } from "./sigv4-verify.js";
 import { entityActor } from "../db/entity-repo.js";
+import { openSecuredFieldForService } from "../db/dal.js";
 import { bytepathService } from "./bytepath.js";
 
 export class S3Error extends Error {
@@ -71,10 +72,28 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
       throw new S3Error(403, "AccessDenied", "missing or malformed SigV4 authorization");
     }
     const accessKeyId = credMatch[1];
-    const cred = await this.svc.find<Record<string, unknown>>(null, {
-      filters: [Filter.fieldValue(field(S3CredentialEntity, "access_key_id"), "=", accessKeyId)],
-      throwIfNotFound: false,
-    });
+    // writeMode:"only" vertical read (arch ratified — the ONE sanctioned
+    // escape): the secret never travels generic read paths, so the verifier
+    // reads the ciphertext through an EXPLICIT code-authored projection and
+    // opens it service-side with the row-subject DEK. HMAC physics demands
+    // the plaintext; the plaintext never leaves this process — it is the
+    // HMAC key, never a response value. This composition is the storage
+    // service's vertical business logic, not an ARCH generic.
+    const cred = await this.svc.find<Record<string, unknown>>(
+      [
+        Project.field(field(S3CredentialEntity, "uuid")),
+        Project.field(field(S3CredentialEntity, "status")),
+        Project.field(field(S3CredentialEntity, "expires_at")),
+        Project.field(field(S3CredentialEntity, "org_uuid")),
+        Project.field(field(S3CredentialEntity, "namespace_uuid")),
+        Project.field(field(S3CredentialEntity, "permissions")),
+        Project.field(field(S3CredentialEntity, "secret_key_ciphertext")),
+      ] as never,
+      {
+        filters: [Filter.fieldValue(field(S3CredentialEntity, "access_key_id"), "=", accessKeyId)],
+        throwIfNotFound: false,
+      },
+    );
     if (!cred) {
       throw new S3Error(403, "InvalidAccessKeyId", "the access key id does not exist");
     }
@@ -84,16 +103,11 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
     if (cred.expires_at instanceof Date && cred.expires_at.getTime() < Date.now()) {
       throw new S3Error(403, "AccessDenied", "credential is expired");
     }
-    // Transparent FLE read — empirically proven: `find` is a repo pass-through
-    // that never crosses the decrypt edge (entity-service decryptSecuredRows
-    // fires in list/get only); `get` projects the secured columns through the
-    // ext join AND opens the ciphertext at the one ratified transition. The
-    // plaintext never leaves the server.
-    const full = await (this.svc.get as (u: string) => Promise<Record<string, unknown> | null>)(cred.uuid as string);
-    const plaintext = (full ?? cred).secret_key_ciphertext as string | undefined;
-    if (!plaintext) {
+    const ciphertext = cred.secret_key_ciphertext as string | undefined;
+    if (!ciphertext) {
       throw new S3Error(500, "InternalError", "credential secret unreadable");
     }
+    const plaintext = await openSecuredFieldForService({ subject: cred.uuid as string, ciphertext });
     const verdict = verifySigV4({
       method: input.method,
       rawPath: `/svc/storage${input.rawPath}`,
@@ -201,9 +215,9 @@ export class S3SurfaceService extends DomainService<S3CredentialEntity & Record<
     this.touchUsed(auth);
     // svc.query — the multi-row code-authored DSL door (list() takes the
     // wire-shaped EntityListQuery instead — wrong tool for internal queries).
-    const rows = (await this.svcFor(ObjectEntity as never).query(null, {
+    const rows = await this.svcFor(ObjectEntity as never).query<Record<string, unknown>>(null, {
       filters: [Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", ns.uuid)],
-    })) as Array<Record<string, unknown>>;
+    });
     const out: Array<{ key: string; size: bigint; sha256: string; last_modified: unknown }> = [];
     for (const obj of rows) {
       const key = obj.key as string;
