@@ -53,7 +53,7 @@ export const STORAGE_NAV: ModuleNavDeclaration = {
   nav: [
     { id: "objects", label_key: "storage.nav.objects", href: objectsPaths.list, icon: "file-box", order: 10, default: true },
     { id: "namespaces", label_key: "storage.nav.namespaces", href: namespacesPaths.list, icon: "hard-drive", order: 20 },
-    { id: "quarantine_cases", label_key: "storage.nav.quarantine_cases", href: quarantinePaths.list, icon: "shield-alert", order: 30 },
+    { id: "quarantine_cases", label_key: "storage.nav.quarantine_cases", href: quarantinePaths.list, icon: "shield-exclamation-point", order: 30 },
     { id: "public_assets", label_key: "storage.nav.public_assets", href: assetsPaths.list, icon: "globe", order: 40 },
     { id: "notification_rules", label_key: "storage.nav.notification_rules", href: rulesPaths.list, icon: "bell", order: 50 },
     { id: "s3_credentials", label_key: "storage.nav.s3_credentials", href: credentialsPaths.list, icon: "key-round", order: 60 },
