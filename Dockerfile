@@ -18,6 +18,14 @@ FROM python:3.13-slim AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
+# NODE_ENV is a platform env var — supplied at image level (never in .env,
+# mirroring the TS boilerplate Dockerfile doctrine). The production baseline
+# binds 0.0.0.0 (resolve_http_bind_host contract: NODE_ENV=production →
+# all-interfaces, loopback otherwise). Containers are production-shaped even
+# in dev — a loopback bind is unreachable through port publishing by
+# construction, so the baseline carries production and dev stays additive.
+ENV NODE_ENV=production
+
 WORKDIR /app
 
 # Third-party dependency union — exact pins mirroring the product library
