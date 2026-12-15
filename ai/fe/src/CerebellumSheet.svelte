@@ -18,7 +18,7 @@
    */
   import type { ModuleSheetHost } from '@primebrick/ui';
   import { type AiCerebellum, type AiModel, extJsonStringify } from '@primebrick/ui';
-  import { ComboSelect } from '@primebrick/ui';
+  import { ComboSelect, useVocabField } from '@primebrick/ui';
   import { AiModelOption } from '@primebrick/ui';
   import { CerebellumRecommendationBadge } from '@primebrick/ui';
   import { Button } from '@primebrick/ui';
@@ -42,7 +42,6 @@
 
   let assistant_key = $state('');
   let model_id = $state('');
-  let dtype = $state('');
   let enable_thinking = $state(false);
   let temperature = $state<number | null>(null);
   let top_p = $state<number | null>(null);
@@ -69,18 +68,20 @@
     return models.filter((m) => (seen.has(m.model_id) ? false : (seen.add(m.model_id), true)));
   });
 
-  /** dtype variants available for the selected model. */
-  const dtypeOptions = $derived(
-    models.filter((m) => m.model_id === model_id && m.dtype).map((m) => m.dtype as string),
-  );
-
-  const storageDtype = $derived(dtype || null);
-
-  // Default/reset dtype when the selected model changes.
-  $effect(() => {
-    const opts = dtypeOptions;
-    dtype = opts.length === 1 ? opts[0] : (opts.includes(dtype) ? dtype : '');
+  // The cascade is arch auto-wired (lane 8): the engine reads the
+  // `dtype` declaration from the ai_cerebellum meta (entity-backed
+  // options_source + depends_on model_id), derives the scoped options
+  // client-side from the cached ai_model rows and owns the governed
+  // semantics — disabled-until-pivot, reset-on-pivot-change,
+  // auto-select-single. Zero bespoke cascade logic in the sheet.
+  const dtypeField = useVocabField({
+    service: 'ai',
+    entity: 'ai_cerebellum',
+    column: 'dtype',
+    pivot: () => model_id,
   });
+
+  const storageDtype = $derived(dtypeField.value || null);
 
   /** Existing row for the selected (assistant, model, dtype) triple — non-null = edit mode. */
   const existing = $derived(
@@ -228,22 +229,24 @@
         </ComboSelect>
       </div>
 
-      {#if model_id && dtypeOptions.length > 0}
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-muted-foreground" for="cerebellum-dtype">
-            {t('ai.entities.ai_model.fields.dtype')}
-          </label>
-          <ComboSelect
-            id="cerebellum-dtype"
-            mode="single"
-            bind:value={dtype}
-            options={dtypeOptions}
-            placeholder={t('ai.entities.ai_model.fields.dtype')}
-            searchable={false}
-            data-testid="ai-cerebellum-dtype"
-          />
-        </div>
-      {/if}
+      <div class="space-y-1.5">
+        <label class="text-xs font-medium text-muted-foreground" for="cerebellum-dtype">
+          {t('ai.entities.ai_model.fields.dtype')}
+        </label>
+        <ComboSelect
+          id="cerebellum-dtype"
+          mode="single"
+          bind:value={dtypeField.value}
+          options={dtypeField.options}
+          valueField="value"
+          labelField="label"
+          disabled={dtypeField.disabled}
+          loading={dtypeField.loading}
+          placeholder={t('ai.entities.ai_model.fields.dtype')}
+          searchable={false}
+          data-testid="ai-cerebellum-dtype"
+        />
+      </div>
 
       <div class="grid grid-cols-2 gap-3">
         <SliderField size="sm" id="cerebellum-temperature" bind:value={temperature} label={t(`${fieldNs}.temperature`)} defaultValue={selectedModel?.temperature ?? CREATE_DEFAULTS.temperature} min={0} max={2} step={0.1} decimals={1} data-testid="ai-cerebellum-temperature" />
@@ -313,7 +316,7 @@
 
   {#snippet footer()}
     <SheetPanelFooter>
-      <Button variant="default" onclick={save} disabled={saving || !assistant_key || !model_id || (dtypeOptions.length > 0 && !dtype)} data-testid="ai-cerebellum-save">
+      <Button variant="default" onclick={save} disabled={saving || !assistant_key || !model_id || (dtypeField.options.length > 0 && !dtypeField.value)} data-testid="ai-cerebellum-save">
         {t('app.common.save')}
       </Button>
     </SheetPanelFooter>

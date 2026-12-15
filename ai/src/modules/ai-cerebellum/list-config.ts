@@ -18,8 +18,15 @@ export const AI_CEREBELLUM_STICKY_COLUMN_KEYS = ["assistant_key"] as const;
 
 const AI_CEREBELLUM_RAW_COLUMNS: AiCerebellumListColumn[] = [
   { key: "assistant_key", label_key: "ai.entities.ai_cerebellum.fields.assistant_key", type: "text", order: 0, hideable: false },
-  { key: "model_id", label_key: "ai.entities.ai_cerebellum.fields.model_id", type: "text", order: 1 },
-  { key: "dtype", label_key: "ai.entities.ai_cerebellum.fields.dtype", type: "text", order: 1.5 },
+  // Entity-backed client dictionary (arch auto-wired cascade, lane 8): the
+  // picker options are the DISTINCT model_id values of the ai_model catalog
+  // rows — declared once here, consumed governed everywhere.
+  { key: "model_id", label_key: "ai.entities.ai_cerebellum.fields.model_id", type: "text", order: 1, options_source: { entity: "ai_model", value_field: "model_id" } },
+  // The cascade dependent: options are the DISTINCT dtype values of the
+  // ai_model catalog, scoped client-side to rows whose model_id equals the
+  // pivot — disabled-until-pivot, reset-on-pivot-change, auto-select-single
+  // are the governed semantics every surface inherits.
+  { key: "dtype", label_key: "ai.entities.ai_cerebellum.fields.dtype", type: "text", order: 1.5, options_source: { entity: "ai_model", value_field: "dtype" }, depends_on: { field: "model_id", filter_field: "model_id" } },
   { key: "name", label_key: "ai.entities.ai_cerebellum.fields.name", type: "text", order: 2 },
   { key: "description_key", label_key: "ai.entities.ai_cerebellum.fields.description_key", type: "text", format: "i18n_key", order: 3, sortable: false, default_visible: false },
   { key: "enable_thinking", label_key: "ai.entities.ai_cerebellum.fields.enable_thinking", type: "badge", order: 4, default_visible: true, badge: { values: { true: { label_key: "ai.entities.ai_cerebellum.thinking.true", color: "violet-300" }, false: { label_key: "ai.entities.ai_cerebellum.thinking.false" } } } },
