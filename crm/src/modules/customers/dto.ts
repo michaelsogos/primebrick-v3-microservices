@@ -31,7 +31,7 @@ const CustomerBaseSchema = z.object({
   // single source.
   code: z.unknown().optional(),
   status: CustomerStatusSchema.default("ACTIVE"),
-  // Pair-bound (@IanaOf/@WriteOnce on the entity): atomicity, shape and
+  // Pair-bound (@IanaOf/writeMode:"once" on the entity): atomicity, shape and
   // the write-once freeze are derived invariants enforced by the core
   // predicate on the raw wire entity — never duplicated here. This schema
   // stays permissive so the predicate is the single source.

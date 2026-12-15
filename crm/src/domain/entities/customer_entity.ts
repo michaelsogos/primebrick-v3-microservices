@@ -22,7 +22,6 @@ import {
   SequenceField,
   IanaOf,
   ReasonOf,
-  WriteOnce,
   AuditTrail,
   EntityBase,
   Auditable,
@@ -85,14 +84,12 @@ export class CustomerEntity
    * Customer onboarding instant, stored as `timestamptz` (UTC in PostgreSQL).
    * Pair with {@link onboarding_time_zone} so the UI can format in the creator IANA zone (incl. DST).
    */
-  @WriteOnce()
-  @Column({ nullable: true, jsType: "instant" })
+  @Column({ nullable: true, jsType: "instant", writeMode: "once" })
   onboarding_at?: Date;
 
   /** IANA time zone id (e.g. `Europe/Rome`) captured when onboarding was recorded. */
   @IanaOf("onboarding_at")
-  @WriteOnce()
-  @Column({ length: 100, nullable: true })
+  @Column({ length: 100, nullable: true, writeMode: "once" })
   onboarding_time_zone?: string;
 
   /** Preferred communication locale — BCP-47 tag (e.g. `it-IT`, `en-US`).
