@@ -15,3 +15,26 @@ polyglot program — governed by `primebrick-workspace/ai-plans/arch-polyglot-py
 
 The guard makes booting an un-renamed clone impossible by construction —
 a phantom `boilerplate` module can never register on the fabric.
+
+## Docker — the mandatory file
+
+`Dockerfile` is part of the clone-source and is **not optional**: one file,
+two shapes — `runtime` is THE production baseline (python:3.13-slim; the
+interpreter pin is a fact of the image, not a discipline), `dev` is the
+same image plus additive dev tooling (git, watch-restart entry), activated
+at docker level only:
+
+```
+docker build --target dev -t <brick>:dev .
+docker run --rm -it --network primebrick-infra-net \
+  -v <workspace>/primebrick-v3-sdk-py/src:/libs/sdk/src \
+  -v <workspace>/primebrick-v3-dal-py/src:/libs/dal/src \
+  -v <workspace>/primebrick-v3-core-py/src:/libs/core/src \
+  -v <brick-repo>/src:/app/src \
+  -p 3020:3020 <brick>:dev
+```
+
+Inside the container there is no Windows, no Smart App Control, no host
+python — the brick talks to PG/NATS by network DNS (`postgres`,
+`primebrick-nats`). Git credentials are runtime-injected only (ssh-agent
+forwarding or runtime secrets), never baked into any layer.
