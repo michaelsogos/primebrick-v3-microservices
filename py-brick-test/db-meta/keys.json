@@ -1,0 +1,8 @@
+[
+  {
+    "key_id": "dev-python-bricks",
+    "algo": "ed25519",
+    "public_key": "MCowBQYDK2VwAyEARmgVsvmR1LfJwuajFGpiPFZb1UgZQgGkaIl75bwqQKU=",
+    "trust": "dev"
+  }
+]

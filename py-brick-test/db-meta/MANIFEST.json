@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "key_id": "dev-python-bricks",
+  "issued_at": "2026-12-15T16:02:43.475107Z",
+  "patches": {
+    "20261215000000_py_brick_test_infra": "8d1056025cd57b517b6457e17e580afbcd513dca5cbd07eb22353ccb30be35b3",
+    "20261215000001_create_py_brick_test_config_entries_py_brick_test_test_items": "2fa00269bf1935831f53b1d8d55c82c9938366cc4317f0e8f64457052c72ef55",
+    "20261215160000_fix_service_code_snake_contract": "466d0b25d6187b7ed409e3c0f023bb2f0e1eaac2dad9928b31709b992c5b17db",
+    "20261215900000_seed_py_brick_test_config": "3fedc6f87ef090ba8f91748356a9b3f882a5d8a7c6ad0d9a04f07c4859a3408c"
+  },
+  "signature": "TuOdgVeDIgu52h3G9oLsv2ZKfvf8/iP+RFAGXxoz/T9hexGhzX+xutjguB2d5B6l4e8+7uz6PyseihmIEJMbCQ=="
+}
