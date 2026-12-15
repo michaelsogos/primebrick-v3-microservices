@@ -16,6 +16,7 @@
  *   the request itself — self-consistent inverse verification, never config.
  */
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
+import { logger } from "@primebrick/sdk";
 
 export interface SigV4VerifyInput {
   method: string;
@@ -131,7 +132,7 @@ export function verifySigV4(input: SigV4VerifyInput): SigV4VerifyResult {
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
     // Security-boundary observability (permanent): mismatch diagnostics carry
     // the reconstruction inputs — NEVER the secret, never the signing key.
-    console.warn("[sigv4] signature mismatch diagnostics", {
+    logger.warn("[sigv4] signature mismatch diagnostics", {
       canonicalRequest,
       stringToSign,
       computedPrefix: computed.slice(0, 12),
