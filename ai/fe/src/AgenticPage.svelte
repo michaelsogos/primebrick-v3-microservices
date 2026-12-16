@@ -17,10 +17,12 @@
 	 * sessions/chat arrive in L1/L2; the panes below are honest skeletons.
 	 */
 	import { getT, Button, SplitPaneView, cn } from '@primebrick/ui';
+	import { Conversation, AiMessage, AiResponse, PromptInput } from '@primebrick/ui';
 	import type { ModulePageHost } from '@primebrick/ui';
 	import type { PaneSpec } from '@primebrick/ui';
 	import { LayoutDashboard, MessagesSquare, PanelLeftOpen, X } from '@primebrick/ui/vendor/lucide';
 	import { useAgenticLayout } from './use-agentic-layout.svelte.js';
+	import { useAgenticChat } from './use-agentic-chat.svelte.js';
 
 	// L0: ctx is the page contract — host interaction lands with real
 	// databound conversations in L2.
@@ -28,6 +30,15 @@
 
 	const t = getT();
 	const layout = useAgenticLayout();
+	const chat = useAgenticChat();
+
+	// The composer draft is bound only to drive the submit-disabled state;
+	// the submission text itself travels in the PromptInput message payload.
+	let composer_draft = $state('');
+
+	function handle_submit(message: { text: string }) {
+		chat.send(message.text);
+	}
 
 	// Drag state is transient-local while the pointer moves; the machine (and
 	// storage) commits once at drag end. Initialized from the machine — the
@@ -156,8 +167,48 @@
 
 {#snippet chatPane()}
 	<div class="flex h-full flex-col bg-background" data-testid="agentic-chat-pane">
-		<div class="flex min-h-0 flex-1 items-center justify-center p-6">
-			<p class="max-w-md text-center text-sm text-muted-foreground">{$t('ai.assistant.chat.empty')}</p>
+		<Conversation.Root class="min-h-0 flex-1">
+			<Conversation.Content class="gap-6 p-4">
+				{#if chat.messages.length === 0}
+					<Conversation.EmptyState
+						title={$t('ai.assistant.chat.empty.title')}
+						description={$t('ai.assistant.chat.empty')}
+						data-testid="agentic-chat-empty"
+					>
+						{#snippet icon()}
+							<MessagesSquare class="size-8" />
+						{/snippet}
+					</Conversation.EmptyState>
+				{:else}
+					{#each chat.messages as msg (msg.id)}
+						<AiMessage.Root from={msg.role} data-testid="agentic-chat-message">
+							<AiMessage.Content>
+								{#if msg.role === 'assistant'}
+									<AiResponse.Response content={msg.text} />
+								{:else}
+									<span class="whitespace-pre-wrap">{msg.text}</span>
+								{/if}
+							</AiMessage.Content>
+						</AiMessage.Root>
+					{/each}
+				{/if}
+			</Conversation.Content>
+			<Conversation.ScrollButton />
+		</Conversation.Root>
+
+		<div class="shrink-0 p-3">
+			<PromptInput.Root clearOnSubmit onSubmit={handle_submit} data-testid="agentic-chat-composer">
+				<PromptInput.Body>
+					<PromptInput.Textarea
+						bind:value={composer_draft}
+						placeholder={$t('ai.assistant.chat.composer.placeholder')}
+					/>
+				</PromptInput.Body>
+				<PromptInput.Toolbar>
+					<PromptInput.Tools></PromptInput.Tools>
+					<PromptInput.Submit disabled={!composer_draft.trim()} status="ready" />
+				</PromptInput.Toolbar>
+			</PromptInput.Root>
 		</div>
 	</div>
 {/snippet}
