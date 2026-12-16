@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-15T13:44:02.264Z",
+  "issued_at": "2026-12-16T09:01:04.431Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -16,6 +16,7 @@
     "20261215100000_seed_storage_seaweedfs_dev_secret": "c9aff7cdbf405dd38e19e2559c75855f6ccf9157e10f981d1266cd44d92be2f5",
     "20261216000000_s42_scaffold_strip_and_notification_rules": "55fc6f2efe1c46238b3272f559610101bfa4c3f3237496b6ea446c2678ed19f6",
     "20261216100000_seed_storage_entities_translations": "a7194f9a708dee415ac1e26318fa0326cebea043a645398164cd2fc49c24013c",
+    "20261216110000_credential_secret_ux_translations": "778b8de812248c594fc4a9990fd25278b691e24add06fb91051cf654bd1575f2",
     "20261216200000_s43_threat_intel_and_scan_dev_config": "2497b4a6b2b205282382f3a9d34626bf3c02df648a1c81a0b24c35310ec9beda",
     "20261217120000_s44_credential_permissions": "badd35b0fac7698d52ce347e854112256349ac3efac6887fd1241c46077f3121",
     "20261217123000_s44_credential_anonymized_at": "97fbdae048e4ad54771dd06927962bbbded9abcfc65ff14d09fc9982cba5ad69",
@@ -24,5 +25,5 @@
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f"
   },
-  "signature": "tE3s5DLQMFo83y4IyimT5laFYUiK3o5uHXsObESMVs7Z1/qqSA8g/dF8Ve0C1gUybhxOTZ042eVWmnUFMrujDw=="
+  "signature": "5p9Y2VdrHuqinKA8maxpYBQ4LB5KMlyWUFFUHG5jOhiwo4LChs31xLnuZN13DBaZfNhi0LnOHTIKaoSxa5KyBw=="
 }
