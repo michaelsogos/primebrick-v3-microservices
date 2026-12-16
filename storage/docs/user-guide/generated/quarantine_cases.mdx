@@ -6,7 +6,7 @@ entity: quarantine_case
 
 List, search and manage all quarantine cases.
 
-Each row shows the File, the Status, the Reason, the Kept until, the Detected by.
+Each row shows the File, the case type, the Status, the Reason, the Kept until, the Detected by.
 
 The page is visible with the `access.system.storage.quarantine_cases` grant.
 
@@ -46,6 +46,7 @@ The page is visible with the `access.system.storage.quarantine_cases` grant.
 | Column | Visible | Sortable | Filterable | Notes |
 |--------|---------|----------|------------|-------|
 | **File** | yes | yes | yes |  |
+| **case type** | yes | yes | yes |  |
 | **Status** | yes | yes | yes |  |
 | **Reason** | yes | yes | yes |  |
 | **Kept until** | yes | yes | yes |  |
@@ -61,6 +62,7 @@ The page is visible with the `access.system.storage.quarantine_cases` grant.
 | **notification error** | no | yes | yes |  |
 
 - The File column is shown by default and can be sorted and filtered.
+- The case type column is shown by default and can be sorted and filtered.
 - The Status column is shown by default and can be sorted and filtered.
 - The Reason column is shown by default and can be sorted and filtered.
 - The Kept until column is shown by default and can be sorted and filtered.

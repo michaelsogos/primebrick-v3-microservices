@@ -21,6 +21,12 @@ export class QuarantineCaseEntity extends Deletable(Auditable(EntityBase)) imple
   @Column({ length: 32, nullable: false, defaultSql: "'open'" })
   status!: string;
 
+  /** Immutable discriminator stamped at creation (S4.5): 'infected' for AV
+   *  detections, 'scan_error' for retry-exhausted scan failures. Drives the
+   *  console grouping; survives later reclassification by design. */
+  @Column({ length: 16, nullable: false, defaultSql: "'infected'" })
+  case_type!: string;
+
   @Column({ nullable: false })
   reason!: string;
 

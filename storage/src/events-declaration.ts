@@ -15,7 +15,7 @@ export const STORAGE_EVENTS: ModuleEventsDecl = {
       payload_schema: {
         type: "object",
         properties: {
-          object_version_uuid: { type: "string" },
+          object_version_uuid: { type: "string", format: "uuid" },
           sha256: { type: "string" },
           size_bytes: { type: "number" },
         },

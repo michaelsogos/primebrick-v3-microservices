@@ -140,6 +140,7 @@ export const quarantineCaseMeta: EntityMeta = withColumnConstraints({
   display_field: "reason",
   columns: [
     { key: "object_uuid", label_key: F_quarantine_case("object_uuid"), type: "uuid", order: 10 },
+    { key: "case_type", label_key: F_quarantine_case("case_type"), type: "text", order: 15 },
     { key: "status", label_key: F_quarantine_case("status"), type: "text", order: 20 },
     { key: "reason", label_key: F_quarantine_case("reason"), type: "text", order: 30 },
     { key: "retention_until", label_key: F_quarantine_case("retention_until"), type: "datetime", order: 40 },
