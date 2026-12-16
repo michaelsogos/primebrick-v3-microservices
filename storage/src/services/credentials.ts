@@ -41,6 +41,26 @@ const NEVER_GRANTABLE = new Set(["storage.bypass_governance", "storage.purge_qua
 /** Closed suspension reason vocabulary (contract credential_governance). */
 const SUSPENSION_REASONS = new Set(["precaution", "abuse_suspected", "owner_request"]);
 
+/** Permission grant validation — closed vocabulary + never-grantable set +
+ *  creator-subset rule (admin exempt per contract). Shared by issuance and
+ *  every future grant mutation: the rule lives once, at the domain boundary. */
+function validateGrants(permissions: readonly string[], actorCtx: ActorContext): void {
+  for (const perm of permissions) {
+    if (!GRANTABLE.test(perm)) {
+      throw new CredentialError(400, "CREDENTIAL_PERMISSION_FOREIGN", `permission '${perm}' is outside the storage.* vocabulary — credentials carry storage permissions only`);
+    }
+    if (NEVER_GRANTABLE.has(perm)) {
+      throw new CredentialError(400, "CREDENTIAL_PERMISSION_STEPUP_ONLY", `permission '${perm}' is MFA step-up only — never grantable to machine credentials`);
+    }
+    if (!actorCtx.isAdmin && !actorCtx.permissions.includes(perm)) {
+      throw new CredentialError(403, "CREDENTIAL_GRANT_ABOVE_CREATOR", `cannot grant '${perm}' — the creator does not hold it (admin exempt per contract)`);
+    }
+  }
+  if (permissions.length === 0) {
+    throw new CredentialError(400, "CREDENTIAL_PERMISSIONS_REQUIRED", "at least one storage.* permission is required — a permissionless credential is a dead machine");
+  }
+}
+
 function generateAccessKeyId(): string {
   // AWS-shaped: 20 chars uppercase alphanumeric — recognisable in audits.
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -75,30 +95,26 @@ export class CredentialService extends DomainService<S3CredentialEntity & Record
     label: string;
     permissions: readonly string[];
     namespace_code?: string;
+    namespace_uuid?: string;
     expires_at?: string;
     actorCtx: ActorContext;
   }): Promise<{ uuid: string; access_key_id: string; secret_key: string; expires_at: string | null }> {
     const { actorCtx } = input;
-    // Permission grant validation — closed vocabulary + never-grantable set +
-    // creator-subset rule (admin exempt per contract).
-    for (const perm of input.permissions) {
-      if (!GRANTABLE.test(perm)) {
-        throw new CredentialError(400, "CREDENTIAL_PERMISSION_FOREIGN", `permission '${perm}' is outside the storage.* vocabulary — credentials carry storage permissions only`);
-      }
-      if (NEVER_GRANTABLE.has(perm)) {
-        throw new CredentialError(400, "CREDENTIAL_PERMISSION_STEPUP_ONLY", `permission '${perm}' is MFA step-up only — never grantable to machine credentials`);
-      }
-      if (!actorCtx.isAdmin && !actorCtx.permissions.includes(perm)) {
-        throw new CredentialError(403, "CREDENTIAL_GRANT_ABOVE_CREATOR", `cannot grant '${perm}' — the creator does not hold it (admin exempt per contract)`);
-      }
-    }
-    if (input.permissions.length === 0) {
-      throw new CredentialError(400, "CREDENTIAL_PERMISSIONS_REQUIRED", "at least one storage.* permission is required — a permissionless credential is a dead machine");
-    }
+    validateGrants(input.permissions, actorCtx);
 
-    // Namespace scoping — resolve the code to its tenant-pinned row.
+    // Namespace scoping — the entity-native form posts the uuid directly;
+    // the code stays as the script convenience. uuid wins when both land.
     let namespaceUuid: string | null = null;
-    if (input.namespace_code) {
+    if (input.namespace_uuid) {
+      const ns = await this.svcFor(NamespaceEntity as never).find<{ uuid: string }>(null, {
+        filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", input.namespace_uuid)],
+        throwIfNotFound: false,
+      });
+      if (!ns) {
+        throw new CredentialError(404, "CREDENTIAL_NAMESPACE_UNKNOWN", `namespace '${input.namespace_uuid}' does not exist`);
+      }
+      namespaceUuid = ns.uuid;
+    } else if (input.namespace_code) {
       const ns = await this.svcFor(NamespaceEntity as never).find<{ uuid: string; org_uuid: string | null }>(null, {
         filters: [Filter.fieldValue(field(NamespaceEntity, "code"), "=", input.namespace_code)],
         throwIfNotFound: false,
@@ -134,7 +150,7 @@ export class CredentialService extends DomainService<S3CredentialEntity & Record
     if (!SUSPENSION_REASONS.has(input.reason)) {
       throw new CredentialError(400, "CREDENTIAL_REASON_FOREIGN", `suspension reason must be one of ${[...SUSPENSION_REASONS].join("/")} — closed vocabulary`);
     }
-    const row = await this.svcFor(S3CredentialEntity as never).find<{ uuid: string; status: string }>(null, {
+    const row = await this.svcFor(S3CredentialEntity as never).find<{ uuid: string; status: string; version: bigint }>(null, {
       filters: [Filter.fieldValue(field(S3CredentialEntity, "uuid"), "=", input.uuid)],
       throwIfNotFound: true,
     });
@@ -148,10 +164,45 @@ export class CredentialService extends DomainService<S3CredentialEntity & Record
       throw new CredentialError(409, "CREDENTIAL_ALREADY_SUSPENDED", "credential is already suspended");
     }
     await this.svcFor(S3CredentialEntity as never).update(input.uuid, {
+      // Optimistic-lock contract: auditable writes carry the observed version.
+      version: row.version,
       status: "suspended",
       status_reason: input.reason,
     } as never);
     return { uuid: input.uuid, status: "suspended" };
+  }
+
+  /** Rotate a credential's secret — the ONLY recovery path (the contract's
+   *  recovery-is-rotation): the old secret dies immediately, the new one
+   *  leaves the server exactly once in this response. The access_key_id and
+   *  every grant survive — the machine identity is stable, only the secret
+   *  rotates. Revoked is terminal per contract; rotating a soft-deleted row
+   *  is equally refused (a deleted machine stays dead). */
+  async rotate(input: { uuid: string }): Promise<{ uuid: string; access_key_id: string; secret_key: string; expires_at: string | null }> {
+    const row = await this.svcFor(S3CredentialEntity as never).find<{ uuid: string; access_key_id: string; status: string; expires_at: Date | null; version: bigint }>(null, {
+      filters: [Filter.fieldValue(field(S3CredentialEntity, "uuid"), "=", input.uuid)],
+      throwIfNotFound: true,
+    });
+    if (!row) {
+      throw new CredentialError(404, "CREDENTIAL_UNKNOWN", "credential not found");
+    }
+    if (row.status === "revoked") {
+      throw new CredentialError(409, "CREDENTIAL_TERMINAL_STATE", "revoked is terminal — no transitions out of it per contract");
+    }
+    const secretKey = generateSecretKey();
+    await this.svcFor(S3CredentialEntity as never).update(input.uuid, {
+      // Optimistic-lock contract: auditable writes carry the observed version.
+      version: row.version,
+      // Plaintext here — the born-secured write path seals it before rest,
+      // same as issuance. The writeMode:"only" column never reads back.
+      secret_key_ciphertext: secretKey,
+    } as never);
+    return {
+      uuid: input.uuid,
+      access_key_id: row.access_key_id,
+      secret_key: secretKey,
+      expires_at: row.expires_at ? row.expires_at.toISOString() : null,
+    };
   }
 }
 

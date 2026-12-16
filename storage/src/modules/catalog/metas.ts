@@ -198,6 +198,20 @@ export const s3CredentialMeta: EntityMeta = withColumnConstraints({
   columns: [
     { key: "label", label_key: F_s3_credential("label"), type: "text", order: 10 },
     { key: "access_key_id", label_key: F_s3_credential("access_key_id"), type: "text", order: 20 },
+    // The grant set is a closed meaningful vocabulary — the ONLY permissions
+    // a machine credential can ever exercise on the S3 surface (contract
+    // actions mapping). jsonb array storage + badge type → the multi-badge
+    // rendering/composer on every surface, never a raw JSON editor.
+    {
+      key: "permissions", label_key: F_s3_credential("permissions"), type: "badge", order: 25,
+      badge: {
+        values: {
+          "storage.upload": { label_key: "storage.entities.s3_credential.permissions_values.upload", color: "emerald-300" },
+          "storage.download": { label_key: "storage.entities.s3_credential.permissions_values.download", color: "sky-300" },
+          "storage.delete": { label_key: "storage.entities.s3_credential.permissions_values.delete", color: "amber-300" },
+        },
+      },
+    },
     { key: "status", label_key: F_s3_credential("status"), type: "text", order: 30 },
     { key: "expires_at", label_key: F_s3_credential("expires_at"), type: "datetime", order: 40 },
     { key: "last_used_at", label_key: F_s3_credential("last_used_at"), type: "datetime", order: 50 },

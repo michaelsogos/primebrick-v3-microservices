@@ -43,8 +43,21 @@ const NOTIFICATION_RULE_FORM: FormPageDecl = {
   fields: [{ key: "event_type" }, { key: "channel" }, { key: "target_email" }, { key: "target_user_uuid" }, { key: "org_uuid" }, { key: "namespace_uuid" }, { key: "perimeter" }, { key: "enabled" }, { key: "label" }],
 };
 
-const S3_CREDENTIAL_FORM: FormPageDecl = {
-  fields: [{ key: "label" }, { key: "access_key_id" }, { key: "secret_key_ciphertext" }, { key: "org_uuid" }, { key: "namespace_uuid" }, { key: "status" }, { key: "expires_at" }, { key: "status_reason" }],
+/**
+ * The credential CREATE form — issuance's step-1 journal: the admin authors
+ * label/grants/scope/expiry, the server generates the pair. NEVER the
+ * secret (born server-side, physically untypeable — there is no secret
+ * placement because a hand-typed secret is the anti-pattern the flow
+ * exists to kill), never access_key_id/status (server-generated facts).
+ * The EDIT surface is the detail route's own placements — secret there is
+ * the writeOnly writable-blank field (rotate-in-form), never prefilled.
+ */
+const S3_CREDENTIAL_CREATE_FORM: FormPageDecl = {
+  fields: [{ key: "label" }, { key: "permissions" }, { key: "namespace_uuid" }, { key: "expires_at" }],
+};
+
+const S3_CREDENTIAL_DETAIL_FORM: FormPageDecl = {
+  fields: [{ key: "label" }, { key: "access_key_id" }, { key: "secret_key_ciphertext" }, { key: "permissions" }, { key: "org_uuid" }, { key: "namespace_uuid" }, { key: "status" }, { key: "expires_at" }, { key: "status_reason" }],
 };
 
 export const STORAGE_NAV: ModuleNavDeclaration = {
@@ -75,7 +88,24 @@ export const STORAGE_NAV: ModuleNavDeclaration = {
     { route: rulesPaths.create, kind: "create", entity: "notification_rule", label_key: "storage.entities.notification_rule.singular", page_props: { form: NOTIFICATION_RULE_FORM } },
     { route: rulesPaths.detail, kind: "detail", entity: "notification_rule", label_key: "storage.entities.notification_rule.singular", page_props: { form: NOTIFICATION_RULE_FORM } },
     { route: credentialsPaths.list, kind: "list", entity: "s3_credential", label_key: "storage.nav.s3_credentials" },
-    { route: credentialsPaths.create, kind: "create", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", page_props: { form: S3_CREDENTIAL_FORM } },
-    { route: credentialsPaths.detail, kind: "detail", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", page_props: { form: S3_CREDENTIAL_FORM } },
+    // The issuance journal is a sheet iteration (user-ratified): the create
+    // CTA opens the SAME archetype form in the host sheet surface — the
+    // route keeps working when visited directly, the hint steers CTAs.
+    // Step 2 rides `create.single`'s `result_sheet` action declaration:
+    // after the save lands, the SAME sheet's content swaps to the remote
+    // display-once panel carrying the secret (recovery-codes pattern).
+    { route: credentialsPaths.create, kind: "create", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", presentation: "sheet", page_props: { form: S3_CREDENTIAL_CREATE_FORM } },
+    { route: credentialsPaths.detail, kind: "detail", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", page_props: { form: S3_CREDENTIAL_DETAIL_FORM } },
+  ],
+  sheets: [
+    {
+      // The display-once credential reveal — mounted after a successful
+      // issuance/rotation through the `result_sheet` action channel.
+      // Content composes existing @primebrick/ui components only (vendor
+      // plane enforced at chunk build): value + copy + recovery warning.
+      key: "storage.credential_secret",
+      component_url: "/svc/storage/api/v1/module-assets/storage-sheets.js",
+      component_format: "esm-mount",
+    },
   ],
 };

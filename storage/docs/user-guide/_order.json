@@ -28,6 +28,7 @@
     "generated/s3_credentials-edit",
     "generated/scan_events",
     "generated/scan_events-create",
-    "generated/sequences"
+    "generated/sequences",
+    "generated/credential_secret"
   ]
 }

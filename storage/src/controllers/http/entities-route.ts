@@ -304,7 +304,10 @@ export const storageEntityDecls: EntityRouteDecl[] = [
       meta: [Permission.STORAGE_S3_CREDENTIAL_READ_ALL],
       list: [Permission.STORAGE_S3_CREDENTIAL_READ_ALL],
       get: [Permission.STORAGE_S3_CREDENTIAL_READ_SINGLE],
-      create: [Permission.STORAGE_S3_CREDENTIAL_CREATE_SINGLE],
+      // NO `create` — the naked entity create is physically unregistered.
+      // Issuance (`/api/v1/actions/issue_s3_credential`) claims create.single
+      // via crud_action: server-side generation is the ONLY birth a
+      // credential can have — a hand-typed secret can never reach rest.
       update: [Permission.STORAGE_S3_CREDENTIAL_UPDATE_SINGLE],
       delete: [Permission.STORAGE_S3_CREDENTIAL_DELETE_SINGLE],
       restore: [Permission.STORAGE_S3_CREDENTIAL_RESTORE_SINGLE],
