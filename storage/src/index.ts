@@ -8,6 +8,7 @@ import {
   CachingApiKeyPort,
   NatsApiKeyPort,
   getSdkCachePort,
+  NatsClient,
 } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
 import { initDal, getDal, OWNED_SCHEMAS, syncStorageMesh } from "./db/dal.js";
@@ -94,6 +95,11 @@ async function main(): Promise<void> {
       const secretKey = ctx.configLoader.get("seaweedfs_secret_key") as string;
       const buckets = (ctx.configLoader.get("physical_buckets") as string).split(",").map((b) => b.trim()).filter(Boolean);
       await provisionPhysicalBuckets({ endpoint, accessKey, secretKey, buckets });
+      // S4.5 — the scan-job stream is producer-owned: avscan is ephemeral and
+      // mostly offline, so the stream must exist before the scanner ever
+      // boots or the first publish would drop. Workqueue retention = exact
+      // work-item semantics (the message evaporates on first ack).
+      await NatsClient.ensureStream("AVSCAN", ["avscan.scan.>"], { retention: "workqueue" });
     },
   });
 }

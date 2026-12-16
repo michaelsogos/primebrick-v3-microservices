@@ -3,12 +3,24 @@
  * service_registry.endpoints.events and served on /modules (never
  * access-filtered: it is a domain vocabulary, not a route surface).
  *
- * The storage emits nothing; on clone declare the subjects this
- * service publishes (e.g. `<code>.<noun>.<verb>` — durable JetStream
- * envelopes or core pub/sub signals).
+ * Storage emits `avscan.scan.requested` (S4.5) — the durable scan-work
+ * envelope the ephemeral avscan consumer drains.
  */
 import type { ModuleEventsDecl } from "@primebrick/sdk";
 
 export const STORAGE_EVENTS: ModuleEventsDecl = {
-  emits: [],
+  emits: [
+    {
+      subject: "avscan.scan.requested",
+      payload_schema: {
+        type: "object",
+        properties: {
+          object_version_uuid: { type: "string" },
+          sha256: { type: "string" },
+          size_bytes: { type: "number" },
+        },
+        required: ["object_version_uuid", "sha256", "size_bytes"],
+      },
+    },
+  ],
 };

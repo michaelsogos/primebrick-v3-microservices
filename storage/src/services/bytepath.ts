@@ -22,7 +22,7 @@
  * wins, the loser aborts ERR01 and the consume fails closed.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { runWithSession } from "@primebrick/sdk";
+import { runWithSession, NatsClient, logger } from "@primebrick/sdk";
 import { DomainService, field, Filter, Project } from "@primebrick/dal-pg";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import { ObjectEntity } from "../domain/entities/object_entity.js";
@@ -401,6 +401,36 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     } catch (err) {
       throw new BytepathError(502, "OBJECT_STORE_WRITE_FAILED", `byte write to object store failed: ${(err as Error).message}`);
     }
+
+    // S4.5 async scan dispatch — only L3-pending versions carry scan work.
+    // The durable job lands FIRST (the scanner drains a persistent stream),
+    // the wake is fire-and-forget (the waker may only ever trigger a boot).
+    // Q5 ratified: a lost publish is the accepted hole — the upload still
+    // succeeds, the failure is logged structured so the hole is observable.
+    if (scanState === "pending") {
+      try {
+        await NatsClient.publish("avscan.scan.requested", {
+          object_version_uuid: committed.versionUuid,
+          sha256: digest,
+          size_bytes: bytes.length,
+        });
+      } catch (err) {
+        logger.error("scan job publish failed post-commit — object stays pending without a queued scan job (accepted hole, manual retry required)", {
+          tags: ["storage", "avscan"],
+          object_version_uuid: committed.versionUuid,
+          error: (err as Error).message,
+        });
+      }
+      try {
+        await NatsClient.publishEphemeralLossy("system.wake.avscan", { reason: "scan_work" });
+      } catch (err) {
+        logger.warn("wake publish failed — scanner boot not triggered for this work item", {
+          tags: ["storage", "avscan"],
+          error: (err as Error).message,
+        });
+      }
+    }
+
     return { object_uuid: committed.objectUuid, version_uuid: committed.versionUuid, scan_state: scanState };
   }
 
