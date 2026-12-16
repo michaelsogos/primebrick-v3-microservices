@@ -9,21 +9,17 @@
  * suppresses the default table writer so writes don't log
  * `[DAL Audit Error]` on the intentionally-absent table.
  *
- * `api_key` never crosses the list boundary — the former RPC projection
- * excluded it; the service masks it here (domain read rule, same
- * secret→null convention as AI config entries). `get` still returns the
- * stored key for the edit form.
+ * `api_key` is a writeMode:"only" FLE column (S3 credential precedent) —
+ * it never crosses ANY read boundary: the SQL projection itself excludes
+ * it, so neither list nor get nor any grant can ever materialize it on a
+ * wire. Rotation = rewrite, never read-back — matching the pre-existing
+ * FE write-only contract. The ONLY consumer is the dispatch path, opening
+ * the ciphertext service-side through an explicit projection.
  */
-import { DomainService, type EntityListQuery } from "@primebrick/dal-pg";
+import { DomainService } from "@primebrick/dal-pg";
 import { entityActor } from "../../db/entity-repo.js";
 import { ProviderEntity } from "../../domain/entities/provider_entity.js";
 import { providerMeta } from "./provider.meta.js";
-
-/** Strip `api_key` from a list row — the secret never leaves in bulk reads. */
-function maskListRow<T extends Record<string, unknown>>(row: T): T {
-  const { api_key: _drop, ...rest } = row;
-  return rest as T;
-}
 
 export class ProvidersService extends DomainService<ProviderEntity & Record<string, unknown>> {
   constructor() {
@@ -38,10 +34,5 @@ export class ProvidersService extends DomainService<ProviderEntity & Record<stri
         defaultSort: { key: "updated_at", dir: "desc" },
       },
     });
-  }
-
-  override async list(query: EntityListQuery) {
-    const result = await super.list(query);
-    return { ...result, rows: result.rows.map(maskListRow) };
   }
 }

@@ -3,7 +3,7 @@ import "reflect-metadata";
 import { join } from "node:path";
 import { createMicroservice, logger, pgServerBanner, CachingApiKeyPort, NatsApiKeyPort, getSdkCachePort } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
-import { initDal, getDal, OWNED_SCHEMAS } from "./db/dal.js";
+import { initDal, getDal, syncEmailsenderMesh, OWNED_SCHEMAS } from "./db/dal.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { subscribeToEmailSendRequests } from "./controllers/nats-sub/email-send.js";
 import { EmailService } from "./services/email-service.js";
@@ -89,6 +89,10 @@ async function main(): Promise<void> {
     ],
 
     onReady: async () => {
+      // FLE mesh boot sync (CRM precedent) — after the factory boot wired
+      // the Redis cache, BEFORE any dispatch/write can touch a secured
+      // column: fail-closed covers the window before it.
+      await syncEmailsenderMesh();
       const emailService = new EmailService();
       subscribeToEmailSendRequests(async (request, actorId) => {
         const accepted = await emailService.acceptSend(request, actorId);

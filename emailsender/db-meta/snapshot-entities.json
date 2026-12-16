@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-10T23:15:16.062Z",
+  "generatedAt": "2026-12-16T11:15:18.367Z",
   "source": "entities",
   "tables": {
     "emailsender.providers": {
@@ -114,20 +114,9 @@
           "propertyKey": "provider",
           "isNullable": false
         },
-        "api_key": {
-          "name": "api_key",
-          "ordinalPosition": 10,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "api_key",
-          "isNullable": false
-        },
         "api_endpoint": {
           "name": "api_endpoint",
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -138,7 +127,7 @@
         },
         "from_email": {
           "name": "from_email",
-          "ordinalPosition": 12,
+          "ordinalPosition": 11,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -149,7 +138,7 @@
         },
         "from_name": {
           "name": "from_name",
-          "ordinalPosition": 13,
+          "ordinalPosition": 12,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -160,13 +149,24 @@
         },
         "reply_to": {
           "name": "reply_to",
-          "ordinalPosition": 14,
+          "ordinalPosition": 13,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "reply_to",
+          "isNullable": true
+        },
+        "anonymized_at": {
+          "name": "anonymized_at",
+          "ordinalPosition": 14,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "anonymized_at",
           "isNullable": true
         }
       },
@@ -181,6 +181,30 @@
           "where": "deleted_at IS NULL"
         }
       ]
+    },
+    "emailsender.providers_pii": {
+      "kind": "table",
+      "schema": "emailsender",
+      "name": "providers_pii",
+      "artifact": "fle_ext",
+      "columns": {
+        "entity_uuid": {
+          "name": "entity_uuid",
+          "ordinalPosition": 1,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isNullable": false
+        },
+        "api_key": {
+          "name": "api_key",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isNullable": true
+        }
+      }
     },
     "emailsender.email_templates": {
       "kind": "table",
@@ -1453,6 +1477,47 @@
           "isUnique": true
         }
       ]
+    },
+    "emailsender.crypto_keys": {
+      "kind": "table",
+      "schema": "emailsender",
+      "name": "crypto_keys",
+      "artifact": "fle_crypto_keys",
+      "columns": {
+        "subject_id": {
+          "name": "subject_id",
+          "ordinalPosition": 1,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": true,
+          "isNullable": false
+        },
+        "wrapped_dek": {
+          "name": "wrapped_dek",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isNullable": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "destroyed_at": {
+          "name": "destroyed_at",
+          "ordinalPosition": 4,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isNullable": true
+        }
+      }
     }
   }
 }

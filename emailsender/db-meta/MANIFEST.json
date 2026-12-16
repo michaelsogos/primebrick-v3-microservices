@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-2",
-  "issued_at": "2026-12-12T22:25:17.884Z",
+  "key_id": "devin-agent",
+  "issued_at": "2026-12-16T11:21:11.977Z",
   "patches": {
     "0001_emailsender_schema": "c235b258b9bee59faa933952087cad68ac84c7387a89374c9cc4a4cb35dff8f5",
     "0002_seed_config": "8e82a3c9e32352b6f0822cce5b2e7f6cf6a2c5dd11fea37403d82d18e2791dcc",
@@ -22,6 +22,8 @@
     "20261211000000_template_sections_model": "a16f79bb605678fa4db599823aa613dee805d7b854721dd97a2d72142abe7f54",
     "20261211010000_fix_content_mjml_apostrophes": "86c693f52ab7a4cdf118dd7f4d10f594d3b9c1a2037012cf3bfae91c763484dc",
     "20261211020000_seed_user_locked_template": "1b34aebeff775e39c17747150e8daacd7130603d669d9a6e08e69ab019a65eda",
+    "20261216111518_create_emailsender_providers_pii_emailsender_crypto_keys": "b045ed90766ba53e2f74e22bd58981f54012985b203660735a0bb705a0d8dd1d",
+    "20261216112200_drop_emailsender_providers_api_key": "2f9acb53fa112c9d07f515c5012c6c3b87e8be4c95d2d8489369db10fdd1b051",
     "20261229130000_i18n_emailsender_settings_sequences": "0d457b991ea24a98d6d85a5b3f81b352ad42822912c39cda95bfb5f401f23ce0",
     "20261230100000_i18n_purge_deleted_translations": "e47452dcbc0ee2c7ebbea66e343e4c84490527f098cd1fad23898b1976a4b7c2",
     "20261231240000_i18n_sequence_form_contract": "25c6848c1ec61288ee0207167555d658e867eb288daa78c92457c7025d8d4bb7",
@@ -34,5 +36,5 @@
     "20270102110000_seed_transactional_communication_default_language": "c51911e4b00f55e9dbdf1bc2376220dd3706394d4807ded205b0f3554681fc5b",
     "20270102120000_seed_support_email": "e385520ce40dc3db69883721f571964da5a204911e7363a94bf9f3c2c35b5ec3"
   },
-  "signature": "ZXY++pkxpq+W+wEpPyKILACgNm0qg3U77aX5aAbku4swfmFMgv+wcNh+zkczcaINCBIk3NbNx/JZVdHksxA5BA=="
+  "signature": "SEIUBdtx/mF9GZmaMAwqIDKwpnUuLzSBFyXwH9qQV1I+0dEekufd4LlKdxCOZRjzhzouDp3MQHSfVqRELvA8BQ=="
 }

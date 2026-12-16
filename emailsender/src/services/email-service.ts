@@ -3,8 +3,9 @@ import { logger, runWithSession, NatsClient } from "@primebrick/sdk";
 import { BrevoClient, type BrevoEmailRequest } from "../providers/brevo.js";
 import type { SendEmailRequest, SendEmailResponse } from "../controllers/nats-sub/types.js";
 import { ProviderEntity, EmailTemplateEntity, EmailTemplateSectionEntity, SenderLogEntity, ConfigEntryEntity } from "../domain/entities/registry.js";
-import { DomainService, Filter, field, NotFoundError } from "@primebrick/dal-pg";
+import { DomainService, Filter, field, NotFoundError, Project } from "@primebrick/dal-pg";
 import { actorSession, entityActor } from "../db/entity-repo.js";
+import { openSecuredFieldForService } from "../db/dal.js";
 import { renderEmail } from "../modules/templates/render-pipeline.js";
 import {
   resolveComposition,
@@ -112,8 +113,15 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
       let templateUuid: string | null = null;
       try {
         const config = await this.resolveProvider();
+        // writeMode:"only" vertical read (S3 credential precedent — the ONE
+        // sanctioned escape): the secret never travels generic read paths,
+        // so the dispatch reads the ciphertext through an EXPLICIT
+        // code-authored projection and opens it service-side with the
+        // row-subject DEK. The provider API demands the plaintext; the
+        // plaintext never leaves this process — it is the dispatch credential,
+        // never a response value, never logged.
         const client = this.brevoClient ?? new BrevoClient(
-          config.api_key,
+          await this.openProviderApiKey(config.uuid),
           config.api_endpoint ?? "https://api.brevo.com/v1",
         );
         const template = await this.resolveTemplate(request);
@@ -243,6 +251,29 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
       }
       throw err;
     }
+  }
+
+  /** Open the provider api_key for SERVER-SIDE dispatch consumption — the
+   *  writeMode:"only" sanctioned escape (S3 credential precedent): explicit
+   *  code-authored projection of the ciphertext column, then the row-subject
+   *  DEK opens it in-process. The plaintext never leaves this method's caller
+   *  (the BrevoClient constructor), is never logged, never serialized. */
+  private async openProviderApiKey(providerUuid: string): Promise<string> {
+    const row = await this.svcFor(ProviderEntity).find<Record<string, unknown>>(
+      [
+        Project.field(field(ProviderEntity, "uuid")),
+        Project.field(field(ProviderEntity, "api_key")),
+      ] as never,
+      {
+        filters: [Filter.fieldValue(field(ProviderEntity, "uuid"), "=", providerUuid)],
+        throwIfNotFound: false,
+      },
+    );
+    const ciphertext = row?.api_key as string | undefined;
+    if (!ciphertext) {
+      throw new Error(`provider ${providerUuid} secret unreadable — configure the api_key (rotation = rewrite)`);
+    }
+    return openSecuredFieldForService({ subject: providerUuid, ciphertext });
   }
 
   /** Governed CompositionStore over svcFor — no raw SQL in the service
