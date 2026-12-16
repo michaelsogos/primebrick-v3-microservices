@@ -95,6 +95,10 @@ export const credentialActionRoutes: RpcRoute[] = [
       cta: {
         icon: "refresh-ccw",
         color: "warning",
+        // Entity-scoped keys — the module-wide synthesized fallback
+        // (`storage.actions.rotate`) would collide the moment a second
+        // storage entity ever rotates anything.
+        translation_key: "storage.entities.s3_credential.actions.rotate",
         confirm_key: "storage.entities.s3_credential.actions.rotate_confirm",
         busy_key: "storage.entities.s3_credential.actions.rotating",
       },
