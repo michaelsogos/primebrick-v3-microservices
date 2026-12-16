@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-24T19:12:10.323Z",
+  "generatedAt": "2026-12-16T22:58:15.913Z",
   "source": "entities",
   "tables": {
     "ai.docs_kb": {
@@ -559,7 +559,8 @@
             "dtype"
           ],
           "using": "btree",
-          "isUnique": true
+          "isUnique": true,
+          "nullsNotDistinct": true
         }
       ]
     },
@@ -689,8 +690,8 @@
         "dtype": {
           "name": "dtype",
           "ordinalPosition": 11,
-          "dataType": "varchar(40)",
-          "typname": "varchar(40)",
+          "dataType": "varchar(20)",
+          "typname": "varchar(20)",
           "isPrimaryKey": false,
           "isUnique": true,
           "isPostgresIdentity": false,
@@ -2022,8 +2023,8 @@
         "revive_every": {
           "name": "revive_every",
           "ordinalPosition": 19,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
@@ -2033,8 +2034,8 @@
         "revive_grace": {
           "name": "revive_grace",
           "ordinalPosition": 20,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,

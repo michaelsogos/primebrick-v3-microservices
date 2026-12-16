@@ -31,7 +31,7 @@ import { ExecutionConfig, WorkingSetDetail, type AiTestScore } from "../jsonb-co
 
 @Entity("ai_models")
 @AuditTrail()
-@UniqueIndex({ name: "ai_models_model_id_dtype_uq", aliveOnly: false })
+@UniqueIndex({ name: "ai_models_model_id_dtype_uq", nullsNotDistinct: true, aliveOnly: false })
 @Cached(300_000) // 5 min TTL — reference data, changes rarely
 export class AiModelEntity
   extends Deletable(Auditable(EntityBase))

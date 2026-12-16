@@ -66,7 +66,7 @@ export class AiCerebellumEntity
    *  (model_id, dtype) identifies the catalog variant; the runtime key is
    *  `<model_id>#<dtype>` (modelVariantKey()). */
   @Unique("ai_cerebellum_assistant_model_dtype_uq", 2)
-  @Column({ length: 40, nullable: true })
+  @Column({ length: 20, nullable: true })
   dtype?: string;
 
   /** Tuning name shown in the footer dropdown (e.g. `default`, `precise`). */

@@ -1,28 +1,7 @@
 {
   "version": 2,
-  "generatedAt": "2026-11-24T19:12:10.546Z",
+  "generatedAt": "2026-12-16T22:58:16.054Z",
   "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
-  "tables": {
-    "ai.ai_telemetry": {
-      "onlyInEntityColumns": [],
-      "onlyInDatabaseColumns": [],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [],
-      "defaultMismatches": [
-        {
-          "column": "created_at",
-          "entityDefault": "clock_timestamp()",
-          "databaseDefault": "now()"
-        }
-      ],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [],
-      "foreignKeyMismatches": []
-    }
-  }
+  "tables": {}
 }
