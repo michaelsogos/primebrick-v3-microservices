@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T10:47:40.802Z",
+  "generatedAt": "2026-12-16T12:48:57.944Z",
   "source": "entities",
   "tables": {
     "crm.config_entries": {
@@ -2969,31 +2969,9 @@
           "propertyKey": "channel",
           "isNullable": true
         },
-        "ip": {
-          "name": "ip",
-          "ordinalPosition": 15,
-          "dataType": "varchar(45)",
-          "typname": "varchar(45)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "ip",
-          "isNullable": true
-        },
-        "user_agent": {
-          "name": "user_agent",
-          "ordinalPosition": 16,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "user_agent",
-          "isNullable": true
-        },
         "seal": {
           "name": "seal",
-          "ordinalPosition": 17,
+          "ordinalPosition": 15,
           "dataType": "varchar(64)",
           "typname": "varchar(64)",
           "isPrimaryKey": false,
@@ -3001,6 +2979,49 @@
           "isPostgresIdentity": false,
           "propertyKey": "seal",
           "isNullable": false
+        },
+        "anonymized_at": {
+          "name": "anonymized_at",
+          "ordinalPosition": 16,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "anonymized_at",
+          "isNullable": true
+        }
+      }
+    },
+    "crm.customer_consents_pii": {
+      "kind": "table",
+      "schema": "crm",
+      "name": "customer_consents_pii",
+      "artifact": "fle_ext",
+      "columns": {
+        "entity_uuid": {
+          "name": "entity_uuid",
+          "ordinalPosition": 1,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isNullable": false
+        },
+        "ip": {
+          "name": "ip",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isNullable": true
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "ordinalPosition": 3,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isNullable": true
         }
       }
     },

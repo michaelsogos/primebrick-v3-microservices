@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  FieldSecured,
   Key,
   AuditTrail,
   EntityBase,
@@ -44,10 +45,16 @@ export class CustomerConsentEntity
   @Column({ length: 50, nullable: true })
   channel?: string;
 
-  /** Client IP captured at grant time — proof context. */
+  /** Client IP captured at grant time — proof context. Secured cold
+   *  opaque (matrix v3): never searched, never displayed in lists — pure
+   *  proof context opened only on the single-row legal surface. NO
+   *  personal_data marker: consent rows are the legal proof of the
+   *  consent itself — erasure never cascades here. */
+  @FieldSecured()
   @Column({ length: 45, nullable: true })
   ip?: string;
 
+  @FieldSecured()
   @Column({ nullable: true })
   user_agent?: string;
 
