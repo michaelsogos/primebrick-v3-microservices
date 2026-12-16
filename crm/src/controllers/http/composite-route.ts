@@ -10,6 +10,7 @@ import { makeServiceRoutes, detectPackageIdentity } from "@primebrick/sdk";
 import { OWNED_SCHEMAS } from "../../db/dal.js";
 import { crmEntityDecls } from "./entities-route.js";
 import { moduleAssetsRoutes } from "./module-assets-route.js";
+import { crmActionsRoutes } from "./actions-route.js";
 
 export const compositeRouteHandler = makeServiceRoutes({
   schemas: OWNED_SCHEMAS,
@@ -24,5 +25,5 @@ export const compositeRouteHandler = makeServiceRoutes({
     { name: "module-assets", description: "Module-owned remote FE assets" },
   ],
   entities: crmEntityDecls,
-  rpc: [moduleAssetsRoutes],
+  rpc: [crmActionsRoutes, moduleAssetsRoutes],
 });

@@ -208,6 +208,7 @@ export const crmEntityDecls: EntityRouteDecl[] = [
       update: [Permission.CUSTOMER_UPDATE_SINGLE],
       delete: [Permission.CUSTOMER_DELETE_SINGLE],
       restore: [Permission.CUSTOMER_RESTORE_SINGLE],
+      purge: [Permission.CUSTOMER_PURGE_SINGLE],
       audit: [Permission.CUSTOMER_READ_AUDIT],
     },
     schemas: {
