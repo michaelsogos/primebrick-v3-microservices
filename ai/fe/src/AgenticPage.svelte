@@ -1,0 +1,171 @@
+<script lang="ts">
+	/**
+	 * AgenticPage — /system/ai/assistant, module-owned (ai) remote page.
+	 *
+	 * L0 skeleton of the full-page agentic conversation system (Part AE of
+	 * the cerebellum plan): ONE page, two layout states.
+	 *
+	 *   conversation — sessions list inline left + chat dominant right
+	 *   lavagna      — canvas dominant center + chat compressed right,
+	 *                  sessions fully hidden; a FAB opens them as a
+	 *                  temporary overlay (AE-D4)
+	 *
+	 * The flip is driven by the layout machine (pure logic, unit-tested);
+	 * in L0 a manual toolbar CTA exercises it — in L3 the agent stream
+	 * (`data-render` message part) drives it. Each mode keeps its own
+	 * user-resizable split, persisted in localStorage. Real databound
+	 * sessions/chat arrive in L1/L2; the panes below are honest skeletons.
+	 */
+	import { getT, Button, SplitPaneView, cn } from '@primebrick/ui';
+	import type { ModulePageHost } from '@primebrick/ui';
+	import type { PaneSpec } from '@primebrick/ui';
+	import { LayoutDashboard, MessagesSquare, PanelLeftOpen, X } from '@primebrick/ui/vendor/lucide';
+	import { useAgenticLayout } from './use-agentic-layout.svelte.js';
+
+	// L0: ctx is the page contract — host interaction lands with real
+	// databound conversations in L2.
+	let { ctx }: { ctx: ModulePageHost } = $props();
+
+	const t = getT();
+	const layout = useAgenticLayout();
+
+	// Drag state is transient-local while the pointer moves; the machine (and
+	// storage) commits once at drag end. Initialized from the machine — the
+	// machine is the source of truth at rest.
+	let conversationSizes = $state<number[]>([...layout.state.conversationSizes]);
+	let lavagnaSizes = $state<number[]>([...layout.state.lavagnaSizes]);
+
+	// Pane clamps: sessions stays a sidebar, chat never disappears; the canvas
+	// dominates in lavagna mode but the narrating chat keeps a readable minimum.
+	const CONVERSATION_SPECS: PaneSpec[] = [
+		{ min: 12, max: 45 },
+		{ min: 40, max: 88 },
+	];
+	const LAVAGNA_SPECS: PaneSpec[] = [
+		{ min: 40, max: 85 },
+		{ min: 15, max: 45 },
+	];
+
+	const mode = $derived(layout.state.mode);
+	const overlayOpen = $derived(layout.state.sessionsOverlayOpen);
+
+	function flip() {
+		layout.flip();
+		// Re-seed transient drag state from the machine after the flip — the
+		// machine may have restored persisted splits.
+		conversationSizes = [...layout.state.conversationSizes];
+		lavagnaSizes = [...layout.state.lavagnaSizes];
+	}
+</script>
+
+<div class="flex h-full min-h-0 flex-col" data-testid="agentic-page" data-mode={mode}>
+	<!-- slim toolbar: the manual flip CTA. In L3 the stream flips too — this
+	     control remains as the user's explicit escape hatch both ways. -->
+	<div class="flex shrink-0 items-center justify-end gap-2 border-b border-border px-3 py-1.5">
+		<Button variant="ghost" size="sm" onclick={flip} data-testid="agentic-flip">
+			{#if mode === 'conversation'}
+				<LayoutDashboard class="size-4" />
+				{$t('ai.assistant.lavagna.open')}
+			{:else}
+				<MessagesSquare class="size-4" />
+				{$t('ai.assistant.lavagna.close')}
+			{/if}
+		</Button>
+	</div>
+
+	<div class="relative min-h-0 flex-1">
+		{#if mode === 'conversation'}
+			<SplitPaneView
+				bind:sizes={conversationSizes}
+				specs={CONVERSATION_SPECS}
+				panes={[sessionsPane, chatPane]}
+				oncommit={(sizes) => layout.commit_conversation_sizes(sizes)}
+			/>
+		{:else}
+			<SplitPaneView
+				bind:sizes={lavagnaSizes}
+				specs={LAVAGNA_SPECS}
+				panes={[lavagnaPane, chatPane]}
+				oncommit={(sizes) => layout.commit_lavagna_sizes(sizes)}
+			/>
+
+			<!-- FAB: the only way back to the sessions list while the canvas owns
+			     the layout (AE-D4 — sessions totally hidden in lavagna mode). -->
+			<button
+				type="button"
+				class="absolute flex size-10 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-md transition-colors hover:bg-accent"
+				style:bottom="1rem"
+				style:left="1rem"
+				style:z-index="20"
+				aria-label={$t('ai.assistant.sessions.show')}
+				data-testid="agentic-sessions-fab"
+				onclick={() => layout.open_overlay()}
+			>
+				<PanelLeftOpen class="size-4" />
+			</button>
+
+			{#if overlayOpen}
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions — backdrop dismissal is pointer-only by design -->
+				<div
+					class="absolute inset-0 bg-black/20 backdrop-blur-[1px]"
+					style:z-index="30"
+					data-testid="agentic-sessions-backdrop"
+					onclick={() => layout.close_overlay()}
+				></div>
+				<div
+					class={cn(
+						'absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col',
+						'border-r border-border bg-card shadow-xl',
+					)}
+					style:z-index="40"
+					data-testid="agentic-sessions-overlay"
+				>
+					<div class="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
+						<span class="text-sm font-medium">{$t('ai.assistant.sessions.title')}</span>
+						<button
+							type="button"
+							class="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+							aria-label={$t('ai.assistant.sessions.show')}
+							data-testid="agentic-sessions-overlay-close"
+							onclick={() => layout.close_overlay()}
+						>
+							<X class="size-4" />
+						</button>
+					</div>
+					{@render sessionsBody()}
+				</div>
+			{/if}
+		{/if}
+	</div>
+</div>
+
+{#snippet sessionsPane()}
+	<div class="flex h-full flex-col border-r border-border bg-card/40" data-testid="agentic-sessions-pane">
+		<div class="shrink-0 border-b border-border px-3 py-2">
+			<span class="text-sm font-medium">{$t('ai.assistant.sessions.title')}</span>
+		</div>
+		{@render sessionsBody()}
+	</div>
+{/snippet}
+
+{#snippet sessionsBody()}
+	<div class="flex min-h-0 flex-1 items-center justify-center p-4">
+		<p class="text-center text-sm text-muted-foreground">{$t('ai.assistant.sessions.empty')}</p>
+	</div>
+{/snippet}
+
+{#snippet chatPane()}
+	<div class="flex h-full flex-col bg-background" data-testid="agentic-chat-pane">
+		<div class="flex min-h-0 flex-1 items-center justify-center p-6">
+			<p class="max-w-md text-center text-sm text-muted-foreground">{$t('ai.assistant.chat.empty')}</p>
+		</div>
+	</div>
+{/snippet}
+
+{#snippet lavagnaPane()}
+	<div class="flex h-full flex-col bg-muted/20" data-testid="agentic-lavagna-pane">
+		<div class="flex min-h-0 flex-1 items-center justify-center p-6">
+			<p class="max-w-md text-center text-sm text-muted-foreground">{$t('ai.assistant.lavagna.empty')}</p>
+		</div>
+	</div>
+{/snippet}

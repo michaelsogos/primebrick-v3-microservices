@@ -23,6 +23,7 @@ export const AI_NAV: ModuleNavDeclaration = {
   route_prefixes: ["/system/ai"],
   access: "access.system.ai",
   nav: [
+    { id: "assistant", label_key: "ai.nav.assistant", href: "/system/ai/assistant", icon: "sparkles" },
     { id: "console", label_key: "ai.nav", href: "/system/ai/console", icon: "brain-circuit", default: true },
     { id: "docs-index", label_key: "ai.nav.docs_index", href: "/system/ai/docs-index", icon: "book-search" },
   ],
@@ -30,6 +31,14 @@ export const AI_NAV: ModuleNavDeclaration = {
     // Remote module-owned pages — the FE shells resolve these decls from
     // the routes census and mount the chunk via RemotePageMount; the chunk
     // dispatches on ctx.nav.route (job-handler precedent).
+    {
+      route: "/system/ai/assistant",
+      kind: "page",
+      label_key: "ai.assistant.title",
+      description_key: "ai.assistant.description",
+      component_url: "/svc/ai/api/v1/module-assets/ai-pages.js",
+      component_format: "esm-mount",
+    },
     {
       route: "/system/ai/console",
       kind: "page",

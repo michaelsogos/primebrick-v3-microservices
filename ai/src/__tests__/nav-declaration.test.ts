@@ -30,9 +30,9 @@ describe("AI_NAV declaration", () => {
     }
   });
 
-  it("declares the two remote pages under /system/ai on the ai-pages chunk — the bare prefix is never a page", () => {
+  it("declares the three remote pages under /system/ai on the ai-pages chunk — the bare prefix is never a page", () => {
     const routes = (AI_NAV.routes ?? []).map((r) => r.route).sort();
-    expect(routes).toEqual(["/system/ai/console", "/system/ai/docs-index"]);
+    expect(routes).toEqual(["/system/ai/assistant", "/system/ai/console", "/system/ai/docs-index"]);
     expect(routes).not.toContain("/system/ai");
     for (const route of AI_NAV.routes ?? []) {
       expect(route.kind).toBe("page");

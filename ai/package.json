@@ -45,6 +45,7 @@
     "@huggingface/transformers": "4.3.1",
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/transport-node": "3.4.0",
+    "@primebrick/core": "workspace:*",
     "@primebrick/dal-pg": "workspace:*",
     "@primebrick/sdk": "workspace:*",
     "ai": "7.0.144",
