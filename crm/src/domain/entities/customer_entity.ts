@@ -122,7 +122,10 @@ export class CustomerEntity
   /** Tax code / VAT identifier — born-secured like `email` (same canon);
    *  ciphertext-only persistence, hot for VAT fragment search. For a
    *  private person the tax code is the most identifying datum of all —
-   *  personal_data, erasure-chain bound. */
+   *  personal_data, erasure-chain bound. `@Unique()` composes piece 12.3:
+   *  a fiscal identifier is unique by law — enforced app-side in-lock,
+   *  never by physical index (impossible on ciphertext). */
+  @Unique()
   @FieldSecured({ hot: true, personal_data: true })
   @Column({ length: 64, nullable: true })
   tax_code?: string;
