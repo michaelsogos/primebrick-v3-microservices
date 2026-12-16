@@ -49,7 +49,7 @@ export class BytepathError extends Error {
   }
 }
 
-const BUCKET_INGEST = "primebrick-ingest";
+export const BUCKET_INGEST = "primebrick-ingest";
 const BUCKET_PRIVATE = "primebrick-private";
 
 function sha256Hex(bytes: Buffer): string {
@@ -114,6 +114,20 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
   async readPhysicalBytes(physicalBucket: string, physicalKey: string): Promise<Buffer | null> {
     const cfg = await this.s3Config();
     return s3GetObject(cfg, physicalBucket, physicalKey);
+  }
+
+  /** Physical bytes write — the governed seam for staging movements that are
+   *  NOT object promotions (multipart part staging). Object bytes proper always
+   *  travel inside ingestBytes; this seam exists only for transient parts. */
+  async writePhysicalBytes(physicalBucket: string, physicalKey: string, bytes: Buffer, mime: string): Promise<void> {
+    const cfg = await this.s3Config();
+    await s3PutObject(cfg, physicalBucket, physicalKey, bytes, mime);
+  }
+
+  /** Physical bytes delete — staging cleanup seam (multipart abort/complete). */
+  async deletePhysicalBytes(physicalBucket: string, physicalKey: string): Promise<void> {
+    const cfg = await this.s3Config();
+    await s3DeleteObject(cfg, physicalBucket, physicalKey);
   }
 
   // --- tickets ----------------------------------------------------------------
