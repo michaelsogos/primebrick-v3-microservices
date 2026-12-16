@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-14T23:52:09.154Z",
+  "generatedAt": "2026-12-16T10:47:40.809Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -531,6 +531,19 @@
           "typeOid": 1043,
           "typcategory": "S",
           "formatType": "character varying(200)",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
+        },
+        "anonymized_at": {
+          "name": "anonymized_at",
+          "ordinalPosition": 35,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "typeOid": 1184,
+          "typcategory": "D",
+          "formatType": "timestamp with time zone",
           "numericPrecision": null,
           "numericScale": null,
           "isNullable": true,

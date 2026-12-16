@@ -111,15 +111,19 @@ export class CustomerEntity
   /** Primary email — born-secured column (FLE first adoption, canon
    *  `crm-customer-model-local-address.md:294-300`): the value NEVER lives
    *  in the base table; it is sealed per-record into `customers_pii` with
-   *  the row-uuid key. Tier hot: mirrored into the RAM query index when M5
-   *  lands — fragment search on email is a product requirement. */
-  @FieldSecured({ tier: "encrypted+hot" })
+   *  the row-uuid key. Hot: mirrored into the RAM query index when M5.1
+   *  lands — fragment search on email is a product requirement.
+   *  personal_data: the email of a private person IS the person — drags
+   *  the row into the erasure chain. */
+  @FieldSecured({ hot: true, personal_data: true })
   @Column({ length: 320, nullable: true })
   email?: string;
 
   /** Tax code / VAT identifier — born-secured like `email` (same canon);
-   *  ciphertext-only persistence, hot tier for VAT fragment search. */
-  @FieldSecured({ tier: "encrypted+hot" })
+   *  ciphertext-only persistence, hot for VAT fragment search. For a
+   *  private person the tax code is the most identifying datum of all —
+   *  personal_data, erasure-chain bound. */
+  @FieldSecured({ hot: true, personal_data: true })
   @Column({ length: 64, nullable: true })
   tax_code?: string;
 

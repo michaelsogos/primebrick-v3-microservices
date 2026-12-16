@@ -33,7 +33,7 @@ export class S3CredentialEntity extends Deletable(Auditable(EntityBase)) impleme
    *  verifier, reading ciphertext through an explicit code-authored
    *  projection and opening it service-side (vertical composition — the
    *  OWASP automated-delivery seam). Rotation = rewrite, never read-back. */
-  @FieldSecured({ tier: "encrypted" })
+  @FieldSecured()
   @Column({ nullable: true, writeMode: "only" })
   secret_key_ciphertext?: string;
 

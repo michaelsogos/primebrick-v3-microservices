@@ -1,26 +1,66 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-14T23:52:09.451Z",
+  "generatedAt": "2026-12-16T10:47:40.985Z",
   "onlyInEntityTables": [
     "crm.customers_pii",
+    "crm.local_addresses_pii",
+    "crm.customer_contacts_pii",
     "crm.crypto_keys"
   ],
   "onlyInDatabaseTables": [],
   "tables": {
-    "crm.customers": {
+    "crm.local_addresses": {
       "onlyInEntityColumns": [
         "anonymized_at"
       ],
-      "onlyInDatabaseColumns": [],
+      "onlyInDatabaseColumns": [
+        "street",
+        "postal_code",
+        "city",
+        "province",
+        "country",
+        "lat",
+        "lng",
+        "street2"
+      ],
       "likelyRenames": [],
       "typeMismatches": [],
       "nullabilityMismatches": [],
       "defaultMismatches": [],
       "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "local_addresses_type_idx",
+        "local_addresses_customer_uuid_idx"
+      ],
       "indexMismatches": [],
       "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [
+        "local_addresses_customer_uuid_fkey"
+      ],
+      "foreignKeyMismatches": []
+    },
+    "crm.customer_contacts": {
+      "onlyInEntityColumns": [
+        "anonymized_at"
+      ],
+      "onlyInDatabaseColumns": [
+        "value",
+        "label"
+      ],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "customer_contacts_type_idx",
+        "customer_contacts_customer_uuid_idx"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [
+        "customer_contacts_customer_uuid_fkey"
+      ],
       "foreignKeyMismatches": []
     }
   }
