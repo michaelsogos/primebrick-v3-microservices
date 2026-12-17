@@ -17,11 +17,13 @@ export const AiCerebellumListQuerySchema = ListQueryBaseSchema.extend({
 
 export type AiCerebellumListQuery = z.infer<typeof AiCerebellumListQuerySchema>;
 
+// `name` is deliberately absent from the writable schemas: it is
+// server-owned (derived from assistant_key by the service hooks) and
+// readable in detail rows only — never client-authored.
 const AiCerebellumBaseSchema = z.object({
   assistant_key: z.string().min(1).max(60),
   model_id: z.string().min(1).max(100),
   dtype: z.string().min(1).max(20),
-  name: z.string().min(1).max(80),
   description_key: z.string().min(1).max(200).optional(),
   enable_thinking: z.boolean().nullish(),
   temperature: zBoundedNumber(0.0, 2.0).nullish(),

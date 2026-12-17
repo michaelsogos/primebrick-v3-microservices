@@ -120,13 +120,12 @@
 
   async function save() {
     saving = true;
-    const storedName = assistants.find((a) => a.key === assistant_key)?.name
-      ?? `app.smart.${assistant_key}.ai.cerebellum_name`;
+    // `name` is server-owned — derived from assistant_key by the service
+    // hooks on every write. The sheet never computes or sends it.
     const entity = {
       assistant_key,
       model_id,
       dtype: storageDtype,
-      name: existing?.name ?? storedName,
       enable_thinking,
       temperature,
       top_p,

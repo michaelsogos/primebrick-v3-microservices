@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-2",
-  "issued_at": "2026-12-17T19:08:17.932Z",
+  "key_id": "dev-micha-3",
+  "issued_at": "2026-12-17T19:16:48.951Z",
   "patches": {
     "0001_ai_schema": "1d3db8305d2a1114da22b197444b5486651b556e0bf5750b684b69d963a36c65",
     "0002_seed_config": "9b1c33abb48950074654b08ba277d8435078abb1320ceae21cfe7748fd724f44",
@@ -35,7 +35,8 @@
     "20270102090000_audit_snapshot": "45e2cda6a602a780c7e06abb1e0803149b98dd13494cb6edfc7d7ba90cb04a7d",
     "20270102180000_i18n_entity_nav_label_cleanup": "e79997e2e8581ef67950a7fce52e9cc4e3375506b06c96c536af328589f5790e",
     "20270104180000_batch_a_variant_identity_storage_contract": "5a7c2e687b7f15d5969db14b6937215949561ea173ee91889399142c392fe030",
-    "20270105090000_batch_a2_dtype_mandatory_webllm_removal": "3646c4eadabf8b82b236515a6cd890a25e78918d38fa642472d3da5c8f7077fd"
+    "20270105090000_batch_a2_dtype_mandatory_webllm_removal": "3646c4eadabf8b82b236515a6cd890a25e78918d38fa642472d3da5c8f7077fd",
+    "20270106090000_batch_c_cerebellum_name_server_derived": "467170c6a03e1ebba45b57ea9fcb15f416ad14c8f487540390edda10a8d6dfa3"
   },
-  "signature": "rnv6+l0NiPbuEM0EDt/xNHmBKteb24ZxWLBiyImy6jgwoLyq8nIzAVOSrgsjM2FU0dXPJ7LR2VTb4YMPaGgMDw=="
+  "signature": "pFjByitSprWxs4PkYQPYuAIOMYm/hgCQ/2sBzzXo8YxFAjXmR6gMe1ArHO5l+KL/cFOUKvhoagBgy/hwieTrAA=="
 }

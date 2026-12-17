@@ -8,9 +8,12 @@
 import type { MetaColumn } from "@primebrick/sdk";
 
 /** Raw list column literal — canonical `MetaColumn` shape minus the
- *  flags injected by the normalize step (`sticky`, `audited`).
+ *  flags injected by the normalize step (`sticky`). `audited` stays
+ *  authorable: it is the platform contract for server-owned writes —
+ *  never user input, never form-editable (be-v3 precedent:
+ *  `last_synced_at`, `suspended_at`, `fired_at`).
  *  `order` is explicit per column — array position MUST NOT matter. */
-export type AiCerebellumListColumn = Omit<MetaColumn, "sticky" | "audited">;
+export type AiCerebellumListColumn = Omit<MetaColumn, "sticky">;
 
 export const AI_CEREBELLUM_DEFAULT_SORT = { key: "name", dir: "asc" as const };
 
@@ -27,7 +30,12 @@ const AI_CEREBELLUM_RAW_COLUMNS: AiCerebellumListColumn[] = [
   // pivot — disabled-until-pivot, reset-on-pivot-change, auto-select-single
   // are the governed semantics every surface inherits.
   { key: "dtype", label_key: "ai.entities.ai_cerebellum.fields.dtype", type: "text", order: 1.5, options_source: { entity: "ai_model", value_field: "dtype" }, depends_on: { field: "model_id", filter_field: "model_id" } },
-  { key: "name", label_key: "ai.entities.ai_cerebellum.fields.name", type: "text", order: 2 },
+  // `audited` — server-owned write: the service derives the value from
+  // assistant_key on every write, the client never authors it. This is the
+  // contract fact that exempts create-completeness (checkEntityFields) and
+  // keeps the field out of every form surface. NEVER `immutable`: bogus
+  // client input is tolerated and overwritten, never a contract violation.
+  { key: "name", label_key: "ai.entities.ai_cerebellum.fields.name", type: "text", order: 2, audited: true },
   { key: "description_key", label_key: "ai.entities.ai_cerebellum.fields.description_key", type: "text", format: "i18n_key", order: 3, sortable: false, default_visible: false },
   { key: "enable_thinking", label_key: "ai.entities.ai_cerebellum.fields.enable_thinking", type: "badge", order: 4, default_visible: true, badge: { values: { true: { label_key: "ai.entities.ai_cerebellum.thinking.true", color: "violet-300" }, false: { label_key: "ai.entities.ai_cerebellum.thinking.false" } } } },
   { key: "temperature", label_key: "ai.entities.ai_cerebellum.fields.temperature", type: "number", order: 5, default_visible: true },
