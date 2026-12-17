@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-10T22:29:09.518Z",
+  "key_id": "dev-micha-2",
+  "issued_at": "2026-12-17T12:31:30.389Z",
   "patches": {
     "0001_job_schema": "acacd647609451a6f9be00f63415018c34159dfbb65555108bb5d05234952666",
     "0002_seed_config": "2e7541b68a9ff4236080537c16a0b591f6c005f15b74914c99a279dd7a59c45f",
@@ -56,7 +56,8 @@
     "20270101190000_job_trigger_create_leaf_x7": "06e3e307fa11bd29db11b5b4bf53b6ede1d554b771cb95a9fc39ce638cea826e",
     "20270101230000_job_schedule_plural_it": "6364c6834843a78c90cce0bb2925a3ef487443e9830272e4e5c20dcffbf9d996",
     "20270102000000_job_schedule_plural_bare_x6": "24ed7434e8b15eb1308cea94b67bdd1c4cbe350e2de91735f6cdcc5d05d2843e",
-    "20270102090000_audit_snapshot": "110eda73ca61cb290eb27296f836d9c29d69a57a0f3f7ffeb2f7b99c42af7f68"
+    "20270102090000_audit_snapshot": "110eda73ca61cb290eb27296f836d9c29d69a57a0f3f7ffeb2f7b99c42af7f68",
+    "20270103100000_vault_dead_shield_config_cleanup": "a3e6fbed4382761a6c041b032bc50215d439fc389f5ae13783831c1663c7a9b9"
   },
-  "signature": "UcIF/KLD7MiUNXeTtpY7iKTpK9Vq4Q3US+2cmvcCg3kbpchxKTw+KqeUwlVBC6PX9UddH6aVwIfUaJpcri6mCA=="
+  "signature": "F5y1dUqSNCHWL+K3Gn50TcCbJ1/ttV9mgcGb0VmQ8ooSpEqmYFbKly+0loPn0vDSZxfPanXs0srvu2zlC4RvBw=="
 }
