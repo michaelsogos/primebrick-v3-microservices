@@ -1,7 +1,11 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-14T21:14:01.615Z",
-  "onlyInEntityTables": [],
+  "generatedAt": "2026-12-17T10:35:15.758Z",
+  "onlyInEntityTables": [
+    "storage.s3_credentials_pii",
+    "storage.vault_entries",
+    "storage.crypto_keys"
+  ],
   "onlyInDatabaseTables": [],
   "tables": {
     "storage.object_versions": {

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-16T15:04:14.907Z",
+  "issued_at": "2026-12-17T10:48:56.006Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -21,6 +21,7 @@
     "20261216123000_rotate_confirm_preposition": "06b1a0bd3929242ba01973ea7623a6dd2800c86d3337fa8f11040f327784245a",
     "20261216140000_s45_scan_error_quarantine": "c0940bec263333678f4dbd9961c531c4c9e0d7b06bb8028228edb349738540f6",
     "20261216200000_s43_threat_intel_and_scan_dev_config": "2497b4a6b2b205282382f3a9d34626bf3c02df648a1c81a0b24c35310ec9beda",
+    "20261217110000_create_storage_vault_entries": "1427ac9ca03ff9f0ba62601c9d615ba5352840e6dadfa2e3ef5c3b40b7745da5",
     "20261217120000_s44_credential_permissions": "badd35b0fac7698d52ce347e854112256349ac3efac6887fd1241c46077f3121",
     "20261217123000_s44_credential_anonymized_at": "97fbdae048e4ad54771dd06927962bbbded9abcfc65ff14d09fc9982cba5ad69",
     "20261217190000_s44_fle_physical_layout": "2e4bdf8cc57588393cf0ff1712b528d0809a781bf273827b980cc5dacb00e561",
@@ -28,5 +29,5 @@
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f"
   },
-  "signature": "sijg/28zUsZo0HmoZpmlq0LkmMkC2CQ14qlpJWjrd3Zi8RLWa+0cl6G2sTYMhHR1rr7r0npvVrUunisFFh4nAw=="
+  "signature": "rW8NvqQthrKFD/5YD6C5yuIMXgvhhBzhRlf4hjzvU0M/TdOSP1hOTnYN77LvnufEYWoxMClna2fNgJ+GdGkJAw=="
 }

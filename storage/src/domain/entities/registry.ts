@@ -16,6 +16,7 @@ import { PublicAssetEntity } from "./public_asset_entity.js";
 import { NotificationRuleEntity } from "./notification_rule_entity.js";
 import { S3CredentialEntity } from "./s3_credential_entity.js";
 import { MultipartUploadEntity } from "./multipart_upload_entity.js";
+import { VaultEntryEntity } from "./vault_entry_entity.js";
 
 export const ENTITY_REGISTRY = [
   ConfigEntryEntity,
@@ -30,6 +31,7 @@ export const ENTITY_REGISTRY = [
   NotificationRuleEntity,
   S3CredentialEntity,
   MultipartUploadEntity,
+  VaultEntryEntity,
 ] as const;
 
 export {
@@ -45,4 +47,5 @@ export {
   NotificationRuleEntity,
   S3CredentialEntity,
   MultipartUploadEntity,
+  VaultEntryEntity,
 };

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-14T21:14:01.407Z",
+  "generatedAt": "2026-12-17T10:35:15.552Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -2163,6 +2163,20 @@
           "numericScale": null,
           "isNullable": true,
           "isPrimaryKey": false
+        },
+        "case_type": {
+          "name": "case_type",
+          "ordinalPosition": 22,
+          "dataType": "varchar",
+          "typname": "varchar",
+          "typeOid": 1043,
+          "typcategory": "S",
+          "formatType": "character varying(16)",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultSql": "'infected'::character varying"
         }
       },
       "indexes": [
@@ -2815,19 +2829,6 @@
           "isNullable": false,
           "isPrimaryKey": false
         },
-        "secret_key_ciphertext": {
-          "name": "secret_key_ciphertext",
-          "ordinalPosition": 7,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false
-        },
         "status": {
           "name": "status",
           "ordinalPosition": 8,
@@ -2985,6 +2986,33 @@
           "typeOid": 1043,
           "typcategory": "S",
           "formatType": "character varying(200)",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
+        },
+        "permissions": {
+          "name": "permissions",
+          "ordinalPosition": 20,
+          "dataType": "jsonb",
+          "typname": "jsonb",
+          "typeOid": 3802,
+          "typcategory": "U",
+          "formatType": "jsonb",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultSql": "'[]'::jsonb"
+        },
+        "anonymized_at": {
+          "name": "anonymized_at",
+          "ordinalPosition": 21,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "typeOid": 1184,
+          "typcategory": "D",
+          "formatType": "timestamp with time zone",
           "numericPrecision": null,
           "numericScale": null,
           "isNullable": true,
