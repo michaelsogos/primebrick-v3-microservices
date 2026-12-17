@@ -1,0 +1,64 @@
+{
+  "rules": {
+    "dal-access": {
+      "allowPaths": [
+        "db/dal.ts",
+        "index.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    },
+    "panel-footer-chrome": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-toolbar-tools": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-start": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-cta": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "ext-json": {
+      "allowPaths": [
+        "services/run-recorder.ts"
+      ]
+    },
+    "no-fnf-nats-publish": {
+      "allowPaths": [
+        "services/due-forwarder.ts",
+        "modules/jobs/jobs.service.ts"
+      ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
+    }
+  },
+  "i18n_namespaces": [
+    "app",
+    "chancellor"
+  ],
+  "i18n_sql_exempt": [
+    "0004_job_translations.sql",
+    "0005_job_entity_labels.sql",
+    "0012_job_rule_form.sql"
+  ],
+  "i18n_key_ref_exempt": [
+    "0002_seed_config.sql",
+    "20261207110000_gateway_public_secret_config.sql"
+  ]
+}
