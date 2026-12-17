@@ -259,8 +259,8 @@ export const kmsActionRoutes: RpcRoute[] = [
       try {
         const { share_index, code } = ctx.body as Vl2ConfirmBody;
         const runtime = getKmsRuntime();
-        await runtime.ceremony.confirmVl2(share_index, code);
-        return { confirmed: true, committed: runtime.store.anchorSealed() };
+        const outcome = await runtime.ceremony.confirmVl2(share_index, code);
+        return { confirmed: true, committed: outcome.committed };
       } catch (err) {
         rethrowMapped(err);
       }

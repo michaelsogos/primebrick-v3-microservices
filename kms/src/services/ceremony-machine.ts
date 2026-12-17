@@ -272,7 +272,7 @@ export class CeremonyMachine {
   /** VL2 — delivery proof: the recipient pastes/dictates their confirmation
    *  code. Verified against the stored fingerprint — the cleartext code is
    *  never in the system to compare against. K confirmations commit. */
-  async confirmVl2(shareIndex: number, code: string): Promise<void> {
+  async confirmVl2(shareIndex: number, code: string): Promise<{ committed: boolean }> {
     if (this.state === "committed") {
       throw new CeremonyStateError("the ceremony already committed — further confirmations are meaningless");
     }
@@ -301,10 +301,17 @@ export class CeremonyMachine {
       });
       await this.persistProgress(pending);
     }
-    // K confirmations = commit threshold (piece 11 ratified arithmetic)
+    // K confirmations = commit threshold (piece 11 ratified arithmetic).
+    // The committed truth is THIS ceremony's commit, never the platform
+    // anchor state — after genesis the anchor is sealed forever, so an
+    // anchorSealed() derivation lies for every rotation (M9 bug captured
+    // by the rotation spec: the dialog jumped to completion at the FIRST
+    // confirmation while nothing had committed).
     if (this.confirmedShares.size >= pending.threshold) {
       await this.commit(pending.passphrase, pending.ceremony_id);
+      return { committed: true };
     }
+    return { committed: false };
   }
 
   /** Commit — ordering invariant: anchor BEFORE distribution for genesis;
