@@ -45,6 +45,11 @@
       "allowPaths": [
         "adapters/config-repository-adapter.ts"
       ]
+    },
+    "raw-query": {
+      "allowPaths": [
+        "db/dal.ts"
+      ]
     }
   },
   "i18n_namespaces": [

@@ -25,6 +25,7 @@ import {
   anchorExistsPg,
   getRedisClient,
   logger,
+  extJsonStringify,
 } from "@primebrick/sdk";
 
 /**
@@ -115,7 +116,7 @@ export async function syncEmailsenderMesh(): Promise<void> {
           return { rows: r.rows as unknown[] };
         }),
     });
-    logger.info(`emailsender mesh sync complete: ${JSON.stringify(outcome)}`, { tags: ["emailsender", "fle"] });
+    logger.info(`emailsender mesh sync complete: ${extJsonStringify(outcome)}`, { tags: ["emailsender", "fle"] });
   } catch (err) {
     logger.warn(`emailsender mesh sync failed: ${(err as Error).message}`, { tags: ["emailsender", "fle"] });
   }
