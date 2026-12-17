@@ -122,7 +122,7 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
         // never a response value, never logged.
         const client = this.brevoClient ?? new BrevoClient(
           await this.openProviderApiKey(config.uuid),
-          config.api_endpoint ?? "https://api.brevo.com/v1",
+          config.api_endpoint ?? "https://api.brevo.com/v3",
         );
         const template = await this.resolveTemplate(request);
         templateUuid = template.uuid;

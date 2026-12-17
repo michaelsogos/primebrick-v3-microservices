@@ -24,13 +24,13 @@ export class BrevoClient {
   private apiKey: string;
   private apiEndpoint: string;
 
-  constructor(apiKey: string, apiEndpoint: string = "https://api.brevo.com/v1") {
+  constructor(apiKey: string, apiEndpoint: string = "https://api.brevo.com/v3") {
     this.apiKey = apiKey;
     this.apiEndpoint = apiEndpoint;
   }
 
   async sendEmail(request: BrevoEmailRequest): Promise<BrevoEmailResponse> {
-    const url = `${this.apiEndpoint}/smtp/emails`;
+    const url = `${this.apiEndpoint}/smtp/email`;
     
     const response = await fetch(url, {
       method: "POST",
