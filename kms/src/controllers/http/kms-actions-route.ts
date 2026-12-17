@@ -60,7 +60,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "GET",
     path: "/api/v1/actions/kms-status",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE],
     openapi: {
       summary: "Mesh custody status",
       description:
@@ -99,7 +99,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-initiate",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE],
     // The ratified step-up (piece 11: permission kms.initialize + step-up
     // MFA) — minting the master passphrase is the highest-impact operation
     // the platform owns; the operator re-proves presence with TOTP.
@@ -143,7 +143,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-vl1-ack",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE],
     openapi: {
       summary: "VL1 — operator engagement acknowledgment",
       description:
@@ -163,7 +163,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-vl2-confirm",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE],
     openapi: {
       summary: "VL2 — recipient delivery proof",
       description:
@@ -203,7 +203,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-abort",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE],
     openapi: {
       summary: "Abort the pending ceremony",
       description:

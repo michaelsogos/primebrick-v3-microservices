@@ -50,7 +50,7 @@ export interface CeremonyPorts {
   volatileDelete(key: string): Promise<void>;
   /** The distribution channel — each recipient receives their full share
    *  plus their short confirmation code. */
-  sendShareEmail(to: string, share: string, code: string): Promise<void>;
+  sendShareEmail(to: string, share: string, code: string, shareIndex: number): Promise<void>;
   publishEvent(subject: string): Promise<void>;
   /** The current mesh root — the ceremony wraps THIS into the anchor. */
   rootMaterial(): Buffer;
@@ -230,7 +230,7 @@ export class CeremonyMachine {
         recipient,
         code_fingerprint: fp,
       });
-      await this.ports.sendShareEmail(recipient, shareEncoded, code);
+      await this.ports.sendShareEmail(recipient, shareEncoded, code, share.index);
     }
 
     // pending state is volatile — abort-harmless by design. The passphrase

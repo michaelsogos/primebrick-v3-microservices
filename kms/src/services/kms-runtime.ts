@@ -136,11 +136,11 @@ export async function bootKmsRuntime(): Promise<void> {
     volatileDelete: async (key) => {
       await redis.del(key);
     },
-    sendShareEmail: async (to, share, code) => {
+    sendShareEmail: async (to, share, code, shareIndex) => {
       // The fixture capture is the dev truth channel — captured BEFORE the
       // transport attempt so the proof never depends on the mail lane.
       if (KMS_FIXTURE_ENABLED) {
-        fixtureOutbox.push({ to, share_index: fixtureOutbox.length + 1, code });
+        fixtureOutbox.push({ to, share_index: shareIndex, code });
       }
       try {
         // Wire contract is camelCase — the live emailsender consumer zod-
