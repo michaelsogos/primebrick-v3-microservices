@@ -69,18 +69,6 @@ function sendError(res: ServerResponse, status: number, title: string, detail: s
   res.end(extJsonStringify({ type: "https://primebrick.io/errors/" + title.toLowerCase().replace(/\s+/g, "-"), title, status, detail }));
 }
 
-/**
- * `?version=` contract — optimistic-lock value supplied by the caller on
- * every write (same convention as the SDK entity-router `requireVersion`).
- * The repository never derives it: a stale version must fail, not refetch.
- */
-function requireVersionQuery(query: URLSearchParams): bigint | null {
-  const raw = query.get("version");
-  if (raw === null || !/^\d+$/.test(raw)) return null;
-  const n = BigInt(raw);
-  return n > 0n ? n : null;
-}
-
 // ─── Route declarations ─────────────────────────────────────────────────────
 
 export const AI_ROUTES: RpcRoute[] = [
@@ -238,96 +226,6 @@ export const AI_ROUTES: RpcRoute[] = [
           },
         },
       );
-    },
-  },
-
-  {
-    method: "GET",
-    path: "/api/v1/ai/conversations",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    openapi: { summary: "List user conversations", tags: ["ai", "conversations"] },
-    handler: async ({ user }) => ({ conversations: await conversations.listConversations(user!.id) }),
-  },
-
-  {
-    method: "POST",
-    path: "/api/v1/ai/conversations",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    body: (raw) => raw as { title?: string },
-    openapi: { summary: "Create a conversation", tags: ["ai", "conversations"], requestSchema: { type: "object", properties: { title: { type: "string" } } } },
-    handler: async ({ user, body, res }) => {
-      const conv = await conversations.createConversation({ actor: user!.id, title: (body as { title?: string }).title });
-      res.writeHead(201, { "Content-Type": "application/json" });
-      res.end(extJsonStringify(conv));
-    },
-  },
-
-  {
-    method: "GET",
-    path: "/api/v1/ai/conversations/:uuid",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    openapi: { summary: "Get a conversation with its messages", tags: ["ai", "conversations"], paramSchema: { uuid: { type: "string", format: "uuid" } } },
-    handler: async ({ user, params, res }) => {
-      const conv = await conversations.getConversation(params.uuid, user!.id);
-      if (!conv) {
-        sendError(res, 404, "Not Found", "Conversation not found or does not belong to this user.");
-        return;
-      }
-      const messages = await conversations.listMessages(params.uuid);
-      return { conversation: conv, messages };
-    },
-  },
-
-  {
-    method: "PATCH",
-    path: "/api/v1/ai/conversations/:uuid",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    body: (raw) => {
-      const b = raw as { title?: unknown };
-      if (!b?.title) throw new Error("Missing 'title' field.");
-      return b as { title: string };
-    },
-    openapi: { summary: "Update conversation title", tags: ["ai", "conversations"], requestSchema: { type: "object", required: ["title"], properties: { title: { type: "string" } } } },
-    handler: async ({ user, params, body, query, res }) => {
-      const version = requireVersionQuery(query);
-      if (version === null) {
-        sendError(res, 400, "Bad Request", "Query param 'version' (int) is required for this write.");
-        return;
-      }
-      const conv = await conversations.getConversation(params.uuid, user!.id);
-      if (!conv) {
-        sendError(res, 404, "Not Found", "Conversation not found or does not belong to this user.");
-        return;
-      }
-      await conversations.updateConversationTitle(params.uuid, (body as { title: string }).title, version, user!.id);
-      return { ...conv, title: (body as { title: string }).title };
-    },
-  },
-
-  {
-    method: "DELETE",
-    path: "/api/v1/ai/conversations/:uuid",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    openapi: { summary: "Delete a conversation", tags: ["ai", "conversations"], paramSchema: { uuid: { type: "string", format: "uuid" } } },
-    handler: async ({ user, params, query, res }) => {
-      const version = requireVersionQuery(query);
-      if (version === null) {
-        sendError(res, 400, "Bad Request", "Query param 'version' (int) is required for this write.");
-        return;
-      }
-      const conv = await conversations.getConversation(params.uuid, user!.id);
-      if (!conv) {
-        sendError(res, 404, "Not Found", "Conversation not found or does not belong to this user.");
-        return;
-      }
-      await conversations.deleteConversation(params.uuid, version, user!.id);
-      res.writeHead(204);
-      res.end();
     },
   },
 

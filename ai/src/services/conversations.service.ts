@@ -40,7 +40,7 @@
  */
 import { DomainService, field, Filter, Project, Sort, type DeferredTransaction } from "@primebrick/dal-pg";
 import { runWithSession } from "@primebrick/sdk";
-import { actorSession, entityActor } from "../db/entity-repo.js";
+import { actorSession, entityActor, entityPermissions } from "../db/entity-repo.js";
 import { AiConversationEntity } from "../domain/entities/ai_conversation_entity.js";
 import { AiMessageEntity } from "../domain/entities/ai_message_entity.js";
 import { AiFeedbackEntity } from "../domain/entities/ai_feedback_entity.js";
@@ -80,9 +80,35 @@ export class ConversationsService extends DomainService<ConversationsT> {
     super({
       entity: AiConversationEntity as never,
       actor: entityActor,
-      // Conversations are RPC-served, not meta-served.
-      list: { searchableKeys: [], filterableKeys: new Set(["created_by"]) },
+      permissions: entityPermissions,
+      // ONLY_MINE (ai-module-vertical-stream D1): conversations are the
+      // platform's first ownership-scoped entity — every op reaches only
+      // rows whose created_by is the actor, unless the actor holds the
+      // escalation grant (`ai.ai_conversation.{op}` — support/admin).
+      ownership: { field: "created_by", scope: "ai.ai_conversation" },
+      // Headless surface (no meta-served list page — the assistant panel
+      // consumes the entity API directly). Filterable keys are the wire
+      // allowlist; uuid + audit actors join it automatically.
+      list: {
+        searchableKeys: [],
+        filterableKeys: new Set(["created_by", "title"]),
+        defaultSort: { key: "last_seen_at", dir: "desc" },
+      },
     });
+  }
+
+  /**
+   * Entity-surface delete IS the physical cascade — a conversation is
+   * atomic, partial deletes are not a state. Ownership enforcement rides
+   * the factory `get` (foreign rows are indistinguishable from missing
+   * ones — the 404 the contract promises); the owner column is immutable,
+   * so the read-then-cascade sequence has no TOCTOU window by construction.
+   */
+  override async delete(uuid: string, version: bigint): Promise<ConversationsT> {
+    const row = await this.get(uuid);
+    const actor = entityActor();
+    await this.deleteConversation(uuid, version, actor);
+    return row as unknown as ConversationsT;
   }
 
   // ─── Conversations ────────────────────────────────────────────────────────

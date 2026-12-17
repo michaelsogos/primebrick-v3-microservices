@@ -41,6 +41,8 @@ import {
   AiCerebellumAuditQuerySchema,
 } from "../../modules/ai-cerebellum/dto.js";
 import { entityOnlyWriteBody } from "../../modules/shared/validation.js";
+import { ConversationsService } from "../../services/conversations.service.js";
+import { MessagesService } from "../../services/messages.service.js";
 
 const AiModelCreateWrite = entityOnlyWriteBody(AiModelCreateBodySchema);
 const AiModelUpdateWrite = entityOnlyWriteBody(AiModelUpdateBodySchema);
@@ -105,6 +107,37 @@ export const aiEntityDecls: EntityRouteDecl[] = [
       createBody: (b) => AiCerebellumCreateWrite.parse(b) as { entity: Record<string, unknown> },
       updateBody: (b) => AiCerebellumUpdateWrite.parse(b) as { entity: Record<string, unknown> },
       auditQuery: (q) => AiCerebellumAuditQuerySchema.parse(q),
+    },
+  },
+  // ── Ownership-scoped surfaces (ai-module-vertical-stream D1) ─────────
+  // The platform's first ONLY_MINE entities. The gate stays the
+  // AUTHENTICATED_USER sentinel verbatim — every user may use the
+  // assistant, and protection comes from the ownership binding ALONE,
+  // never from grants (a grant-gated personal surface would be the exact
+  // "authenticated is too broad" mistake dressed up). The escalation
+  // permissions (`ai.ai_conversation.read.all` etc.) open support/admin
+  // visibility; nothing else does. No writes are declared: creation is
+  // implicit in the chat wire, messages are pipeline-coupled, and the
+  // title rename UI never shipped — undeclared ops never register.
+  {
+    entityName: "ai_conversation",
+    nav: false,
+    spec: { tag: "conversations" },
+    service: new ConversationsService() as unknown as EntityServiceLike,
+    permissions: {
+      list: readPerms,
+      get: readPerms,
+      delete: readPerms,
+    },
+  },
+  {
+    entityName: "ai_message",
+    nav: false,
+    spec: { tag: "conversations" },
+    service: new MessagesService() as unknown as EntityServiceLike,
+    permissions: {
+      list: readPerms,
+      get: readPerms,
     },
   },
 ];
