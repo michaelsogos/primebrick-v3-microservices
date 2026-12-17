@@ -22,6 +22,9 @@ import {
   logger,
   InternalKmsProvider,
   RedisMeshRootStore,
+  buildNatsAuthHeaders,
+  systemAuthUser,
+  getAuthConfig,
 } from "@primebrick/sdk";
 import { getDal } from "../db/dal.js";
 import { runGenesis } from "./genesis-engine.js";
@@ -148,12 +151,26 @@ export async function bootKmsRuntime(): Promise<void> {
         // is the canonical proof). snake_case here silently failed consumer-
         // side validation since M2 — the fixture capture masked it (M8
         // derivation: the mailbox-driven spec is what catches this class).
-        await NatsClient.publish("emailsender.send", {
-          requestId: randomUUID(),
-          templateCode: "kms_ceremony_share",
-          to: [to],
-          variables: { share, code },
-        });
+        // The two-layer inbound model (sealed-envelope provenance + user
+        // RBAC) demands the serialized AuthUser headers — a naked publish is
+        // denied consumer-side before persistence (M8 derivation: this is why
+        // no sender_log row ever materialized). The identity on the wire is
+        // the synthetic is_system user — the MACHINE distributes the shares,
+        // not the initiating operator; the operator's initiation is audited
+        // in the ceremony ledger. Mirrors the canonical BE publisher shape
+        // (email-sender.ts), with the service code as the honest initiator.
+        const authHeaders = buildNatsAuthHeaders(systemAuthUser("primebrick-kms"), getAuthConfig());
+        await NatsClient.publish(
+          "emailsender.send",
+          {
+            requestId: randomUUID(),
+            templateCode: "kms_ceremony_share",
+            to: [to],
+            variables: { share, code },
+            initiatedBy: "primebrick-kms",
+          },
+          authHeaders,
+        );
       } catch (err) {
         // fire-and-forget per the ratified machine: a transport failure here
         // never silently blocks custody — abort-harmless covers the real
