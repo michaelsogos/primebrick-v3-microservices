@@ -34,7 +34,10 @@ export const AI_NAV: ModuleNavDeclaration = {
     {
       route: "/system/ai/assistant",
       kind: "page",
-      label_key: "ai.assistant.title",
+      // NO label_key — the surface is 1:1 with the nav leaf: the canonical
+      // PageHeader fallback derives the H1/tab title from the leaf by href,
+      // so the name can never drift into two hand-authored copies (L1.NAMING
+      // — user decree 2026-12-17: the name lives in ai.nav.assistant only).
       description_key: "ai.assistant.description",
       component_url: "/svc/ai/api/v1/module-assets/ai-pages.js",
       component_format: "esm-mount",

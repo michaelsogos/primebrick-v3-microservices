@@ -116,7 +116,7 @@
 			</button>
 
 			{#if overlayOpen}
-				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions — backdrop dismissal is pointer-only by design -->
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -- backdrop dismissal is pointer-only by design: the overlay closes on pointer tap alone, there is no keyboard-focusable element to hang key events on -->
 				<div
 					class="absolute inset-0 bg-black/20 backdrop-blur-[1px]"
 					style:z-index="30"

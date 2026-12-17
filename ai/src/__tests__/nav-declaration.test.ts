@@ -38,6 +38,19 @@ describe("AI_NAV declaration", () => {
       expect(route.kind).toBe("page");
       expect(route.component_url).toBe("/svc/ai/api/v1/module-assets/ai-pages.js");
       expect(route.component_format).toBe("esm-mount");
+    }
+  });
+
+  it("the assistant route carries NO label_key — the page title derives from the nav leaf by href (L1.NAMING: one name, impossible to drift)", () => {
+    const assistant = (AI_NAV.routes ?? []).find((r) => r.route === "/system/ai/assistant");
+    expect(assistant).toBeDefined();
+    expect(assistant!.label_key, "the assistant route must not override the nav-derived title").toBeUndefined();
+    const leaf = flattenNavLeaves(AI_NAV.nav).find((l) => l.href === "/system/ai/assistant");
+    expect(leaf, "the derivation source must exist — a nav leaf at the same href").toBeDefined();
+    expect(leaf!.label_key).toBe("ai.nav.assistant");
+    // The other remote pages still carry their pre-existing overrides —
+    // ledgered drift, outside the L1.NAMING scope (user decides whether to extend).
+    for (const route of (AI_NAV.routes ?? []).filter((r) => r.route !== "/system/ai/assistant")) {
       expect(route.label_key).toMatch(/^ai\./);
     }
   });
