@@ -41,7 +41,14 @@ export const crmActionsRoutes: RpcRoute[] = [
         color: "destructive",
         row_key: "uuid",
         translation_key: "crm.customers.actions.anonymize",
-        visible_on: { field: "anonymized_at", values: [] },
+        // visible only while never-anonymized: `null` in values matches the
+        // write-once stamp being absent — the gate closes forever after the
+        // oblio (core visible_on null-semantics, M7.1).
+        visible_on: { field: "anonymized_at", values: [null] },
+        // CRITICAL severity ⇒ mandatory confirm gate + irreversible chrome —
+        // a one-click irreversible oblivion is not acceptable.
+        confirm_key: "crm.customers.actions.anonymize_confirm",
+        irreversible: true,
       },
     },
     permissions: [Permission.CUSTOMER_ANONYMIZE_SINGLE],
