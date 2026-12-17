@@ -103,8 +103,7 @@ export async function wireStorageRotationSweep(): Promise<void> {
     schema: "storage",
     meshStore,
     execute: async (sql, params) => {
-      // standards-exempt: getPool — rotation sweep executor port: infra
-      // custody seam mirroring the anchorExistsPg sanctioned pattern
+      // standards-exempt: getPool — rotation sweep executor port: infra custody seam mirroring the anchorExistsPg sanctioned pattern
       const r = await getDal().getPool().query(sql, params as never[]);
       return { rows: r.rows as Record<string, unknown>[] };
     },
