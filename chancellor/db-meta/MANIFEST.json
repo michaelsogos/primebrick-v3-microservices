@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "key_id": "dev-micha-2",
+  "issued_at": "2026-12-17T22:30:08.643Z",
+  "patches": {
+    "0001_chancellor_schema": "de2c2224eb0a807ae1783686841c0d156e7e1bc898386e8a9062cad3a950ef82",
+    "0002_seed_config": "d25cc3b50809a736b2458cfd326062f53f161d41c16b28d29519667222456ea1",
+    "0003_chancellor_translations": "61a7cf1fde58d6d7f028ad6e2d4f645da62fdfde5e0a5c67b75c63e0ad3dedfe"
+  },
+  "signature": "wXvGL6gqio+9WQYXPQFQOfP2D6+p+Ke9mT3TNNPS1yoqLPG17pg70c++XVwhQAy1dZlpyq4AZeoOWdcTeiJtCw=="
+}
