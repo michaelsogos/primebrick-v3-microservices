@@ -177,8 +177,40 @@
 {/snippet}
 
 {#snippet sessionsBody()}
-	<div class="flex min-h-0 flex-1 items-center justify-center p-4">
-		<p class="text-center text-sm text-muted-foreground">{$t('ai.assistant.sessions.empty')}</p>
+	<!-- The durable memory (L1.d): conversations persist server-side before
+	     the brain is consulted — this list IS that truth, never a local cache. -->
+	<div class="flex min-h-0 flex-1 flex-col">
+		<div class="shrink-0 border-b border-border p-2">
+			<button
+				type="button"
+				class="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+				data-testid="agentic-session-new"
+				onclick={() => chat.new_conversation()}
+			>
+				{$t('ai.assistant.sessions.new')}
+			</button>
+		</div>
+		{#if chat.conversations.length === 0}
+			<div class="flex min-h-0 flex-1 items-center justify-center p-4">
+				<p class="text-center text-sm text-muted-foreground">{$t('ai.assistant.sessions.empty')}</p>
+			</div>
+		{:else}
+			<div class="min-h-0 flex-1 overflow-y-auto p-1.5">
+				{#each chat.conversations as conv (conv.uuid)}
+					<button
+						type="button"
+						class="mb-0.5 w-full rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent {conv.uuid === chat.current_conversation_uuid
+							? 'bg-accent font-medium text-foreground'
+							: 'text-muted-foreground'}"
+						data-testid="agentic-session-row"
+						data-conversation-uuid={conv.uuid}
+						onclick={() => chat.open_conversation(conv.uuid)}
+					>
+						<span class="line-clamp-2 break-words">{conv.title}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 	</div>
 {/snippet}
 

@@ -1,5 +1,5 @@
 /**
- * use-agentic-wire — the wire-connected chat composable (L1.b + L1.c).
+ * use-agentic-wire — the wire-connected chat composable (L1.b + L1.c + L1.d).
  *
  * Thin reactive shell over two pure modules:
  *   - agentic-chat.ts   — the transcript list logic (user bubbles)
@@ -26,11 +26,21 @@
  *   - a loop budget caps chained continuations — the drain can never
  *      run away by construction.
  *
- * History is caller-owned by the wire contract (B3): this composable
- * rebuilds it from the live page-session transcript — durable reload of
- * past conversations is L2 scope.
+ * Durable memory (L1.d) — the server owns the transcript (plan line 905):
+ *   - every turn persists server-side before the brain is consulted, so
+ *      the conversation survives the reload by construction;
+ *   - open_conversation rebuilds BOTH consumers from the same persisted
+ *      rows: the render transcript (bubbles + tool parts) and the
+ *      model-facing history (the shell's toLlmHistory semantics — tool
+ *      rows become tool-result entries, assistant rows carry text +
+ *      tool-call parts);
+ *   - the wire history NEVER carries the in-flight user message: the
+ *      server pushes it onto the model input itself (composite-route
+ *      contract), so the caller-owned history is prior turns only —
+ *      sending it twice is the duplication defect corrected in L1.d.
  */
 import { extJsonParse, extJsonStringify } from '@primebrick/core';
+import { getServiceApi } from '@primebrick/ui';
 import {
 	create_chat_state,
 	append_user_message,
@@ -47,6 +57,10 @@ import {
 export type ComposerStatus = 'ready' | 'submitted' | 'streaming' | 'error';
 
 const WIRE_URL = '/api/v1/ai/chat';
+// The conversations/messages surface is the canonical entity CRUD —
+// `/api/v1/entities/ai_conversation|ai_message/list` on the 'ai' service-api
+// slot (bound to /svc/ai by the host). The bespoke /api/v1/ai/conversations
+// routes were retired by batch D1 (ownership-scoped canonical entities).
 
 /** Hard cap on chained tool-loop continuations in one turn — the drain can
  *  never run away by construction (the shell reference uses the same class
@@ -69,6 +83,132 @@ export interface PendingConfirmation {
 	args: unknown;
 }
 
+/** The sessions-panel row — what the server persists about a conversation. */
+export interface ConversationSummary {
+	uuid: string;
+	title: string | null;
+	last_seen_at?: string;
+}
+
+/** The persisted wire truth of one message row (snake wire shape). */
+interface PersistedMessage {
+	uuid?: string;
+	role: 'user' | 'assistant' | 'tool';
+	content: {
+		text?: string;
+		tool_calls?: Record<string, unknown>[];
+		tool_results?: Record<string, unknown>[];
+		tool_call_id?: string;
+		tool_name?: string;
+		output?: unknown;
+	};
+}
+
+/**
+ * Persisted rows → model-facing history — the shell's toLlmHistory
+ * semantics copied verbatim in shape: tool rows become tool-result
+ * entries; assistant rows carry text plus tool-call parts; user rows are
+ * plain text. The brain cannot distinguish a reloaded conversation from
+ * a live one — that is the point of durability.
+ */
+function rows_to_history(rows: PersistedMessage[]): Record<string, unknown>[] {
+	const out: Record<string, unknown>[] = [];
+	for (const m of rows) {
+		if (m.role === 'tool') {
+			out.push({
+				role: 'tool',
+				content: [{
+					type: 'tool-result',
+					toolCallId: m.content.tool_call_id,
+					toolName: m.content.tool_name,
+					output: { type: 'json', value: m.content.output ?? null },
+				}],
+			});
+			continue;
+		}
+		if (m.role === 'assistant') {
+			const parts: Record<string, unknown>[] = [];
+			if (m.content.text) parts.push({ type: 'text', text: m.content.text });
+			for (const tc of m.content.tool_calls ?? []) {
+				parts.push({
+					type: 'tool-call',
+					toolCallId: tc.toolCallId ?? tc.tool_call_id,
+					toolName: tc.toolName ?? tc.tool_name,
+					input: tc.input ?? tc.args,
+				});
+			}
+			if (parts.length > 0) out.push({ role: 'assistant', content: parts });
+			// Server-executed results embedded in the assistant row travel too.
+			for (const tr of m.content.tool_results ?? []) {
+				out.push({
+					role: 'tool',
+					content: [{
+						type: 'tool-result',
+						toolCallId: tr.toolCallId ?? tr.tool_call_id,
+						toolName: tr.toolName ?? tr.tool_name,
+						output: { type: 'json', value: tr.output ?? tr.value ?? null },
+					}],
+				});
+			}
+			continue;
+		}
+		if (typeof m.content.text === 'string') {
+			out.push({ role: 'user', content: m.content.text });
+		}
+	}
+	return out;
+}
+
+/**
+ * Persisted rows → render transcript — user rows become user bubbles;
+ * assistant rows become assistant bubbles carrying the reconstructed tool
+ * parts; tool rows fold into their matching part as the resolution truth.
+ * Reconstruction is honest about its limit: the kind (client/server) is
+ * not persisted — a resolved part is rendered resolved, an unanswered one
+ * renders pending as the record of a decision never taken.
+ */
+function rows_to_transcript(rows: PersistedMessage[]): ChatMessage[] {
+	const tool_rows = new Map<string, unknown>();
+	for (const m of rows) {
+		if (m.role === 'tool' && typeof m.content.tool_call_id === 'string') {
+			tool_rows.set(m.content.tool_call_id, m.content.output);
+		}
+	}
+	const out: ChatMessage[] = [];
+	let counter = 0;
+	for (const m of rows) {
+		if (m.role === 'user') {
+			if (typeof m.content.text === 'string') {
+				out.push({ id: `r${++counter}`, role: 'user', text: m.content.text });
+			}
+			continue;
+		}
+		if (m.role === 'assistant') {
+			const parts: WireToolPart[] = [];
+			for (const tc of m.content.tool_calls ?? []) {
+				const call_id = (tc.toolCallId ?? tc.tool_call_id) as string | undefined;
+				const tool_name = (tc.toolName ?? tc.tool_name) as string | undefined;
+				if (!tool_name) continue;
+				const resolved = typeof call_id === 'string' && tool_rows.has(call_id);
+				parts.push({
+					kind: 'server',
+					tool: tool_name,
+					args: tc.input ?? tc.args,
+					state: resolved ? 'result' : 'called',
+					result: resolved ? tool_rows.get(call_id as string) : undefined,
+					tool_call_id: call_id,
+				});
+			}
+			const text = typeof m.content.text === 'string' ? m.content.text : '';
+			if (text.length > 0 || parts.length > 0) {
+				out.push({ id: `r${++counter}`, role: 'assistant', text, tool_parts: parts.length > 0 ? parts : undefined });
+			}
+		}
+		// tool rows are folded into parts — never standalone bubbles
+	}
+	return out;
+}
+
 export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	const client_tools = options?.tools ?? [];
 	const state: ChatState = $state(create_chat_state());
@@ -78,6 +218,8 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	/** The pending client call awaiting the user's decision — never more than
 	 *  one surfaces at a time; the queue drains one decision per resubmission. */
 	let pending_confirmation = $state<PendingConfirmation | null>(null);
+	/** The sessions-panel rows — the durable conversation list. */
+	let conversations = $state<ConversationSummary[]>([]);
 
 	let conversation_uuid: string | null = null;
 	/** The last text actually sent on the wire — retry re-sends it verbatim. */
@@ -88,27 +230,20 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	let streaming_index: number | null = null;
 	let stream_counter = 0;
 	let loop_depth = 0;
-	/** The loop transcript tail in AI SDK shape — assistant tool-call messages
-	 *  and their tool results, accumulated across the session. Caller-owned
-	 *  history (B3): the brain's memory of what tools did lives here. */
-	let loop_messages: Record<string, unknown>[] = [];
+	/** The model-facing transcript of COMPLETED entries in AI SDK shape —
+	 *  caller-owned history (B3). NEVER carries the in-flight user message:
+	 *  the server pushes it onto the model input itself. Rebuilt wholesale
+	 *  on open_conversation from the persisted rows. */
+	let wire_history: Record<string, unknown>[] = [];
+	/** wire_history length at the current turn's start — the first POST of a
+	 *  turn sends exactly this prefix (prior turns only). */
+	let turn_base_count = 0;
 	/** Results of the current drain, flushed into the next resubmission. */
 	let pending_queue: PendingConfirmation[] = [];
 	let loop_results: { tool_call_id: string; tool_name: string; output: unknown }[] = [];
 
 	function is_busy(): boolean {
 		return status === 'submitted' || status === 'streaming' || pending_confirmation !== null;
-	}
-
-	/** Caller-owned transcript for the wire (B3) — this page session only,
-	 *  plus the loop tail: the brain must see what its tools did. */
-	function build_history(): Record<string, unknown>[] {
-		return [
-			...state.messages
-				.filter((m) => m.text.length > 0)
-				.map((m) => ({ role: m.role, content: m.text })),
-			...loop_messages,
-		];
 	}
 
 	function tool_declarations(): Record<string, unknown>[] | undefined {
@@ -154,7 +289,9 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	/**
 	 * One wire round trip: either a user-message turn (`message`) or a
 	 * tool-loop continuation (`tool_results`). Never both — the contract
-	 * accepts either shape, one per trip.
+	 * accepts either shape, one per trip. The history is prior turns only
+	 * for a user turn (the server pushes the new message itself) and the
+	 * full transcript for a loop continuation (no new message exists).
 	 */
 	async function wire_round_trip(params: {
 		message?: string;
@@ -164,12 +301,15 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		wire_error = null;
 		const stream = create_stream_state();
 		const parser = create_sse_parser();
+		const history = params.message !== undefined
+			? wire_history.slice(0, turn_base_count)
+			: wire_history;
 
 		const res = await post_wire({
 			message: params.message,
 			tool_results: params.tool_results,
 			conversation_uuid: conversation_uuid ?? undefined,
-			history: build_history(),
+			history,
 			tools: tool_declarations(),
 		});
 
@@ -244,17 +384,22 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 			return;
 		}
 
+		// The turn closes: the assistant text joins the durable-facing history.
+		if (stream.streaming_text.length > 0) {
+			wire_history.push({ role: 'assistant', content: stream.streaming_text });
+		}
 		status = 'ready';
+		void load_conversations();
 	}
 
-	/** Record the resolution into the loop transcript tail — assistant call
-	 *  first, then the result, in the AI SDK shape the model expects. */
+	/** Record the resolution into the loop transcript — assistant call first,
+	 *  then the result, in the AI SDK shape the model expects. */
 	function record_loop_resolution(call: PendingConfirmation, output: unknown): void {
-		loop_messages.push({
+		wire_history.push({
 			role: 'assistant',
 			content: [{ type: 'tool-call', toolCallId: call.tool_call_id, toolName: call.tool, input: call.args }],
 		});
-		loop_messages.push({
+		wire_history.push({
 			role: 'tool',
 			content: [{
 				type: 'tool-result',
@@ -349,6 +494,11 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		// belongs to the turn that failed, not to the next one.
 		streaming_index = null;
 		loop_depth = 0;
+		turn_base_count = wire_history.length;
+		// The user entry joins the caller-owned transcript immediately — the
+		// first POST never carries it (the server pushes it), the loop
+		// continuation does (no server-side push exists there).
+		wire_history.push({ role: 'user', content: trimmed });
 		last_sent_text = trimmed;
 		void wire_round_trip({ message: trimmed });
 	}
@@ -364,8 +514,94 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		if (is_busy() || !last_sent_text) return;
 		streaming_index = null;
 		loop_depth = 0;
+		turn_base_count = wire_history.length;
+		wire_history.push({ role: 'user', content: last_sent_text });
 		void wire_round_trip({ message: last_sent_text });
 	}
+
+	/** The durable conversation list — the sessions panel content.
+	 *  Rides the canonical ownership-scoped entity surface (batch D1):
+	 *  `/svc/ai/api/v1/entities/ai_conversation/list` — the owner filter is
+	 *  server-side (the ONLY_MINE binding), the default sort IS the activity
+	 *  watermark ordering. No filter, no sort param — the surface is the contract. */
+	async function load_conversations(): Promise<void> {
+		try {
+			const api = getServiceApi('ai');
+			const params = new URLSearchParams({ page_size: '50', page: '1' });
+			const res = await api(`/api/v1/entities/ai_conversation/list?${params.toString()}`);
+			if (!res.ok) return;
+			const data = extJsonParse<{ rows: ConversationSummary[] }>(await res.text());
+			conversations = data.rows ?? [];
+		} catch {
+			// a failed list load is honest silence — the panel keeps what it has
+		}
+	}
+
+	/**
+	 * Open a persisted conversation: both consumers rebuild from the same
+	 * rows — the render transcript (bubbles + tool parts) and the
+	 * model-facing history. Subsequent sends ride THIS conversation — never
+	 * an orphaned duplicate.
+	 */
+	async function open_conversation(uuid: string): Promise<void> {
+		if (is_busy()) return;
+		try {
+			const api = getServiceApi('ai');
+			// Canonical entity surface (batch D1): messages filtered by parent,
+			// ownership enforced server-side, default sort created_at asc —
+			// the write order. Paginated honestly: a long session never
+			// silently truncates, every persisted row is fetched.
+			const rows: PersistedMessage[] = [];
+			let page = 1;
+			for (;;) {
+				const params = new URLSearchParams({ page_size: '100', page: String(page) });
+				params.set('filters[0][field]', 'conversation_uuid');
+				params.set('filters[0][op]', '=');
+				params.set('filters[0][value]', uuid);
+				const res = await api(`/api/v1/entities/ai_message/list?${params.toString()}`);
+				if (!res.ok) return;
+				const data = extJsonParse<{ rows: PersistedMessage[]; total?: bigint | number }>(await res.text());
+				rows.push(...(data.rows ?? []));
+				const total = data.total !== undefined ? Number(data.total) : undefined;
+				if ((data.rows ?? []).length < 100 || (total !== undefined && rows.length >= total)) break;
+				page++;
+			}
+			conversation_uuid = uuid;
+			state.messages = rows_to_transcript(rows);
+			wire_history = rows_to_history(rows);
+			streaming_index = null;
+			stream_counter = state.messages.length;
+			loop_depth = 0;
+			pending_confirmation = null;
+			pending_queue = [];
+			loop_results = [];
+			status = 'ready';
+			wire_error = null;
+		} catch {
+			// a failed open leaves the current state untouched — never a half-transcript
+		}
+	}
+
+	/** Start a genuinely new conversation — the honest empty state. */
+	function new_conversation(): void {
+		if (is_busy()) return;
+		conversation_uuid = null;
+		state.messages = [];
+		wire_history = [];
+		streaming_index = null;
+		stream_counter = 0;
+		loop_depth = 0;
+		pending_confirmation = null;
+		pending_queue = [];
+		loop_results = [];
+		last_sent_text = null;
+		status = 'ready';
+		wire_error = null;
+	}
+
+	// The sessions panel is populated at boot — the durable list is the
+	// first thing the user sees, before any turn happens.
+	void load_conversations();
 
 	return {
 		get messages() {
@@ -386,9 +622,18 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		get pending_confirmation() {
 			return pending_confirmation;
 		},
+		get conversations() {
+			return conversations;
+		},
+		get current_conversation_uuid() {
+			return conversation_uuid;
+		},
 		send,
 		retry,
 		confirm,
 		dismiss,
+		load_conversations,
+		open_conversation,
+		new_conversation,
 	};
 }
