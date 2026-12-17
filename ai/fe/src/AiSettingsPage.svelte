@@ -3,7 +3,7 @@
    * AiSettingsPage — /system/ai, module-owned (ai) remote page.
    *
    * The AI console: `ai_model` catalog (read-only cards + rank/score gauges),
-   * cerebellum tunings, WebLLM model cache management, machine capabilities.
+   * cerebellum tunings, browser model cache management, machine capabilities.
    *
    * Rendering boundaries (cross-bundle rules — snippets NEVER cross):
    *   - Page chrome (breadcrumb/star/title/description) is HOST-owned —

@@ -61,13 +61,13 @@ export class AiCerebellumEntity
   @Column({ length: 100, nullable: false })
   model_id: string;
 
-  /** Model variant dtype (e.g. `q4f16`); NULL = WebLLM variant
-   *  (quantization encoded in model_id). Mirrors ai_models.dtype —
-   *  (model_id, dtype) identifies the catalog variant; the runtime key is
-   *  `<model_id>#<dtype>` (modelVariantKey()). */
+  /** Model variant dtype (e.g. `q4f16`) — mandatory: a cerebellum binding is
+   *  to a (model_id, dtype) catalog variant, dtype is identity here, never an
+   *  inherited/optional tuning value. Mirrors ai_models.dtype; the runtime key
+   *  is `<model_id>#<dtype>` (modelVariantKey()). */
   @Unique("ai_cerebellum_assistant_model_dtype_uq", 2)
-  @Column({ length: 20, nullable: true })
-  dtype?: string;
+  @Column({ length: 20, nullable: false })
+  dtype: string;
 
   /** Tuning name shown in the footer dropdown (e.g. `default`, `precise`). */
   @Column({ length: 80, nullable: false })

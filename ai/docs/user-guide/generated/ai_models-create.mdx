@@ -17,7 +17,7 @@ The page is visible with the `access.system.ai.ai_models.create` grant.
 
 ### How to create a new ai model
 1. On the **Ai Models** list page, click **New** in the toolbar.
-2. Fill in the fields below — required: **Model ID**, **engine type**, **Name**, **Power Level**, **Rank**, **Thinking Mode**, **Temperature**, **Top P**, **Max Tokens**, **Repetition Penalty**, **Sort Order**, **Compatible**, **working set source**.
+2. Fill in the fields below — required: **Model ID**, **engine type**, **Quantization**, **Name**, **Power Level**, **Rank**, **Thinking Mode**, **Temperature**, **Top P**, **Max Tokens**, **Repetition Penalty**, **Sort Order**, **Compatible**, **working set source**.
 3. Click **Save** — the new ai model is created.
 
 ## Fields
@@ -26,7 +26,7 @@ The page is visible with the `access.system.ai.ai_models.create` grant.
 |-------|----------|-------|
 | **Model ID** | required | max 100; min 5 |
 | **engine type** | required | max 20 |
-| **Quantization** | optional | max 20 |
+| **Quantization** | required | max 20 |
 | **Name** | required | max 100 |
 | **Power Level** | required | — |
 | **Rank** | required | — |
@@ -51,7 +51,7 @@ The page is visible with the `access.system.ai.ai_models.create` grant.
 
 - The **Model ID** field is a required field that allows up to 100 characters and requires at least 5 characters.
 - The **engine type** field is a required field that allows up to 20 characters.
-- The **Quantization** field is an optional field that allows up to 20 characters.
+- The **Quantization** field is a required field that allows up to 20 characters.
 - The **Name** field is a required field that allows up to 100 characters.
 - The **Power Level** field is a required field.
 - The **Rank** field is a required field.

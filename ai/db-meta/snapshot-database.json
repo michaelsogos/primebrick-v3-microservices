@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T22:58:15.919Z",
+  "generatedAt": "2026-12-17T08:46:25.274Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -531,7 +531,7 @@
           "formatType": "character varying(20)",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": true,
+          "isNullable": false,
           "isPrimaryKey": false
         },
         "engine_type": {
@@ -546,7 +546,7 @@
           "numericScale": null,
           "isNullable": false,
           "isPrimaryKey": false,
-          "defaultSql": "'webllm'::character varying"
+          "defaultSql": "'onnx'::character varying"
         },
         "execution_config": {
           "name": "execution_config",
@@ -651,7 +651,7 @@
             "model_id",
             "dtype"
           ],
-          "definition": "CREATE UNIQUE INDEX ai_models_model_id_dtype_uq ON ai.ai_models USING btree (model_id, dtype)"
+          "definition": "CREATE UNIQUE INDEX ai_models_model_id_dtype_uq ON ai.ai_models USING btree (model_id, dtype) NULLS NOT DISTINCT"
         }
       ]
     },
@@ -933,10 +933,10 @@
           "typname": "varchar",
           "typeOid": 1043,
           "typcategory": "S",
-          "formatType": "character varying(40)",
+          "formatType": "character varying(20)",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": true,
+          "isNullable": false,
           "isPrimaryKey": false
         },
         "is_compatible": {

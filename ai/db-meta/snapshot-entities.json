@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T22:58:15.913Z",
+  "generatedAt": "2026-12-17T08:46:25.266Z",
   "source": "entities",
   "tables": {
     "ai.docs_kb": {
@@ -295,7 +295,7 @@
           "isUnique": true,
           "isPostgresIdentity": false,
           "propertyKey": "dtype",
-          "isNullable": true
+          "isNullable": false
         },
         "engine_type": {
           "name": "engine_type",
@@ -307,7 +307,7 @@
           "isPostgresIdentity": false,
           "propertyKey": "engine_type",
           "isNullable": false,
-          "defaultSql": "'webllm'"
+          "defaultSql": "'onnx'"
         },
         "name": {
           "name": "name",
@@ -559,8 +559,7 @@
             "dtype"
           ],
           "using": "btree",
-          "isUnique": true,
-          "nullsNotDistinct": true
+          "isUnique": true
         }
       ]
     },
@@ -696,7 +695,7 @@
           "isUnique": true,
           "isPostgresIdentity": false,
           "propertyKey": "dtype",
-          "isNullable": true
+          "isNullable": false
         },
         "name": {
           "name": "name",

@@ -19,7 +19,7 @@ export const AI_MODEL_STICKY_COLUMN_KEYS = ["model_id"] as const;
 
 const AI_MODEL_RAW_COLUMNS: AiModelListColumn[] = [
   { key: "model_id", label_key: "ai.entities.ai_model.fields.model_id", type: "text", order: 0, hideable: false },
-  { key: "engine_type", label_key: "ai.entities.ai_model.fields.engine_type", type: "badge", order: 1, searchable: false, default_visible: true, badge: { values: { webllm: { label_key: "ai.entities.ai_model.engine_type.webllm" }, onnx: { label_key: "ai.entities.ai_model.engine_type.onnx", color: "violet-300" } } } },
+  { key: "engine_type", label_key: "ai.entities.ai_model.fields.engine_type", type: "badge", order: 1, searchable: false, default_visible: true, badge: { values: { onnx: { label_key: "ai.entities.ai_model.engine_type.onnx", color: "violet-300" } } } },
   { key: "dtype", label_key: "ai.entities.ai_model.fields.dtype", type: "text", order: 2, default_visible: true },
   { key: "name", label_key: "ai.entities.ai_model.fields.name", type: "text", order: 3 },
   { key: "power_level", label_key: "ai.entities.ai_model.fields.power_level", type: "badge", order: 4, hideable: false, badge: { values: { "1": { label_key: "ai.entities.ai_model.power_level.1" }, "2": { label_key: "ai.entities.ai_model.power_level.2", color: "blue-300" }, "3": { label_key: "ai.entities.ai_model.power_level.3", color: "emerald-300" }, "4": { label_key: "ai.entities.ai_model.power_level.4", color: "amber-300" }, "5": { label_key: "ai.entities.ai_model.power_level.5", color: "rose-300" } } } },

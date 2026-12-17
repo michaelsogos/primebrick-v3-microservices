@@ -28,7 +28,7 @@ export const LEVEL_REQUIREMENT_MB: Record<number, number> = {
 
 /**
  * Bucket a working_set_mb value into its power level (1-5).
- * Returns null when the working set is unknown (e.g. webllm/MCL rows —
+ * Returns null when the working set is unknown —
  * power_level stays manual there). Values above the top bucket cap at 5,
  * matching the machine-rank domain.
  */
