@@ -85,7 +85,7 @@ export class AiModelEntity
    *  (success = turn >= 4) and speed = mean per-turn score from real
    *  response_s (<=3s→5 … <=60s→1, timeout→0). >=2 timeouts of 5 turns
    *  => NOT_COMPATIBLE. power_level is not part of rank.
-   *  See docs/modules/ai-models.md for the full scoring spec. */
+   *  See src/domain/jsonb-contracts.ts for the scoring shape documentation. */
   @Column({ pgType: "float8", nullable: false, defaultSql: "1.0" })
   rank: number;
 

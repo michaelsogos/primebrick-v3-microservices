@@ -30,10 +30,10 @@ const AI_CEREBELLUM_RAW_COLUMNS: AiCerebellumListColumn[] = [
   { key: "name", label_key: "ai.entities.ai_cerebellum.fields.name", type: "text", order: 2 },
   { key: "description_key", label_key: "ai.entities.ai_cerebellum.fields.description_key", type: "text", format: "i18n_key", order: 3, sortable: false, default_visible: false },
   { key: "enable_thinking", label_key: "ai.entities.ai_cerebellum.fields.enable_thinking", type: "badge", order: 4, default_visible: true, badge: { values: { true: { label_key: "ai.entities.ai_cerebellum.thinking.true", color: "violet-300" }, false: { label_key: "ai.entities.ai_cerebellum.thinking.false" } } } },
-  { key: "temperature", label_key: "ai.entities.ai_cerebellum.fields.temperature", type: "text", order: 5, default_visible: true },
-  { key: "top_p", label_key: "ai.entities.ai_cerebellum.fields.top_p", type: "text", order: 6, sortable: false, default_visible: true },
-  { key: "max_tokens", label_key: "ai.entities.ai_cerebellum.fields.max_tokens", type: "text", order: 7, default_visible: true },
-  { key: "repetition_penalty", label_key: "ai.entities.ai_cerebellum.fields.repetition_penalty", type: "text", order: 8, sortable: false, default_visible: false },
+  { key: "temperature", label_key: "ai.entities.ai_cerebellum.fields.temperature", type: "number", order: 5, default_visible: true },
+  { key: "top_p", label_key: "ai.entities.ai_cerebellum.fields.top_p", type: "number", order: 6, sortable: false, default_visible: true },
+  { key: "max_tokens", label_key: "ai.entities.ai_cerebellum.fields.max_tokens", type: "number", order: 7, default_visible: true },
+  { key: "repetition_penalty", label_key: "ai.entities.ai_cerebellum.fields.repetition_penalty", type: "number", order: 8, sortable: false, default_visible: false },
 ];
 
 const stickyKeySet = new Set<string>(AI_CEREBELLUM_STICKY_COLUMN_KEYS);

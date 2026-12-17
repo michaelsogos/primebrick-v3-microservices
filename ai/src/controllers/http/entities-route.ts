@@ -10,9 +10,9 @@
  *   /api/v1/entities/ai_model/meta|list|:uuid|restore|audit
  *   /api/v1/entities/ai_cerebellum/meta|list|:uuid|restore|audit
  *
- * Services are constructed lazily on first request — `getDal()` only
- * resolves after `getDal()` ran inside `createMicroservice`, while this
- * handler is composed at module import time.
+ * Services are constructed at module scope in the declaration array below —
+ * the DomainService constructor is I/O-free by doctrine, so resolution order
+ * with `getDal()` inside `createMicroservice` is not a concern.
  *
  * MFA step-up on delete is intentionally NOT wired yet — it requires the
  * governed `auth.mfa.consume` correlation pattern (plan item B9). Delete
@@ -55,6 +55,11 @@ const writePerms = [Permission.AUTHENTICATED_ADMIN];
 export const aiEntityDecls: EntityRouteDecl[] = [
   {
     entityName: "ai_model",
+    // nav:false — user-ratified 2026-12-14, implemented Batch B 2026-12-17:
+    // the standard list/create pages die (leaf + routes → 404), the custom
+    // console at /system/ai/console is the only management surface. The
+    // entity API is unaffected — the console consumes all five operations.
+    nav: false,
     spec: { tag: "ai_models" },
     service: new AiModelsService() as unknown as EntityServiceLike,
     meta: aiModelMeta,
