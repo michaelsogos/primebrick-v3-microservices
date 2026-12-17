@@ -22,7 +22,7 @@
 	import type { PaneSpec } from '@primebrick/ui';
 	import { LayoutDashboard, MessagesSquare, PanelLeftOpen, X } from '@primebrick/ui/vendor/lucide';
 	import { useAgenticLayout } from './use-agentic-layout.svelte.js';
-	import { useAgenticChat } from './use-agentic-chat.svelte.js';
+	import { useAgenticWire } from './use-agentic-wire.svelte.js';
 
 	// L0: ctx is the page contract — host interaction lands with real
 	// databound conversations in L2.
@@ -30,7 +30,7 @@
 
 	const t = getT();
 	const layout = useAgenticLayout();
-	const chat = useAgenticChat();
+	const chat = useAgenticWire();
 
 	// The composer draft is bound only to drive the submit-disabled state;
 	// the submission text itself travels in the PromptInput message payload.
@@ -196,17 +196,43 @@
 			<Conversation.ScrollButton />
 		</Conversation.Root>
 
+		<!-- Wire failure surface (L1.b): the brain unreachable or the stream
+		     dying surfaces here truthfully, with retry — never silence, never
+		     a spinner that outlives the failure. The wire detail rides along
+		     in small print: it is the truth operators need, never the copy. -->
+		{#if chat.status === 'error'}
+			<div
+				class="mx-3 mb-2 flex shrink-0 items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5"
+				data-testid="agentic-chat-error"
+				role="alert"
+			>
+				<div class="min-w-0 flex-1">
+					<p class="text-sm font-medium text-destructive">{$t('ai.assistant.chat.error.title')}</p>
+					<p class="mt-0.5 text-xs text-muted-foreground">{$t('ai.assistant.chat.error.hint')}</p>
+					{#if chat.wire_error}
+						<p class="mt-1 font-mono text-[11px] text-muted-foreground/70">{chat.wire_error}</p>
+					{/if}
+				</div>
+				{#if chat.can_retry}
+					<Button variant="outline" size="sm" class="shrink-0" onclick={() => chat.retry()} data-testid="agentic-chat-retry">
+						{$t('ai.assistant.chat.error.retry')}
+					</Button>
+				{/if}
+			</div>
+		{/if}
+
 		<div class="shrink-0 p-3">
 			<PromptInput.Root clearOnSubmit onSubmit={handle_submit} data-testid="agentic-chat-composer">
 				<PromptInput.Body>
 					<PromptInput.Textarea
 						bind:value={composer_draft}
 						placeholder={$t('ai.assistant.chat.composer.placeholder')}
+						disabled={chat.busy}
 					/>
 				</PromptInput.Body>
 				<PromptInput.Toolbar>
 					<PromptInput.Tools></PromptInput.Tools>
-					<PromptInput.Submit disabled={!composer_draft.trim()} status="ready" />
+					<PromptInput.Submit disabled={!composer_draft.trim()} status={chat.status} />
 				</PromptInput.Toolbar>
 			</PromptInput.Root>
 		</div>

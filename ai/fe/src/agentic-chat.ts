@@ -1,10 +1,11 @@
 /**
  * agentic-chat — pure message-list logic for the agentic page chat pane.
  *
- * L1.a scope: in-memory only. The durable transcript is a wire concern and
- * lands with the server round-trip in L1.b — nothing here pretends
- * persistence. Pure module (no svelte, no DOM) so the logic is unit-tested
- * in node; the composable wrapper stays a thin reactive shell.
+ * The in-memory transcript shape: user bubbles and the streaming assistant
+ * bubble live here while the wire round-trip (use-agentic-wire) owns their
+ * durable counterparts server-side. Pure module (no svelte, no DOM) so the
+ * logic is unit-tested in node; the composable wrapper stays a thin
+ * reactive shell.
  */
 
 export type ChatRole = 'user' | 'assistant';
