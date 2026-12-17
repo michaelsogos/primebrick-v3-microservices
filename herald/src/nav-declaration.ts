@@ -80,12 +80,26 @@ export const HERALD_NAV: ModuleNavDeclaration = {
       component_url: "/svc/herald/api/v1/module-assets/herald-pages.js",
       component_format: "esm-mount",
     },
-    // notification_rule surfaces — host-rendered standard archetypes in v1
-    // (the governed entity machinery renders the form from the entity meta);
-    // the bespoke rule-authoring widgets (template picker+preview, census-
-    // driven event combo, payload-mapper) iterate on top of this surface.
+    // notification_rule surfaces — same split as providers/templates:
+    // host-rendered list, module-owned remote authoring form (the ratified
+    // rule UX — template picker+preview, language mode, recipients editor,
+    // census-driven event picker — is bespoke, never the generic form).
     { route: rulesPaths.list, kind: "list", entity: "notification_rule", label_key: "herald.nav.rules" },
-    { route: rulesPaths.create, kind: "create", entity: "notification_rule", label_key: "herald.nav.rules" },
-    { route: rulesPaths.detail, kind: "detail", entity: "notification_rule", label_key: "herald.nav.rules" },
+    {
+      route: rulesPaths.create,
+      kind: "create",
+      entity: "notification_rule",
+      label_key: "herald.rules.create_rule",
+      component_url: "/svc/herald/api/v1/module-assets/herald-pages.js",
+      component_format: "esm-mount",
+    },
+    {
+      route: rulesPaths.detail,
+      kind: "detail",
+      entity: "notification_rule",
+      label_key: "herald.rules.edit_rule",
+      component_url: "/svc/herald/api/v1/module-assets/herald-pages.js",
+      component_format: "esm-mount",
+    },
   ],
 };

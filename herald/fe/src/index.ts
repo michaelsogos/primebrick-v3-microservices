@@ -20,6 +20,7 @@
 import { mountModuleContent, type ModulePageHost } from '@primebrick/ui';
 import ProviderFormPage from './ProviderFormPage.svelte';
 import TemplateFormPage from './TemplateFormPage.svelte';
+import RulesFormPage from './RulesFormPage.svelte';
 import type { Component } from 'svelte';
 
 const PAGES: Record<string, Component<{ ctx: ModulePageHost }>> = {
@@ -27,6 +28,8 @@ const PAGES: Record<string, Component<{ ctx: ModulePageHost }>> = {
 	'/system/herald/providers/[uuid]': ProviderFormPage,
 	'/system/herald/templates/create': TemplateFormPage,
 	'/system/herald/templates/[uuid]': TemplateFormPage,
+	'/system/herald/rules/create': RulesFormPage,
+	'/system/herald/rules/[uuid]': RulesFormPage,
 };
 
 export function mountPage(el: HTMLElement, ctx: ModulePageHost) {

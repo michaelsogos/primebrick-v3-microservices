@@ -6,6 +6,8 @@ entity: notification_rule
 
 Create a new notification rule.
 
+This page is delivered by the owning module as a remote component — its content mounts inside the shared shell.
+
 The page is visible with the `access.system.herald.rules.create` grant.
 
 ## Pages routes
@@ -13,6 +15,29 @@ The page is visible with the `access.system.herald.rules.create` grant.
 - `/system/herald/rules` — List, search and manage all notification rules.
 - `/system/herald/rules/create` — Create a new notification rule. *(this page)*
 - `/system/herald/rules/{uuid}` — View and edit an existing notification rule.
+
+## What you can do here
+
+### How to create a new notification rule
+1. On the **Rules** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Name**, **event Subject**, **template Code**, **Fixed language**, **filter Json**.
+3. Click **Save** — the new notification rule is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Name** | required | — |
+| **When this event happens** | required | — |
+| **Template to use** | required | — |
+| **Fixed language** | required | — |
+| **filter Json** | required | — |
+
+- The **Name** field is a required field.
+- The **When this event happens** field is a required field.
+- The **Template to use** field is a required field.
+- The **Fixed language** field is a required field.
+- The **filter Json** field is a required field.
 
 ## Actions
 

@@ -1,12 +1,12 @@
 ---
-title: Notification rules List
+title: Notification rules
 description: List, search and manage all notification rules.
 entity: notification_rule
 ---
 
 List, search and manage all notification rules.
 
-Each row shows the name, the event subject, the channel, the template code.
+Each row shows the Name, the When this event happens, the Channel, the Template to use.
 
 The page is visible with the `access.system.herald.rules` grant.
 
@@ -20,12 +20,12 @@ The page is visible with the `access.system.herald.rules` grant.
 
 ### How to create a new notification rule
 1. Click **New** in the toolbar.
-2. Fill in the form — required fields are marked.
+2. Fill in the form — required: **Name**, **event Subject**, **template Code**, **Fixed language**, **filter Json**.
 3. Click **Save** — the new notification rule is created.
 
 ### How to edit a notification rule
 1. Open the row actions menu on the notification rule and click **Edit**.
-2. Update the fields.
+2. Update the fields — required: **Name**, **event Subject**, **template Code**, **Fixed language**, **filter Json**.
 3. Click **Save** — the changes to the notification rule are saved.
 
 ### How to delete a notification rule
@@ -41,26 +41,26 @@ The page is visible with the `access.system.herald.rules` grant.
 
 | Column | Visible | Sortable | Filterable | Notes |
 |--------|---------|----------|------------|-------|
-| **name** | yes | yes | yes |  |
-| **event subject** | yes | yes | yes |  |
-| **channel** | yes | yes | yes |  |
-| **template code** | yes | yes | yes |  |
-| **language mode** | no | yes | yes |  |
-| **language** | no | yes | yes |  |
-| **recipients** | no | yes | yes |  |
-| **variables map** | no | yes | yes |  |
-| **filter** | no | yes | yes |  |
+| **Name** | yes | yes | yes |  |
+| **When this event happens** | yes | yes | yes |  |
+| **Channel** | yes | yes | yes |  |
+| **Template to use** | yes | yes | yes |  |
+| **Language choice** | no | yes | yes |  |
+| **Fixed language** | no | yes | yes |  |
+| **Who receives the notification** | no | yes | yes |  |
+| **Template values** | no | yes | yes |  |
+| **Only when** | no | yes | yes |  |
 | **UUID** | no | yes | yes |  |
 
-- The name column is shown by default and can be sorted and filtered.
-- The event subject column is shown by default and can be sorted and filtered.
-- The channel column is shown by default and can be sorted and filtered.
-- The template code column is shown by default and can be sorted and filtered.
-- The language mode column is hidden by default and can be sorted and filtered.
-- The language column is hidden by default and can be sorted and filtered.
-- The recipients column is hidden by default and can be sorted and filtered.
-- The variables map column is hidden by default and can be sorted and filtered.
-- The filter column is hidden by default and can be sorted and filtered.
+- The Name column is shown by default and can be sorted and filtered.
+- The When this event happens column is shown by default and can be sorted and filtered.
+- The Channel column is shown by default and can be sorted and filtered.
+- The Template to use column is shown by default and can be sorted and filtered.
+- The Language choice column is hidden by default and can be sorted and filtered.
+- The Fixed language column is hidden by default and can be sorted and filtered.
+- The Who receives the notification column is hidden by default and can be sorted and filtered.
+- The Template values column is hidden by default and can be sorted and filtered.
+- The Only when column is hidden by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
 
 ## Actions
