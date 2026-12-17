@@ -171,28 +171,30 @@ export async function bootKmsRuntime(): Promise<void> {
         fixtureOutbox.push({ to, share_index: shareIndex, code });
       }
       try {
-        // Wire contract is camelCase — the live emailsender consumer zod-
-        // validates requestId/templateCode (the BE publisher email-sender.ts
-        // is the canonical proof). snake_case here silently failed consumer-
-        // side validation since M2 — the fixture capture masked it (M8
-        // derivation: the mailbox-driven spec is what catches this class).
-        // The two-layer inbound model (sealed-envelope provenance + user
-        // RBAC) demands the serialized AuthUser headers — a naked publish is
-        // denied consumer-side before persistence (M8 derivation: this is why
-        // no sender_log row ever materialized). The identity on the wire is
-        // the synthetic is_system user — the MACHINE distributes the shares,
-        // not the initiating operator; the operator's initiation is audited
-        // in the ceremony ledger. Mirrors the canonical BE publisher shape
-        // (email-sender.ts), with the service code as the honest initiator.
+        // Wire truth (M9 correction of the M8-era derivation): the LIVE
+        // consumer is herald — subject `herald.send.email`, snake_case
+        // contract (request_id/template_code/initiated_by, zod-validated
+        // consumer-side). The canonical proof is the BE publisher
+        // (email-sender.ts), mirrored EXACTLY here. The legacy
+        // `emailsender.send` subject is a zombie stream whose consumer died
+        // with the decommissioned service — it masked the wrong subject in
+        // the M8 run while a stray legacy process was still alive, and its
+        // death is what the M9 mailbox-driven spec caught. The two-layer
+        // inbound model (sealed-envelope provenance + user RBAC) demands
+        // the serialized AuthUser headers — a naked publish is denied
+        // consumer-side before persistence. The identity on the wire is
+        // the synthetic is_system user — the MACHINE distributes the
+        // shares, not the initiating operator; the operator's initiation
+        // is audited in the ceremony ledger.
         const authHeaders = buildNatsAuthHeaders(systemAuthUser("primebrick-kms"), getAuthConfig());
         await NatsClient.publish(
-          "emailsender.send",
+          "herald.send.email",
           {
-            requestId: randomUUID(),
-            templateCode: "kms_ceremony_share",
+            request_id: randomUUID(),
+            template_code: "kms_ceremony_share",
             to: [to],
             variables: { share, code },
-            initiatedBy: "primebrick-kms",
+            initiated_by: "primebrick-kms",
           },
           authHeaders,
         );
