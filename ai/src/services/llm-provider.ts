@@ -8,6 +8,7 @@
  * Uses Vercel AI SDK 7's `createOpenAICompatible` factory.
  */
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { peekVaultSecrets } from "@primebrick/sdk";
 import type { LanguageModel } from "ai";
 import { aiConfig } from "../config/ai-config.js";
 
@@ -30,7 +31,9 @@ let cachedConfigKey: string | null = null;
  */
 export function getLlmModel(config?: Partial<LlmProviderConfig>): LanguageModel {
   const baseUrl = config?.base_url ?? aiConfig("llm_base_url") ?? "http://localhost:8080/v1";
-  const apiKey = config?.api_key ?? aiConfig("llm_api_key") ?? "not-required";
+  // vault-first (arch-vault-kms M10): the key lives in VaultStorage custody
+  // after boot migration; config_entries fallback rides the transition only.
+  const apiKey = config?.api_key ?? peekVaultSecrets()?.get("llm_api_key") ?? aiConfig("llm_api_key") ?? "not-required";
   const model = config?.model ?? aiConfig("llm_model") ?? "Qwen3-4B-Instruct-2507";
 
   const configKey = `${baseUrl}|${apiKey}|${model}`;

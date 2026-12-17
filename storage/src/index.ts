@@ -1,7 +1,7 @@
 import "dotenv/config";
 import "reflect-metadata";
 import { join } from "node:path";
-import {
+import { peekVaultSecrets,
   createMicroservice,
   logger,
   pgServerBanner,
@@ -29,6 +29,16 @@ async function main(): Promise<void> {
     serviceName: "storage",
     // Owned schemas — service identity as code (db/dal.ts OWNED_SCHEMAS).
     schemas: OWNED_SCHEMAS,
+    // Vault custody (arch-vault-kms M10 V1): the seaweedfs operational
+    // family migrates out of config_entries at first boot — the credential
+    // is one physical unit (endpoint+access+secret), it travels together
+    // (user-ratified D2 2026-12-17). filer_endpoint stays in config: zero
+    // consumers today, object-storage lane owns its future.
+    vaultSecrets: [
+      { key: "seaweedfs_s3_endpoint", required: true },
+      { key: "seaweedfs_access_key", required: true },
+      { key: "seaweedfs_secret_key", required: true },
+    ],
     serviceDisplayName: "Storage Service",
     serviceDescription:
       "Primebrick integrated object storage — S3-compatible, scan-gated, tenant-aligned (arch-object-storage T3)",
@@ -90,9 +100,12 @@ async function main(): Promise<void> {
       // T3 contract. Idempotent; failure is fatal-ish: log and rethrow so the
       // boot surfaces the object store being unreachable instead of serving a
       // storage plane that cannot store bytes.
-      const endpoint = ctx.configLoader.get("seaweedfs_s3_endpoint") as string;
-      const accessKey = ctx.configLoader.get("seaweedfs_access_key") as string;
-      const secretKey = ctx.configLoader.get("seaweedfs_secret_key") as string;
+      // vault-first (arch-vault-kms M10): custody post-migration, config
+      // fallback rides the transition window only.
+      const vault = peekVaultSecrets();
+      const endpoint = (vault?.get("seaweedfs_s3_endpoint") ?? ctx.configLoader.get("seaweedfs_s3_endpoint")) as string;
+      const accessKey = (vault?.get("seaweedfs_access_key") ?? ctx.configLoader.get("seaweedfs_access_key")) as string;
+      const secretKey = (vault?.get("seaweedfs_secret_key") ?? ctx.configLoader.get("seaweedfs_secret_key")) as string;
       const buckets = (ctx.configLoader.get("physical_buckets") as string).split(",").map((b) => b.trim()).filter(Boolean);
       await provisionPhysicalBuckets({ endpoint, accessKey, secretKey, buckets });
       // S4.5 — the scan-job stream is producer-owned: avscan is ephemeral and

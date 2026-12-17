@@ -22,7 +22,7 @@
  * wins, the loser aborts ERR01 and the consume fails closed.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { runWithSession, NatsClient, logger } from "@primebrick/sdk";
+import { runWithSession, NatsClient, logger, peekVaultSecrets } from "@primebrick/sdk";
 import { DomainService, field, Filter, Project } from "@primebrick/dal-pg";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import { ObjectEntity } from "../domain/entities/object_entity.js";
@@ -99,9 +99,13 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
   }
 
   private async s3Config(): Promise<S3ClientConfig> {
-    const endpoint = await this.configValue("seaweedfs_s3_endpoint");
-    const accessKey = await this.configValue("seaweedfs_access_key");
-    const secretKey = await this.configValue("seaweedfs_secret_key");
+    // vault-first (arch-vault-kms M10): the credential family lives in
+    // VaultStorage custody post-migration — zero-DB hot path replacing the
+    // per-op config reads; config fallback rides the transition only.
+    const vault = peekVaultSecrets();
+    const endpoint = vault?.get("seaweedfs_s3_endpoint") ?? (await this.configValue("seaweedfs_s3_endpoint"));
+    const accessKey = vault?.get("seaweedfs_access_key") ?? (await this.configValue("seaweedfs_access_key"));
+    const secretKey = vault?.get("seaweedfs_secret_key") ?? (await this.configValue("seaweedfs_secret_key"));
     if (!endpoint || !accessKey || !secretKey) {
       throw new BytepathError(500, "OBJECT_STORE_CONFIG_MISSING", "seaweedfs endpoint/credentials missing from config_entries");
     }
