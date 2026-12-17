@@ -18,6 +18,7 @@ import {
   NotificationRuleEntity,
   S3CredentialEntity,
   MultipartUploadEntity,
+  VaultEntryEntity,
 } from "../../domain/entities/registry.js";
 
 const UPDATED_DESC = { key: "updated_at", dir: "desc" as const };
@@ -237,3 +238,25 @@ export const multipartUploadMeta: EntityMeta = withColumnConstraints({
   ],
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, MultipartUploadEntity);
+
+const F_vault_entry = (c: string) => `storage.entities.vault_entry.fields.${c}`;
+
+/** vault_entry browse meta — the write-only explorer contract: the operator
+ *  sees the key, its scope, the revision chain and WHO/WHEN wrote each
+ *  revision (the retention window into secret lifecycle). `ciphertext` is
+ *  deliberately ABSENT from the column list — writeMode:"only" already
+ *  excludes it from the projection itself, and the browse surface must not
+ *  even suggest the value exists as a readable field. */
+export const vaultEntryMeta: EntityMeta = withColumnConstraints({
+  entity: "vault_entry",
+  translation_key: "vault_entry",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "key",
+  columns: [
+    { key: "scope", label_key: F_vault_entry("scope"), type: "text", order: 10 },
+    { key: "key", label_key: F_vault_entry("key"), type: "text", order: 20 },
+    { key: "revision", label_key: F_vault_entry("revision"), type: "integer", order: 30 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, VaultEntryEntity);

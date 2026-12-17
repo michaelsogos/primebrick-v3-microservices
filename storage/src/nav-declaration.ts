@@ -22,6 +22,7 @@ const quarantinePaths = entityPaths("/system/storage", "quarantine_cases");
 const assetsPaths = entityPaths("/system/storage", "public_assets");
 const rulesPaths = entityPaths("/system/storage", "notification_rules");
 const credentialsPaths = entityPaths("/system/storage", "s3_credentials");
+const vaultPaths = entityPaths("/system/storage", "vault_entries");
 
 const NAMESPACE_FORM: FormPageDecl = {
   fields: [{ key: "code" }, { key: "display_name" }, { key: "description" }, { key: "visibility" }, { key: "status" }, { key: "org_uuid" }, { key: "owning_module" }, { key: "default_retention_days" }, { key: "lifecycle_policy", default_value: "{}" }],
@@ -60,6 +61,29 @@ const S3_CREDENTIAL_DETAIL_FORM: FormPageDecl = {
   fields: [{ key: "label" }, { key: "access_key_id" }, { key: "secret_key_ciphertext" }, { key: "permissions" }, { key: "org_uuid" }, { key: "namespace_uuid" }, { key: "status" }, { key: "expires_at" }, { key: "status_reason" }],
 };
 
+/**
+ * The vault WRITE form — birth and rotation are ONE operation (write IS
+ * rotation, D-V3-1): the operator names scope+key and types the plaintext
+ * into the `ciphertext` writable-blank (write-only field: never prefilled,
+ * never echoed, never readable back — s3_credential rotate-in-form
+ * precedent). `revision` is server-allocated, never authored. The form
+ * posts the canonical {entity} envelope — the entity_op crud_action
+ * declaration routes the save to write_vault_entry, never to naked CRUD
+ * (which is physically unregistered).
+ */
+const VAULT_WRITE_FORM: FormPageDecl = {
+  fields: [{ key: "scope" }, { key: "key" }, { key: "ciphertext" }],
+};
+
+/** The vault detail form — read-only revision metadata: WHO/WHEN is the
+ *  lifecycle truth of a secret. ciphertext is deliberately absent: the
+ *  detail surface must not even suggest the value exists as a readable
+ *  field. Rotation is never an edit — it is a new write through the
+ *  create surface. */
+const VAULT_DETAIL_FORM: FormPageDecl = {
+  fields: [{ key: "scope" }, { key: "key" }, { key: "revision" }, { key: "created_by" }, { key: "created_at" }],
+};
+
 export const STORAGE_NAV: ModuleNavDeclaration = {
   route_prefixes: ["/system/storage"],
   access: "access.system.storage",
@@ -70,6 +94,7 @@ export const STORAGE_NAV: ModuleNavDeclaration = {
     { id: "public_assets", label_key: "storage.nav.public_assets", href: assetsPaths.list, icon: "globe", order: 40 },
     { id: "notification_rules", label_key: "storage.nav.notification_rules", href: rulesPaths.list, icon: "bell", order: 50 },
     { id: "s3_credentials", label_key: "storage.nav.s3_credentials", href: credentialsPaths.list, icon: "key-round", order: 60 },
+    { id: "vault_entries", label_key: "storage.nav.vault_entries", href: vaultPaths.list, icon: "lock-keyhole", order: 70 },
   ],
   routes: [
     { route: objectsPaths.list, kind: "list", entity: "object", label_key: "storage.nav.objects" },
@@ -96,6 +121,11 @@ export const STORAGE_NAV: ModuleNavDeclaration = {
     // display-once panel carrying the secret (recovery-codes pattern).
     { route: credentialsPaths.create, kind: "create", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", presentation: "sheet", page_props: { form: S3_CREDENTIAL_CREATE_FORM } },
     { route: credentialsPaths.detail, kind: "detail", entity: "s3_credential", label_key: "storage.entities.s3_credential.singular", page_props: { form: S3_CREDENTIAL_DETAIL_FORM } },
+    // The vault explorer (user-ratified placement 2026-12-17: storage owns
+    // the vault dict page alongside the private/public file explorers).
+    { route: vaultPaths.list, kind: "list", entity: "vault_entry", label_key: "storage.nav.vault_entries" },
+    { route: vaultPaths.create, kind: "create", entity: "vault_entry", label_key: "storage.entities.vault_entry.write", presentation: "sheet", page_props: { form: VAULT_WRITE_FORM } },
+    { route: vaultPaths.detail, kind: "detail", entity: "vault_entry", label_key: "storage.entities.vault_entry.singular", page_props: { form: VAULT_DETAIL_FORM } },
   ],
   sheets: [
     {

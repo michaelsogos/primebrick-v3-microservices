@@ -29,6 +29,7 @@ import {
   S3CredentialsService,
   MultipartUploadsService,
 } from "../../modules/catalog/services.js";
+import { VaultEntriesService } from "../../services/vault-entries.js";
 import {
   namespaceMeta,
   objectMeta,
@@ -41,6 +42,7 @@ import {
   notificationRuleMeta,
   s3CredentialMeta,
   multipartUploadMeta,
+  vaultEntryMeta,
 } from "../../modules/catalog/metas.js";
 
 /**
@@ -335,6 +337,23 @@ export const storageEntityDecls: EntityRouteDecl[] = [
       bulkDelete: [Permission.STORAGE_MULTIPART_UPLOAD_DELETE_BULK],
       bulkRestore: [Permission.STORAGE_MULTIPART_UPLOAD_RESTORE_BULK],
       bulkUpdate: [Permission.STORAGE_MULTIPART_UPLOAD_UPDATE_BULK],
+    },
+  },
+  {
+    entityName: "vault_entry",
+    spec: { tag: "vault_entries", label: "vault entry" },
+    service: new VaultEntriesService() as unknown as EntityServiceLike,
+    meta: vaultEntryMeta,
+    schemas: { createBody: entityBody, updateBody: entityBody },
+    permissions: {
+      meta: [Permission.STORAGE_VAULT_ENTRY_READ_ALL],
+      list: [Permission.STORAGE_VAULT_ENTRY_READ_ALL],
+      get: [Permission.STORAGE_VAULT_ENTRY_READ_SINGLE],
+      audit: [Permission.STORAGE_VAULT_ENTRY_READ_AUDIT],
+      // NO create/update/delete — birth+rotation ride ONLY the governed
+      // write_vault_entry action (s3_credential precedent, user-ratified
+      // D-V3-1); retention-purge governance is future work, and a naked
+      // delete of a live revision would be a footgun with no safety shape.
     },
   },
 ];

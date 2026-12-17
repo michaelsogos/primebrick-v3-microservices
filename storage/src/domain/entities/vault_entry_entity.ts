@@ -54,7 +54,13 @@ export class VaultEntryEntity
   revision!: number;
 
   /** The sealed envelope — `enc:v1:<subject>:<payload>` ciphertext.
-   *  Never a plaintext, never a pointer: the value itself, sealed. */
-  @Column({ nullable: false })
+   *  Never a plaintext, never a pointer: the value itself, sealed.
+   *  `writeMode: "only"` (arch-vault-kms V3, entity-meta ratified semantic):
+   *  excluded from the SQL projection itself on every generic read path —
+   *  PG never returns it on list/get/write-echoes; audit deltas carry only
+   *  the fact-of-change (values never, not even ciphertext). The boot
+   *  custody read path is explicit code-authored SQL inside the sdk — the
+   *  only sanctioned escape, exactly as the semantic prescribes. */
+  @Column({ nullable: false, writeMode: "only" })
   ciphertext!: string;
 }

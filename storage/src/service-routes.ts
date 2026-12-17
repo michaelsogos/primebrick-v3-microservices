@@ -19,6 +19,7 @@ import { bytepathActionRoutes } from "./controllers/http/actions-route.js";
 import { credentialActionRoutes } from "./controllers/http/credentials-route.js";
 import { s3SurfaceRoutes } from "./controllers/http/s3-route.js";
 import { moduleAssetsRoutes } from "./controllers/http/module-assets-route.js";
+import { vaultWriteRoutes } from "./controllers/http/vault-write-route.js";
 
 export const storageRouteHandler = makeServiceRoutes({
   schemas: OWNED_SCHEMAS,
@@ -34,5 +35,5 @@ export const storageRouteHandler = makeServiceRoutes({
     ...storageEntityDecls.map((d) => ({ name: d.spec?.tag ?? d.entityName, description: d.spec?.label ?? d.entityName })),
   ],
   entities: storageEntityDecls,
-  rpc: [configEntryRoutes, bytepathActionRoutes, credentialActionRoutes, s3SurfaceRoutes, moduleAssetsRoutes],
+  rpc: [configEntryRoutes, bytepathActionRoutes, credentialActionRoutes, s3SurfaceRoutes, moduleAssetsRoutes, vaultWriteRoutes],
 });
