@@ -1,0 +1,42 @@
+---
+title: Edit Notification rule
+description: View and edit an existing notification rule.
+entity: notification_rule
+---
+
+View and edit an existing notification rule.
+
+The page is visible with the `access.system.herald.rules` grant.
+
+## Pages routes
+
+- `/system/herald/rules` — List, search and manage all notification rules.
+- `/system/herald/rules/create` — Create a new notification rule.
+- `/system/herald/rules/{uuid}` — View and edit an existing notification rule. *(this page)*
+
+## What you can do here
+
+### How to edit a notification rule
+1. On the **Rules** list page, open the row actions menu on the notification rule you want to edit and click **Edit**.
+2. Update the fields below.
+3. Click **Save** — the changes to the notification rule are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the notification rule while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `herald.notification_rule.update.single` | Validates the form and saves changes to the notification rule | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the notification rule and it requires the `herald.notification_rule.update.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Rules](/docs/user-guide/generated/rules)
+- [Rules Create](/docs/user-guide/generated/rules-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

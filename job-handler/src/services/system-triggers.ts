@@ -148,3 +148,73 @@ export async function materializeSystemJobs(
   }
   return results;
 }
+
+export interface RetractRearmResult {
+  key: string;
+  action: "retracted" | "already_retracted" | "rearmed" | "already_armed" | "not_found";
+  uuid?: string;
+}
+
+/**
+ * Retract (soft-delete) system-keyed rows — the disarm half of the dynamic
+ * cascade contract. A rule-scoped arming is user intent expressed through
+ * the owning service's governed surface; the cascade channel exists so the
+ * owner can lifecycle its own keyed rows without ever touching the table
+ * directly. Namespace enforcement lives in the route; this is the write.
+ *
+ * The flip goes through the canonical svc delete path — audit row,
+ * entity-changed marker and the engine's refreshTrigger re-derive all fire,
+ * so a retracted trigger disarms in the engine exactly like an
+ * admin-disabled one.
+ */
+export async function retractSystemJobs(caller: string, keys: string[]): Promise<RetractRearmResult[]> {
+  const actor = `system:${caller}`;
+  const results: RetractRearmResult[] = [];
+  for (const key of keys) {
+    const row = await findBySystemKey(key);
+    if (!row) {
+      results.push({ key, action: "not_found" });
+      continue;
+    }
+    const uuid = row.uuid as string;
+    if (row.deleted_at != null) {
+      results.push({ key, action: "already_retracted", uuid });
+      continue;
+    }
+    await triggers.setSystemDeleted(uuid, row.version as bigint, true, actor);
+    publishTriggerChanged(uuid);
+    results.push({ key, action: "retracted", uuid });
+  }
+  return results;
+}
+
+/**
+ * Rearm (restore) system-keyed rows — the reverse cascade. This is NOT the
+ * resurrection the materialize guard refuses: the guard blocks CODE-driven
+ * resurrection (a re-declaration silently undoing user disablement), while
+ * here the restore is the explicit inverse action of the owner — exactly
+ * the path the guard itself prescribes ("restore it or drop the
+ * declaration"). A rearm on a missing row is `not_found` — the caller's
+ * materialize pass right after performs the insert, so enable-after-never-
+ * armed and re-enable-after-disable converge through the same cascade.
+ */
+export async function rearmSystemJobs(caller: string, keys: string[]): Promise<RetractRearmResult[]> {
+  const actor = `system:${caller}`;
+  const results: RetractRearmResult[] = [];
+  for (const key of keys) {
+    const row = await findBySystemKey(key);
+    if (!row) {
+      results.push({ key, action: "not_found" });
+      continue;
+    }
+    const uuid = row.uuid as string;
+    if (row.deleted_at == null) {
+      results.push({ key, action: "already_armed", uuid });
+      continue;
+    }
+    await triggers.setSystemDeleted(uuid, row.version as bigint, false, actor);
+    publishTriggerChanged(uuid);
+    results.push({ key, action: "rearmed", uuid });
+  }
+  return results;
+}

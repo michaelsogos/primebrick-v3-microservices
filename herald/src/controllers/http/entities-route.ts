@@ -20,6 +20,8 @@ import { ProvidersService } from "../../modules/providers/providers.service.js";
 import { providerMeta } from "../../modules/providers/provider.meta.js";
 import { TemplatesService } from "../../modules/templates/templates.service.js";
 import { templateMeta } from "../../modules/templates/template.meta.js";
+import { NotificationRulesService } from "../../modules/rules/rules.service.js";
+import { notificationRuleMeta } from "../../modules/rules/notification-rule.meta.js";
 
 /**
  * `{entity}` write envelope — strict, no `translations` sibling (piggyback
@@ -80,6 +82,23 @@ export const heraldEntityDecls: EntityRouteDecl[] = [
       create: [Permission.HERALD_EMAIL_TEMPLATE_CREATE_SINGLE],
       update: [Permission.HERALD_EMAIL_TEMPLATE_UPDATE_SINGLE],
       delete: [Permission.HERALD_EMAIL_TEMPLATE_DELETE_SINGLE],
+    },
+    schemas: { createBody: entityBody, updateBody: entityBody },
+  },
+  {
+    entityName: "notification_rule",
+    nav: false,
+    spec: { tag: "notification_rules", label: "notification rule" },
+    service: new NotificationRulesService() as unknown as EntityServiceLike,
+    meta: notificationRuleMeta,
+    permissions: {
+      meta: [Permission.HERALD_NOTIFICATION_RULE_READ_ALL],
+      list: [Permission.HERALD_NOTIFICATION_RULE_READ_ALL],
+      get: [Permission.HERALD_NOTIFICATION_RULE_READ_SINGLE, Permission.HERALD_NOTIFICATION_RULE_READ_ALL],
+      create: [Permission.HERALD_NOTIFICATION_RULE_CREATE_SINGLE],
+      update: [Permission.HERALD_NOTIFICATION_RULE_UPDATE_SINGLE],
+      delete: [Permission.HERALD_NOTIFICATION_RULE_DELETE_SINGLE],
+      restore: [Permission.HERALD_NOTIFICATION_RULE_RESTORE_SINGLE],
     },
     schemas: { createBody: entityBody, updateBody: entityBody },
   },

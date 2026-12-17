@@ -468,6 +468,17 @@ export class JobTriggersService extends DomainService<TriggerT> {
   async patchRow(uuid: string, version: bigint, patch: Record<string, unknown>, actor: string): Promise<void> {
     await runWithSession(actorSession(actor), () => this.svc.update(uuid, { ...patch, version }));
   }
+
+  /** Soft-delete/restore flip on a system-keyed row under the declared
+   *  `system:*` session — the ctl-plane retract/rearm verbs' write path,
+   *  same governed shape as `insertSystemRow`/`patchRow` (audit row +
+   *  entity-changed marker fire through the canonical svc path). */
+  async setSystemDeleted(uuid: string, version: bigint, deleted: boolean, actor: string): Promise<void> {
+    await runWithSession(actorSession(actor), async () => {
+      if (deleted) await this.svc.delete(uuid, version);
+      else await this.svc.restore(uuid, version);
+    });
+  }
 }
 
 /**

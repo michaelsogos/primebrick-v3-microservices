@@ -6,6 +6,7 @@ import * as dalMigrations from "@primebrick/dal-pg";
 import { initDal, getDal, syncHeraldMesh, OWNED_SCHEMAS } from "./db/dal.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { subscribeToEmailSendRequests } from "./controllers/nats-sub/email-send.js";
+import { subscribeToNotifyRequests, notifyToSendRequest } from "./controllers/nats-sub/notify.js";
 import { EmailService } from "./services/email-service.js";
 import { subscribeToWebhooks, setWebhookApiKeyPort } from "./controllers/nats-sub/webhook-subscriber.js";
 import { compositeRouteHandler } from "./controllers/http/composite-route.js";
@@ -100,6 +101,18 @@ async function main(): Promise<void> {
           const log_uuid = accepted.log_uuid;
           void emailService.dispatchRow(log_uuid, actorId).catch((error) =>
             logger.error("Detached dispatch failed", { tags: ["nats-sub"], error }),
+          );
+        }
+        return accepted;
+      });
+      // `herald.notify` — the machine door: same taken-charge pipeline
+      // in-process, never a roundtrip back onto the send subject.
+      subscribeToNotifyRequests(async (request, actorId) => {
+        const accepted = await emailService.acceptSend(notifyToSendRequest(request), actorId);
+        if (accepted.log_uuid) {
+          const log_uuid = accepted.log_uuid;
+          void emailService.dispatchRow(log_uuid, actorId).catch((error) =>
+            logger.error("Detached notify dispatch failed", { tags: ["nats-sub"], error }),
           );
         }
         return accepted;

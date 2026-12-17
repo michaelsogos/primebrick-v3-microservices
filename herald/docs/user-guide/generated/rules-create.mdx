@@ -1,0 +1,32 @@
+---
+title: Create Notification rule
+description: Create a new notification rule.
+entity: notification_rule
+---
+
+Create a new notification rule.
+
+The page is visible with the `access.system.herald.rules.create` grant.
+
+## Pages routes
+
+- `/system/herald/rules` — List, search and manage all notification rules.
+- `/system/herald/rules/create` — Create a new notification rule. *(this page)*
+- `/system/herald/rules/{uuid}` — View and edit an existing notification rule.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `herald.notification_rule.create.single` | Validates the form and creates the notification rule | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the notification rule and it requires the `herald.notification_rule.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Rules](/docs/user-guide/generated/rules)
+- [Rules Edit](/docs/user-guide/generated/rules-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

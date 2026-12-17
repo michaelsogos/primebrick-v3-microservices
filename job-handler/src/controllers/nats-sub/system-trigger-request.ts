@@ -23,8 +23,31 @@ import {
 } from "@primebrick/sdk";
 import { callerServiceCode } from "../../services/schedule-service.js";
 import { callableSubjectKnown } from "../../services/callable-catalog.js";
-import { materializeSystemJobs, type SystemJobDecl } from "../../services/system-triggers.js";
+import { materializeSystemJobs, retractSystemJobs, rearmSystemJobs, type SystemJobDecl } from "../../services/system-triggers.js";
 import { ScheduleDeclarationError } from "../../services/schedule-service.js";
+
+/** Keys payload shared by the retract/rearm cascade verbs. */
+function validateKeysPayload(raw: unknown): { keys: string[] } {
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r?.keys) || r.keys.some((k) => typeof k !== "string" || !/^[a-z0-9_][a-z0-9_.-]*$/.test(k as string))) {
+    throw new ScheduleDeclarationError("VALIDATION_ERROR", "keys must be an array of subject-safe job keys");
+  }
+  return r as { keys: string[] };
+}
+
+/** Namespace guard shared by the cascade verbs — same enforcement shape as
+ *  materialize: a service lifecycles ONLY rows keyed inside its own
+ *  `<svc>.` namespace. */
+function assertKeysInCallerNamespace(caller: string, keys: string[]): void {
+  for (const key of keys) {
+    if (!key.startsWith(`${caller}.`)) {
+      throw new ScheduleDeclarationError(
+        "FOREIGN_NAMESPACE",
+        `service "${caller}" cannot lifecycle "${key}" — keys live inside the caller's namespace`,
+      );
+    }
+  }
+}
 
 const RUN_AS = new Set(["originator", "author", "system"]);
 
@@ -82,7 +105,7 @@ function validateMaterialize(raw: unknown): { jobs: SystemJobDecl[] } {
 }
 
 export async function registerSystemTriggerRoutes(): Promise<void> {
-  await makeNatsRequestRoute(
+  await makeNatsRequestRoute<unknown, unknown>(
     [
       {
         subject: "jobs.ctl.triggers.materialize",
@@ -109,9 +132,33 @@ export async function registerSystemTriggerRoutes(): Promise<void> {
           return { results: await materializeSystemJobs(caller, jobs) };
         },
       } as const,
+      {
+        subject: "jobs.ctl.triggers.retract",
+        permissions: [], // `verify` replaces the user chain — service-only endpoint
+        verify: serviceLaneVerify,
+        validate: validateKeysPayload,
+        handler: async ({ request, msg }) => {
+          const caller = callerServiceCode(msg.headers?.get("user-agent") ?? undefined);
+          const { keys } = request as { keys: string[] };
+          assertKeysInCallerNamespace(caller, keys);
+          return { results: await retractSystemJobs(caller, keys) };
+        },
+      } as const,
+      {
+        subject: "jobs.ctl.triggers.rearm",
+        permissions: [], // `verify` replaces the user chain — service-only endpoint
+        verify: serviceLaneVerify,
+        validate: validateKeysPayload,
+        handler: async ({ request, msg }) => {
+          const caller = callerServiceCode(msg.headers?.get("user-agent") ?? undefined);
+          const { keys } = request as { keys: string[] };
+          assertKeysInCallerNamespace(caller, keys);
+          return { results: await rearmSystemJobs(caller, keys) };
+        },
+      } as const,
     ],
     { serviceCode: "job" },
   );
 
-  logger.done("nats route registered: jobs.ctl.triggers.materialize", { tags: ["jobs"] });
+  logger.done("nats route registered: jobs.ctl.triggers.materialize/retract/rearm", { tags: ["jobs"] });
 }

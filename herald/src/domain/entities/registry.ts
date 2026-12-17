@@ -10,6 +10,7 @@ import { EmailTemplateEntity } from "./email_template_entity.js";
 import { EmailTemplateSectionEntity } from "./email_template_section_entity.js";
 import { SenderLogEntity } from "./sender_log_entity.js";
 import { ConfigEntryEntity } from "./config_entry_entity.js";
+import { NotificationRuleEntity } from "./notification_rule_entity.js";
 
 export const ENTITY_REGISTRY = [
   ProviderEntity,
@@ -17,7 +18,8 @@ export const ENTITY_REGISTRY = [
   EmailTemplateSectionEntity,
   SenderLogEntity,
   ConfigEntryEntity,
+  NotificationRuleEntity,
 ] as const;
 
-export { ProviderEntity, EmailTemplateEntity, EmailTemplateSectionEntity, SenderLogEntity, ConfigEntryEntity };
+export { ProviderEntity, EmailTemplateEntity, EmailTemplateSectionEntity, SenderLogEntity, ConfigEntryEntity, NotificationRuleEntity };
 export type { EntityClass };
