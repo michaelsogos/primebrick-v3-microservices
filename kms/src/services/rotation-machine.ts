@@ -134,6 +134,12 @@ export async function commitRotation(
     rotation_id: rotationId,
     generation,
   });
+
+  // the completion inspection starts NOW, in-process — retirement never
+  // waits for a restart. Singular by construction, self-terminating at
+  // retirement.
+  startSweepInspectionLoop(ports);
+  inspectRotation(ports).catch(() => undefined);
 }
 
 /** Publish the current RAM window as the rendezvous payload — the writer
@@ -272,19 +278,43 @@ export async function recoverRotationAtBoot(ports: RotationPorts): Promise<NodeJ
     await ports.publishEvent("kms.rotation_committed");
   }
 
-  // the sweeping inspection loop — poll-based completion derivation (D9.12:
-  // inspection is the truth; no completion event needs to be reliable).
-  // Unref'd — custody never keeps a process alive.
+  // the sweeping inspection loop — the same machinery the commit path
+  // starts in-process. One immediate tick — a boot into an already-complete
+  // fleet retires fast.
+  inspectRotation(ports).catch(() => undefined);
+  return startSweepInspectionLoop(ports);
+}
+
+/** The sweeping inspection loop — poll-based completion derivation (D9.12:
+ *  inspection is the truth; no completion event needs to be reliable).
+ *  Started BOTH by boot recovery AND by the commit path itself: a rotation
+ *  committed in a living process must inspect without waiting for a restart
+ *  (the M9 in-session evidence — the state sat in sweeping with the fleet
+ *  already complete). Singular per process by construction — a second start
+ *  is the same loop, never a duplicate. Unref'd — custody never keeps a
+ *  process alive. */
+let inspectionLoop: NodeJS.Timeout | null = null;
+export function startSweepInspectionLoop(ports: RotationPorts): NodeJS.Timeout {
+  if (inspectionLoop !== null) return inspectionLoop;
   const timer = setInterval(() => {
-    inspectRotation(ports).catch((err) => {
-      ports.log("rotation inspection tick failed — will retry next tick", {
-        tags: ["kms", "rotation"],
-        error: err instanceof Error ? err.message : String(err),
+    inspectRotation(ports)
+      .then((status) => {
+        // retirement is terminal for the loop — inspectRotation returns null
+        // both when nothing is in-flight and right after retiring; the next
+        // rotation's commit restarts the loop through the same guard.
+        if (status === null && inspectionLoop !== null) {
+          clearInterval(inspectionLoop);
+          inspectionLoop = null;
+        }
+      })
+      .catch((err) => {
+        ports.log("rotation inspection tick failed — will retry next tick", {
+          tags: ["kms", "rotation"],
+          error: err instanceof Error ? err.message : String(err),
+        });
       });
-    });
   }, 5000);
   timer.unref();
-  // one immediate tick — a boot into an already-complete fleet retires fast.
-  inspectRotation(ports).catch(() => undefined);
+  inspectionLoop = timer;
   return timer;
 }
