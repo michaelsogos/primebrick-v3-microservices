@@ -5,7 +5,7 @@
    *
    * The notification rule is the SETTING that arms a job-handler trigger
    * (arch-notification-system S2): this form is where the admin authors it —
-   * the ratified UX requirements (2026-12-17): template picker over herald's
+   * the ratified UX requirements (2026-12-17 + S3 event mode): template picker over herald's
    * own catalog WITH preview, language mode fixed/actor orthogonal to the
    * template (fixed default en), recipients 1..N editor (the rule's purpose),
    * census-driven event picker, variables mapper onto the event payload.
@@ -40,7 +40,7 @@
   let name = $state('');
   let eventSubject = $state('');
   let templateCode = $state('');
-  let languageMode = $state<'fixed' | 'actor'>('fixed');
+  let languageMode = $state<'fixed' | 'actor' | 'event'>('fixed');
   let language = $state('en-US');
   let recipients = $state<RecipientRow[]>([{ mode: 'static', value: '' }]);
   let variables = $state<VariableRow[]>([]);
@@ -101,7 +101,7 @@
           name = (row.name as string) ?? '';
           eventSubject = (row.event_subject as string) ?? '';
           templateCode = (row.template_code as string) ?? '';
-          languageMode = row.language_mode === 'actor' ? 'actor' : 'fixed';
+          languageMode = row.language_mode === 'actor' || row.language_mode === 'event' ? row.language_mode : 'fixed';
           language = (row.language as string) ?? 'en-US';
           recipients = Array.isArray(row.recipients) && row.recipients.length > 0
             ? row.recipients.map((r: any) =>
@@ -337,6 +337,10 @@
                 <label class="flex items-center gap-1.5 text-sm">
                   <input type="radio" name="rule-langmode" value="actor" bind:group={languageMode} />
                   {t('herald.rules.language_actor')}
+                </label>
+                <label class="flex items-center gap-1.5 text-sm">
+                  <input type="radio" name="rule-langmode" value="event" bind:group={languageMode} />
+                  {t('herald.rules.language_event')}
                 </label>
               </div>
             </div>

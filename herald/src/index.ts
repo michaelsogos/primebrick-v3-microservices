@@ -7,6 +7,7 @@ import { initDal, getDal, syncHeraldMesh, OWNED_SCHEMAS } from "./db/dal.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { subscribeToEmailSendRequests } from "./controllers/nats-sub/email-send.js";
 import { subscribeToNotifyRequests, notifyToSendRequest } from "./controllers/nats-sub/notify.js";
+import { reconcileProductDefaultRules } from "./modules/rules/product-defaults.js";
 import { EmailService } from "./services/email-service.js";
 import { subscribeToWebhooks, setWebhookApiKeyPort } from "./controllers/nats-sub/webhook-subscriber.js";
 import { compositeRouteHandler } from "./controllers/http/composite-route.js";
@@ -122,6 +123,10 @@ async function main(): Promise<void> {
         void emailService.sweepPending().catch(() => {});
       }, 60_000);
       await subscribeToWebhooks();
+      // Product-default rules reconcile (arch-notification-system S3) —
+      // creation-only, never resurrects user deletions, never overwrites
+      // admin tuning. Best-effort: failures log loud and retry next boot.
+      await reconcileProductDefaultRules();
     },
   });
 }

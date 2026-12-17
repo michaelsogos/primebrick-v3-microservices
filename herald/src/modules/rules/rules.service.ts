@@ -15,7 +15,7 @@
  * transactional with postgres), so the honest failure mode is a logged
  * divergence the next rule save converges — never a silent one.
  */
-import { DomainService, type Repository } from "@primebrick/dal-pg";
+import { DomainService, Filter, field, type Repository } from "@primebrick/dal-pg";
 import { logger } from "@primebrick/sdk";
 import { entityActor } from "../../db/entity-repo.js";
 import { NotificationRuleEntity } from "../../domain/entities/notification_rule_entity.js";
@@ -40,6 +40,17 @@ export class NotificationRulesService extends DomainService<NotificationRuleEnti
         defaultSort: { key: "updated_at", dir: "desc" },
       },
     });
+  }
+
+  /** Reconcile-anchor lookup — deleted rows INCLUDED by contract: a
+   *  soft-deleted product rule is user disablement, the tombstone the
+   *  boot reconcile must see to never resurrect. */
+  async findBySystemKey(key: string): Promise<(NotificationRuleEntity & Record<string, unknown>) | null> {
+    return (await this.svc.find(null, {
+      filters: [Filter.fieldValue(field(NotificationRuleEntity, "system_key"), "=", key)],
+      deletedRecords: "INCLUDED",
+      throwIfNotFound: false,
+    })) as (NotificationRuleEntity & Record<string, unknown>) | null;
   }
 
   override async create(body: Record<string, unknown>, tx?: Repository) {

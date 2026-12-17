@@ -13,7 +13,10 @@
  *
  * The payload_map compiled here is the ratified translation: recipients as
  * list items (const static addresses or paths into the event payload),
- * language as const (fixed) or actor_locale meta (actor mode), variables as
+ * language as const (fixed), actor_locale meta (actor mode) or the
+ * recipient-locale path (event mode — absent path resolves empty and the
+ * herald render chain owns org-default fallback, the ratified D-L2 chain),
+ * variables as
  * the map entries the rule carries — plus the platform-owned request id
  * injector and the rule correlation key.
  */
@@ -41,7 +44,9 @@ export function ruleToSystemJobDecl(rule: Record<string, unknown>): SystemJobDec
     language_iso:
       rule.language_mode === "actor"
         ? { kind: "meta", meta: "actor_locale" }
-        : { kind: "const", value: rule.language ?? "en" },
+        : rule.language_mode === "event"
+          ? { kind: "path", path: "$.notification.user_locale" }
+          : { kind: "const", value: rule.language ?? "en" },
     to: { kind: "list", items: rule.recipients },
     rule_uuid: { kind: "const", value: rule.uuid },
   };

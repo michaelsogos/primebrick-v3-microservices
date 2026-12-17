@@ -2,6 +2,8 @@ import {
   Column,
   Entity,
   Key,
+  Unique,
+  UniqueIndex,
   type UUID,
   EntityBase,
   Auditable,
@@ -21,6 +23,7 @@ import {
  * the rule is the setting, the trigger is the operative artifact.
  */
 @Entity("notification_rules")
+@UniqueIndex({ name: "notification_rules_system_key_uq" })
 export class NotificationRuleEntity
   extends Deletable(Auditable(EntityBase)) {
   @Key()
@@ -69,4 +72,13 @@ export class NotificationRuleEntity
    *  event payload. */
   @Column({ pgType: "jsonb", nullable: true })
   variables_map?: unknown;
+
+  /** Reconcile anchor for code-declared product-default rules (the job
+   *  triggers vocabulary, same semantics) — NULL on user-authored rows,
+   *  written ONLY by the boot reconcile, never editable via the governed
+   *  surface. Soft-deleted rows keep it: the tombstone IS the
+   *  never-resurrect enforcement. */
+  @Unique("notification_rules_system_key_uq", 0)
+  @Column({ length: 150, nullable: true })
+  system_key?: string;
 }
