@@ -90,7 +90,12 @@ export async function bootKmsRuntime(): Promise<void> {
    *  is pull-based at boot, the event is a live-consumer optimization. */
   const publishPullTrigger = async (subject: string): Promise<void> => {
     try {
-      await NatsClient.publish(subject, { at: new Date().toISOString() });
+      // ephemeral-lossy core publish, never the JetStream durable path: a
+      // pull trigger is a live-consumer optimization by doctrine — boot
+      // self-heal is the truth — and the durable path pays an ack timeout
+      // for subjects no stream captures (the kms.* events are deliberately
+      // streamless: nothing needs their persistence).
+      await NatsClient.publishEphemeralLossy(subject, { at: new Date().toISOString() });
     } catch (err) {
       logger.warn("kms mesh event publish failed — pull doctrine means no custody impact", {
         tags: ["kms"],
