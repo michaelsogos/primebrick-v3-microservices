@@ -56,7 +56,7 @@ import {
 
 export type ComposerStatus = 'ready' | 'submitted' | 'streaming' | 'error';
 
-const WIRE_URL = '/api/v1/ai/chat';
+const WIRE_URL = '/svc/ai/api/v1/actions/ai-chat';
 // The conversations/messages surface is the canonical entity CRUD —
 // `/api/v1/entities/ai_conversation|ai_message/list` on the 'ai' service-api
 // slot (bound to /svc/ai by the host). The bespoke /api/v1/ai/conversations

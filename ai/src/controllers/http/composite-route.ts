@@ -22,7 +22,7 @@ import { checkRateLimit } from "../../services/rate-limiter.js";
  * never drift from what is served.
  *
  *   GET  /api/v1/ai/health                          — AI-specific health (LLM connectivity + model info)
- *   POST /api/v1/ai/chat                             — chat endpoint (streaming via SSE)
+ *   POST /api/v1/actions/ai-chat                     — chat endpoint (streaming via SSE)
  *   GET  /api/v1/ai/conversations                    — list user's conversations
  *   POST /api/v1/ai/conversations                    — create a new conversation
  *   GET  /api/v1/ai/conversations/:uuid              — get a conversation with its messages
@@ -87,8 +87,10 @@ export const AI_ROUTES: RpcRoute[] = [
   },
 
   {
+    // Canonical action surface (ai-module-vertical-stream D2) — reached
+    // through the generic service proxy at /svc/ai/api/v1/actions/ai-chat.
     method: "POST",
-    path: "/api/v1/ai/chat",
+    path: "/api/v1/actions/ai-chat",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
     streaming: "sse",
