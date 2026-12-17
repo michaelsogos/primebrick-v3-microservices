@@ -23,7 +23,7 @@ import {
   type RpcRoute,
 } from "@primebrick/sdk";
 import { CeremonyStateError, CeremonyCodeMismatchError } from "../../services/ceremony-machine.js";
-import { getKmsRuntime, getFixtureOutbox, custodyStatus, KMS_FIXTURE_ENABLED } from "../../services/kms-runtime.js";
+import { getKmsRuntime, getFixtureOutbox, custodyStatus, KMS_FIXTURE_ENABLED, rotationInFlight } from "../../services/kms-runtime.js";
 
 /** Domain errors → RFC7807 400 with stable machine codes. Unknown errors
  *  rethrow untouched (they are bugs/infra failures → 500, honestly). */
@@ -60,7 +60,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "GET",
     path: "/api/v1/actions/kms-status",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE],
+    permissions: [Permission.KMS_INITIALIZE, Permission.KMS_ROTATE],
     openapi: {
       summary: "Mesh custody status",
       description:
@@ -141,9 +141,76 @@ export const kmsActionRoutes: RpcRoute[] = [
   },
   {
     method: "POST",
+    path: "/api/v1/actions/kms-rotation-initiate",
+    auth: "user",
+    permissions: [Permission.KMS_ROTATE],
+    // The ratified step-up (piece 11: permission kms.rotate + step-up MFA —
+    // same protection arithmetic as genesis). Rotation re-mints the master
+    // passphrase and re-distributes — the highest-impact routine operation.
+    mfa: { action: "rotate", target_resource: "kms_anchor" },
+    openapi: {
+      summary: "Initiate the rotation ceremony",
+      description:
+        "The piece-10 human ceremony: mints a NEW root generation and a NEW one-time master passphrase, Shamir-splits and distributes to the recipients (custodian refresh is free-form — never bound to the previous custodians). The passphrase returns ONE TIME. At the threshold commit the anchor rewraps every in-window generation, the mesh gains the new generation, and the fleet sweep begins — data stays readable through the whole cycle.",
+      tags: ["kms"],
+      requestSchema: {
+        type: "object",
+        required: ["recipients"],
+        properties: {
+          recipients: { type: "array", items: { type: "string", format: "email" }, minItems: 2 },
+        },
+      },
+    },
+    body: (raw): CeremonyInitiateBody => {
+      const body = raw as Record<string, unknown>;
+      const recipients = body?.recipients;
+      if (!Array.isArray(recipients) || recipients.length < 2) {
+        throw new ValidationError("Request body must be { recipients: string[] } with at least 2 recipients");
+      }
+      if (!recipients.every((r) => typeof r === "string" && EMAIL_RE.test(r))) {
+        throw new ValidationError("every recipient must be a valid email address");
+      }
+      return { recipients: recipients as string[] };
+    },
+    handler: async (ctx) => {
+      try {
+        const runtime = getKmsRuntime();
+        // rotation rotates, never births — genesis is a precondition.
+        const generation = runtime.store.currentGeneration();
+        if (generation === null || !runtime.store.anchorSealed()) {
+          throw new CeremonyStateError("rotation requires a sealed platform — the genesis ceremony is the birth path");
+        }
+        // the singular machine (D9.3): an active rotation state row means a
+        // rotation is already in-flight fleet-wide — refuse honestly BEFORE
+        // any ceremony material is minted. The partial unique index is the
+        // physical backstop; this is the truthful operator-facing refusal.
+        const active = await rotationInFlight();
+        if (active) {
+          throw new CeremonyStateError("a rotation is already in-flight — the state machine is singular by design; let it complete or investigate the stalled schema");
+        }
+        const { recipients } = ctx.body as CeremonyInitiateBody;
+        // the new root is minted NOW and travels the volatile pending channel
+        // exactly like the passphrase (D9.2): abort-harmless means a never-
+        // committed rotation root never existed. NEVER in PG, NEVER in logs.
+        const rootMaterial = randomBytes(32);
+        const nextGeneration = generation + 1;
+        const passphrase = await runtime.ceremony.initiate({
+          recipients,
+          threshold: 2,
+          kind: "rotation",
+          rotation: { generation: nextGeneration, root_material_b64: rootMaterial.toString("base64") },
+        });
+        return { initiated: true, passphrase, generation: nextGeneration };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+  {
+    method: "POST",
     path: "/api/v1/actions/kms-ceremony-vl1-ack",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE],
+    permissions: [Permission.KMS_INITIALIZE, Permission.KMS_ROTATE],
     openapi: {
       summary: "VL1 — operator engagement acknowledgment",
       description:
@@ -163,7 +230,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-vl2-confirm",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE],
+    permissions: [Permission.KMS_INITIALIZE, Permission.KMS_ROTATE],
     openapi: {
       summary: "VL2 — recipient delivery proof",
       description:
@@ -203,7 +270,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-abort",
     auth: "user",
-    permissions: [Permission.KMS_INITIALIZE],
+    permissions: [Permission.KMS_INITIALIZE, Permission.KMS_ROTATE],
     openapi: {
       summary: "Abort the pending ceremony",
       description:

@@ -12,6 +12,7 @@ import {
   syncMeshFromInfra,
   anchorExistsPg,
   getRedisClient,
+  wireRotationSweep,
 } from "@primebrick/sdk";
 import { logger } from "@primebrick/sdk";
 
@@ -87,4 +88,24 @@ export { getDal } from "@primebrick/dal-pg";
  */
 export function dalInfra(): Dal {
   return getDal();
+}
+
+/** Rotation sweep wiring — the piece-10 fork-C composition (boot self-heal
+ *  + event-driven liveness) shared identically across every FLE owner
+ *  service. Called once from onReady after the mesh boot sync; internal
+ *  triggers are fire-and-forget convergence, never boot-blocking (mixed-
+ *  generation reads are a legal steady state — piece 10.7). */
+export async function wireCrmRotationSweep(): Promise<void> {
+  if (meshStore === null) return;
+  await wireRotationSweep({
+    schema: "crm",
+    meshStore,
+    execute: async (sql, params) => {
+      // standards-exempt: getPool — rotation sweep executor port: infra
+      // custody seam mirroring the anchorExistsPg sanctioned pattern
+      const r = await getDal().getPool().query(sql, params as never[]);
+      return { rows: r.rows as Record<string, unknown>[] };
+    },
+    syncMesh: syncCrmMesh,
+  });
 }

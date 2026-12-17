@@ -6,7 +6,7 @@
  * — deliberately not env-configurable.
  */
 import { getDal, openFieldValue } from "@primebrick/dal-pg";
-import { assertDbEnv, wireEntityEventEmission, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, getRedisClient, logger } from "@primebrick/sdk";
+import { assertDbEnv, wireEntityEventEmission, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, getRedisClient, logger, wireRotationSweep } from "@primebrick/sdk";
 
 /**
  * Owned PG schemas — [0] = the primary/owned schema. The single source
@@ -91,3 +91,23 @@ export async function syncStorageMesh(): Promise<void> {
 }
 
 export { getDal } from "@primebrick/dal-pg";
+
+/** Rotation sweep wiring — the piece-10 fork-C composition (boot self-heal
+ *  + event-driven liveness) shared identically across every FLE owner
+ *  service. Called once from onReady after the mesh boot sync; internal
+ *  triggers are fire-and-forget convergence, never boot-blocking (mixed-
+ *  generation reads are a legal steady state — piece 10.7). */
+export async function wireStorageRotationSweep(): Promise<void> {
+  if (meshStore === null) return;
+  await wireRotationSweep({
+    schema: "storage",
+    meshStore,
+    execute: async (sql, params) => {
+      // standards-exempt: getPool — rotation sweep executor port: infra
+      // custody seam mirroring the anchorExistsPg sanctioned pattern
+      const r = await getDal().getPool().query(sql, params as never[]);
+      return { rows: r.rows as Record<string, unknown>[] };
+    },
+    syncMesh: syncStorageMesh,
+  });
+}

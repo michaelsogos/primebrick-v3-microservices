@@ -17,7 +17,7 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
+import { encodeMeshWindow, decodeMeshWindow } from "@primebrick/sdk";
 
 export const MESH_ROOT_KEY = "kms:mesh:root";
 
@@ -38,39 +38,27 @@ export interface GenesisOutcome {
   action: "generated" | "adopted";
   generation: number;
   rootMaterial: Buffer;
+  /** The full in-window generation set — absent only at fresh genesis
+   *  (single-generation by definition). Consumers adopt window-wide. */
+  window?: Map<number, Buffer>;
   anchorSealed: boolean;
 }
 
-/** Mesh rendezvous payload — generation + root inside the trusted substrate. */
-interface MeshPayload {
-  generation: number;
-  root_material_b64: string;
-}
-
-const encodeMesh = (payload: MeshPayload): string => extJsonStringify(payload);
-
-const decodeMesh = (raw: string): MeshPayload => {
-  const parsed = extJsonParse<MeshPayload>(raw);
-  // ext-json decodes every integer as bigint (bigint-safe by construction) —
-  // normalize before the safe-integer validation or the adoption of any
-  // existing mesh state integrity-fails falsely.
-  const generation = typeof parsed.generation === "bigint" ? Number(parsed.generation) : parsed.generation;
-  if (!Number.isSafeInteger(generation) || generation < 1) {
-    throw new Error("mesh rendezvous corrupt: generation is not a positive integer");
-  }
-  const root = Buffer.from(parsed.root_material_b64 ?? "", "base64");
-  if (root.length !== 32) {
-    throw new Error("mesh rendezvous corrupt: root material is not 32 bytes");
-  }
-  return { generation, root_material_b64: parsed.root_material_b64 };
-};
-
 const adopt = async (ports: GenesisPorts, raw: string): Promise<GenesisOutcome> => {
-  const mesh = decodeMesh(raw);
+  // the shared window codec (D9.11) — the rendezvous carries the full
+  // generation window in the canonical shape; legacy single-generation
+  // payloads decode as a one-entry window. Boot adoption is window-wide:
+  // every generation the fleet still needs converges into RAM.
+  const window = decodeMeshWindow(raw);
+  let current = 0;
+  for (const generation of window.keys()) {
+    if (generation > current) current = generation;
+  }
   return {
     action: "adopted",
-    generation: mesh.generation,
-    rootMaterial: Buffer.from(mesh.root_material_b64, "base64"),
+    generation: current,
+    rootMaterial: window.get(current) ?? Buffer.alloc(0),
+    window,
     anchorSealed: await ports.anchorExists(),
   };
 };
@@ -88,7 +76,7 @@ export async function runGenesis(ports: GenesisPorts): Promise<GenesisOutcome> {
   }
 
   const rootMaterial = randomBytes(32);
-  const payload = encodeMesh({ generation: 1, root_material_b64: rootMaterial.toString("base64") });
+  const payload = encodeMeshWindow(new Map([[1, rootMaterial]]));
   const won = await ports.redisSetNx(MESH_ROOT_KEY, payload);
   if (!won) {
     // lost the race — the winner's payload is the truth; adopt read-only.

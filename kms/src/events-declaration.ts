@@ -18,5 +18,15 @@ export const KMS_EVENTS: ModuleEventsDecl = {
       label_key: "kms.events.anchor_committed.label",
       description_key: "kms.events.anchor_committed.description",
     },
+    {
+      subject: "kms.rotation_committed",
+      label_key: "kms.events.rotation_committed.label",
+      description_key: "kms.events.rotation_committed.description",
+    },
+    {
+      subject: "kms.rotation_retired",
+      label_key: "kms.events.rotation_retired.label",
+      description_key: "kms.events.rotation_retired.description",
+    },
   ],
 };

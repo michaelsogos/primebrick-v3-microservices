@@ -3,7 +3,7 @@ import "reflect-metadata";
 import { join } from "node:path";
 import { createMicroservice, logger, pgServerBanner, CachingApiKeyPort, NatsApiKeyPort, getSdkCachePort } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
-import { initDal, getDal, syncHeraldMesh, OWNED_SCHEMAS } from "./db/dal.js";
+import { initDal, getDal, syncHeraldMesh, OWNED_SCHEMAS , wireHeraldRotationSweep} from "./db/dal.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { subscribeToEmailSendRequests } from "./controllers/nats-sub/email-send.js";
 import { subscribeToNotifyRequests, notifyToSendRequest } from "./controllers/nats-sub/notify.js";
@@ -95,6 +95,8 @@ async function main(): Promise<void> {
       // the Redis cache, BEFORE any dispatch/write can touch a secured
       // column: fail-closed covers the window before it.
       await syncHeraldMesh();
+      // piece-10 fork-C rotation sweep wiring — boot self-heal + event liveness
+      await wireHeraldRotationSweep();
       const emailService = new EmailService();
       subscribeToEmailSendRequests(async (request, actorId) => {
         const accepted = await emailService.acceptSend(request, actorId);

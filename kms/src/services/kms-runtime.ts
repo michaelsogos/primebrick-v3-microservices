@@ -29,6 +29,7 @@ import {
 import { getDal } from "../db/dal.js";
 import { runGenesis } from "./genesis-engine.js";
 import { CeremonyMachine } from "./ceremony-machine.js";
+import { commitRotation, recoverRotationAtBoot, type RotationPorts } from "./rotation-machine.js";
 
 /** Dev-fixture capture — the mailbox stand-in. In production these codes
  *  exist ONLY inside the emails; KMS_FIXTURE=1 is a dev/test-only mode. */
@@ -108,7 +109,14 @@ export async function bootKmsRuntime(): Promise<void> {
     anchorExists,
     meshPublish: publishPullTrigger,
   });
-  store.adoptRoot(outcome.generation, outcome.rootMaterial);
+  // window-wide adoption (D9.11): the rendezvous carries every generation
+  // the fleet still needs — mid-rotation boots must converge the whole
+  // window, not just current. Fresh genesis is single-entry by definition.
+  if (outcome.window !== undefined) {
+    store.replaceWindow(outcome.window);
+  } else {
+    store.adoptRoot(outcome.generation, outcome.rootMaterial);
+  }
   if (outcome.anchorSealed) {
     store.markAnchorSealed();
   }
@@ -118,6 +126,23 @@ export async function bootKmsRuntime(): Promise<void> {
     generation: outcome.generation,
     anchor_sealed: outcome.anchorSealed,
   });
+
+  // Rotation ports — the piece-10 coordinator wired to the same substrate.
+  // pgQuery is the raw custody seam (standards-exempt like every custody
+  // table access here); publishEvent is the same pull-trigger channel.
+  const rotationPorts: RotationPorts = {
+    pgQuery: async (sql, params) => {
+      const res = await pool.query(sql, params as never[]);
+      return { rows: res.rows as Record<string, unknown>[] };
+    },
+    redisSet: async (key, value) => {
+      await redis.set(key, value);
+    },
+    publishEvent: publishPullTrigger,
+    meshStore: store,
+    meshRendezvousKey: "kms:mesh:root",
+    log: (message, meta) => logger.info(message, meta),
+  };
 
   const ceremony = new CeremonyMachine({
     pgInsert: async (row) => {
@@ -190,6 +215,13 @@ export async function bootKmsRuntime(): Promise<void> {
       }
       return root;
     },
+    rootGeneration: () => {
+      const generation = store.currentGeneration();
+      if (generation === null) {
+        throw new Error("mesh generation absent — the ceremony cannot label an anchor over nothing");
+      }
+      return generation;
+    },
     writeAnchor: async (row) => {
       await pool.query(
         'INSERT INTO kms.root_anchor (generation, wrapped_root) VALUES ($1, $2) ON CONFLICT (generation) DO NOTHING',
@@ -197,9 +229,38 @@ export async function bootKmsRuntime(): Promise<void> {
       );
       store.markAnchorSealed();
     },
+    // rotation commit delegates to the piece-10 coordinator — adopt/rewrap/
+    // state-entry/propagation ordering arithmetic lives there, never here.
+    commitRotation: async (input) => {
+      await commitRotation(rotationPorts, input);
+    },
   });
 
   runtime = { store, provider: new InternalKmsProvider(store), ceremony, genesisAction: outcome.action };
+
+  // rotation boot recovery — crash-gap closure (piece 10 fork C): a
+  // rotating-state row re-drives propagation idempotently, a sweeping row
+  // resumes the inspection loop. Never blocks boot completion on fleet
+  // sweeps — the loop is a background unref'd timer.
+  try {
+    await recoverRotationAtBoot(rotationPorts);
+  } catch (err) {
+    // recovery failure is loud but never boot-fatal: the rotation state is
+    // durable in PG, the next boot or the next inspect tick converges.
+    logger.warn("rotation boot recovery failed — state is durable, convergence deferred", {
+      tags: ["kms", "rotation"],
+      error: err,
+    });
+  }
+}
+
+/** Is a rotation in-flight fleet-wide? — the PG-metadata singularity probe
+ *  (D9.3). The route layer asks BEFORE minting any ceremony material; the
+ *  partial unique index remains the physical backstop. */
+export async function rotationInFlight(): Promise<boolean> {
+  const pool = getDal().getPool();
+  const res = await pool.query("SELECT 1 FROM kms.rotation WHERE state IN ('rotating', 'sweeping') LIMIT 1");
+  return res.rows.length > 0;
 }
 
 /** The custody dashboard truth — derived from GROUND TRUTH sources, never
@@ -225,6 +286,17 @@ export interface CustodyStatus {
     committed_at: string;
     generation: number;
     recipients: { share_index: number; recipient: string; confirmed: boolean }[];
+  } | null;
+  /** The in-flight rotation truth — null in steady state. Per-schema
+   *  completion is the fork-C sweep visibility contract (piece 10.5:
+   *  "sweeping deve essere visibile in FE") — metadata only, never key
+   *  material. */
+  rotation: {
+    rotation_id: string;
+    generation: number;
+    state: "rotating" | "sweeping";
+    started_at: string;
+    schemas: { schema: string; complete: boolean }[];
   } | null;
 }
 
@@ -268,11 +340,39 @@ export async function custodyStatus(): Promise<CustodyStatus> {
     };
   }
 
+  // rotation projection — the piece-10 fork-C state machine truth, read
+  // from the PG-metadata rows the inspection loop maintains. NEVER derived
+  // from RAM: a mid-rotation KMS restart must show the identical truth.
+  let rotation: CustodyStatus["rotation"] = null;
+  const rotationRows = await pool.query(
+    "SELECT rotation_id, generation, state, started_at FROM kms.rotation WHERE state IN ('rotating', 'sweeping') ORDER BY generation DESC LIMIT 1",
+  );
+  const activeRotation = rotationRows.rows[0] as
+    | { rotation_id: string; generation: number; state: "rotating" | "sweeping"; started_at: Date }
+    | undefined;
+  if (activeRotation) {
+    const schemaRows = await pool.query(
+      "SELECT schema, completed_at FROM kms.rotation_schema WHERE rotation_id = $1 ORDER BY schema",
+      [activeRotation.rotation_id],
+    );
+    rotation = {
+      rotation_id: activeRotation.rotation_id,
+      generation: Number(activeRotation.generation),
+      state: activeRotation.state,
+      started_at: activeRotation.started_at.toISOString(),
+      schemas: (schemaRows.rows as { schema: string; completed_at: Date | null }[]).map((r) => ({
+        schema: r.schema,
+        complete: r.completed_at !== null,
+      })),
+    };
+  }
+
   return {
     mesh_root_present: rt.store.currentGeneration() !== null,
     anchor_sealed: anchorRow !== undefined,
     generation: anchorRow?.generation ?? rt.store.currentGeneration(),
     ceremony,
     last_ceremony: lastCeremony,
+    rotation,
   };
 }

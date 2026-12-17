@@ -20,9 +20,10 @@
  *   the volatile store; it exists only in the recipients' custody.
  */
 
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import { shamirSplit } from "./shamir.js";
+import { sealAnchorWithPassphrase, openAnchorWithPassphrase } from "./anchor-seal.js";
 
 /** Illegal state transition — the ceremony flow is guided, never freeform. */
 export class CeremonyStateError extends Error {
@@ -54,55 +55,33 @@ export interface CeremonyPorts {
   publishEvent(subject: string): Promise<void>;
   /** The current mesh root — the ceremony wraps THIS into the anchor. */
   rootMaterial(): Buffer;
+  /** The current mesh generation — the anchor row label. Optional only for
+   *  backward compat with pre-M9 test wiring; production runtime wires it. */
+  rootGeneration?(): number;
   /** Atomic anchor write — root wrapped with the passphrase, in PG. */
   writeAnchor(row: Record<string, unknown>): Promise<void>;
+  /** Rotation commit — REQUIRED whenever a rotation ceremony can be
+   *  initiated. The rotation commit sequence is physically different from
+   *  genesis (feature-field-security-fle piece 10 + D9.1/D9.2): adopt the
+   *  minted root into the mesh, rewrap EVERY in-window anchor generation
+   *  with the new passphrase, enter the rotation state machine, propagate.
+   *  The machine delegates wholesale because the ordering invariants are
+   *  the rotation module's own arithmetic. MUST be idempotent — boot
+   *  recovery re-drives it for a threshold-met pending rotation. */
+  commitRotation?(input: {
+    passphrase: string;
+    ceremonyId: string;
+    generation: number;
+    rootMaterial: Buffer;
+  }): Promise<void>;
 }
 
 type MachineState = "idle" | "initiated" | "vl1_acked" | "committed";
 
 const VOLATILE_KEY = "kms:ceremony:pending";
 
-/** Self-describing anchor envelope: the scrypt salt travels inside the blob
- *  so verification needs nothing beyond passphrase + blob. */
-const ANCHOR_SEAL_VERSION = "anchorseal:v1";
-
 const fingerprint = (code: string): string => createHash("sha256").update(code, "utf8").digest("hex");
 
-const sealWithPassphrase = (passphrase: string, plaintext: Buffer): string => {
-  const salt = randomBytes(16);
-  const key = scryptSync(passphrase, salt, 32);
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const body = Buffer.concat([cipher.update(plaintext), cipher.final(), cipher.getAuthTag()]);
-  return `${ANCHOR_SEAL_VERSION}:${salt.toString("base64url")}:${iv.toString("base64url")}:${body.toString("base64url")}`;
-};
-
-/** Intrinsic AEAD verification — a wrong passphrase integrity-fails the
- *  GCM tag. No verifier/hash of the passphrase exists anywhere. */
-const openWithPassphrase = (passphrase: string, blob: string): Buffer | null => {
-  const parts = blob.split(":");
-  if (parts.length !== 5 || `${parts[0]}:${parts[1]}` !== ANCHOR_SEAL_VERSION) return null;
-  const [, , saltB64, ivB64, bodyB64] = parts;
-  const salt = Buffer.from(saltB64, "base64url");
-  const iv = Buffer.from(ivB64, "base64url");
-  const raw = Buffer.from(bodyB64, "base64url");
-  if (raw.length < 17) return null;
-  const key = scryptSync(passphrase, salt, 32);
-  try {
-    const decipher = createDecipheriv("aes-256-gcm", key, iv);
-    decipher.setAuthTag(raw.subarray(raw.length - 16));
-    return Buffer.concat([decipher.update(raw.subarray(0, raw.length - 16)), decipher.final()]);
-  } catch {
-    return null;
-  }
-};
-
-/** The volatile pending shape — the COMPLETE pending ceremony state. It
- *  lives in Redis (survives a KMS restart, dies with a Redis flush — the
- *  abort-harmless boundary): the ratified multi-day async VL2 window must
- *  not break when the service restarts mid-ceremony, so phase/confirmations
- *  persist here and the machine reconstructs lazily. The passphrase travels
- *  inside because commit needs it — scrubbed forever at commit/abort. */
 export interface PendingCeremony {
   ceremony_id: string;
   passphrase: string;
@@ -111,6 +90,14 @@ export interface PendingCeremony {
   phase: "initiated" | "vl1_acked";
   confirmed: number[];
   initiated_at: string;
+  /** Ceremony kind — absent means genesis (backward compat with pre-M9
+   *  in-flight pendings; rotation pendings always carry it). */
+  kind?: "genesis" | "rotation";
+  /** Rotation-only opaque payload — the minted root material travels the
+   *  same volatile channel as the passphrase (D9.2): abort-harmless means
+   *  a never-committed rotation root never existed. NEVER in PG, NEVER in
+   *  logs — same trust domain exactly. */
+  rotation?: { generation: number; root_material_b64: string };
 }
 
 /** The dashboard-safe pending projection — NEVER the passphrase, never a
@@ -151,6 +138,16 @@ export class CeremonyMachine {
       recipient: r.recipient,
       fingerprint: r.fingerprint,
     }));
+    // kind/rotation must survive reconstruction exactly — the commit branch
+    // depends on them and ext-json bigint-decoding would silently corrupt
+    // the rotation generation without normalization (the M2 lesson repeats
+    // at every parse boundary).
+    const rotation = parsed.rotation
+      ? {
+          generation: asNumber((parsed.rotation as { generation: unknown }).generation),
+          root_material_b64: (parsed.rotation as { root_material_b64: string }).root_material_b64,
+        }
+      : undefined;
     const pending: PendingCeremony = {
       ceremony_id: typeof parsed.ceremony_id === "string" ? parsed.ceremony_id : "",
       passphrase: parsed.passphrase,
@@ -159,6 +156,8 @@ export class CeremonyMachine {
       phase: parsed.phase === "vl1_acked" ? "vl1_acked" : "initiated",
       confirmed: Array.isArray(parsed.confirmed) ? parsed.confirmed.map((c) => asNumber(c)) : [],
       initiated_at: typeof parsed.initiated_at === "string" ? parsed.initiated_at : "",
+      ...(parsed.kind !== undefined ? { kind: parsed.kind } : {}),
+      ...(rotation !== undefined ? { rotation } : {}),
     };
     if (this.state === "idle") {
       this.state = pending.phase;
@@ -191,6 +190,8 @@ export class CeremonyMachine {
         recipient: r.recipient,
         confirmed: this.confirmedShares.has(r.index) || pending.confirmed.includes(r.index),
       })),
+      ...(pending.kind !== undefined ? { kind: pending.kind } : {}),
+      ...(pending.rotation !== undefined ? { rotation_generation: pending.rotation.generation } : {}),
     };
   }
 
@@ -198,7 +199,12 @@ export class CeremonyMachine {
    *  recipient share+code, persist ONLY fingerprints/metadata. Returns the
    *  passphrase exactly once — the VL1 surface displays it; the system then
    *  holds it only in the volatile pending store until commit scrubs it. */
-  async initiate(options: { recipients: string[]; threshold: number }): Promise<string> {
+  async initiate(options: {
+    recipients: string[];
+    threshold: number;
+    kind?: "genesis" | "rotation";
+    rotation?: { generation: number; root_material_b64: string };
+  }): Promise<string> {
     // Restart-aware: a volatile pending IS a live ceremony even when RAM was
     // lost — re-initiation is never a silent redo, abort is the explicit path.
     const existing = await this.syncFromVolatile();
@@ -243,6 +249,8 @@ export class CeremonyMachine {
       phase: "initiated",
       confirmed: [],
       initiated_at: new Date().toISOString(),
+      ...(options.kind !== undefined ? { kind: options.kind } : {}),
+      ...(options.rotation !== undefined ? { rotation: options.rotation } : {}),
     };
     await this.ports.volatileSet(VOLATILE_KEY, extJsonStringify(volatilePending));
     this.state = "initiated";
@@ -299,19 +307,39 @@ export class CeremonyMachine {
     }
   }
 
-  /** Commit — ordering invariant: anchor BEFORE distribution. */
+  /** Commit — ordering invariant: anchor BEFORE distribution for genesis;
+   *  the rotation path delegates to its own module because its arithmetic
+   *  differs physically (piece 10: adopt/rewrap/state-entry, never a plain
+   *  anchor write). */
   private async commit(passphrase: string, ceremonyId: string): Promise<void> {
-    const root = this.ports.rootMaterial();
-    const wrapped = sealWithPassphrase(passphrase, root);
-    await this.ports.writeAnchor({ generation: 1, wrapped_root: wrapped });
+    const pending = await this.syncFromVolatile();
+    if (pending?.kind === "rotation") {
+      if (this.ports.commitRotation === undefined || pending.rotation === undefined) {
+        throw new CeremonyStateError("rotation ceremony without rotation commit wiring — the runtime is mis-composed");
+      }
+      await this.ports.commitRotation({
+        passphrase,
+        ceremonyId,
+        generation: pending.rotation.generation,
+        rootMaterial: Buffer.from(pending.rotation.root_material_b64, "base64"),
+      });
+    } else {
+      const root = this.ports.rootMaterial();
+      const wrapped = sealAnchorWithPassphrase(passphrase, root);
+      // genesis seals the CURRENT mesh generation — never a hardcoded 1:
+      // the first ceremony is generation 1 by construction, but the anchor
+      // label must always mirror the mesh truth or DR restores a lie.
+      const generation = this.ports.rootGeneration !== undefined ? this.ports.rootGeneration() : 1;
+      await this.ports.writeAnchor({ generation, wrapped_root: wrapped });
+      // distribution happens strictly after the anchor exists.
+      await this.ports.publishEvent("kms.anchor_committed");
+    }
     // the commit marker row — the exact derivation source for the custody
     // dashboard's last-ceremony metadata (never ambiguous across redos).
     await this.ports.pgInsert({ kind: "ceremony_committed", ceremony_id: ceremonyId });
     // scrub first-degree custody material: the system forgets the passphrase
     // forever — it now lives only in the recipients' Shamir custody.
     await this.ports.volatileDelete(VOLATILE_KEY);
-    // distribution happens strictly after the anchor exists.
-    await this.ports.publishEvent("kms.anchor_committed");
     this.state = "committed";
   }
 
@@ -329,7 +357,7 @@ export class CeremonyMachine {
   /** Verify a passphrase against an anchor blob — intrinsic AEAD: correct
    *  passphrase opens, wrong one integrity-fails. Never a hash comparison. */
   async verifyPassphrase(passphrase: string, wrappedRoot: string): Promise<boolean> {
-    const opened = openWithPassphrase(passphrase, wrappedRoot);
+    const opened = openAnchorWithPassphrase(passphrase, wrappedRoot);
     return opened !== null && opened.length === 32;
   }
 }
