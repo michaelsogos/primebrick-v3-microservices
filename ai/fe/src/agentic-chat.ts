@@ -8,12 +8,17 @@
  * reactive shell.
  */
 
+import type { WireToolPart } from './agentic-wire.js';
+
 export type ChatRole = 'user' | 'assistant';
 
 export interface ChatMessage {
 	id: string;
 	role: ChatRole;
 	text: string;
+	/** Tool invocations of this turn (L1.c) — the assistant bubble
+	 *  renders what the brain asked and what happened. */
+	tool_parts?: WireToolPart[];
 }
 
 export interface ChatState {

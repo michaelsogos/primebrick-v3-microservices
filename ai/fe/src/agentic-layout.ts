@@ -51,6 +51,14 @@ export function flipMode(state: AgenticLayoutState): AgenticLayoutState {
 	};
 }
 
+/** Idempotent canvas opening — the wire-driven `open_canvas` tool semantic:
+ *  asking for an already-open canvas is a no-op truth, never a flip back.
+ *  Distinct from flipMode, which is the user's toggle gesture. */
+export function openLavagnaMode(state: AgenticLayoutState): AgenticLayoutState {
+	if (state.mode === 'lavagna') return state;
+	return { ...state, mode: 'lavagna', sessionsOverlayOpen: false };
+}
+
 function validateSizes(sizes: number[]): void {
 	if (sizes.length !== 2) throw new Error('agentic-layout: exactly two panes per mode');
 	if (!sizes.every((v) => Number.isFinite(v) && v > 0)) {

@@ -14,6 +14,7 @@ import type { DeepReadonly } from '@primebrick/ui';
 import {
 	createAgenticLayout,
 	flipMode,
+	openLavagnaMode,
 	openSessionsOverlay,
 	closeSessionsOverlay,
 	setConversationSizes,
@@ -50,6 +51,9 @@ export function useAgenticLayout() {
 		},
 		flip(): void {
 			apply(flipMode(_state));
+		},
+		open_lavagna(): void {
+			apply(openLavagnaMode(_state));
 		},
 		open_overlay(): void {
 			apply(openSessionsOverlay(_state));

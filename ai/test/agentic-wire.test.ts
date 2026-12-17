@@ -27,6 +27,10 @@ import {
 	type SseFrame,
 } from '../fe/src/agentic-wire.js';
 
+function frame(event: string, data: unknown): SseFrame {
+	return { event, data: JSON.stringify(data) };
+}
+
 describe('sse parser — frame extraction across chunk boundaries', () => {
 	it('extracts a complete frame from a single chunk', () => {
 		const parser = create_sse_parser();
@@ -74,9 +78,6 @@ describe('sse parser — frame extraction across chunk boundaries', () => {
 });
 
 describe('wire reduction — stream dialect → transcript model', () => {
-	function frame(event: string, data: unknown): SseFrame {
-		return { event, data: JSON.stringify(data) };
-	}
 
 	it('text-delta events accumulate the streaming text in order', () => {
 		const state = create_stream_state();
@@ -110,11 +111,80 @@ describe('wire reduction — stream dialect → transcript model', () => {
 		expect(state.streaming_text).toBe('metà rispo');
 	});
 
-	it('tool-era events are transparently ignored in L1.b — never crash the reduction', () => {
+	it('unknown events stay transparent — one unrecognized frame never kills the turn', () => {
 		const state = create_stream_state();
-		reduce_wire_event(state, frame('tool-call', { tool: 'search_docs', args: {} }));
-		reduce_wire_event(state, frame('client-tool-call', { tool_call_id: 'x', tool: 'navigate', args: {} }));
+		reduce_wire_event(state, frame('reasoning-delta', { text: 'penso' }));
+		reduce_wire_event(state, frame('source', { url: 'x' }));
 		expect(state.status).toBe('streaming');
 		expect(state.streaming_text).toBe('');
+		expect(state.tool_parts).toEqual([]);
+	});
+});
+
+/**
+ * L1.c — tool events reduce into renderable tool parts. The wire dialect
+ * (composite-route.ts:223-229) emits tool-call for every call, additionally
+ * client-tool-call for caller-executed ones, tool-result only for
+ * server-executed ones. The chrome renders parts — never raw wire.
+ */
+describe('reduce_wire_event — tool era (L1.c)', () => {
+	it('a server tool-call reduces into a called tool part carrying the args', () => {
+		const state = create_stream_state();
+		reduce_wire_event(state, frame('tool-call', { tool: 'search_docs', args: { query: 'rbac' } }));
+		expect(state.tool_parts).toHaveLength(1);
+		expect(state.tool_parts[0]).toMatchObject({
+			kind: 'server',
+			tool: 'search_docs',
+			state: 'called',
+			args: { query: 'rbac' },
+		});
+	});
+
+	it('tool-result resolves the pending part for the same tool — output preserved', () => {
+		const state = create_stream_state();
+		reduce_wire_event(state, frame('tool-call', { tool: 'search_docs', args: { query: 'rbac' } }));
+		reduce_wire_event(state, frame('tool-result', { tool: 'search_docs', result: { results: [] } }));
+		expect(state.tool_parts[0].state).toBe('result');
+		expect(state.tool_parts[0].result).toEqual({ results: [] });
+	});
+
+	it('client-tool-call converts the pending part into a client part carrying the call id', () => {
+		const state = create_stream_state();
+		reduce_wire_event(state, frame('tool-call', { tool: 'open_canvas', args: {} }));
+		reduce_wire_event(state, frame('client-tool-call', { tool_call_id: 'call_1', tool: 'open_canvas', args: {} }));
+		expect(state.tool_parts).toHaveLength(1);
+		expect(state.tool_parts[0]).toMatchObject({
+			kind: 'client',
+			tool: 'open_canvas',
+			state: 'pending',
+			tool_call_id: 'call_1',
+		});
+	});
+
+	it('two pending client calls coexist — the queue is the wire truth, never collapsed', () => {
+		const state = create_stream_state();
+		reduce_wire_event(state, frame('tool-call', { tool: 'open_canvas', args: {} }));
+		reduce_wire_event(state, frame('client-tool-call', { tool_call_id: 'c1', tool: 'open_canvas', args: {} }));
+		reduce_wire_event(state, frame('tool-call', { tool: 'navigate', args: { route: '/x' } }));
+		reduce_wire_event(state, frame('client-tool-call', { tool_call_id: 'c2', tool: 'navigate', args: { route: '/x' } }));
+		expect(state.tool_parts).toHaveLength(2);
+		expect(state.tool_parts[1]).toMatchObject({ tool_call_id: 'c2', tool: 'navigate', state: 'pending' });
+	});
+
+	it('text keeps accumulating alongside tool parts — interleaved turns never lose either', () => {
+		const state = create_stream_state();
+		reduce_wire_event(state, frame('text-delta', { text: 'apro ' }));
+		reduce_wire_event(state, frame('tool-call', { tool: 'open_canvas', args: {} }));
+		reduce_wire_event(state, frame('client-tool-call', { tool_call_id: 'c1', tool: 'open_canvas', args: {} }));
+		reduce_wire_event(state, frame('text-delta', { text: 'la lavagna' }));
+		expect(state.streaming_text).toBe('apro la lavagna');
+		expect(state.tool_parts).toHaveLength(1);
+	});
+
+	it('a tool-result for an unknown tool is inert truth — never a phantom part', () => {
+		const state = create_stream_state();
+		reduce_wire_event(state, frame('tool-result', { tool: 'ghost', result: 1 }));
+		expect(state.tool_parts).toEqual([]);
+		expect(state.status).toBe('streaming');
 	});
 });

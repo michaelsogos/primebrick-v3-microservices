@@ -17,7 +17,7 @@
 	 * sessions/chat arrive in L1/L2; the panes below are honest skeletons.
 	 */
 	import { getT, Button, SplitPaneView, cn } from '@primebrick/ui';
-	import { Conversation, AiMessage, AiResponse, PromptInput } from '@primebrick/ui';
+	import { Conversation, AiMessage, AiResponse, PromptInput, AiTool, AiConfirmation } from '@primebrick/ui';
 	import type { ModulePageHost } from '@primebrick/ui';
 	import type { PaneSpec } from '@primebrick/ui';
 	import { LayoutDashboard, MessagesSquare, PanelLeftOpen, X } from '@primebrick/ui/vendor/lucide';
@@ -30,7 +30,24 @@
 
 	const t = getT();
 	const layout = useAgenticLayout();
-	const chat = useAgenticWire();
+
+	// The page's client tools (L1.c): declared on every wire POST, executed
+	// locally ONLY after the user's explicit confirmation — the assistant
+	// never acts alone. open_canvas is the idempotent canvas opening.
+	const chat = useAgenticWire({
+		tools: [
+			{
+				name: 'open_canvas',
+				description:
+					'Open the canvas (lavagna) beside the conversation — the visual workspace where the assistant builds tables, forms and previews. Use when the user asks to see, open or work on the canvas.',
+				input_schema: { type: 'object', properties: {}, additionalProperties: false },
+				execute: () => {
+					layout.open_lavagna();
+					return { opened: true };
+				},
+			},
+		],
+	});
 
 	// The composer draft is bound only to drive the submit-disabled state;
 	// the submission text itself travels in the PromptInput message payload.
@@ -184,13 +201,60 @@
 						<AiMessage.Root from={msg.role} data-testid="agentic-chat-message">
 							<AiMessage.Content>
 								{#if msg.role === 'assistant'}
-									<AiResponse.Response content={msg.text} />
+									{#if msg.tool_parts && msg.tool_parts.length > 0}
+										{#each msg.tool_parts as part, pi (pi)}
+											<div data-testid="agentic-chat-tool" data-tool={part.tool} data-state={part.state}>
+												<AiTool.Root>
+													<AiTool.Header
+														type={part.tool}
+														state={part.state === 'result' ? 'output-available' : part.state === 'pending' ? 'input-streaming' : 'input-available'}
+													/>
+													<AiTool.Content>
+														<AiTool.Input input={part.args} />
+														{#if part.state === 'result'}
+															<AiTool.Output output={part.result} />
+														{/if}
+													</AiTool.Content>
+												</AiTool.Root>
+											</div>
+										{/each}
+									{/if}
+									{#if msg.text.length > 0}
+										<AiResponse.Response content={msg.text} />
+									{/if}
 								{:else}
 									<span class="whitespace-pre-wrap">{msg.text}</span>
 								{/if}
 							</AiMessage.Content>
 						</AiMessage.Root>
 					{/each}
+
+					<!-- In-chat confirmation (L1.c — the ratified placement): the
+					     assistant's tool request NEVER executes itself — the user
+					     decides here, inside the conversation flow. -->
+					{#if chat.pending_confirmation}
+						<div data-testid="agentic-chat-confirmation">
+							<AiConfirmation.Root
+								approval={{ id: chat.pending_confirmation.tool_call_id }}
+								state="approval-requested"
+							>
+								<AiConfirmation.Title>
+									{$t('ai.assistant.chat.confirm.title')}
+								</AiConfirmation.Title>
+								<AiConfirmation.Request>
+									{$t(`ai.assistant.chat.confirm.tool.${chat.pending_confirmation.tool}`)}
+								</AiConfirmation.Request>
+								<AiConfirmation.Actions>
+									<AiConfirmation.Action variant="outline" onclick={() => chat.dismiss()} data-testid="agentic-chat-confirm-decline">
+										{$t('ai.assistant.chat.confirm.decline')}
+									</AiConfirmation.Action>
+									<AiConfirmation.Action onclick={() => chat.confirm()} data-testid="agentic-chat-confirm-approve">
+										{$t('ai.assistant.chat.confirm.approve')}
+									</AiConfirmation.Action>
+								</AiConfirmation.Actions>
+							</AiConfirmation.Root>
+						</div>
+					{/if}
 				{/if}
 			</Conversation.Content>
 			<Conversation.ScrollButton />

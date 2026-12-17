@@ -11,10 +11,11 @@
  *      TextDecoder upstream) — this parser works on the decoded string.
  *
  *   2. wire event → stream-state reduction — the SSE dialect
- *      (text-delta / finish / error, plus tool-era events the brain will
- *      emit in L1.c) reduces into the state the chrome renders: text
- *      accumulates in order, finish closes done, error surfaces truth —
- *      never silent, never losing what already streamed.
+ *      (text-delta / finish / error plus the tool era: tool-call /
+ *      tool-result / client-tool-call) reduces into the state the chrome
+ *      renders: text accumulates in order, tool invocations become parts
+ *      in wire order, finish closes done, error surfaces truth — never
+ *      silent, never losing what already streamed.
  *
  * The chrome never reads the wire directly (cerebellum plan E11.1): this
  * module is the only place the dialect is interpreted.
@@ -78,16 +79,35 @@ function parse_frame(raw: string): SseFrame | null {
 
 export type StreamStatus = 'streaming' | 'done' | 'error';
 
+/**
+ * A tool invocation as it appears in the wire order — the renderable unit
+ * the chrome consumes (L1.c). Server tools resolve on-stream (called →
+ * result); client tools stay pending — their resolution is the caller's
+ * decision, not a wire event.
+ */
+export interface WireToolPart {
+	/** server: executed by the orchestrator; client: execution is the caller's. */
+	kind: 'server' | 'client';
+	tool: string;
+	args: unknown;
+	state: 'called' | 'result' | 'pending';
+	result?: unknown;
+	/** Client calls only — the id the caller echoes back in tool_results. */
+	tool_call_id?: string;
+}
+
 export interface WireStreamState {
 	/** Text accumulated from text-delta events, in wire order. */
 	streaming_text: string;
 	status: StreamStatus;
 	/** The wire truth when status is 'error' — never rewritten, never hidden. */
 	error: string | null;
+	/** Tool invocations in wire order — never collapsed, never reordered. */
+	tool_parts: WireToolPart[];
 }
 
 export function create_stream_state(): WireStreamState {
-	return { streaming_text: '', status: 'streaming', error: null };
+	return { streaming_text: '', status: 'streaming', error: null, tool_parts: [] };
 }
 
 /**
@@ -96,9 +116,8 @@ export function create_stream_state(): WireStreamState {
  * ignored rather than fatal: one malformed frame must never kill an answer
  * that is still streaming.
  *
- * Tool-era events (tool-call, tool-result, client-tool-call) are
- * transparently ignored in L1.b: the brain that emits them does not run in
- * dev yet, and L1.c will surface them in the chrome when they exist.
+ * Tool-era events reduce into ordered parts (L1.c): the chrome renders
+ * what the assistant asked and what happened — never raw wire frames.
  */
 export function reduce_wire_event(state: WireStreamState, frame: SseFrame): void {
 	let payload: unknown;
@@ -124,13 +143,71 @@ export function reduce_wire_event(state: WireStreamState, frame: SseFrame): void
 			if (state.status === 'streaming') state.status = 'done';
 			break;
 		}
+		case 'tool-call': {
+			// Every invocation opens a part — for client tools the
+			// client-tool-call event arrives right after and converts it;
+			// for server tools the result resolves it.
+			if (typeof data.tool === 'string') {
+				state.tool_parts.push({
+					kind: 'server',
+					tool: data.tool,
+					args: data.args,
+					state: 'called',
+				});
+			}
+			break;
+		}
+		case 'tool-result': {
+			// Resolve the most recent unresolved part for this tool — never
+			// invent a phantom part for a call the stream never showed.
+			if (typeof data.tool === 'string') {
+				for (let i = state.tool_parts.length - 1; i >= 0; i--) {
+					const part = state.tool_parts[i];
+					if (part.tool === data.tool && part.state === 'called') {
+						part.state = 'result';
+						part.result = data.result;
+						break;
+					}
+				}
+			}
+			break;
+		}
+		case 'client-tool-call': {
+			// The orchestrator emits tool-call AND client-tool-call for the
+			// same invocation — convert the pending part rather than doubling
+			// it. The part becomes the caller's decision object.
+			if (typeof data.tool === 'string') {
+				let converted = false;
+				for (let i = state.tool_parts.length - 1; i >= 0; i--) {
+					const part = state.tool_parts[i];
+					if (part.tool === data.tool && part.kind === 'server' && part.state === 'called') {
+						part.kind = 'client';
+						part.state = 'pending';
+						part.tool_call_id = typeof data.tool_call_id === 'string' ? data.tool_call_id : undefined;
+						converted = true;
+						break;
+					}
+				}
+				if (!converted) {
+					state.tool_parts.push({
+						kind: 'client',
+						tool: data.tool,
+						args: data.args,
+						state: 'pending',
+						tool_call_id: typeof data.tool_call_id === 'string' ? data.tool_call_id : undefined,
+					});
+				}
+			}
+			break;
+		}
 		case 'error': {
 			state.status = 'error';
 			state.error = typeof data.message === 'string' ? data.message : 'unknown wire error';
 			break;
 		}
 		default:
-			// tool-era / unknown events — transparent in L1.b.
+			// Unknown / future events (reasoning, sources) — transparent: one
+			// unrecognized frame must never kill a turn that is still streaming.
 			break;
 	}
 }
