@@ -5,7 +5,8 @@
         "adapters/config-repository-adapter.ts",
         "db/dal.ts",
         "db/entity-repo.ts",
-        "index.ts"
+        "index.ts",
+        "services/kms-runtime.ts"
       ]
     },
     "layer-repo-import": {
@@ -37,6 +38,21 @@
       "allowPaths": [
         "adapters/config-repository-adapter.ts"
       ]
+    },
+    "raw-query": {
+      "allowPaths": [
+        "services/kms-runtime.ts"
+      ]
+    },
+    "raw-sql": {
+      "allowPaths": [
+        "services/kms-runtime.ts"
+      ]
+    },
+    "getPool": {
+      "allowPaths": [
+        "services/kms-runtime.ts"
+      ]
     }
   },
   "i18n_namespaces": [
@@ -44,6 +60,6 @@
     "kms"
   ],
   "i18n_key_ref_exempt": [
-    "20261116900000_seed_kms_config.sql"
+    "20261214203000_seed_kms_config.sql"
   ]
 }

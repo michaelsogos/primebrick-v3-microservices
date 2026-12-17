@@ -17,6 +17,7 @@
  */
 
 import { randomBytes } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 export const MESH_ROOT_KEY = "kms:mesh:root";
 
@@ -46,18 +47,22 @@ interface MeshPayload {
   root_material_b64: string;
 }
 
-const encodeMesh = (payload: MeshPayload): string => JSON.stringify(payload);
+const encodeMesh = (payload: MeshPayload): string => extJsonStringify(payload);
 
 const decodeMesh = (raw: string): MeshPayload => {
-  const parsed = JSON.parse(raw) as MeshPayload;
-  if (!Number.isSafeInteger(parsed.generation) || parsed.generation < 1) {
+  const parsed = extJsonParse<MeshPayload>(raw);
+  // ext-json decodes every integer as bigint (bigint-safe by construction) —
+  // normalize before the safe-integer validation or the adoption of any
+  // existing mesh state integrity-fails falsely.
+  const generation = typeof parsed.generation === "bigint" ? Number(parsed.generation) : parsed.generation;
+  if (!Number.isSafeInteger(generation) || generation < 1) {
     throw new Error("mesh rendezvous corrupt: generation is not a positive integer");
   }
   const root = Buffer.from(parsed.root_material_b64 ?? "", "base64");
   if (root.length !== 32) {
     throw new Error("mesh rendezvous corrupt: root material is not 32 bytes");
   }
-  return { generation: parsed.generation, root_material_b64: parsed.root_material_b64 };
+  return { generation, root_material_b64: parsed.root_material_b64 };
 };
 
 const adopt = async (ports: GenesisPorts, raw: string): Promise<GenesisOutcome> => {

@@ -20,7 +20,8 @@
  *   the volatile store; it exists only in the recipients' custody.
  */
 
-import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import { shamirSplit } from "./shamir.js";
 
 /** Illegal state transition — the ceremony flow is guided, never freeform. */
@@ -96,6 +97,33 @@ const openWithPassphrase = (passphrase: string, blob: string): Buffer | null => 
   }
 };
 
+/** The volatile pending shape — the COMPLETE pending ceremony state. It
+ *  lives in Redis (survives a KMS restart, dies with a Redis flush — the
+ *  abort-harmless boundary): the ratified multi-day async VL2 window must
+ *  not break when the service restarts mid-ceremony, so phase/confirmations
+ *  persist here and the machine reconstructs lazily. The passphrase travels
+ *  inside because commit needs it — scrubbed forever at commit/abort. */
+export interface PendingCeremony {
+  ceremony_id: string;
+  passphrase: string;
+  recipients: { index: number; recipient: string; fingerprint: string }[];
+  threshold: number;
+  phase: "initiated" | "vl1_acked";
+  confirmed: number[];
+  initiated_at: string;
+}
+
+/** The dashboard-safe pending projection — NEVER the passphrase, never a
+ *  fingerprint-comparable oracle beyond what the operator legitimately sees
+ *  (who was asked, who confirmed). */
+export interface PendingCeremonyStatus {
+  ceremony_id: string;
+  phase: "initiated" | "vl1_acked";
+  threshold: number;
+  initiated_at: string;
+  recipients: { share_index: number; recipient: string; confirmed: boolean }[];
+}
+
 export class CeremonyMachine {
   private readonly ports: CeremonyPorts;
   private state: MachineState = "idle";
@@ -105,16 +133,81 @@ export class CeremonyMachine {
     this.ports = ports;
   }
 
+  /** Lazy restart-safe reconstruction: the volatile pending IS the pending
+   *  ceremony — RAM is only a cache of it. A KMS restart mid-ceremony must
+   *  not kill the ratified multi-day VL2 window. Legacy pendings (pre-M8
+   *  shape) degrade honestly: missing phase = initiated, none confirmed. */
+  private async syncFromVolatile(): Promise<PendingCeremony | null> {
+    const raw = await this.ports.volatileGet(VOLATILE_KEY);
+    if (raw === null) return null;
+    const parsed = extJsonParse<Partial<PendingCeremony> &
+      Pick<PendingCeremony, "passphrase" | "recipients" | "threshold">>(raw);
+    // ext-json is bigint-safe by construction: EVERY integer decodes as
+    // bigint. Share indexes/threshold are tiny machine numbers — normalize
+    // explicitly at the parse boundary or every `===` downstream lies.
+    const asNumber = (v: unknown): number => (typeof v === "bigint" ? Number(v) : (v as number));
+    const recipients = (parsed.recipients ?? []).map((r) => ({
+      index: asNumber((r as { index: unknown }).index),
+      recipient: r.recipient,
+      fingerprint: r.fingerprint,
+    }));
+    const pending: PendingCeremony = {
+      ceremony_id: typeof parsed.ceremony_id === "string" ? parsed.ceremony_id : "",
+      passphrase: parsed.passphrase,
+      recipients,
+      threshold: asNumber(parsed.threshold),
+      phase: parsed.phase === "vl1_acked" ? "vl1_acked" : "initiated",
+      confirmed: Array.isArray(parsed.confirmed) ? parsed.confirmed.map((c) => asNumber(c)) : [],
+      initiated_at: typeof parsed.initiated_at === "string" ? parsed.initiated_at : "",
+    };
+    if (this.state === "idle") {
+      this.state = pending.phase;
+      this.confirmedShares = new Set(pending.confirmed);
+    }
+    return pending;
+  }
+
+  /** Persist the machine phase/progress back into the volatile pending —
+   *  the single source of truth a restart reconstructs from. */
+  private async persistProgress(pending: PendingCeremony): Promise<void> {
+    pending.phase = this.state === "idle" ? pending.phase : (this.state as PendingCeremony["phase"]);
+    pending.confirmed = [...this.confirmedShares];
+    await this.ports.volatileSet(VOLATILE_KEY, extJsonStringify(pending));
+  }
+
+  /** Dashboard observation — the pending summary WITHOUT any custody
+   *  material. Null when no ceremony is pending. */
+  async observe(): Promise<PendingCeremonyStatus | null> {
+    const pending = await this.syncFromVolatile();
+    if (pending === null) return null;
+    if (this.state === "committed") return null;
+    return {
+      ceremony_id: pending.ceremony_id,
+      phase: pending.phase,
+      threshold: pending.threshold,
+      initiated_at: pending.initiated_at,
+      recipients: pending.recipients.map((r) => ({
+        share_index: r.index,
+        recipient: r.recipient,
+        confirmed: this.confirmedShares.has(r.index) || pending.confirmed.includes(r.index),
+      })),
+    };
+  }
+
   /** Initiate the ceremony: mint the passphrase, Shamir-split it, email each
    *  recipient share+code, persist ONLY fingerprints/metadata. Returns the
    *  passphrase exactly once — the VL1 surface displays it; the system then
    *  holds it only in the volatile pending store until commit scrubs it. */
   async initiate(options: { recipients: string[]; threshold: number }): Promise<string> {
-    if (this.state !== "idle") {
+    // Restart-aware: a volatile pending IS a live ceremony even when RAM was
+    // lost — re-initiation is never a silent redo, abort is the explicit path.
+    const existing = await this.syncFromVolatile();
+    if (this.state !== "idle" || existing !== null) {
       throw new CeremonyStateError("a ceremony is already pending or committed — one at a time, fleet-wide");
     }
     const { recipients, threshold } = options;
     const passphrase = randomBytes(24).toString("base64url");
+    const ceremonyId = randomUUID();
     const shares = shamirSplit(Buffer.from(passphrase, "utf8"), {
       threshold,
       shares: recipients.length,
@@ -132,6 +225,7 @@ export class CeremonyMachine {
       // PG ledger: fingerprints and metadata ONLY — shares/codes never persist.
       await this.ports.pgInsert({
         kind: "ceremony_recipient",
+        ceremony_id: ceremonyId,
         share_index: share.index,
         recipient,
         code_fingerprint: fp,
@@ -141,20 +235,30 @@ export class CeremonyMachine {
 
     // pending state is volatile — abort-harmless by design. The passphrase
     // lives here ONLY until commit scrubs it; loss pre-commit means redo.
-    await this.ports.volatileSet(
-      VOLATILE_KEY,
-      JSON.stringify({ passphrase, recipients: pending, threshold }),
-    );
+    const volatilePending: PendingCeremony = {
+      ceremony_id: ceremonyId,
+      passphrase,
+      recipients: pending,
+      threshold,
+      phase: "initiated",
+      confirmed: [],
+      initiated_at: new Date().toISOString(),
+    };
+    await this.ports.volatileSet(VOLATILE_KEY, extJsonStringify(volatilePending));
     this.state = "initiated";
     return passphrase;
   }
 
   /** VL1 — operator engagement acknowledgment (copy-button-forced capture). */
   async ackVl1(): Promise<void> {
+    const pending = await this.syncFromVolatile();
     if (this.state !== "initiated") {
       throw new CeremonyStateError("VL1 ack is only valid while a ceremony awaits engagement");
     }
     this.state = "vl1_acked";
+    if (pending !== null) {
+      await this.persistProgress(pending);
+    }
   }
 
   /** VL2 — delivery proof: the recipient pastes/dictates their confirmation
@@ -164,18 +268,13 @@ export class CeremonyMachine {
     if (this.state === "committed") {
       throw new CeremonyStateError("the ceremony already committed — further confirmations are meaningless");
     }
+    const pending = await this.syncFromVolatile();
     if (this.state !== "vl1_acked") {
       throw new CeremonyStateError("VL2 proofs are only valid after the VL1 engagement ack — the flow is guided");
     }
-    const pendingRaw = await this.ports.volatileGet(VOLATILE_KEY);
-    if (pendingRaw === null) {
+    if (pending === null) {
       throw new CeremonyStateError("pending ceremony state lost — abort and restart (abort-harmless by design)");
     }
-    const pending = JSON.parse(pendingRaw) as {
-      passphrase: string;
-      recipients: { index: number; recipient: string; fingerprint: string }[];
-      threshold: number;
-    };
     const recipient = pending.recipients.find((r) => r.index === shareIndex);
     if (!recipient) {
       throw new CeremonyCodeMismatchError(`no share with index ${shareIndex} in this ceremony`);
@@ -187,19 +286,27 @@ export class CeremonyMachine {
     }
     if (!this.confirmedShares.has(shareIndex)) {
       this.confirmedShares.add(shareIndex);
-      await this.ports.pgInsert({ kind: "ceremony_vl2_confirmation", share_index: shareIndex });
+      await this.ports.pgInsert({
+        kind: "ceremony_vl2_confirmation",
+        ceremony_id: pending.ceremony_id,
+        share_index: shareIndex,
+      });
+      await this.persistProgress(pending);
     }
     // K confirmations = commit threshold (piece 11 ratified arithmetic)
     if (this.confirmedShares.size >= pending.threshold) {
-      await this.commit(pending.passphrase);
+      await this.commit(pending.passphrase, pending.ceremony_id);
     }
   }
 
   /** Commit — ordering invariant: anchor BEFORE distribution. */
-  private async commit(passphrase: string): Promise<void> {
+  private async commit(passphrase: string, ceremonyId: string): Promise<void> {
     const root = this.ports.rootMaterial();
     const wrapped = sealWithPassphrase(passphrase, root);
     await this.ports.writeAnchor({ generation: 1, wrapped_root: wrapped });
+    // the commit marker row — the exact derivation source for the custody
+    // dashboard's last-ceremony metadata (never ambiguous across redos).
+    await this.ports.pgInsert({ kind: "ceremony_committed", ceremony_id: ceremonyId });
     // scrub first-degree custody material: the system forgets the passphrase
     // forever — it now lives only in the recipients' Shamir custody.
     await this.ports.volatileDelete(VOLATILE_KEY);

@@ -1,13 +1,14 @@
 {
   "version": 1,
   "key_id": "dev-micha-2",
-  "issued_at": "2026-12-17T12:31:30.192Z",
+  "issued_at": "2026-12-17T14:14:18.964Z",
   "patches": {
     "20261214200000_kms_infra": "41bd142c25146db1674c3ab2a4407349c5ac8e370da8e83eca84cee390f75935",
     "20261214201000_create_kms_config_entries": "5992d24255e54ba981fac7a0c9f34496faf362527ba54ed4edd9c06f36c3c65f",
     "20261214202000_create_kms_custody": "e70fd611fff5828f1e4d0570caf22dfea343a0fda894d4981b4da5a2f818e3df",
     "20261214203000_seed_kms_config": "e434b5c5bc394b1fe6e516310f953447888571e76eed8d17b81e7b0286fad7fc",
+    "20261217120000_ceremony_ledger_ceremony_id": "0a3d462e6455eca9a240f12259ee1a7e46b50b3b331260823f7df1e5932130d1",
     "20270103100000_vault_dead_shield_config_cleanup": "637f4296af27fbfa1d0af16ee27750e357a20f15711b0349ac4e15e245075788"
   },
-  "signature": "RwmluE/9jC49DI5S1KNIPITA2XuQINrGl3gnSZzv5LX7BBuioLhn0W0ttTbkslWfnGnEgV0nzFG/BDPMtaIrBA=="
+  "signature": "FvMmObMuYrw0mgTq14nnBVFmtL0cVS26AMyfvLt+FA7pvd2XKvrD69IxWKEPQ5y1PIF7gkBN3QLCMUgd4wN2Bw=="
 }

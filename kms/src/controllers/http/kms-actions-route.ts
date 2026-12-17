@@ -23,7 +23,7 @@ import {
   type RpcRoute,
 } from "@primebrick/sdk";
 import { CeremonyStateError, CeremonyCodeMismatchError } from "../../services/ceremony-machine.js";
-import { getKmsRuntime, getFixtureOutbox, KMS_FIXTURE_ENABLED } from "../../services/kms-runtime.js";
+import { getKmsRuntime, getFixtureOutbox, custodyStatus, KMS_FIXTURE_ENABLED } from "../../services/kms-runtime.js";
 
 /** Domain errors → RFC7807 400 with stable machine codes. Unknown errors
  *  rethrow untouched (they are bugs/infra failures → 500, honestly). */
@@ -60,11 +60,11 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "GET",
     path: "/api/v1/actions/kms-status",
     auth: "user",
-    permissions: [Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
     openapi: {
       summary: "Mesh custody status",
       description:
-        "Observes the memory-mesh custody state: root presence, anchor seal state, current generation. Read-only — never mutates custody.",
+        "The custody dashboard truth: root presence, anchor seal state, generation, the pending ceremony resumption state and the last committed ceremony's recipient delivery metadata. Derived from ground truth (PG anchor/ledger + the volatile pending) — NEVER key material: no passphrase, no share, no confirmation code ever leaves this surface. Read-only — never mutates custody.",
       tags: ["kms"],
       responseSchema: {
         type: "object",
@@ -72,29 +72,38 @@ export const kmsActionRoutes: RpcRoute[] = [
           mesh_root_present: { type: "boolean" },
           anchor_sealed: { type: "boolean" },
           generation: { type: ["integer", "null"] },
+          ceremony: { type: ["object", "null"] },
+          last_ceremony: { type: ["object", "null"] },
         },
       },
     },
     handler: async () => {
-      let runtime = null;
       try {
-        runtime = getKmsRuntime();
-      } catch {
+        return await custodyStatus();
+      } catch (err) {
         // pre-onReady window — the truthful answer is "nothing present yet"
+        if (err instanceof Error && err.message.includes("not booted")) {
+          return {
+            mesh_root_present: false,
+            anchor_sealed: false,
+            generation: null,
+            ceremony: null,
+            last_ceremony: null,
+          };
+        }
+        throw err;
       }
-      const generation = runtime?.store.currentGeneration() ?? null;
-      return {
-        mesh_root_present: generation !== null,
-        anchor_sealed: runtime?.store.anchorSealed() ?? false,
-        generation,
-      };
     },
   },
   {
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-initiate",
     auth: "user",
-    permissions: [Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
+    // The ratified step-up (piece 11: permission kms.initialize + step-up
+    // MFA) — minting the master passphrase is the highest-impact operation
+    // the platform owns; the operator re-proves presence with TOTP.
+    mfa: { action: "initialize", target_resource: "kms_anchor" },
     openapi: {
       summary: "Initiate the anchor ceremony",
       description:
@@ -134,7 +143,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-vl1-ack",
     auth: "user",
-    permissions: [Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
     openapi: {
       summary: "VL1 — operator engagement acknowledgment",
       description:
@@ -154,7 +163,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     method: "POST",
     path: "/api/v1/actions/kms-ceremony-vl2-confirm",
     auth: "user",
-    permissions: [Permission.AUTHENTICATED_ADMIN],
+    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
     openapi: {
       summary: "VL2 — recipient delivery proof",
       description:
@@ -185,6 +194,26 @@ export const kmsActionRoutes: RpcRoute[] = [
         const runtime = getKmsRuntime();
         await runtime.ceremony.confirmVl2(share_index, code);
         return { confirmed: true, committed: runtime.store.anchorSealed() };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/kms-ceremony-abort",
+    auth: "user",
+    permissions: [Permission.KMS_INITIALIZE, Permission.AUTHENTICATED_ADMIN],
+    openapi: {
+      summary: "Abort the pending ceremony",
+      description:
+        "Abort-harmless by design (piece 11 ratified): pre-commit nothing is committed, the volatile pending is scrubbed, the ceremony can restart cleanly. The recovery path for a ceremony interrupted before the VL1 capture — the passphrase is never re-shown by design, so an interrupted capture means restart, and restart requires abort first.",
+      tags: ["kms"],
+    },
+    handler: async () => {
+      try {
+        await getKmsRuntime().ceremony.abort();
+        return { aborted: true };
       } catch (err) {
         rethrowMapped(err);
       }

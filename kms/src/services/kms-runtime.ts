@@ -119,9 +119,10 @@ export async function bootKmsRuntime(): Promise<void> {
   const ceremony = new CeremonyMachine({
     pgInsert: async (row) => {
       await pool.query(
-        'INSERT INTO kms.ceremony_ledger (kind, share_index, recipient, code_fingerprint) VALUES ($1, $2, $3, $4)',
+        'INSERT INTO kms.ceremony_ledger (kind, ceremony_id, share_index, recipient, code_fingerprint) VALUES ($1, $2, $3, $4, $5)',
         [
           typeof row.kind === "string" ? row.kind : "unknown",
+          typeof row.ceremony_id === "string" && row.ceremony_id.length > 0 ? row.ceremony_id : null,
           typeof row.share_index === "number" ? row.share_index : null,
           typeof row.recipient === "string" ? row.recipient : null,
           typeof row.code_fingerprint === "string" ? row.code_fingerprint : null,
@@ -177,4 +178,79 @@ export async function bootKmsRuntime(): Promise<void> {
   });
 
   runtime = { store, provider: new InternalKmsProvider(store), ceremony, genesisAction: outcome.action };
+}
+
+/** The custody dashboard truth — derived from GROUND TRUTH sources, never
+ *  from RAM caches alone (feature-field-security-fle piece 11: the dashboard
+ *  shows metadata — recipient + delivery state — NEVER content):
+ *  - anchor seal/generation/timestamp: the PG anchor row itself (write-once,
+ *    low-frequency read — a fresh query is always the truth, a RAM cache
+ *    could only ever diverge);
+ *  - pending ceremony: the volatile pending via the machine's reconstruction
+ *    — restart-safe by construction;
+ *  - last-ceremony recipient metadata: the append-only ledger scoped by the
+ *    latest ceremony_committed marker row — exact across abort/redo cycles;
+ *  - NEVER any key material: no passphrase (scrubbed at commit anyway), no
+ *    share, no confirmation code — only fingerprints even exist in PG, and
+ *    they never leave it. */
+export interface CustodyStatus {
+  mesh_root_present: boolean;
+  anchor_sealed: boolean;
+  generation: number | null;
+  ceremony: import("./ceremony-machine.js").PendingCeremonyStatus | null;
+  last_ceremony: {
+    ceremony_id: string;
+    committed_at: string;
+    generation: number;
+    recipients: { share_index: number; recipient: string; confirmed: boolean }[];
+  } | null;
+}
+
+export async function custodyStatus(): Promise<CustodyStatus> {
+  const rt = getKmsRuntime();
+  // standards-exempt: getPool — custody tables are physical infra (never
+  // entities), raw parameterized SQL is the sanctioned seam
+  const pool = getDal().getPool();
+
+  const anchor = await pool.query(
+    "SELECT generation, created_at FROM kms.root_anchor ORDER BY generation DESC LIMIT 1",
+  );
+  const anchorRow = anchor.rows[0] as { generation: number; created_at: Date } | undefined;
+
+  const ceremony = await rt.ceremony.observe();
+
+  let lastCeremony: CustodyStatus["last_ceremony"] = null;
+  const committed = await pool.query(
+    "SELECT ceremony_id, created_at FROM kms.ceremony_ledger WHERE kind = 'ceremony_committed' ORDER BY id DESC LIMIT 1",
+  );
+  const committedRow = committed.rows[0] as { ceremony_id: string | null; created_at: Date } | undefined;
+  if (committedRow?.ceremony_id && anchorRow) {
+    const recipientRows = await pool.query(
+      "SELECT share_index, recipient FROM kms.ceremony_ledger WHERE kind = 'ceremony_recipient' AND ceremony_id = $1 ORDER BY share_index",
+      [committedRow.ceremony_id],
+    );
+    const confirmationRows = await pool.query(
+      "SELECT share_index FROM kms.ceremony_ledger WHERE kind = 'ceremony_vl2_confirmation' AND ceremony_id = $1",
+      [committedRow.ceremony_id],
+    );
+    const confirmedSet = new Set((confirmationRows.rows as { share_index: number }[]).map((r) => r.share_index));
+    lastCeremony = {
+      ceremony_id: committedRow.ceremony_id,
+      committed_at: anchorRow.created_at.toISOString(),
+      generation: anchorRow.generation,
+      recipients: (recipientRows.rows as { share_index: number; recipient: string }[]).map((r) => ({
+        share_index: r.share_index,
+        recipient: r.recipient,
+        confirmed: confirmedSet.has(r.share_index),
+      })),
+    };
+  }
+
+  return {
+    mesh_root_present: rt.store.currentGeneration() !== null,
+    anchor_sealed: anchorRow !== undefined,
+    generation: anchorRow?.generation ?? rt.store.currentGeneration(),
+    ceremony,
+    last_ceremony: lastCeremony,
+  };
 }

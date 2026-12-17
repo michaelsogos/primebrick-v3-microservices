@@ -19,6 +19,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { extJsonStringify } from "@primebrick/sdk";
 import {
   CeremonyMachine,
   CeremonyStateError,
@@ -79,7 +80,7 @@ describe("anchor ceremony — state machine exact, custody invariants enforced",
     const { ports, pgRows, outbox } = fixture();
     const machine = new CeremonyMachine(ports);
     await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
-    const serialized = JSON.stringify(pgRows);
+    const serialized = extJsonStringify(pgRows);
     for (const mail of outbox) {
       expect(serialized).not.toContain(mail.share);
       expect(serialized).not.toContain(mail.code);
@@ -163,5 +164,80 @@ describe("anchor ceremony — state machine exact, custody invariants enforced",
     await machine.confirmVl2(1, outbox[0].code);
     await machine.confirmVl2(2, outbox[1].code);
     await expect(machine.confirmVl2(3, outbox[2].code)).rejects.toThrow(CeremonyStateError);
+  });
+});
+
+describe("M8 — restart-safe pending state + dashboard observation (multi-day VL2 window)", () => {
+  it("a KMS restart mid-ceremony does NOT kill the VL2 window — the machine reconstructs from the volatile pending", async () => {
+    const { ports, outbox, pgRows } = fixture();
+    const first = new CeremonyMachine(ports);
+    await first.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await first.ackVl1();
+    await first.confirmVl2(1, outbox[0].code);
+    // the service restarts here — RAM is gone, Redis (the volatile store) is not.
+    const restarted = new CeremonyMachine(ports);
+    // VL1 must not be re-asked: the reconstruction carries the phase.
+    await expect(restarted.ackVl1()).rejects.toThrow(CeremonyStateError);
+    // the confirmation already given is still counted — the second one commits.
+    await restarted.confirmVl2(2, outbox[1].code);
+    expect(pgRows.some((r) => r._kind === "anchor")).toBe(true);
+  });
+
+  it("re-initiation is rejected while a volatile pending exists — even after a restart (never a silent redo)", async () => {
+    const { ports } = fixture();
+    const first = new CeremonyMachine(ports);
+    await first.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    const restarted = new CeremonyMachine(ports);
+    await expect(restarted.initiate({ recipients: RECIPIENTS, threshold: 2 })).rejects.toThrow(CeremonyStateError);
+  });
+
+  it("observe() exposes the dashboard metadata — never the passphrase, never a code", async () => {
+    const { ports, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    const passphrase = await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    const before = await machine.observe();
+    expect(before).not.toBeNull();
+    expect(before?.phase).toBe("initiated");
+    expect(before?.recipients).toHaveLength(3);
+    expect(before?.recipients.every((r) => !r.confirmed)).toBe(true);
+    expect(extJsonStringify(before)).not.toContain(passphrase);
+    for (const mail of outbox) {
+      expect(extJsonStringify(before)).not.toContain(mail.code);
+    }
+    await machine.ackVl1();
+    await machine.confirmVl2(1, outbox[0].code);
+    const mid = await machine.observe();
+    expect(mid?.phase).toBe("vl1_acked");
+    expect(mid?.recipients.find((r) => r.share_index === 1)?.confirmed).toBe(true);
+    expect(mid?.recipients.find((r) => r.share_index === 2)?.confirmed).toBe(false);
+    // post-commit the pending observation is gone — the ceremony is no longer pending.
+    await machine.confirmVl2(2, outbox[1].code);
+    expect(await machine.observe()).toBeNull();
+  });
+
+  it("every ledger row of one ceremony carries the same ceremony_id — the commit marker row included", async () => {
+    const { ports, pgRows, outbox } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    await machine.ackVl1();
+    await machine.confirmVl2(1, outbox[0].code);
+    await machine.confirmVl2(2, outbox[1].code);
+    const ids = new Set(
+      pgRows
+        .filter((r) => typeof r.ceremony_id === "string")
+        .map((r) => r.ceremony_id as string),
+    );
+    expect(ids.size).toBe(1);
+    expect(pgRows.some((r) => r.kind === "ceremony_committed" && typeof r.ceremony_id === "string")).toBe(true);
+  });
+
+  it("abort after a restart still scrubs the volatile pending — the redo path stays open", async () => {
+    const { ports } = fixture();
+    const first = new CeremonyMachine(ports);
+    await first.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    const restarted = new CeremonyMachine(ports);
+    await restarted.abort();
+    // after the abort the machine can initiate again — abort-harmless means restartable.
+    await restarted.initiate({ recipients: RECIPIENTS, threshold: 2 });
   });
 });
