@@ -143,9 +143,14 @@ export async function bootKmsRuntime(): Promise<void> {
         fixtureOutbox.push({ to, share_index: fixtureOutbox.length + 1, code });
       }
       try {
+        // Wire contract is camelCase — the live emailsender consumer zod-
+        // validates requestId/templateCode (the BE publisher email-sender.ts
+        // is the canonical proof). snake_case here silently failed consumer-
+        // side validation since M2 — the fixture capture masked it (M8
+        // derivation: the mailbox-driven spec is what catches this class).
         await NatsClient.publish("emailsender.send", {
-          request_id: randomUUID(),
-          template_code: "kms_ceremony_share",
+          requestId: randomUUID(),
+          templateCode: "kms_ceremony_share",
           to: [to],
           variables: { share, code },
         });
