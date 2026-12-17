@@ -25,6 +25,7 @@ import {
   anchorExistsPg,
   getRedisClient,
   logger,
+  extJsonStringify,
 } from "@primebrick/sdk";
 
 /**
@@ -66,7 +67,7 @@ export async function openSecuredFieldForService(input: { subject: string; ciphe
     schema: "herald",
     subject: input.subject,
     execute: async (sql, params) => {
-      // standards-exempt: getPool — custody resolveDek execute port: infra seam mirroring the storage sanctioned pattern
+      // custody resolveDek execute port: infra-generated SQL executor, mirroring the storage sanctioned pattern (raw-query allowlisted file — .devin/check-standards.json)
       const r = await getDal().getPool().query(sql, params);
       return { rows: r.rows as unknown[] };
     },
@@ -110,12 +111,12 @@ export async function syncHeraldMesh(): Promise<void> {
       redisGet: async (key) => redis.get(key),
       anchorExists: () =>
         anchorExistsPg(async (sql, params) => {
-          // standards-exempt: getPool — mesh anchorExistsPg execute port: infra seam mirroring the migration-engine sanctioned pattern
+          // mesh anchorExistsPg execute port: infra-generated SQL executor, mirroring the migration-engine sanctioned pattern (raw-query allowlisted file — .devin/check-standards.json)
           const r = await getDal().getPool().query(sql, params);
           return { rows: r.rows as unknown[] };
         }),
     });
-    logger.info(`herald mesh sync complete: ${JSON.stringify(outcome)}`, { tags: ["herald", "fle"] });
+    logger.info(`herald mesh sync complete: ${extJsonStringify(outcome)}`, { tags: ["herald", "fle"] });
   } catch (err) {
     logger.warn(`herald mesh sync failed: ${(err as Error).message}`, { tags: ["herald", "fle"] });
   }
