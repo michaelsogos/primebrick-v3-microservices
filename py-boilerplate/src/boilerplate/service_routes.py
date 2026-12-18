@@ -40,7 +40,10 @@ BOILERPLATE_ENTITY_DECLS = [
         "spec": {"tag": "test_items", "label": "test item"},
         "service": make_test_items_service(),
         "meta": TEST_ITEM_META,
-        "schemas": {"createBody": entity_body, "updateBody": entity_body},
+        # schemas keys are snake_case — the python router vocabulary
+        # (the TS reference spells them createBody/updateBody; the python
+        # wire output is the measured language-neutral contract either way)
+        "schemas": {"create_body": entity_body, "update_body": entity_body},
         # per-action sentinel lists exactly like the TS reference. Pilot
         # scope honesty: bulk ops stay UNDECLARED — the service does not
         # expose them yet, so the routes simply do not exist (never a

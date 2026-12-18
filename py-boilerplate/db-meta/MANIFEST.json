@@ -1,11 +1,11 @@
 {
   "version": 1,
   "key_id": "dev-python-bricks",
-  "issued_at": "2026-12-15T08:27:16.704792Z",
+  "issued_at": "2026-12-18T14:39:02.849Z",
   "patches": {
     "20261215000000_boilerplate_infra": "a4c04c176728032bdae8ae57bd4248423886871105b725dbf974563488dd3f24",
     "20261215000001_create_boilerplate_config_entries_boilerplate_test_items": "1575cd7b8b20b2fe0ce176556ec97cd78f49c1a786725f08c9bc29fac85ff573",
-    "20261215900000_seed_boilerplate_config": "b4428367b5ea53fd291c1c733c271fdcf55c921f862e922e62b091b43a5218bc"
+    "20261215900000_seed_boilerplate_config": "c249ff3bb5d2e70e95ddb02b400a20abf96c436156a7db3636f6f532f4e5fd5b"
   },
-  "signature": "8x+FR8je/iqPWZwXzia34cJE8T3IZN1fCpxZAuSCehi+4CQtO3FoUV4KBIowToLnaxmge0SKl/K1/okCwr54AQ=="
+  "signature": "M7oV8Pvgk6JKbeJnlFBa6QEsk7Tke2VROov6X6324f1jw9s/IoY5/Fh0+hqkYae7cuI0ApdSZ27jfIxzWus4Aw=="
 }
