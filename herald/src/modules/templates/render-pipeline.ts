@@ -24,6 +24,11 @@ export interface EmailSections {
   header?: string;
   content: string;
   footer?: string;
+  /** optional `<mj-head>` inner markup (mj-attributes / mj-style) — the brand
+   *  design-system discipline (ratified user_locked v4: uniform zero-padding
+   *  grid + the destructive gradient band class). Sourced from the governed
+   *  `email_html_head` config row, never hardcoded per-template. */
+  head?: string;
 }
 
 export interface RenderEmailOptions {
@@ -51,10 +56,12 @@ function rejectDisabledFeatures(source: string): void {
   }
 }
 
-/** Concatenate section fragments into one `<mjml><mj-body>` document — order is contractual. */
+/** Concatenate section fragments into one `<mjml>` document — order is contractual;
+ *  the optional head carries mj-attributes/mj-style (the v4 design discipline). */
 export function composeEmailDocument(sections: EmailSections): string {
   const body = [sections.header, sections.content, sections.footer].filter((s) => s !== undefined).join("\n");
-  return `<mjml><mj-body>${body}</mj-body></mjml>`;
+  const head = sections.head ? `<mj-head>${sections.head}</mj-head>` : "";
+  return `<mjml>${head}<mj-body>${body}</mj-body></mjml>`;
 }
 
 function formatMjmlErrors(errors: Array<{ line?: number; message: string }>): string {

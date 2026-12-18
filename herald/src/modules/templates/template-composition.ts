@@ -67,15 +67,20 @@ export async function resolveComposition(
   if (!template.content_mjml) {
     throw new Error(`template ${template.code} (${template.language_iso}) has no content_mjml — cannot compose`);
   }
-  const [header, footer] = await Promise.all([
+  const [header, footer, head] = await Promise.all([
     template.header_section_code
       ? resolveSectionOrThrow(store, template.header_section_code, template.language_iso, "header", template.code)
       : Promise.resolve(""),
     template.footer_section_code
       ? resolveSectionOrThrow(store, template.footer_section_code, template.language_iso, "footer", template.code)
       : Promise.resolve(""),
+    // the brand design-system head (ratified user_locked v4: uniform grid
+    // zero-padding attributes + the destructive band gradient class) is ONE
+    // governed config row — global by design, operator-tunable, absent means
+    // a bare document exactly as before (additive, backwards compatible).
+    store.configValue("email_html_head"),
   ]);
-  return { header, content: template.content_mjml, footer };
+  return { header, content: template.content_mjml, footer, ...(head ? { head } : {}) };
 }
 
 async function resolveSectionOrThrow(

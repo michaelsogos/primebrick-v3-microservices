@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-2",
-  "issued_at": "2026-12-17T18:36:29.599Z",
+  "issued_at": "2026-12-18T08:28:49.608Z",
   "patches": {
     "0001_herald_schema": "accb36a7ae3205509321da568d933a3b296a2db7229d43f66bd5912e5ca80604",
     "0002_seed_config": "410d8ef95ab3e96f3ccbbdb9e6bfcd62e0a8fe71ad66eb3eabc75a3955f3a73d",
@@ -29,6 +29,7 @@
     "20261217140000_rules_form_translations": "b89ab1e5d815a401185b6ff3648d0479a1c6b43e5283ff5becb8f9acb74a1abb",
     "20261217150000_notification_rules_system_key": "6e8181c93e51bc23501a136f8d9e39fe901501338c22ff543bffad393fc182e6",
     "20261217151000_rules_language_event_translation": "673e65f97f8971575d6c7654381e6b603803e03dd5d6f8b66a72ba3302f73d0e",
+    "20261218090000_user_locked_v4_design_port": "2b10c3f2f3a34c501ec682bfd8ab7a4cc70c65b8e7017d74a1efce8c92121e74",
     "20261229130000_i18n_herald_settings_sequences": "587abd32ff7c97259abc1f2f52443408d1fed46cf746a256c173b2634054d854",
     "20261230100000_i18n_purge_deleted_translations": "5ac2fea40a367ae6702aa619495f2eeb7b6141af48c38f02fac5959aaf5b082b",
     "20261231240000_i18n_sequence_form_contract": "e7dd03c21a2b44100f21445c9431f48ca2f49ec4cd5671442536395aea2023d0",
@@ -42,5 +43,5 @@
     "20270102120000_seed_support_email": "937d5dc0b32b4fd8d04ff6c85fc369fb56344865d4e617e1f530f8dc52e841a4",
     "20270102130000_seed_kms_ceremony_share_template": "bc491a23ea7bbf1adfc324ff23f18edbe2f04d3a07ab950325a0d4bb8435d4de"
   },
-  "signature": "Yf/8zbGGysv9aSrbiIMNbofV6XTSuyhKEAjzs8A5PtjHIDnQ18AvZKiSuSsZLKNmSxGD9B/XDjR8PWNVozSyBA=="
+  "signature": "PqNnIx7wcRUMJBv/5i5Ob3TY6qeWHzb6Go01+4ItYJ7Qu6j5YNg6WAJ61iK7tvxR18q7kagDb945UcAQ++XZBg=="
 }
