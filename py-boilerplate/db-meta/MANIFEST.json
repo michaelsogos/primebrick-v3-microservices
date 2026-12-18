@@ -1,11 +1,12 @@
 {
   "version": 1,
   "key_id": "dev-python-bricks",
-  "issued_at": "2026-12-18T14:39:02.849Z",
+  "issued_at": "2026-12-18T18:50:14.205Z",
   "patches": {
     "20261215000000_boilerplate_infra": "a4c04c176728032bdae8ae57bd4248423886871105b725dbf974563488dd3f24",
     "20261215000001_create_boilerplate_config_entries_boilerplate_test_items": "1575cd7b8b20b2fe0ce176556ec97cd78f49c1a786725f08c9bc29fac85ff573",
-    "20261215900000_seed_boilerplate_config": "c249ff3bb5d2e70e95ddb02b400a20abf96c436156a7db3636f6f532f4e5fd5b"
+    "20261215900000_seed_boilerplate_config": "c249ff3bb5d2e70e95ddb02b400a20abf96c436156a7db3636f6f532f4e5fd5b",
+    "20261215910000_seed_boilerplate_translations": "d32a735b38441b8e3afc7b51aeacc610c233dfd7fb511072ec0effe980b931a7"
   },
-  "signature": "M7oV8Pvgk6JKbeJnlFBa6QEsk7Tke2VROov6X6324f1jw9s/IoY5/Fh0+hqkYae7cuI0ApdSZ27jfIxzWus4Aw=="
+  "signature": "f2MiONi/Oq4GTBK4YEHHMfTyUQMdobFF/gQVYkLw09cdK6FKMd9VJV8R39f7fzroLkZVgX2S13Ay2og3WowbBg=="
 }
