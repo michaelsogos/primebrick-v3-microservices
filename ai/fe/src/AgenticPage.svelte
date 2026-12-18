@@ -292,6 +292,47 @@
 			<Conversation.ScrollButton />
 		</Conversation.Root>
 
+		<!-- Brain surface (L1-brain): in browser placement the brain's own
+		     state is honestly visible — the multi-GB first download would be
+		     a silent hang without it, and a load failure must surface its
+		     physical cause (VRAM exhaustion is the only honest exclusion).
+		     Server placement renders nothing here: no brain is involved. -->
+		{#if chat.brain_state !== 'server'}
+			<div
+				class="mx-3 mb-2 flex shrink-0 items-center gap-3 rounded-lg border border-border bg-card/60 px-3 py-2"
+				data-testid="agentic-brain-status"
+				data-state={chat.brain_state}
+			>
+				{#if chat.brain_state === 'ready'}
+					<p class="text-xs text-muted-foreground">{$t('ai.assistant.brain.ready')}</p>
+				{:else if chat.brain_state === 'error'}
+					<div class="min-w-0 flex-1">
+						<p class="text-sm font-medium text-destructive">{$t('ai.assistant.brain.error.title')}</p>
+						{#if chat.brain_error}
+							<p class="mt-0.5 font-mono text-[11px] text-muted-foreground/70">{chat.brain_error}</p>
+						{/if}
+					</div>
+					<Button variant="outline" size="sm" class="shrink-0" onclick={() => chat.retry_brain()} data-testid="agentic-brain-retry">
+						{$t('ai.assistant.brain.error.retry')}
+					</Button>
+				{:else}
+					<div class="min-w-0 flex-1" data-testid="agentic-brain-progress">
+						<p class="text-xs text-muted-foreground">
+							{$t('ai.assistant.brain.loading')}
+							{#if chat.brain_progress?.total_files}
+								— {chat.brain_progress.completed_files ?? 0}/{chat.brain_progress.total_files}
+							{/if}
+						</p>
+						{#if chat.brain_progress?.progress !== undefined}
+							<div class="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted">
+								<div class="h-full bg-primary transition-all" style="width: {Math.round(chat.brain_progress.progress)}%"></div>
+							</div>
+						{/if}
+					</div>
+				{/if}
+			</div>
+		{/if}
+
 		<!-- Wire failure surface (L1.b): the brain unreachable or the stream
 		     dying surfaces here truthfully, with retry — never silence, never
 		     a spinner that outlives the failure. The wire detail rides along
@@ -323,7 +364,7 @@
 					<PromptInput.Textarea
 						bind:value={composer_draft}
 						placeholder={$t('ai.assistant.chat.composer.placeholder')}
-						disabled={chat.busy}
+						disabled={chat.busy || chat.brain_gated}
 					/>
 				</PromptInput.Body>
 				<PromptInput.Toolbar>

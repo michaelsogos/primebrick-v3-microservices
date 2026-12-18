@@ -40,7 +40,7 @@
  *      sending it twice is the duplication defect corrected in L1.d.
  */
 import { extJsonParse, extJsonStringify } from '@primebrick/core';
-import { getServiceApi } from '@primebrick/ui';
+import { getServiceApi, createBrainClient, type BrainClient, type BrainChatMessage, type BrainProgress } from '@primebrick/ui';
 import {
 	create_chat_state,
 	append_user_message,
@@ -209,6 +209,57 @@ function rows_to_transcript(rows: PersistedMessage[]): ChatMessage[] {
 	return out;
 }
 
+/**
+ * Browser-brain placement (L1-brain) — capability-resolved, never gated.
+ *
+ * The doctrine is physical honesty: when the browser has WebGPU the brain
+ * is LOCAL — a transformers.js worker loaded through the module-assets
+ * surface, inference on the user's own GPU, the server never in the loop.
+ * When WebGPU is physically absent the page rides the server wire — the
+ * only fallback that exists, and a physical fact rather than a policy.
+ * No VRAM pre-gate, no power-score exclusion: the load attempt IS the
+ * probe, and if the model does not fit the failure surfaces its physical
+ * cause. The measured speed is shown, never a verdict.
+ *
+ * The wire contract differences, honestly owned:
+ *   - completion comes from the local worker, not the SSE stream — but the
+ *     streaming bubble renders through the SAME machinery, token by token;
+ *   - durability cannot stay implicit in the chat wire — the completed turn
+ *     is persisted atomically through POST /api/v1/actions/ai-chat-turn,
+ *     same coupled rows, same ownership scope;
+ *   - tools are server-path only in this slice — the constraint-mediated
+ *     tool loop is the next slice, and the browser brain is never offered
+ *     tool schemas it cannot honor.
+ */
+
+export type BrainState = 'probing' | 'loading' | 'ready' | 'error' | 'server';
+
+/** The module-assets URL of the self-contained worker bundle — same-origin,
+ *  served by the ai service itself, cached by the browser across visits. */
+const BRAIN_WORKER_URL = '/svc/ai/api/v1/module-assets/ai-brain-worker.js';
+
+interface BrainModelConfig {
+	model_id: string;
+	dtype: string;
+	execution_config?: {
+		kv_cache_reuse?: boolean;
+		ort_session_options?: Record<string, unknown>;
+		ort_num_threads?: number;
+	} | null;
+	temperature?: number | null;
+	top_p?: number | null;
+	max_tokens?: number | null;
+	repetition_penalty?: number | null;
+}
+
+/** Parse the `ai_assistant_model` config value — `model_id#dtype` syntax,
+ *  the registry row's dtype as fallback when the fragment is absent. */
+function parse_assistant_model_ref(raw: string): { model_id: string; dtype: string | null } {
+	const hash = raw.indexOf('#');
+	if (hash < 0) return { model_id: raw, dtype: null };
+	return { model_id: raw.slice(0, hash), dtype: raw.slice(hash + 1) || null };
+}
+
 export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	const client_tools = options?.tools ?? [];
 	const state: ChatState = $state(create_chat_state());
@@ -230,6 +281,22 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	let streaming_index: number | null = null;
 	let stream_counter = 0;
 	let loop_depth = 0;
+
+	// ── Browser-brain placement state ────────────────────────────────────
+	// 'probing' finché la capability probe non risolve; 'server' quando il
+	// browser fisicamente non ha WebGPU — la wire server resta il contratto.
+	let brain_state = $state<BrainState>('probing');
+	let brain_progress = $state<BrainProgress | null>(null);
+	let brain_error = $state<string | null>(null);
+	let brain: BrainClient | null = null;
+	/** Parametri di generazione risolti dalla riga registry del modello —
+	 *  letti una volta al boot, mai ri-negoziati a metà conversazione. */
+	let brain_gen_params = {
+		max_new_tokens: 256,
+		temperature: 0.7,
+		top_p: 0.9,
+		repetition_penalty: 1.1,
+	};
 	/** The model-facing transcript of COMPLETED entries in AI SDK shape —
 	 *  caller-owned history (B3). NEVER carries the in-flight user message:
 	 *  the server pushes it onto the model input itself. Rebuilt wholesale
@@ -241,6 +308,172 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	/** Results of the current drain, flushed into the next resubmission. */
 	let pending_queue: PendingConfirmation[] = [];
 	let loop_results: { tool_call_id: string; tool_name: string; output: unknown }[] = [];
+
+	/**
+	 * Capability resolution + brain boot — the physical probe IS the only
+	 * gate. WebGPU absent or adapterless → server placement, the wire
+	 * contract untouched. Otherwise the configured model loads honestly:
+	 * progress flows into the brain surface, a load failure surfaces its
+	 * physical cause, never a silent hang.
+	 */
+	async function boot_brain(): Promise<void> {
+		let adapter: unknown = null;
+		try {
+			adapter = typeof navigator !== 'undefined' && navigator.gpu
+				? await navigator.gpu.requestAdapter()
+				: null;
+		} catch {
+			adapter = null;
+		}
+		if (!adapter) {
+			brain_state = 'server';
+			return;
+		}
+		brain_state = 'loading';
+		try {
+			const api = getServiceApi('ai');
+			// The configured assistant model — config_entry is user-readable
+			// in the ai schema; a missing key is an honest boot error, not a
+			// silent default (the operator must configure the brain).
+			const cfgRes = await api('/api/v1/entities/config_entry/list?page_size=200');
+			if (!cfgRes.ok) throw new Error(`config unreadable (http-${cfgRes.status})`);
+			const cfgData = extJsonParse<{ rows: { key: string; value: unknown }[] }>(await cfgRes.text());
+			const raw = cfgData.rows.find((r) => r.key === 'ai_assistant_model')?.value;
+			const rawStr = typeof raw === 'string' ? raw : typeof (raw as { value?: unknown })?.value === 'string' ? (raw as { value: string }).value : null;
+			if (!rawStr) throw new Error('ai_assistant_model is not configured');
+			const ref = parse_assistant_model_ref(rawStr);
+
+			// The registry row carries dtype fallback, execution_config and
+			// generation defaults — the worker contract reads them verbatim.
+			const params = new URLSearchParams({ page_size: '5', page: '1' });
+			params.set('filters[0][field]', 'model_id');
+			params.set('filters[0][op]', '=');
+			params.set('filters[0][value]', ref.model_id);
+			const modelRes = await api(`/api/v1/entities/ai_model/list?${params.toString()}`);
+			let row: BrainModelConfig | null = null;
+			if (modelRes.ok) {
+				const modelData = extJsonParse<{ rows: BrainModelConfig[] }>(await modelRes.text());
+				row = modelData.rows?.[0] ?? null;
+			}
+			const dtype = ref.dtype ?? row?.dtype ?? 'q4f16';
+			const exec = row?.execution_config ?? null;
+			brain_gen_params = {
+				max_new_tokens: row?.max_tokens ?? 256,
+				temperature: row?.temperature ?? 0.7,
+				top_p: row?.top_p ?? 0.9,
+				repetition_penalty: row?.repetition_penalty ?? 1.1,
+			};
+
+			brain = createBrainClient(() => new Worker(BRAIN_WORKER_URL, { type: 'module' }), {
+				on_progress: (p) => {
+					brain_progress = p;
+				},
+			});
+			await brain.load({
+				model_id: ref.model_id,
+				dtype,
+				kv_cache_reuse: exec?.kv_cache_reuse ?? false,
+				session_options: exec?.ort_session_options
+					? extJsonParse(extJsonStringify(exec.ort_session_options))
+					: undefined,
+				wasm_num_threads: exec?.ort_num_threads,
+			});
+			brain_state = 'ready';
+		} catch (e) {
+			brain_state = 'error';
+			brain_error = e instanceof Error ? e.message : 'brain load failed';
+		}
+	}
+
+	/** The brain's model-facing transcript — the caller-owned history
+	 *  flattened to plain text messages (the worker's chat-template shape).
+	 *  Tool-era entries collapse to their textual truth: the browser brain
+	 *  of this slice never sees tool structure, and that IS the honest
+	 *  contract — a text brain gets the text. */
+	function brain_messages(): BrainChatMessage[] {
+		const out: BrainChatMessage[] = [];
+		for (const h of wire_history) {
+			const role = h.role as string;
+			if (role !== 'user' && role !== 'assistant' && role !== 'system') continue;
+			const content = h.content;
+			if (typeof content === 'string') {
+				out.push({ role: role as BrainChatMessage['role'], content });
+				continue;
+			}
+			if (Array.isArray(content)) {
+				const text = content
+					.filter((p): p is { type: string; text: string } => typeof p === 'object' && p !== null && (p as { type?: string }).type === 'text')
+					.map((p) => p.text)
+					.join('\n');
+				if (text.length > 0) out.push({ role: role as BrainChatMessage['role'], content: text });
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * One browser-brain turn: the user message is already in wire_history
+	 * (send pushes it before dispatch — same shape as the server path).
+	 * Tokens stream into the same bubble machinery as the SSE world; the
+	 * completed turn is then persisted atomically through the write path.
+	 */
+	async function browser_turn(user_text: string): Promise<void> {
+		if (!brain) {
+			status = 'error';
+			wire_error = 'brain-unavailable';
+			return;
+		}
+		status = 'streaming';
+		wire_error = null;
+		const stream = create_stream_state();
+		try {
+			const result = await brain.generate(brain_messages(), { ...brain_gen_params }, (token) => {
+				stream.streaming_text += token;
+				upsert_assistant_bubble(stream);
+			});
+			const final_text = result.text.length > 0 ? result.text : stream.streaming_text;
+			if (final_text.length > 0 && final_text !== stream.streaming_text) {
+				stream.streaming_text = final_text;
+				upsert_assistant_bubble(stream);
+			}
+			if (final_text.length > 0) {
+				wire_history.push({ role: 'assistant', content: final_text });
+			}
+			await persist_browser_turn(user_text, final_text);
+			status = 'ready';
+			void load_conversations();
+		} catch (e) {
+			status = 'error';
+			wire_error = e instanceof Error ? e.message : 'generation failed';
+		}
+	}
+
+	/** Atomic durability write of the completed browser turn — the server
+	 *  couples the rows and stamps the watermark; continuity comes back as
+	 *  the conversation uuid. A failed write is surfaced as the wire truth:
+	 *  the answer the user just read is NOT durable, and pretending
+	 *  otherwise is exactly the lie the memory contract exists against. */
+	async function persist_browser_turn(user_text: string, assistant_text: string): Promise<void> {
+		const api = getServiceApi('ai');
+		const res = await api('/api/v1/actions/ai-chat-turn', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: extJsonStringify({
+				conversation_uuid: conversation_uuid ?? undefined,
+				messages: [
+					{ role: 'user', content: { text: user_text } },
+					{ role: 'assistant', content: { text: assistant_text } },
+				],
+			}),
+		});
+		if (!res.ok) {
+			throw new Error(`persist-failed-http-${res.status}`);
+		}
+		const data = extJsonParse<{ conversation_uuid: string }>(await res.text());
+		if (!conversation_uuid && data.conversation_uuid) {
+			conversation_uuid = data.conversation_uuid;
+		}
+	}
 
 	function is_busy(): boolean {
 		return status === 'submitted' || status === 'streaming' || pending_confirmation !== null;
@@ -500,7 +733,13 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		// continuation does (no server-side push exists there).
 		wire_history.push({ role: 'user', content: trimmed });
 		last_sent_text = trimmed;
-		void wire_round_trip({ message: trimmed });
+		// Placement dispatch: a ready browser brain answers locally — no
+		// server ever sees the inference. Anything else rides the wire.
+		if (brain_state === 'ready' && brain) {
+			void browser_turn(trimmed);
+		} else {
+			void wire_round_trip({ message: trimmed });
+		}
 	}
 
 	/**
@@ -602,6 +841,10 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	// The sessions panel is populated at boot — the durable list is the
 	// first thing the user sees, before any turn happens.
 	void load_conversations();
+	// Capability resolution + brain load start immediately — the download
+	// is the long pole of the first visit and every second it starts late
+	// is a second the user waits at the composer.
+	void boot_brain();
 
 	return {
 		get messages() {
@@ -625,11 +868,31 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		get conversations() {
 			return conversations;
 		},
+		get brain_state() {
+			return brain_state;
+		},
+		get brain_progress() {
+			return brain_progress;
+		},
+		get brain_error() {
+			return brain_error;
+		},
+		/** In browser placement the composer is honest only when the brain
+		 *  can actually answer — loading/error states gate it with the
+		 *  explanation visible in the brain surface, never a dead input. */
+		get brain_gated() {
+			return brain_state !== 'server' && brain_state !== 'ready';
+		},
 		get current_conversation_uuid() {
 			return conversation_uuid;
 		},
 		send,
 		retry,
+		retry_brain: () => {
+			if (brain_state !== 'error') return;
+			brain_error = null;
+			void boot_brain();
+		},
 		confirm,
 		dismiss,
 		load_conversations,
