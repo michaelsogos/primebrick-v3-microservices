@@ -31,6 +31,7 @@ from .adapters import (  # noqa: E402
 )
 from .dal import OWNED_SCHEMAS, dal_close, dal_pool, db_banner, init_dal  # noqa: E402
 from .db_migrations import MigrationEngineAdapter  # noqa: E402
+from .nav_declaration import BOILERPLATE_NAV  # noqa: E402
 from .service_routes import build_route_handler  # noqa: E402
 
 
@@ -58,6 +59,12 @@ async def main() -> None:
         route_handler=build_route_handler(),
         internal_provenance="off",
         endpoints={},
+        # Module nav self-declaration — persisted in service_registry.endpoints.nav
+        # via service.register; the sdk derives the entity leaves/routes from the
+        # SAME declarations that serve the CRUD and merges these cosmetics on top
+        # (mirror of the TS boilerplate wiring — the brick becomes visible in the
+        # launcher by construction, never hand-registered anywhere else).
+        nav=BOILERPLATE_NAV,
         db_patches={
             "engine": MigrationEngineAdapter(dal_pool, OWNED_SCHEMAS[0], str(Path.cwd() / "db-meta" / "patches")),
             "pool": dal_pool,

@@ -87,6 +87,10 @@ def make_test_items_service():
     enabled in the served meta); there is no trail table, and the audit
     read answers the honest empty page."""
     return {
+        # persistence facet — mirror of the TS DomainService `tableName` getter:
+        # the nav derivation builds leaf paths from it (structural recognition,
+        # never import-based). Pure declaration fact, I/O-free by construction.
+        "table_name": TEST_ITEM_DECL.table,
         "list": list_items,
         "get": get_item,
         "create": create_item,
