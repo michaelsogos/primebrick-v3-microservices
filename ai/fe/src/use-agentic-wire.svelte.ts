@@ -70,6 +70,11 @@ const WIRE_URL = '/svc/ai/api/v1/actions/ai_chat';
  *  of budget). */
 const MAX_LOOP_STEPS = 8;
 
+/** The active conversation survives the reload — continuity of memory
+ *  is the durability contract made visible: what the user was reading
+ *  when the page went away is what they find when it comes back. */
+const ACTIVE_CONVERSATION_KEY = 'primebrick.agentic.active-conversation';
+
 /** A client tool the page owns: the wire declaration rides the POST body,
  *  the execute runs locally after the user's explicit confirmation. */
 export interface WireClientTool {
@@ -383,6 +388,14 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 				on_progress: (p) => {
 					brain_progress = p;
 				},
+				// Worker truth surfaces in the browser console — the constrained
+				// outcome (action chosen, parse truth, object completeness) is
+				// the forensic lifeline of the tools slice, invisible otherwise.
+				on_debug: (step, payload) => {
+					if (step === 'constrained_outcome' || step === 'gen_done' || step === 'prompt_tail') {
+						console.debug(`[brain:${step}]`, payload);
+					}
+				},
 			});
 			await brain.load({
 				model_id: ref.model_id,
@@ -584,6 +597,10 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		const api = getServiceApi('ai');
 		const res = await api('/api/v1/actions/ai_chat_turn', {
 			method: 'POST',
+			// keepalive: the write outlives the page that started it — a reload
+			// landing mid-persist must not orphan the turn the user just read
+			// (the durability contract does not end at the tab's lifecycle).
+			keepalive: true,
 			// The SSE accept guard is enforcement-by-construction server-side:
 			// a streaming route answers only clients that honestly declare the
 			// stream they are about to consume. No header, no stream — 406.
@@ -599,6 +616,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		const data = extJsonParse<{ conversation_uuid: string }>(await res.text());
 		if (!conversation_uuid && data.conversation_uuid) {
 			conversation_uuid = data.conversation_uuid;
+			localStorage.setItem(ACTIVE_CONVERSATION_KEY, data.conversation_uuid);
 		}
 	}
 
@@ -689,6 +707,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		const uuid_header = res.headers.get('X-Conversation-UUID');
 		if (uuid_header && !conversation_uuid) {
 			conversation_uuid = uuid_header;
+			localStorage.setItem(ACTIVE_CONVERSATION_KEY, uuid_header);
 		}
 
 		if (!res.ok || !res.body) {
@@ -950,7 +969,15 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 				if ((data.rows ?? []).length < 100 || (total !== undefined && rows.length >= total)) break;
 				page++;
 			}
+			if (rows.length === 0) {
+				// A conversation that yields no rows does not exist (the first
+				// persist always writes rows) — never activate a ghost: the
+				// next turn would silently belong to a dead parent.
+				localStorage.removeItem(ACTIVE_CONVERSATION_KEY);
+				return;
+			}
 			conversation_uuid = uuid;
+			localStorage.setItem(ACTIVE_CONVERSATION_KEY, uuid);
 			state.messages = rows_to_transcript(rows);
 			wire_history = rows_to_history(rows);
 			streaming_index = null;
@@ -970,6 +997,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	function new_conversation(): void {
 		if (is_busy()) return;
 		conversation_uuid = null;
+		localStorage.removeItem(ACTIVE_CONVERSATION_KEY);
 		state.messages = [];
 		wire_history = [];
 		streaming_index = null;
@@ -986,6 +1014,11 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	// The sessions panel is populated at boot — the durable list is the
 	// first thing the user sees, before any turn happens.
 	void load_conversations();
+	// The conversation the user was in reopens by itself — a reload is an
+	// accident of the medium, never the end of the memory. The rows come
+	// back from the server even though inference never touched it.
+	const remembered = typeof localStorage !== 'undefined' ? localStorage.getItem(ACTIVE_CONVERSATION_KEY) : null;
+	if (remembered) void open_conversation(remembered);
 	// Capability resolution + brain load start immediately — the download
 	// is the long pole of the first visit and every second it starts late
 	// is a second the user waits at the composer.
