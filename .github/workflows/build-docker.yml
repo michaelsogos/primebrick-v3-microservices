@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [ai, boilerplate, crm, emailsender, job-handler, webhook]
+        service: [ai, boilerplate, crm, emailsender, chancellor, webhook]
 
     steps:
       - name: Checkout microservices

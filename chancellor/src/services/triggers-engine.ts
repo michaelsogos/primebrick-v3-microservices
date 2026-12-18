@@ -279,7 +279,7 @@ async function dispatch(
     }
     // The NATS schedule target MUST live in the JOBS stream capture set —
     // a service-owned callable subject does not. The schedule fires on the
-    // JH-internal forward trampoline; the due-forwarder republishes
+    // engine-internal forward trampoline; the due-forwarder republishes
     // `payload` verbatim to `trigger.target_subject`.
     //
     // TOC-5a — ADR-51 fire-time indirection (fork B, ratified D1/D2/D3
@@ -380,19 +380,19 @@ async function bindSubject(subject: string): Promise<void> {
 
   if (subject.startsWith("events.")) {
     // ENTITY_EVENTS lane — DURABLE pull consumer. One durable per bound
-    // subject; JH replicas share the work through the same durable name
+    // subject; chancellor replicas share the work through the same durable name
     // (pull consumers split deliveries like a queue group). Durable name
     // sanitizes `.`/`>` — illegal chars in consumer names.
     await NatsClient.jetstreamSubscribe({
       stream: ENTITY_EVENTS_STREAM,
-      durable: `jh-${subject.replace(/[.>*]+/g, "-").replace(/-$/, "")}`,
+      durable: `chancellor-${subject.replace(/[.>*]+/g, "-").replace(/-$/, "")}`,
       filterSubject: subject,
       handler: (payload, msg) => dispatch(payload, msg),
     });
     logger.done(`trigger subscription bound on ${subject} (durable=ENTITY_EVENTS)`, { tags: ["jobs"] });
     return;
   }
-  // Queue "chancellor" — WORK subject: when multiple JH replicas run, NATS
+  // Queue "chancellor" — WORK subject: when multiple chancellor replicas run, NATS
   // delivers each event to exactly ONE member (verified empirically:
   // queued subscribers split deliveries; unqueued ones all receive a
   // copy — that would double-dispatch every matching trigger).

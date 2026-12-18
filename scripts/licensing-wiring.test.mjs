@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const services = ["ai", "boilerplate", "crm", "emailsender", "job-handler", "webhook"];
+const services = ["ai", "boilerplate", "crm", "emailsender", "chancellor", "webhook"];
 
 const artifactName = (service) => `us-${service}-docker`;
 const expectedGenerateScript = (service) =>
