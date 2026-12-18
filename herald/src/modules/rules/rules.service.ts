@@ -57,7 +57,14 @@ export class NotificationRulesService extends DomainService<NotificationRuleEnti
    *  that re-converges rule triggers onto the jobs control plane after an
    *  engine re-genesis, when no rule write is in flight to re-arm them. */
   async listAllLive(): Promise<(NotificationRuleEntity & Record<string, unknown>)[]> {
-    return (await this.svc.query(null, {})) as unknown as (NotificationRuleEntity & Record<string, unknown>)[];
+    // paginated exhaustively — the dal ceiling is 250 rows/page; a sweep input
+    // must be complete by construction, never truncated by a guess.
+    const out: (NotificationRuleEntity & Record<string, unknown>)[] = [];
+    for (let page = 1; ; page++) {
+      const r = await this.svc.list({ page, page_size: 250 });
+      out.push(...(r.rows as unknown as (NotificationRuleEntity & Record<string, unknown>)[]));
+      if (r.rows.length < 250) return out;
+    }
   }
 
   override async create(body: Record<string, unknown>, tx?: Repository) {
