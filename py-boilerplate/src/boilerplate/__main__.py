@@ -1,8 +1,9 @@
-"""boilerplate microservice — boot entry (clone-source; rename on clone).
+"""boilerplate microservice — boot entry (clone-source AND permanent
+dev-stack citizen, option B 2026-12-18: what you clone IS what runs).
 
-Mirror of the TS boilerplate src/index.ts: same guard doctrine, same
-create_microservice wiring, same boot log surface. Run with:
-    python -m boilerplate            (after clone+rename+guard removal)
+Mirror of the TS boilerplate src/index.ts create_microservice wiring.
+Run with:
+    python -m boilerplate
 """
 
 import asyncio
@@ -22,7 +23,6 @@ for src, probe in (
         sys.path.insert(0, str(src))
 
 from primebrick_sdk.create_microservice import create_microservice  # noqa: E402
-from primebrick_sdk.logger import logger  # noqa: E402
 
 from .adapters import (  # noqa: E402
     BoilerplateAuthConfigPort,
@@ -35,23 +35,11 @@ from .service_routes import build_route_handler  # noqa: E402
 
 
 async def main() -> None:
-    # ══════════════ BOILERPLATE GUARD — DELETE TO ACTIVATE ══════════════
-    # This repo is a CLONE SOURCE, not a runnable service: booting it
-    # would register a phantom "boilerplate" module (schema, routes,
-    # registry entry) into the live platform. After copying the repo,
-    # rename <boilerplate> everywhere (pyproject name, package dir,
-    # service_name + display_name, OWNED_SCHEMAS in dal.py, schema tokens
-    # in entities/patches, ports, seed values) and DELETE this block —
-    # the service then boots for real with zero further code.
-    logger.error(
-        "This is the boilerplate microservice — it must not run as-is. "
-        "Clone the repo, rename <boilerplate> everywhere, then delete the "
-        "guard block at the top of main() in src/boilerplate/__main__.py.",
-        {"tags": ["boilerplate"]},
-    )
-    sys.exit(1)
-    # ════════════════ END BOILERPLATE GUARD ════════════════
-
+    # The boilerplate IS a permanent dev-stack citizen by design (option B,
+    # user decision 2026-12-18, plan §13.67): it boots as the self-named
+    # `boilerplate` service, so what you clone IS what runs — zero template
+    # drift possible. The historical guard died with the thin rewrite; the
+    # clone procedure loses the rename-guard step entirely.
     await create_microservice(
         service_name="boilerplate",
         service_display_name="Boilerplate Service",

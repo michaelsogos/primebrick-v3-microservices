@@ -1,75 +1,91 @@
 """test_items service — the example domain service (replace on clone).
-Transport-free async functions consumed by the entity router; every write
-goes through the governed dal-py write path (audit columns stamped by the
-engine, never by hand). Sync psycopg calls dispatch through
-asyncio.to_thread — the event loop never stalls on I/O.
+
+Mirror of the TS boilerplate `TestItemsService extends DomainService`:
+fifteen lines of pure declaration there, the same shape here — the entity
+decl + the served meta fragment + the actor fact; EVERYTHING else (query
+contract, write guards, audit stamping, DTO shaping) is library machinery
+measured in the fabric-spec, never reimplemented in the brick.
+
+Construction is I/O-free by doctrine (mirror of the TS lazy `getDal()`
+seam): the psycopg connection resolves on FIRST USE, never at factory
+time — the construction spec proves the factory builds with no live dal.
+Sync psycopg calls dispatch through asyncio.to_thread — the event loop
+never stalls on I/O.
 """
 
 import asyncio
 
-from primebrick_dal.executor import (
-    execute_add,
-    execute_delete,
-    execute_find,
-    execute_find_by_uuid,
-    execute_restore,
-    execute_update,
-)
+from primebrick_dal.entity_service import make_entity_service
 
 from ..dal import dal_pool
-from ..entities import TEST_ITEM_META
+from ..entities import TEST_ITEM_DECL
+from ..test_item_meta import TEST_ITEM_META
 
-ACTOR_SYSTEM = "system@primebrick.local"
+# actor honesty (pilot scope, plan §13.71): the TS reference resolves the
+# per-request user through its async-context machinery — a plane python
+# does not carry yet. The brick stamps the service actor identity in the
+# governed `system:<code>` convention — the audit-actors join machinery
+# resolves it to the service display name exactly like a real user uuid.
+ACTOR = "system:boilerplate"
 
-
-def _conn():
-    return dal_pool().raw
-
-
-def _actor(ctx_user=None):
-    if ctx_user and ctx_user.get("email"):
-        return ctx_user["email"]
-    return ACTOR_SYSTEM
+_svc = None
 
 
-async def list_items(query, user=None):
-    filters = (query or {}).get("filters")
-    rows = await asyncio.to_thread(execute_find, _conn(), TEST_ITEM_META, filters=filters, throw_if_not_found=False)
-    return {"rows": rows, "count": len(rows)}
+def _entity_service():
+    """The memoized composition — built on first use, never at import or
+    factory time. make_entity_service is the python mirror of the TS
+    `dal.entityService(cfg)`: list + write planes over one declaration."""
+    global _svc
+    if _svc is None:
+        _svc = make_entity_service(
+            dal_pool().raw,
+            entity=TEST_ITEM_DECL,
+            meta=TEST_ITEM_META,
+            actor=lambda: ACTOR,
+        )
+    return _svc
 
 
-async def get_item(uuid, user=None):
-    return await asyncio.to_thread(execute_find_by_uuid, _conn(), TEST_ITEM_META, uuid)
+async def list_items(query):
+    return await asyncio.to_thread(_entity_service().list, query)
 
 
-async def create_item(entity, user=None):
-    return await asyncio.to_thread(execute_add, _conn(), TEST_ITEM_META, entity, _actor(user))
+async def get_item(uuid):
+    return await asyncio.to_thread(_entity_service().get, uuid)
 
 
-async def update_item(uuid, entity, user=None):
-    payload = dict(entity)
-    payload["uuid"] = uuid
-    return await asyncio.to_thread(execute_update, _conn(), TEST_ITEM_META, payload, _actor(user))
+async def create_item(entity):
+    return await asyncio.to_thread(_entity_service().create, entity)
 
 
-async def delete_item(uuid, version, reasons=None, user=None):
-    payload = {"uuid": uuid, "version": version, "reasons": reasons}
-    return await asyncio.to_thread(execute_delete, _conn(), TEST_ITEM_META, payload, _actor(user))
+async def update_item(uuid, entity):
+    return await asyncio.to_thread(_entity_service().update, uuid, entity)
 
 
-async def restore_item(uuid, version, reasons=None, user=None):
-    payload = {"uuid": uuid, "version": version, "reasons": reasons}
-    return await asyncio.to_thread(execute_restore, _conn(), TEST_ITEM_META, payload, _actor(user))
+async def delete_item(uuid, version, reasons=None):
+    return await asyncio.to_thread(_entity_service().delete, uuid, version, reasons)
 
 
-async def purge_item(uuid, version, user=None):
-    payload = {"uuid": uuid, "version": version}
-    return await asyncio.to_thread(execute_delete, _conn(), TEST_ITEM_META, payload, _actor(user))
+async def restore_item(uuid, version, reasons=None):
+    return await asyncio.to_thread(_entity_service().restore, uuid, version, reasons)
+
+
+async def audit_item(uuid, page, limit):
+    return await asyncio.to_thread(_entity_service().audit, uuid, page, limit)
 
 
 def make_test_items_service():
-    """The entity-router-facing service — a plain dict of async functions,
-    the exact shape the conformance fixtures measure."""
+    """The entity-router-facing service — a plain dict of async functions
+    plus the capability facets, the exact shape the conformance fixtures
+    measure. I/O-free by construction: nothing here touches the dal.
+
+    Capability honesty: `audit_actors`/`check_exists`/bulk/duplicate are
+    NOT exposed — the router's capability-derived registration simply
+    never registers those routes, so every served route is backed by a
+    real implementation. They grow with the library planes, never ahead.
+    `auditable` is True — test_item carries audit columns (collaboration
+    enabled in the served meta); there is no trail table, and the audit
+    read answers the honest empty page."""
     return {
         "list": list_items,
         "get": get_item,
@@ -77,5 +93,6 @@ def make_test_items_service():
         "update": update_item,
         "delete": delete_item,
         "restore": restore_item,
-        "purge": purge_item,
+        "audit": audit_item,
+        "auditable": True,
     }
