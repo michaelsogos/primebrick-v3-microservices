@@ -462,6 +462,9 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		const api = getServiceApi('ai');
 		const res = await api('/api/v1/actions/ai_chat_turn', {
 			method: 'POST',
+			// The SSE accept guard is enforcement-by-construction server-side:
+			// a streaming route answers only clients that honestly declare the
+			// stream they are about to consume. No header, no stream — 406.
 			headers: { 'Content-Type': 'application/json' },
 			body: extJsonStringify({
 				conversation_uuid: conversation_uuid ?? undefined,
@@ -516,7 +519,10 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 			return await fetch(WIRE_URL, {
 				method: 'POST',
 				credentials: 'include',
-				headers: { 'Content-Type': 'application/json' },
+				// The SSE accept guard is enforcement-by-construction server-side:
+				// a streaming route answers only clients that honestly declare the
+				// stream they are about to consume. No header, no stream — 406.
+				headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
 				body: extJsonStringify(body),
 			});
 		} catch {
