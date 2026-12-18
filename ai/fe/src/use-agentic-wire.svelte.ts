@@ -56,7 +56,7 @@ import {
 
 export type ComposerStatus = 'ready' | 'submitted' | 'streaming' | 'error';
 
-const WIRE_URL = '/svc/ai/api/v1/actions/ai-chat';
+const WIRE_URL = '/svc/ai/api/v1/actions/ai_chat';
 // The conversations/messages surface is the canonical entity CRUD —
 // `/api/v1/entities/ai_conversation|ai_message/list` on the 'ai' service-api
 // slot (bound to /svc/ai by the host). The bespoke /api/v1/ai/conversations
@@ -225,7 +225,7 @@ function rows_to_transcript(rows: PersistedMessage[]): ChatMessage[] {
  *   - completion comes from the local worker, not the SSE stream — but the
  *     streaming bubble renders through the SAME machinery, token by token;
  *   - durability cannot stay implicit in the chat wire — the completed turn
- *     is persisted atomically through POST /api/v1/actions/ai-chat-turn,
+ *     is persisted atomically through POST /api/v1/actions/ai_chat_turn,
  *     same coupled rows, same ownership scope;
  *   - tools are server-path only in this slice — the constraint-mediated
  *     tool loop is the next slice, and the browser brain is never offered

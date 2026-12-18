@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-18T08:55:35.820Z",
+  "key_id": "dev-micha-2",
+  "issued_at": "2026-12-18T09:30:49.837Z",
   "patches": {
     "0001_ai_schema": "1d3db8305d2a1114da22b197444b5486651b556e0bf5750b684b69d963a36c65",
     "0002_seed_config": "9b1c33abb48950074654b08ba277d8435078abb1320ceae21cfe7748fd724f44",
@@ -39,7 +39,8 @@
     "20270104180000_batch_a_variant_identity_storage_contract": "5a7c2e687b7f15d5969db14b6937215949561ea173ee91889399142c392fe030",
     "20270105090000_batch_a2_dtype_mandatory_webllm_removal": "3646c4eadabf8b82b236515a6cd890a25e78918d38fa642472d3da5c8f7077fd",
     "20270106090000_batch_c_cerebellum_name_server_derived": "467170c6a03e1ebba45b57ea9fcb15f416ad14c8f487540390edda10a8d6dfa3",
-    "20270107090000_brain_surface_i18n": "c40d6cdbdc2686baebe501cb2066000c158b88364de89811b79c984775eaee0a"
+    "20270107090000_brain_surface_i18n": "c40d6cdbdc2686baebe501cb2066000c158b88364de89811b79c984775eaee0a",
+    "20270108090000_batch_d3_feedback_erasure": "cd4adf16942609967b71ba0f2902c1611774843535140f281a5ef1d876db24ca"
   },
-  "signature": "F7zv9Pqq05Hl4RwQC0X94DHcWxyzs4iTqqpglYAQADvU+emXX9OE5OngE7TIoLVf7nXI7sOfOqoVC6sIvjv5Bw=="
+  "signature": "PtbPs/DhUAFf7bWl1P/YKy3o6H7zlmQbyZqOLQ8t72sGveknaU+Y5JnebHEqt+0biJJWXDxI0h9UwBRCs0XuBw=="
 }

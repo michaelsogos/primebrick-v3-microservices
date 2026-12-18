@@ -1,12 +1,12 @@
 /**
  * docs-search-route — documentation KB vector search, AI-owned.
  *
- *   POST /api/v1/system/docs/search    → { results: DocsSearchResult[] }
- *   POST /api/v1/system/docs/document  → { document } | 404
- *   POST /api/v1/system/docs/index     → { repos: DocsIndexRepo[] }
+ *   POST /api/v1/actions/ai_docs_search    → { results: DocsSearchResult[] }
+ *   POST /api/v1/actions/ai_docs_document  → { document } | 404
+ *   POST /api/v1/actions/ai_docs_index     → { repos: DocsIndexRepo[] }
  *
  * Paths identical to the former BE routes so the BE→US `/svc/ai` proxy is a
- * pure transport hop. The FE calls `/svc/ai/api/v1/system/docs/*`; the MCP
+ * pure transport hop. The FE calls `/svc/ai/api/v1/actions/ai_docs_*`; the MCP
  * `search_docs`/`docs_fetch` tools reach the same endpoints through the
  * gateway's OpenAPI dispatch.
  */
@@ -41,7 +41,7 @@ const service = new DocsSearchService();
 const routes: RpcRoute[] = [
   {
     method: "POST",
-    path: "/api/v1/system/docs/search",
+    path: "/api/v1/actions/ai_docs_search",
     permissions: [Permission.AUTHENTICATED_USER],
     body: (raw) => DocsSearchBodySchema.parse(raw),
     handler: async (ctx) => ({
@@ -52,7 +52,7 @@ const routes: RpcRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/v1/system/docs/document",
+    path: "/api/v1/actions/ai_docs_document",
     permissions: [Permission.AUTHENTICATED_USER],
     body: (raw) => DocsDocumentBodySchema.parse(raw),
     handler: async (ctx) => {
@@ -69,7 +69,7 @@ const routes: RpcRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/v1/system/docs/index",
+    path: "/api/v1/actions/ai_docs_index",
     permissions: [Permission.AUTHENTICATED_USER],
     body: (raw) => z.object({}).passthrough().parse(raw),
     handler: async () => ({ repos: await service.getIndex() }),

@@ -43,7 +43,6 @@ import { runWithSession } from "@primebrick/sdk";
 import { actorSession, entityActor, entityPermissions } from "../db/entity-repo.js";
 import { AiConversationEntity } from "../domain/entities/ai_conversation_entity.js";
 import { AiMessageEntity } from "../domain/entities/ai_message_entity.js";
-import { AiFeedbackEntity } from "../domain/entities/ai_feedback_entity.js";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -192,21 +191,12 @@ export class ConversationsService extends DomainService<ConversationsT> {
   async deleteConversation(uuid: string, version: bigint, actor: string): Promise<void> {
     // Physical cascade — conversations are auditable but NOT deletable
     // (no @DeletableField) → `hardDelete` is the physical path. Children
-    // (feedback, then messages) die in the SAME transaction: a conversation
+    // (messages) die in the SAME transaction: a conversation
     // is atomic, partial deletes are not a state. No DB FK exists on the
     // partitioned parent — this transaction IS the referential integrity.
-    // DECLARED TX SEAM: 3-entity cascade — svc cannot express it; repo ops
+    // DECLARED TX SEAM: 2-entity cascade — svc cannot express it; repo ops
     // carry `{ actor }` explicitly.
     await this.svc.transaction(async (repo) => {
-      const feedback = await repo.findAll(AiFeedbackEntity, [
-        Project.field(field(AiFeedbackEntity, "uuid")),
-        Project.field(field(AiFeedbackEntity, "version")),
-      ], {
-        filters: [Filter.fieldValue(field(AiFeedbackEntity, "conversation_uuid"), "=", uuid)],
-      }) as { uuid: string; version: number }[];
-      for (const f of feedback) {
-        await repo.hardDelete(AiFeedbackEntity, { uuid: f.uuid, version: f.version }, { actor });
-      }
       const msgs = await repo.findAll(AiMessageEntity, [
         Project.field(field(AiMessageEntity, "uuid")),
         Project.field(field(AiMessageEntity, "version")),

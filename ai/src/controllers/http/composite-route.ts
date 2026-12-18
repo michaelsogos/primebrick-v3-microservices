@@ -1,17 +1,13 @@
 import type { ServerResponse } from "node:http";
 import { join } from "node:path";
-import { createSseWriter, extJsonStringify, mapDalError, Permission, type RpcRoute } from "@primebrick/sdk";
+import { extJsonStringify, mapDalError, Permission, type RpcRoute } from "@primebrick/sdk";
 import { aiConfig } from "../../config/ai-config.js";
-import { HealthCheckAdapter } from "../../adapters/health-check-adapter.js";
 import { orchestrate, type CallerToolDef } from "../../services/orchestrator.js";
 import type { ModelMessage } from "ai";
 import { ConversationsService } from "../../services/conversations.service.js";
-import { FeedbackService } from "../../services/feedback.service.js";
-import { TelemetryService } from "../../services/telemetry.service.js";
 import { runEmbeddingPipeline } from "../../services/embedding-pipeline.js";
 import { DocsPackReindexService } from "../../services/docs-pack-reindex.service.js";
 import { getDocsIndexStatus } from "../../services/docs-index-status.js";
-import { getEmbeddingProvider } from "../../services/embedding-provider.js";
 import { checkRateLimit } from "../../services/rate-limiter.js";
 
 /**
@@ -21,18 +17,16 @@ import { checkRateLimit } from "../../services/rate-limiter.js";
  * OpenAPI spec inside src/service-routes.ts, so the published spec can
  * never drift from what is served.
  *
- *   GET  /api/v1/ai/health                          — AI-specific health (LLM connectivity + model info)
- *   POST /api/v1/actions/ai-chat                     — chat endpoint (streaming via SSE)
- *   GET  /api/v1/ai/conversations                    — list user's conversations
- *   POST /api/v1/ai/conversations                    — create a new conversation
- *   GET  /api/v1/ai/conversations/:uuid              — get a conversation with its messages
- *   PATCH /api/v1/ai/conversations/:uuid             — update conversation title
- *   DELETE /api/v1/ai/conversations/:uuid            — delete a conversation
- *   POST /api/v1/ai/feedback                         — thumbs up/down on a message
- *   GET  /api/v1/ai/feedback                         — list feedback + stats
- *   GET  /api/v1/ai/telemetry                        — admin telemetry
- *   POST /api/v1/ai/embed                            — server-side embedding for BE docs/search
- *   POST /api/v1/ai/reindex                          — admin: run the embedding pipeline
+ * The surface is the governed taxonomy and nothing else (D3, ratified
+ * 2026-12-18): entities live under /entities/, business actions under
+ * /actions/ in snake_case — one doctrine, exceptions illegal. Infra routes
+ * (module-assets, mesh health, openapi) live in their own controllers,
+ * never here.
+ *
+ *   POST /api/v1/actions/ai_chat                  — chat endpoint (streaming via SSE)
+ *   POST /api/v1/actions/ai_chat_turn             — persist a browser-inferred turn (L1)
+ *   GET  /api/v1/actions/ai_docs_index_status     — docs KB indexing status (admin)
+ *   POST /api/v1/actions/ai_docs_reindex          — trigger documentation re-index (admin)
  */
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -40,8 +34,6 @@ import { checkRateLimit } from "../../services/rate-limiter.js";
 // DomainService ctors are I/O-free — module-scope instances are safe; the
 // gateway resolves lazily at first use (after initDal in index.ts).
 const conversations = new ConversationsService();
-const feedback = new FeedbackService();
-const telemetry = new TelemetryService();
 const reindexer = new DocsPackReindexService();
 
 interface ChatToolResult {
@@ -83,24 +75,10 @@ function sendError(res: ServerResponse, status: number, title: string, detail: s
 
 export const AI_ROUTES: RpcRoute[] = [
   {
-    method: "GET",
-    path: "/api/v1/ai/health",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    openapi: { summary: "AI service health", description: "LLM connectivity + model info.", tags: ["ai"] },
-    handler: async () => {
-      const llmBaseUrl = aiConfig("llm_base_url") ?? "http://localhost:8080/v1";
-      const adapter = new HealthCheckAdapter();
-      const llmHealth = await adapter.checkLlm(llmBaseUrl);
-      return { ok: true, service: "ai", llm: llmHealth };
-    },
-  },
-
-  {
     // Canonical action surface (ai-module-vertical-stream D2) — reached
-    // through the generic service proxy at /svc/ai/api/v1/actions/ai-chat.
+    // through the generic service proxy at /svc/ai/api/v1/actions/ai_chat.
     method: "POST",
-    path: "/api/v1/actions/ai-chat",
+    path: "/api/v1/actions/ai_chat",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
     streaming: "sse",
@@ -252,7 +230,7 @@ export const AI_ROUTES: RpcRoute[] = [
     // validates shape and ownership, never content: the memory belongs to
     // the user, and a local brain is still the user's own conversation.
     method: "POST",
-    path: "/api/v1/actions/ai-chat-turn",
+    path: "/api/v1/actions/ai_chat_turn",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
     body: (raw) => {
@@ -333,94 +311,8 @@ export const AI_ROUTES: RpcRoute[] = [
   },
 
   {
-    method: "POST",
-    path: "/api/v1/ai/feedback",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    body: (raw) => {
-      const b = raw as { message_uuid?: unknown; rating?: unknown };
-      if (!b?.message_uuid) throw new Error("Missing 'message_uuid' field.");
-      if (b.rating !== "up" && b.rating !== "down") throw new Error("'rating' must be 'up' or 'down'.");
-      return b as { message_uuid: string; conversation_uuid?: string; rating: "up" | "down"; comment?: string };
-    },
-    openapi: { summary: "Submit message feedback", tags: ["ai", "feedback"], requestSchema: { type: "object", required: ["message_uuid", "rating"], properties: { message_uuid: { type: "string", format: "uuid" }, rating: { type: "string", enum: ["up", "down"] }, comment: { type: "string" } } } },
-    handler: async ({ user, body, res }) => {
-      const b = body as { message_uuid: string; conversation_uuid?: string; rating: "up" | "down"; comment?: string };
-      const fbRow = await feedback.insertFeedback({
-        message_uuid: b.message_uuid,
-        conversation_uuid: b.conversation_uuid,
-        actor: user!.id,
-        rating: b.rating,
-        comment: b.comment,
-      });
-      res.writeHead(201, { "Content-Type": "application/json" });
-      res.end(extJsonStringify(fbRow));
-    },
-  },
-
-  {
     method: "GET",
-    path: "/api/v1/ai/feedback",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    openapi: { summary: "List feedback + stats", tags: ["ai", "feedback"] },
-    handler: async ({ user }) => {
-      const [items, stats] = await Promise.all([
-        feedback.listFeedbackByUser(user!.id),
-        feedback.getFeedbackStats(),
-      ]);
-      return { feedback: items, stats };
-    },
-  },
-
-  {
-    method: "GET",
-    path: "/api/v1/ai/telemetry",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_ADMIN],
-    openapi: { summary: "AI telemetry stats (admin)", tags: ["ai", "telemetry"] },
-    handler: async () => {
-      const [stats, recent] = await Promise.all([
-        telemetry.getTelemetryStats(),
-        telemetry.listRecentTelemetry(50),
-      ]);
-      return { stats, recent };
-    },
-  },
-
-  {
-    method: "POST",
-    path: "/api/v1/ai/embed",
-    auth: "user",
-    permissions: [Permission.AUTHENTICATED_USER],
-    body: (raw) => {
-      const b = raw as { text?: unknown };
-      if (!b?.text || typeof b.text !== "string") throw new Error("Missing 'text' field in request body.");
-      return b as { text: string; kind?: string };
-    },
-    openapi: {
-      summary: "Embed query text", tags: ["ai", "embeddings"],
-      description: "Server-side embedding for BE docs/search. kind=\"query\" uses the instruct query prefix; anything else embeds as a passage.",
-      requestSchema: { type: "object", required: ["text"], properties: { text: { type: "string" }, kind: { type: "string", enum: ["query", "passage"] } } },
-      responseSchema: { type: "object", properties: { embedding: { type: "array", items: { type: "number" } }, model: { type: "string" }, dim: { type: "integer" } } },
-    },
-    handler: async ({ body, res }) => {
-      const b = body as { text: string; kind?: string };
-      try {
-        const provider = await getEmbeddingProvider();
-        // kind="query" uses the instruct-style query prefix (asymmetric
-        // retrieval); anything else is embedded as a passage.
-        const embedding = b.kind === "query" ? await provider.embedQuery(b.text) : await provider.embed(b.text);
-        return { embedding, model: provider.name, dim: provider.dimension };
-      } catch (err) {
-        sendError(res, 500, "Embedding Failed", err instanceof Error ? err.message : String(err));
-      }
-    },
-  },
-
-  {
-    method: "GET",
-    path: "/api/v1/ai/docs/index-status",
+    path: "/api/v1/actions/ai_docs_index_status",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_ADMIN],
     openapi: {
@@ -434,9 +326,19 @@ export const AI_ROUTES: RpcRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/v1/ai/reindex",
+    path: "/api/v1/actions/ai_docs_reindex",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_ADMIN],
+    body: (raw) => {
+      const b = (raw ?? {}) as { mode?: unknown; repo?: unknown };
+      if (b.mode !== undefined && b.mode !== "packs" && b.mode !== "fs") {
+        throw new Error("'mode' must be 'packs' or 'fs'.");
+      }
+      if (b.repo !== undefined && typeof b.repo !== "string") {
+        throw new Error("'repo' must be a string.");
+      }
+      return b as { mode?: "packs" | "fs"; repo?: string };
+    },
     openapi: {
       summary: "Trigger documentation re-index (admin)",
       description:
