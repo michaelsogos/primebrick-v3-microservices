@@ -5,7 +5,7 @@
  * a server-default timestamp, `user_uuid` is a domain column (not the
  * audit `created_by`). No updates/deletes by design.
  */
-import { Column, Entity, Index, Key,
+import { Column, Entity, Index, Key, Retention,
   type UUID,
 } from "@primebrick/dal-pg";
 
@@ -54,6 +54,14 @@ export class AiTelemetryEntity {
   @Column({ nullable: true })
   error?: string | null;
 
+  /**
+   * Retention default — 12 months: telemetry is pseudonymous operational
+   * metrics (token counts, latencies, error flags — never prompts or
+   * content), so the privacy weight is low and the value is operational
+   * trend analysis. Aligned with the platform audit standard; deployers
+   * tune it with `retention_override_ai_telemetry`.
+   */
+  @Retention("12 months")
   @Column({ nullable: false, jsType: "instant", defaultSql: "clock_timestamp()" })
   created_at!: Date;
 }

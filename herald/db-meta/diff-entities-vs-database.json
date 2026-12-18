@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-17T14:24:05.580Z",
+  "onlyInEntityTables": [
+    "herald.providers_pii",
+    "herald.crypto_keys"
+  ],
+  "onlyInDatabaseTables": [],
+  "tables": {
+    "herald.config_entries": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [
+        {
+          "column": "reserved",
+          "entityDefault": "false",
+          "databaseDefault": null
+        }
+      ],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    },
+    "herald.notification_rules": {
+      "onlyInEntityColumns": [
+        "system_key"
+      ],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [
+        "notification_rules_system_key_uq"
+      ],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    }
+  }
+}

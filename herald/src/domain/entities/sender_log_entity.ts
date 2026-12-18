@@ -1,4 +1,4 @@
-import { Entity, Key, Column, Unique, type UUID } from "@primebrick/dal-pg";
+import { Entity, Key, Column, Retention, Unique, type UUID } from "@primebrick/dal-pg";
 import { RecipientEnvelope, SenderEnvelope, SendRequestPayload } from "../jsonb-contracts.js";
 
 /**
@@ -34,5 +34,15 @@ export class SenderLogEntity {
   @Column({ nullable: true }) interpolated_sent_message?: string;
   @Column({ nullable: true }) error_message?: string;
   @Column({ nullable: true, jsType: "instant", defaultSql: "clock_timestamp()" }) sent_at?: Date;
+  /**
+   * Retention default — 3 months: sender_log rows carry the INTERPOLATED
+   * email body (`interpolated_sent_message`) — recipient personal data in
+   * plaintext, the heaviest privacy surface of the notification system.
+   * Once provider-webhook reconciliation closes (days, weeks at worst) the
+   * row's operational value is exhausted and only risk remains: GDPR
+   * storage-limitation minimization drives the shortest defensible window
+   * in the matrix. Deployers tune it with `retention_override_sender_log`.
+   */
+  @Retention("3 months")
   @Column({ nullable: true, jsType: "instant", defaultSql: "clock_timestamp()" }) status_changed_at?: Date;
 }
