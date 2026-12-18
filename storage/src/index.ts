@@ -22,6 +22,7 @@ import { storageRouteHandler } from "./service-routes.js";
 import { STORAGE_EVENTS } from "./events-declaration.js";
 import { STORAGE_NAV } from "./nav-declaration.js";
 import { provisionPhysicalBuckets } from "./services/bucket-provisioning.js";
+import { getScanWritebackService } from "./services/scan-writeback.js";
 
 async function main(): Promise<void> {
 
@@ -115,6 +116,44 @@ async function main(): Promise<void> {
       // boots or the first publish would drop. Workqueue retention = exact
       // work-item semantics (the message evaporates on first ack).
       await NatsClient.ensureStream("AVSCAN", ["avscan.scan.>"], { retention: "workqueue" });
+
+      // S4 writeback rework (2026-12-18) — the verdict writeback consumer:
+      // avscan is a pure scanner (zero database), the scan_state transition
+      // lands HERE inside the governed write path — entity events fire
+      // automatically, audit stamps through the actor pipeline. Disjoint
+      // filter subjects partition the workqueue stream cleanly with the
+      // avscan-worker consumer (scan.requested is theirs, never ours).
+      const writeback = getScanWritebackService();
+      await NatsClient.jetstreamSubscribe({
+        stream: "AVSCAN",
+        durable: "storage-scan-verdicts",
+        filterSubject: "avscan.scan.completed",
+        consumer: {
+          batch: 4,
+          ackWaitMs: 60000,
+          maxDeliver: 5, // writeback must land — transient PG failures retry beyond the scanner's own budget
+          maxAckPending: 8,
+        },
+        isTerminal: () => false,
+        handler: async (facts) => {
+          await writeback.applyVerdict(facts as never);
+        },
+      });
+      await NatsClient.jetstreamSubscribe({
+        stream: "AVSCAN",
+        durable: "storage-scan-attempt-evidence",
+        filterSubject: "avscan.scan.attempt_failed",
+        consumer: {
+          batch: 8,
+          ackWaitMs: 30000,
+          maxDeliver: 5,
+          maxAckPending: 16,
+        },
+        isTerminal: () => false,
+        handler: async (facts) => {
+          await writeback.recordAttemptFailure(facts as never);
+        },
+      });
     },
   });
 }
@@ -123,3 +162,4 @@ main().catch((err) => {
   logger.error("fatal", { tags: ["storage"], error: err });
   process.exit(1);
 });
+

@@ -413,10 +413,14 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     // succeeds, the failure is logged structured so the hole is observable.
     if (scanState === "pending") {
       try {
+        // Writeback-rework envelope (2026-12-18): physical coordinates ride
+        // the request — the PG-free scanner must never look them up.
         await NatsClient.publish("avscan.scan.requested", {
           object_version_uuid: committed.versionUuid,
           sha256: digest,
           size_bytes: bytes.length,
+          physical_bucket: BUCKET_PRIVATE,
+          physical_key: committed.physicalKey,
         });
       } catch (err) {
         logger.error("scan job publish failed post-commit — object stays pending without a queued scan job (accepted hole, manual retry required)", {

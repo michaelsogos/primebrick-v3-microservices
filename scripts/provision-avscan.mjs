@@ -21,7 +21,7 @@
  * be self-provisioning, never dependent on manual host state.
  */
 import { execFileSync, execSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,6 +64,22 @@ if (REBUILD || !imageExists(WAKER_IMAGE) || !existsSync(resolve(WAKER_DIR, 'dist
 // ── 2. avscan bundle + image ──────────────────────────────────────────────
 // The bundle is host-built: bun resolves workspace:* deps through the
 // monorepo node_modules, producing ONE self-contained file the image copies.
+// seaweed credential resolution — the credentials are an EXTERNAL system
+// credential (patch 20261215100000 doctrine): they must match the seaweed
+// SERVER's own config, which is the one true source. The dev values live in
+// primebrick-be-v3/infra/seaweedfs-conf/s3-config.json — provisioning reads
+// them there. Container-env injection keeps the worker PG-free by
+// construction; the storage service's vault copies are its own runtime
+// resolution, never the worker's business.
+const S3_CONFIG = resolve(US_V3, '..', 'primebrick-be-v3', 'infra', 'seaweedfs-conf', 's3-config.json');
+function seaweedCreds() {
+  if (!existsSync(S3_CONFIG)) throw new Error(`seaweed s3-config.json missing at ${S3_CONFIG} — the dev infra truth is absent`);
+  const conf = JSON.parse(readFileSync(S3_CONFIG, 'utf8'));
+  const cred = conf?.identities?.[0]?.credentials?.[0];
+  if (!cred?.accessKey || !cred?.secretKey) throw new Error('s3-config.json carries no usable credential pair');
+  return cred;
+}
+
 if (REBUILD || !imageExists(AVSCAN_IMAGE) || !existsSync(resolve(AVSCAN_DIR, 'dist', 'index.js'))) {
   run('bun', ['build', 'src/index.ts', '--outdir', 'dist', '--target', 'bun'], { cwd: AVSCAN_DIR, shell: process.platform === 'win32' });
   run('docker', ['build', '-t', AVSCAN_IMAGE, AVSCAN_DIR]);
@@ -89,6 +105,11 @@ if (!containerExists(AVSCAN_CONTAINER)) {
     '-e', 'AVSCAN_DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
     '-e', 'AVSCAN_NATS_URL=nats://nats:4222',
     '-e', 'AVSCAN_SEAWEEDFS_S3_ENDPOINT=http://seaweedfs:8333',
+    // writeback rework (2026-12-18): the scanner is PG-free — seaweed
+    // credentials arrive env-injected, read from the seaweed server's own
+    // config (the one true source — never a database copy).
+    '-e', `AVSCAN_SEAWEEDFS_ACCESS_KEY=${seaweedCreds().accessKey}`,
+    '-e', `AVSCAN_SEAWEEDFS_SECRET_KEY=${seaweedCreds().secretKey}`,
     '-v', `${CLAMAV_VOLUME}:/var/lib/clamav`,
     AVSCAN_IMAGE,
   ]);

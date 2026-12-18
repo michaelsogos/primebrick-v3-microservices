@@ -1,51 +1,76 @@
 /**
- * avscan — ephemeral L3 ClamAV scan worker (arch-object-storage S4.5).
+ * avscan — ephemeral L3 ClamAV scan worker (arch-object-storage S4.5,
+ * writeback rework 2026-12-18).
  *
  * Lifecycle: the container is started by the waker when scan work exists,
- * drains the AVSCAN stream through a durable JetStream consumer, writes
- * verdicts straight into the storage schema, and exits on its own after
- * `avscan_idle_timeout_seconds` without activity — the cost-at-rest of deep
- * scanning is zero by construction (arch-service-tiering Parte G).
+ * drains the AVSCAN stream through a durable JetStream consumer, PUBLISHES
+ * verdict facts back onto the stream, and exits on its own after the idle
+ * window without activity — the cost-at-rest of deep scanning is zero by
+ * construction (arch-service-tiering Parte G).
  *
- * The NATS wire is envelope-encrypted BY CONSTRUCTION — the fabric message
- * key material lives in the PG vault (system schema), so this service wires
- * the same crypto stack as a full domain service (SecretVaultReader +
- * MessageKeyProvider), just without the microservice scaffold (no HTTP, no
- * entities, no migrations — it owns no tables).
+ * PURITY CONTRACT: this worker never writes any database row and never
+ * reads the storage schema — scan verdicts travel as facts on the wire and
+ * the storage service owns the writeback inside its governed write path
+ * (audit columns, entity events, tenant authority). The ONLY pg touch left
+ * is the fabric crypto seam: envelope key material lives in the PG vault
+ * (system schema) and the SDK's SecretVaultReader needs a pool for exactly
+ * that read — the same substrate crypto every service boot performs. That
+ * seam is sanctioned: it writes nothing and reads nothing but key material.
+ *
+ * Seaweed credentials arrive ENV-ONLY at container provisioning time —
+ * a PG-free worker cannot read config_entries by construction.
  */
 import pg from "pg";
 import {
   NatsClient,
+  extJsonStringify,
   SecretVaultReader,
   MessageKeyProvider,
   setMessageKeyProvider,
   MESSAGE_KEY_MATERIAL_REF,
 } from "@primebrick/sdk";
-import { ScanStore } from "./store.js";
 import { processScanJob, type ScanJob } from "./scanner.js";
 import { clamdPing, clamdVersion } from "./clamd.js";
 
-const DATABASE_URL = process.env.AVSCAN_DATABASE_URL ?? "postgres://primebrick:primebrick_dev@postgres:5432/primebrick";
+// The crypto-seam connection: vault key material ONLY. This env var exists
+// because the fabric envelope crypto is PG-vault-backed platform-wide; it
+// never carries domain authority and no query outside the SDK vault reader
+// may ever use it.
+const VAULT_DATABASE_URL = process.env.AVSCAN_DATABASE_URL ?? "postgres://primebrick:primebrick_dev@postgres:5432/primebrick";
 const NATS_URL = process.env.AVSCAN_NATS_URL ?? "nats://nats:4222";
 const CLAMD_SOCKET = process.env.AVSCAN_CLAMD_SOCKET ?? "/run/clamav/clamd.sock";
 const MAX_ATTEMPTS = 2; // user-ratified: exactly 2 scan attempts, then terminal error + scan_error quarantine
 const CLAMD_BOOT_TIMEOUT_MS = 10 * 60 * 1000; // cold signature DB load can take minutes on first boot
+const IDLE_TIMEOUT_MS = Number.parseInt(process.env.AVSCAN_IDLE_TIMEOUT_SECONDS ?? "1800", 10) * 1000;
 
 function log(level: "info" | "warn" | "error", msg: string, meta?: Record<string, unknown>): void {
-  const line = JSON.stringify({ level, msg, service: "avscan", ts: new Date().toISOString(), ...meta });
+  const line = extJsonStringify({ level, msg, service: "avscan", ts: new Date().toISOString(), ...meta });
   (level === "error" ? console.error : level === "warn" ? console.warn : console.log)(line);
 }
 
-async function main(): Promise<void> {
-  const pool = new pg.Pool({ connectionString: DATABASE_URL, max: 4 });
-  const store = new ScanStore(pool);
+function seaweedEnvConfig(): { endpoint: string; accessKey: string; secretKey: string } {
+  const endpoint = process.env.AVSCAN_SEAWEEDFS_S3_ENDPOINT;
+  const accessKey = process.env.AVSCAN_SEAWEEDFS_ACCESS_KEY;
+  const secretKey = process.env.AVSCAN_SEAWEEDFS_SECRET_KEY;
+  if (!endpoint || !accessKey || !secretKey) {
+    throw new Error("seaweed env config incomplete — AVSCAN_SEAWEEDFS_S3_ENDPOINT/ACCESS_KEY/SECRET_KEY are provisioning-injected, never read from any database");
+  }
+  return { endpoint, accessKey, secretKey };
+}
 
+async function main(): Promise<void> {
   // --- fabric message-key material (required to OPEN incoming envelopes) ---
+  // The pool below serves the SDK vault reader and nothing else — see the
+  // purity contract in the module header.
+  const pool = new pg.Pool({ connectionString: VAULT_DATABASE_URL, max: 1 });
   const vaultReader = new SecretVaultReader({ pool: pool as never, schema: "system" });
   const messageKeyProvider = new MessageKeyProvider(() => vaultReader.readGenerations(MESSAGE_KEY_MATERIAL_REF));
   await messageKeyProvider.refresh();
   setMessageKeyProvider(messageKeyProvider);
   log("info", "fabric message-key material loaded");
+
+  // env-only seaweed config validated at boot — fail fast, never mid-scan
+  seaweedEnvConfig();
 
   // --- clamd readiness: the daemon shares this container and loads the ----
   // --- signature DB in the background; scans must wait for a real PONG. ---
@@ -82,7 +107,7 @@ async function main(): Promise<void> {
       maxAckPending: 8,
     },
     // Nothing is terminal-by-type: scan failures throw ScanRetryableError
-    // for redelivery, infra failures (pg, seaweed) deserve redelivery too,
+    // for redelivery, infra failures (seaweed, nats) deserve redelivery too,
     // and the attempt budget (maxDeliver = 2) owns the terminal boundary.
     isTerminal: () => false,
     handler: async (job, msg) => {
@@ -95,23 +120,15 @@ async function main(): Promise<void> {
       try {
         await processScanJob(
           {
-            store,
             clamdSocket: CLAMD_SOCKET,
             clamdVersion: engineVersion,
             log: (m, meta) => log("info", m, meta),
-            s3Config: async () => {
-              // Endpoint env override: config_entries carries the HOST-side
-              // address (dev services run on the host) but this worker is
-              // containerized even in dev — the in-network alias differs.
-              // Credentials stay config_entries-owned in every environment.
-              const [configEndpoint, accessKey, secretKey] = await Promise.all([
-                store.configValue("seaweedfs_s3_endpoint"),
-                store.configValue("seaweedfs_access_key"),
-                store.configValue("seaweedfs_secret_key"),
-              ]);
-              const endpoint = process.env.AVSCAN_SEAWEEDFS_S3_ENDPOINT ?? configEndpoint;
-              if (!endpoint || !accessKey || !secretKey) throw new Error("seaweedfs endpoint/credentials missing from config_entries");
-              return { endpoint, accessKey, secretKey };
+            s3Config: async () => seaweedEnvConfig(),
+            publishVerdict: async (facts) => {
+              await NatsClient.publish("avscan.scan.completed", facts);
+            },
+            publishAttemptFailure: async (facts) => {
+              await NatsClient.publish("avscan.scan.attempt_failed", facts);
             },
           },
           job,
@@ -127,21 +144,17 @@ async function main(): Promise<void> {
 
   // --- idle self-shutdown: no activity for the configured window -> exit 0.
   //     The container stops, the RAM is freed, and the next wake restarts
-  //     everything. Config re-read every tick so dev/spec flips apply live.
+  //     everything. Env-configured constant — config_entries is unreachable
+  //     by design in the PG-free world.
   const IDLE_CHECK_MS = 5000;
-  const idleTimer = setInterval(async () => {
-    try {
-      const idleTimeoutMs = (await store.configInt("avscan_idle_timeout_seconds", 1800)) * 1000;
-      const idleFor = Date.now() - lastActivity;
-      if (idleFor >= idleTimeoutMs) {
-        log("info", "idle timeout reached — self-shutdown", { idle_for_ms: idleFor, idle_timeout_ms: idleTimeoutMs });
-        clearInterval(idleTimer);
-        await sub.close().catch(() => {});
-        await pool.end().catch(() => {});
-        process.exit(0);
-      }
-    } catch (err) {
-      log("warn", "idle check failed — staying alive", { error: (err as Error).message });
+  const idleTimer = setInterval(() => {
+    const idleFor = Date.now() - lastActivity;
+    if (idleFor >= IDLE_TIMEOUT_MS) {
+      log("info", "idle timeout reached — self-shutdown", { idle_for_ms: idleFor, idle_timeout_ms: IDLE_TIMEOUT_MS });
+      clearInterval(idleTimer);
+      void sub.close().catch(() => {});
+      void pool.end().catch(() => {});
+      process.exit(0);
     }
   }, IDLE_CHECK_MS);
   idleTimer.unref();

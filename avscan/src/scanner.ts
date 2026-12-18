@@ -1,21 +1,27 @@
 /**
  * scanner — the per-job scan pipeline. Layers re-executed in depth order:
- * cheap deterministic gates first (L1 hash reputation — the feed may have
- * learned the hash AFTER ingest; L2 structural magic), then the L3 clamd
- * deep scan. Cheap layers write evidence ONLY on hit (their pass was
- * already proven at ingest); the L3 row is always written — it is the
- * verdict evidence of record.
+ * cheap deterministic gates first (L2 structural magic), then the L3 clamd
+ * deep scan.
+ *
+ * PURITY CONTRACT (S4 writeback rework, 2026-12-18): the scanner is a pure
+ * function of bytes → verdict facts. It owns NO database access of any
+ * kind — no writes, no storage-schema reads, no config lookups. Every fact
+ * it produces is PUBLISHED to the AVSCAN stream; the storage service owns
+ * the writeback inside its governed write path (audit, entity events,
+ * tenant authority). The L1 hash-reputation re-check moved storage-side at
+ * writeback time (the digest is ingest-time truth in the object_versions
+ * row; correctness is identical — an override there convicts even an
+ * errored scan — the cost is scanning known-bad bytes, accepted).
  *
  * Attempt semantics (user-ratified): max 2 attempts. A scan-engine error
- * on attempt 1 records its evidence row and throws → redelivery. On the
- * final attempt it records evidence + terminal error writeback (scan_state
- * 'error' + scan_error quarantine case carrying the FULL original error)
- * and returns normally — the work IS done, ack is correct.
+ * on attempt 1 publishes its attempt-failure fact and throws → redelivery.
+ * On the final attempt it publishes the terminal verdict facts (verdict
+ * 'error', the FULL original error in evidence) and returns normally —
+ * the work IS done, ack is correct.
  */
 import { createHash } from "node:crypto";
 import { clamdScanBytes } from "./clamd.js";
 import { s3GetObject, type S3ClientConfig } from "./seaweed.js";
-import type { ScanStore, ScanTarget } from "./store.js";
 
 export class ScanRetryableError extends Error {}
 
@@ -42,49 +48,64 @@ export interface ScanJob {
   object_version_uuid: string;
   sha256: string;
   size_bytes: number;
+  physical_bucket: string;
+  physical_key: string;
+}
+
+export interface ScanEvidenceEvent {
+  layer: "l1_hash_reputation" | "l2_structural_validation" | "l3_clamav";
+  result: string;
+  detail: Record<string, unknown>;
+}
+
+/** The verdict facts wire shape — storage's writeback consumer applies them
+ *  verbatim inside its governed transaction. The scanner never decides
+ *  quarantine case shapes: case_type derives verdict-side (infected →
+ *  infected, error → scan_error), retention is storage config. */
+export interface ScanVerdictFacts {
+  object_version_uuid: string;
+  verdict: "clean" | "infected" | "error";
+  engine: string;
+  signature_version: string | null;
+  events: ScanEvidenceEvent[];
+}
+
+export interface ScanAttemptFailureFacts {
+  object_version_uuid: string;
+  attempt: number;
+  engine: string;
+  error: string;
 }
 
 export interface ScannerDeps {
-  store: ScanStore;
   s3Config: () => Promise<S3ClientConfig>;
   clamdSocket: string;
   clamdVersion: string;
   log: (msg: string, meta?: Record<string, unknown>) => void;
+  publishVerdict: (facts: ScanVerdictFacts) => Promise<void>;
+  publishAttemptFailure: (facts: ScanAttemptFailureFacts) => Promise<void>;
 }
 
 export async function processScanJob(deps: ScannerDeps, job: ScanJob, attempt: number, maxAttempts: number): Promise<void> {
-  const { store } = deps;
-  const target = await store.loadTarget(job.object_version_uuid);
-  if (!target) {
-    deps.log("scan target missing — nothing to do (object deleted?)", { object_version_uuid: job.object_version_uuid });
-    return;
-  }
-  if (target.scan_state !== "pending") {
-    deps.log("scan target already resolved — idempotent ack", {
-      object_version_uuid: job.object_version_uuid,
-      scan_state: target.scan_state,
-    });
-    return;
-  }
-
   const isFinalAttempt = attempt >= maxAttempts;
   const engine = deps.clamdVersion;
+  const uuid = job.object_version_uuid;
 
   // --- byte fetch ---------------------------------------------------------
   const s3cfg = await deps.s3Config();
-  const bytes = await s3GetObject(s3cfg, target.physical_bucket, target.physical_key);
+  const bytes = await s3GetObject(s3cfg, job.physical_bucket, job.physical_key);
   if (!bytes) {
-    await failAttempt(deps, target, attempt, isFinalAttempt, engine, null, `object bytes missing in store (${target.physical_bucket}/${target.physical_key})`);
+    await failAttempt(deps, uuid, attempt, isFinalAttempt, engine, `object bytes missing in store (${job.physical_bucket}/${job.physical_key})`);
     return;
   }
 
   // --- integrity: the digest in the job is the ingest-time truth ----------
   const digest = createHash("sha256").update(bytes).digest("hex");
-  if (digest !== target.sha256) {
-    // Bytes mutated post-ingest — this is corruption evidence, not a
-    // transient error. Terminal immediately regardless of attempt budget.
-    await store.writeVerdict({
-      target,
+  if (digest !== job.sha256) {
+    // Bytes mutated post-ingest — corruption evidence, not a transient
+    // error. Terminal immediately regardless of attempt budget.
+    await deps.publishVerdict({
+      object_version_uuid: uuid,
       verdict: "error",
       engine,
       signature_version: null,
@@ -92,54 +113,25 @@ export async function processScanJob(deps: ScannerDeps, job: ScanJob, attempt: n
         {
           layer: "l3_clamav",
           result: "error",
-          detail: { error: `sha256 mismatch post-ingest: expected ${target.sha256}, got ${digest}`, integrity: true, attempt },
+          detail: { error: `sha256 mismatch post-ingest: expected ${job.sha256}, got ${digest}`, integrity: true, attempt },
         },
       ],
-      quarantine: {
-        case_type: "scan_error",
-        reason: `integrity failure: sha256 mismatch post-ingest (expected ${target.sha256}, got ${digest})`,
-        retention_days: await store.configInt("quarantine_retention_days", 90),
-      },
     });
-    return;
-  }
-
-  // --- L1 hash reputation re-run ------------------------------------------
-  if (await store.threatIntelHit(digest)) {
-    await store.writeVerdict({
-      target,
-      verdict: "infected",
-      engine,
-      signature_version: null,
-      events: [
-        { layer: "l1_hash_reputation", result: "infected", detail: { sha256: digest, detail: "sha256 matches threat intelligence feed", attempt } },
-      ],
-      quarantine: {
-        case_type: "infected",
-        reason: "sha256 matches threat intelligence feed (post-ingest hit)",
-        retention_days: await store.configInt("quarantine_retention_days", 90),
-      },
-    });
-    deps.log("verdict: infected (L1 threat intel)", { object_version_uuid: target.uuid });
+    deps.log("verdict: error (integrity mismatch)", { object_version_uuid: uuid });
     return;
   }
 
   // --- L2 structural re-run -----------------------------------------------
   const l2 = l2Structural(bytes);
   if (!l2.pass) {
-    await store.writeVerdict({
-      target,
+    await deps.publishVerdict({
+      object_version_uuid: uuid,
       verdict: "infected",
       engine,
       signature_version: null,
       events: [{ layer: "l2_structural_validation", result: "infected", detail: { detail: l2.detail, attempt } }],
-      quarantine: {
-        case_type: "infected",
-        reason: `structural validation: ${l2.detail}`,
-        retention_days: await store.configInt("quarantine_retention_days", 90),
-      },
     });
-    deps.log("verdict: infected (L2 structural)", { object_version_uuid: target.uuid });
+    deps.log("verdict: infected (L2 structural)", { object_version_uuid: uuid });
     return;
   }
 
@@ -150,82 +142,60 @@ export async function processScanJob(deps: ScannerDeps, job: ScanJob, attempt: n
   } catch (err) {
     // Transport failure (socket gone mid-scan, timeout) — same retry
     // semantics as an engine error.
-    await failAttempt(deps, target, attempt, isFinalAttempt, engine, null, `clamd transport: ${(err as Error).message}`);
+    await failAttempt(deps, uuid, attempt, isFinalAttempt, engine, `clamd transport: ${(err as Error).message}`);
     return;
   }
 
   if (verdict.status === "error") {
-    await failAttempt(deps, target, attempt, isFinalAttempt, engine, null, verdict.detail);
+    await failAttempt(deps, uuid, attempt, isFinalAttempt, engine, verdict.detail);
     return;
   }
 
   if (verdict.status === "infected") {
-    await store.writeVerdict({
-      target,
+    await deps.publishVerdict({
+      object_version_uuid: uuid,
       verdict: "infected",
       engine,
       signature_version: engine,
       events: [{ layer: "l3_clamav", result: "infected", detail: { signature: verdict.signature, size_bytes: bytes.length, attempt } }],
-      quarantine: {
-        case_type: "infected",
-        reason: `clamav detection: ${verdict.signature}`,
-        retention_days: await store.configInt("quarantine_retention_days", 90),
-      },
     });
-    deps.log("verdict: infected (L3 clamav)", { object_version_uuid: target.uuid, signature: verdict.signature });
+    deps.log("verdict: infected (L3 clamav)", { object_version_uuid: uuid, signature: verdict.signature });
     return;
   }
 
   // --- clean ----------------------------------------------------------------
-  await store.writeVerdict({
-    target,
+  await deps.publishVerdict({
+    object_version_uuid: uuid,
     verdict: "clean",
     engine,
     signature_version: engine,
     events: [{ layer: "l3_clamav", result: "clean", detail: { size_bytes: bytes.length, sha256: digest, attempt } }],
   });
-  deps.log("verdict: clean", { object_version_uuid: target.uuid });
+  deps.log("verdict: clean", { object_version_uuid: uuid });
 }
 
-/** Records the failed-attempt evidence, then either the terminal error
- *  writeback (final attempt — returns, the consumer acks) or throws
- *  retryable (the consumer naks and the job comes back). */
+/** Publishes the failed-attempt evidence fact, then either the terminal
+ *  error verdict facts (final attempt — returns, the consumer acks) or
+ *  throws retryable (the consumer naks and the job comes back). */
 async function failAttempt(
   deps: ScannerDeps,
-  target: ScanTarget,
+  uuid: string,
   attempt: number,
   isFinalAttempt: boolean,
   engine: string,
-  signatureVersion: string | null,
   errorDetail: string,
 ): Promise<void> {
   if (!isFinalAttempt) {
-    await deps.store.insertScanEvent({
-      object_version_uuid: target.uuid,
-      layer: "l3_clamav",
-      result: "error",
-      engine,
-      signature_version: signatureVersion,
-      detail: { error: errorDetail, attempt },
-    });
-    deps.log("scan attempt failed — retrying via redelivery", { object_version_uuid: target.uuid, attempt, error: errorDetail });
+    await deps.publishAttemptFailure({ object_version_uuid: uuid, attempt, engine, error: errorDetail });
+    deps.log("scan attempt failed — retrying via redelivery", { object_version_uuid: uuid, attempt, error: errorDetail });
     throw new ScanRetryableError(`scan attempt ${attempt} failed: ${errorDetail}`);
   }
-  await deps.store.writeVerdict({
-    target,
+  await deps.publishVerdict({
+    object_version_uuid: uuid,
     verdict: "error",
     engine,
-    signature_version: signatureVersion,
+    signature_version: null,
     events: [{ layer: "l3_clamav", result: "error", detail: { error: errorDetail, attempt } }],
-    quarantine: {
-      case_type: "scan_error",
-      reason: errorDetail,
-      retention_days: await deps.store.configInt("quarantine_retention_days", 90),
-    },
   });
-  deps.log("scan attempts exhausted — terminal error verdict + scan_error quarantine case", {
-    object_version_uuid: target.uuid,
-    attempt,
-    error: errorDetail,
-  });
+  deps.log("verdict: error (terminal, attempt budget exhausted)", { object_version_uuid: uuid, error: errorDetail });
 }

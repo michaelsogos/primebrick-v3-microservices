@@ -18,8 +18,12 @@ export const STORAGE_EVENTS: ModuleEventsDecl = {
           object_version_uuid: { type: "string", format: "uuid" },
           sha256: { type: "string" },
           size_bytes: { type: "number" },
+          // writeback-rework extension (2026-12-18): physical coordinates —
+          // the PG-free scanner never looks them up.
+          physical_bucket: { type: "string" },
+          physical_key: { type: "string" },
         },
-        required: ["object_version_uuid", "sha256", "size_bytes"],
+        required: ["object_version_uuid", "sha256", "size_bytes", "physical_bucket", "physical_key"],
       },
     },
   ],

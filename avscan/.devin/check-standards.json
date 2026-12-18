@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "pg-import": {
+      "allowPaths": [
+        "index.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    }
+  }
+}
