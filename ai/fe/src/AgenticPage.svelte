@@ -306,9 +306,18 @@
 				class="mx-3 mb-2 flex shrink-0 items-center gap-3 rounded-lg border border-border bg-card/60 px-3 py-2"
 				data-testid="agentic-brain-status"
 				data-state={chat.brain_state}
+				data-model={chat.brain_model_id ?? undefined}
 			>
 				{#if chat.brain_state === 'ready'}
-					<p class="text-xs text-muted-foreground">{$t('ai.assistant.brain.ready')}</p>
+					<p class="text-xs text-muted-foreground">
+						{$t('ai.assistant.brain.ready')}
+						<!-- Transparency is the contract: the user reads which brain
+						     answers — the configured model verbatim, never a marketing
+						     rename. Model names are data, not copy: no i18n key. -->
+						{#if chat.brain_model_id}
+							<span class="text-muted-foreground/70"> — {chat.brain_model_id.split('/').pop()}</span>
+						{/if}
+					</p>
 				{:else if chat.brain_state === 'error'}
 					<div class="min-w-0 flex-1">
 						<p class="text-sm font-medium text-destructive">{$t('ai.assistant.brain.error.title')}</p>

@@ -288,6 +288,10 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	let brain_state = $state<BrainState>('probing');
 	let brain_progress = $state<BrainProgress | null>(null);
 	let brain_error = $state<string | null>(null);
+	// The configured model verbatim — the surface mirrors it to the user:
+	// transparency about which brain answers is the contract, never an
+	// anonymous black box.
+	let brain_model_id = $state<string | null>(null);
 	let brain: BrainClient | null = null;
 	/** Parametri di generazione risolti dalla riga registry del modello —
 	 *  letti una volta al boot, mai ri-negoziati a metà conversazione. */
@@ -340,6 +344,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 			const rawStr = entries.find((r) => r.key === 'ai_assistant_model')?.value ?? null;
 			if (!rawStr) throw new Error('ai_assistant_model is not configured');
 			const ref = parse_assistant_model_ref(rawStr);
+			brain_model_id = ref.model_id;
 
 			// The registry row carries dtype fallback, execution_config and
 			// generation defaults — the worker contract reads them verbatim.
@@ -894,6 +899,9 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		},
 		get brain_error() {
 			return brain_error;
+		},
+		get brain_model_id() {
+			return brain_model_id;
 		},
 		/** In browser placement the composer is honest only when the brain
 		 *  can actually answer — loading/error states gate it with the
