@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-18T09:45:26.276Z",
+  "issued_at": "2026-12-18T15:52:15.251Z",
   "patches": {
     "20261214200000_kms_infra": "41bd142c25146db1674c3ab2a4407349c5ac8e370da8e83eca84cee390f75935",
     "20261214201000_create_kms_config_entries": "5992d24255e54ba981fac7a0c9f34496faf362527ba54ed4edd9c06f36c3c65f",
@@ -9,8 +9,10 @@
     "20261214203000_seed_kms_config": "e434b5c5bc394b1fe6e516310f953447888571e76eed8d17b81e7b0286fad7fc",
     "20261217120000_ceremony_ledger_ceremony_id": "0a3d462e6455eca9a240f12259ee1a7e46b50b3b331260823f7df1e5932130d1",
     "20261217200000_rotation_state_machine": "02a3a3fdb88b3b77ae37ba17ecf3d806fb896893b266cc576c2c897fa50d7580",
+    "20261218150000_config_container_shaped": "d695be8709d388cf810b74c08c6c6a009bbe54db6bba98b206d50d9562cb11da",
+    "20261218151000_redis_url_container_shaped": "c8c43d053e9d3a18d9c9c62cec054a4da3d346c7f9d601e058f2cc59e2ae88e0",
     "20270103100000_vault_dead_shield_config_cleanup": "637f4296af27fbfa1d0af16ee27750e357a20f15711b0349ac4e15e245075788",
     "20270104090000_config_entries_auditable_alignment": "3cd7fedc9e6d32ad53d37a5d7895c5607a0cea6f6514869c24001602f0603303"
   },
-  "signature": "UON3pQj1brykuCtuLYVUeEphsTWhMlzKu7ge77XH/sj/FCqihNeqZIUH3pKEGx6Csfq7cAUrtlnxelu3vy++AA=="
+  "signature": "qLGa83ycnUdI7T8kFkjvJ1FvPuQpEvhDRWOBHY5Fjkvd154Rbtr3G+Gmgm1YVee7GQYqVxDl3WdSr1jqsuAZBQ=="
 }

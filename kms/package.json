@@ -9,10 +9,10 @@
     "node": "24"
   },
   "scripts": {
-    "predev": "pnpm check:standards && pnpm check:types",
+    "predev": "node ../scripts/dev-refuse-host.mjs primebrick-kms",
     "version:auto": "node ../scripts/version-sync.mjs",
     "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm db:check && pnpm generate:docs && pnpm generate:licenses",
-    "dev": "node ../scripts/dev-hot.mjs",
+    "dev": "node ../scripts/dev-refuse-host.mjs primebrick-kms",
     "db:migrate": "bun scripts/database-patch-apply.ts",
     "build": "tsc",
     "prestart": "pnpm run build",
