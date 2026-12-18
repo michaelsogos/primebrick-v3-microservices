@@ -755,7 +755,14 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		loop_depth = 0;
 		turn_base_count = wire_history.length;
 		wire_history.push({ role: 'user', content: last_sent_text });
-		void wire_round_trip({ message: last_sent_text });
+		// Same placement dispatch as send() — a retry of a browser-brain turn
+		// must never fall onto the server wire (no inference runtime exists
+		// there in the browser-placement world).
+		if (brain_state === 'ready' && brain) {
+			void browser_turn(last_sent_text);
+		} else {
+			void wire_round_trip({ message: last_sent_text });
+		}
 	}
 
 	/** The durable conversation list — the sessions panel content.
