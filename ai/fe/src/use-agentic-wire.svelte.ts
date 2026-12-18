@@ -356,11 +356,17 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 			}
 			const dtype = ref.dtype ?? row?.dtype ?? 'q4f16';
 			const exec = row?.execution_config ?? null;
+			// Real type conversion at the boundary (data-model-conventions
+			// exception, never decoration): ext-json decodes integral registry
+			// values as BigInt, and the worker's sampler math mixes them with
+			// floats — `Cannot mix BigInt and other types` is the physical
+			// failure observed in the first live run. The wire contract of the
+			// worker is plain js numbers.
 			brain_gen_params = {
-				max_new_tokens: row?.max_tokens ?? 256,
-				temperature: row?.temperature ?? 0.7,
-				top_p: row?.top_p ?? 0.9,
-				repetition_penalty: row?.repetition_penalty ?? 1.1,
+				max_new_tokens: Number(row?.max_tokens ?? 256),
+				temperature: Number(row?.temperature ?? 0.7),
+				top_p: Number(row?.top_p ?? 0.9),
+				repetition_penalty: Number(row?.repetition_penalty ?? 1.1),
 			};
 
 			brain = createBrainClient(() => new Worker(BRAIN_WORKER_URL, { type: 'module' }), {
@@ -375,7 +381,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 				session_options: exec?.ort_session_options
 					? extJsonParse(extJsonStringify(exec.ort_session_options))
 					: undefined,
-				wasm_num_threads: exec?.ort_num_threads,
+				wasm_num_threads: exec?.ort_num_threads !== undefined && exec?.ort_num_threads !== null ? Number(exec.ort_num_threads) : undefined,
 			});
 			brain_state = 'ready';
 		} catch (e) {
