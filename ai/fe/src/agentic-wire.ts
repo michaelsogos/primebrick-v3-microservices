@@ -211,3 +211,107 @@ export function reduce_wire_event(state: WireStreamState, frame: SseFrame): void
 			break;
 	}
 }
+
+// ─── Browser-brain tool dialect (L1-brain-tools) ─────────────────────────────
+//
+// The bench science (quality-battery, measured in-browser on this exact
+// stack): a 4B-class local model uses tools reliably ONLY under the
+// mechanical constraint — 100% schema compliance in arm-C, prompt-only arms
+// collapse. These builders are the production rendering of that science:
+// the Italian system prompt dialect and the dynamic constraint schema,
+// derived from the page's declared client tools. Pure functions — the
+// composable owns reactivity, these own the dialect.
+
+export interface BrainToolDeclaration {
+	name: string;
+	description: string;
+	input_schema: Record<string, unknown>;
+}
+
+/** The tool-result envelope — the exact shape the system prompt promises
+ *  the model, delivered as a user-role message after execution. The
+ *  constraint never cares about input dialects; the model just needs to
+ *  read the output it is being handed — one shape, promised verbatim. */
+export function brain_tool_result_envelope(tool: string, output: unknown): string {
+	return `[risultato strumento "${tool}"] ` + JSON.stringify(output ?? null);
+}
+
+/** The system prompt — bench science verbatim in shape, dynamic in the
+ *  catalog: ONLY the declared tools exist for the model, the exactly-one-
+ *  object contract is stated literally, and the feedback envelope is
+ *  promised in the same words the loop will deliver. Template literal:
+ *  real newlines, zero escaping — the prompt IS the literal. */
+export function build_brain_system_prompt(tools: BrainToolDeclaration[]): string {
+	const catalog = tools.map((t) => {
+		const props = (t.input_schema?.properties ?? {}) as Record<string, unknown>;
+		const args: Record<string, string> = {};
+		for (const key of Object.keys(props)) {
+			const type = (props[key] as { type?: string })?.type;
+			args[key] = type ?? 'string';
+		}
+		return { name: t.name, description: t.description, args };
+	});
+	return `Sei un assistente aziendale. Puoi usare SOLO questi strumenti:
+${JSON.stringify(catalog)}
+Rispondi SEMPRE con esattamente un oggetto JSON e nessun altro testo:
+- per chiamare uno strumento: {"action":"call","tool":"<nome>","args":{...}}
+- per rispondere all'utente, se nessuno strumento è adatto oppure dopo aver ricevuto un risultato: {"action":"respond","text":"<la risposta in italiano, in linguaggio naturale>"}
+Dopo una chiamata confermata, il risultato ti arriva in un messaggio utente nella forma: [risultato strumento "<nome>"] <json> — usalo per formulare la risposta.
+Non inventare dati e non scegliere al posto dell'utente.`;
+}
+
+/** The dynamic constraint schema — the mechanical straitjacket. Strict
+ *  single-object shape because root composition (oneOf/anyOf) is
+ *  empirically broken upstream; the tool enum is exactly the declared
+ *  catalog — a hallucinated tool name is PHYSICALLY unscoreable, which is
+ *  the entire point of constraining instead of prompting. Args properties
+ *  are the union of every tool's inputs (semantic pairing is measured
+ *  behavior, never schema-imposed — bench doctrine verbatim). */
+export function build_brain_constraint_schema(tools: BrainToolDeclaration[]): Record<string, unknown> {
+	const argProps: Record<string, unknown> = {};
+	for (const t of tools) {
+		const props = (t.input_schema?.properties ?? {}) as Record<string, unknown>;
+		for (const [key, value] of Object.entries(props)) {
+			if (!(key in argProps)) argProps[key] = value;
+		}
+	}
+	return {
+		type: 'object',
+		properties: {
+			action: { enum: ['call', 'respond'] },
+			tool: { enum: tools.map((t) => t.name) },
+			args: { type: 'object', properties: argProps, additionalProperties: false },
+			text: { type: 'string' },
+		},
+		required: ['action'],
+		additionalProperties: false,
+	};
+}
+
+/** Render one tool-era wire-history entry into the brain's model-facing
+ *  dialect. Assistant tool-call entries become the model's own constrained
+ *  output shape (the dialect it was conditioned on); tool results become
+ *  the user-role envelope the system prompt promised. Returns null for
+ *  entries the brain must not see. */
+export function brain_render_tool_entry(
+	role: string,
+	content: unknown,
+): { role: 'user' | 'assistant'; content: string } | null {
+	if (!Array.isArray(content)) return null;
+	const parts = content as { type?: string; toolName?: string; input?: unknown; output?: { value?: unknown } }[];
+	const call = parts.find((p) => p.type === 'tool-call');
+	if (role === 'assistant' && call) {
+		return {
+			role: 'assistant',
+			content: JSON.stringify({ action: 'call', tool: call.toolName, args: call.input ?? {} }),
+		};
+	}
+	const result = parts.find((p) => p.type === 'tool-result');
+	if (role === 'tool' && result) {
+		return {
+			role: 'user',
+			content: brain_tool_result_envelope(result.toolName ?? 'unknown', result.output?.value ?? null),
+		};
+	}
+	return null;
+}

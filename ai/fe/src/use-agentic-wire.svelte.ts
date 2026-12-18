@@ -51,6 +51,9 @@ import {
 	create_sse_parser,
 	create_stream_state,
 	reduce_wire_event,
+	build_brain_system_prompt,
+	build_brain_constraint_schema,
+	brain_render_tool_entry,
 	type WireToolPart,
 } from './agentic-wire.js';
 
@@ -72,7 +75,7 @@ const MAX_LOOP_STEPS = 8;
 export interface WireClientTool {
 	name: string;
 	description: string;
-	input_schema: unknown;
+	input_schema: Record<string, unknown>;
 	execute: (args: unknown) => unknown | Promise<unknown>;
 }
 
@@ -227,9 +230,11 @@ function rows_to_transcript(rows: PersistedMessage[]): ChatMessage[] {
  *   - durability cannot stay implicit in the chat wire — the completed turn
  *     is persisted atomically through POST /api/v1/actions/ai_chat_turn,
  *     same coupled rows, same ownership scope;
- *   - tools are server-path only in this slice — the constraint-mediated
- *     tool loop is the next slice, and the browser brain is never offered
- *     tool schemas it cannot honor.
+ *   - tools ride the mechanical constraint (L1-brain-tools): the brain
+ *      DECIDES calls under the bench-proven schema, the user consents
+ *      through the same confirmation machine as the server placement,
+ *      results re-enter the loop as the promised envelope — the action
+ *      never self-executes, in either placement.
  */
 
 export type BrainState = 'probing' | 'loading' | 'ready' | 'error' | 'server';
@@ -411,6 +416,15 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 				continue;
 			}
 			if (Array.isArray(content)) {
+				// Tool-era entries render in the brain's own constrained dialect —
+				// the assistant's calls as the JSON shape it was conditioned on,
+				// the results as the user-role envelope the system prompt
+				// promised. Text-only arrays fall through to the plain collapse.
+				const tool_render = brain_render_tool_entry(role, content);
+				if (tool_render) {
+					out.push({ role: tool_render.role, content: tool_render.content });
+					continue;
+				}
 				const text = content
 					.filter((p): p is { type: string; text: string } => typeof p === 'object' && p !== null && (p as { type?: string }).type === 'text')
 					.map((p) => p.text)
@@ -427,7 +441,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	 * Tokens stream into the same bubble machinery as the SSE world; the
 	 * completed turn is then persisted atomically through the write path.
 	 */
-	async function browser_turn(user_text: string): Promise<void> {
+	async function browser_turn(): Promise<void> {
 		if (!brain) {
 			status = 'error';
 			wire_error = 'brain-unavailable';
@@ -435,21 +449,84 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		}
 		status = 'streaming';
 		wire_error = null;
+		await brain_loop();
+	}
+
+	/**
+	 * One iteration of the browser-brain tool loop (L1-brain-tools). When
+	 * the page declares client tools, the generation is mechanically
+	 * constrained into the bench-proven schema — the brain DECIDES, never
+	 * acts: a committed call becomes a pending confirmation and the loop
+	 * pauses for the user's consent, exactly like the server placement.
+	 * The tool result re-enters the loop as the promised envelope, and the
+	 * brain closes the turn with the user-facing answer. Without declared
+	 * tools the contract is the plain conversation of the birth slice —
+	 * no constraint, no schema, no dialect.
+	 */
+	async function brain_loop(): Promise<void> {
+		if (!brain) return;
 		const stream = create_stream_state();
 		try {
-			const result = await brain.generate(brain_messages(), { ...brain_gen_params }, (token) => {
-				stream.streaming_text += token;
-				upsert_assistant_bubble(stream);
-			});
+			const tools_on = client_tools.length > 0;
+			const messages: BrainChatMessage[] = [];
+			if (tools_on) {
+				messages.push({ role: 'system', content: build_brain_system_prompt(client_tools) });
+			}
+			messages.push(...brain_messages());
+			const result = await brain.generate(
+				messages,
+				tools_on
+					? { ...brain_gen_params, constraint_schema: build_brain_constraint_schema(client_tools) }
+					: { ...brain_gen_params },
+				(token) => {
+					stream.streaming_text += token;
+					upsert_assistant_bubble(stream);
+				},
+			);
 			const final_text = result.text.length > 0 ? result.text : stream.streaming_text;
 			if (final_text.length > 0 && final_text !== stream.streaming_text) {
 				stream.streaming_text = final_text;
 				upsert_assistant_bubble(stream);
 			}
+
+			if (result.tool_call && loop_depth < MAX_LOOP_STEPS) {
+				// The brain committed to a call — the confirmation machine
+				// owns what happens next. NEVER self-executing: the action
+				// waits for consent, in the browser placement exactly as in
+				// the server placement.
+				const call_id = crypto.randomUUID();
+				stream.tool_parts.push({
+					kind: 'client',
+					state: 'pending',
+					tool: result.tool_call.tool,
+					args: result.tool_call.args,
+					tool_call_id: call_id,
+				});
+				upsert_assistant_bubble(stream);
+				// Accompanying words (the schema permits text beside a call)
+				// join the transcript as their own entry — the call itself
+				// enters wire_history only at resolution time, pushed by
+				// record_loop_resolution exactly like the server path.
+				if (final_text.length > 0) {
+					wire_history.push({ role: 'assistant', content: final_text });
+				}
+				pending_queue = [{ tool_call_id: call_id, tool: result.tool_call.tool, args: result.tool_call.args }];
+				pending_confirmation = pending_queue[0];
+				// The turn is paused mid-flight — submitted is the truth: the
+				// brain cannot continue until the user decides.
+				status = 'submitted';
+				return;
+			}
+
+			// The turn closes: the assistant text joins the durable-facing
+			// history and the whole turn persists atomically — the rows
+			// derive from the wire_history slice of this turn, so tool
+			// calls and results travel with the exact shapes the
+			// orchestrated path writes.
 			if (final_text.length > 0) {
 				wire_history.push({ role: 'assistant', content: final_text });
 			}
-			await persist_browser_turn(user_text, final_text);
+			await persist_browser_turn();
 			status = 'ready';
 			void load_conversations();
 		} catch (e) {
@@ -463,7 +540,47 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	 *  the conversation uuid. A failed write is surfaced as the wire truth:
 	 *  the answer the user just read is NOT durable, and pretending
 	 *  otherwise is exactly the lie the memory contract exists against. */
-	async function persist_browser_turn(user_text: string, assistant_text: string): Promise<void> {
+	/** The turn's wire_history slice → persistence rows — user strings stay
+	 *  plain text, assistant arrays carry text plus snake_case tool_calls,
+	 *  tool entries become the tool rows of the loop. ONE transformation at
+	 *  persistence time, never parallel accounting during the loop. */
+	function turn_rows_from_history(): { role: string; content: Record<string, unknown> }[] {
+		const rows: { role: string; content: Record<string, unknown> }[] = [];
+		for (const entry of wire_history.slice(turn_base_count)) {
+			const role = entry.role as string;
+			const content = entry.content;
+			if (typeof content === 'string') {
+				if (content.length > 0) rows.push({ role, content: { text: content } });
+				continue;
+			}
+			if (!Array.isArray(content)) continue;
+			const parts = content as { type?: string; text?: string; toolCallId?: string; toolName?: string; input?: unknown; output?: { value?: unknown } }[];
+			if (role === 'assistant') {
+				const text = parts.filter((p) => p.type === 'text' && typeof p.text === 'string').map((p) => p.text).join(' ');
+				const calls = parts.filter((p) => p.type === 'tool-call').map((p) => ({
+					tool_call_id: p.toolCallId,
+					tool_name: p.toolName,
+					args: p.input ?? {},
+				}));
+				const row_content: Record<string, unknown> = {};
+				if (text.length > 0) row_content.text = text;
+				if (calls.length > 0) row_content.tool_calls = calls;
+				if (Object.keys(row_content).length > 0) rows.push({ role, content: row_content });
+				continue;
+			}
+			if (role === 'tool') {
+				for (const p of parts.filter((x) => x.type === 'tool-result')) {
+					rows.push({
+						role: 'tool',
+						content: { tool_call_id: p.toolCallId, tool_name: p.toolName, output: p.output?.value ?? null },
+					});
+				}
+			}
+		}
+		return rows;
+	}
+
+	async function persist_browser_turn(): Promise<void> {
 		const api = getServiceApi('ai');
 		const res = await api('/api/v1/actions/ai_chat_turn', {
 			method: 'POST',
@@ -473,10 +590,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 			headers: { 'Content-Type': 'application/json' },
 			body: extJsonStringify({
 				conversation_uuid: conversation_uuid ?? undefined,
-				messages: [
-					{ role: 'user', content: { text: user_text } },
-					{ role: 'assistant', content: { text: assistant_text } },
-				],
+				messages: turn_rows_from_history(),
 			}),
 		});
 		if (!res.ok) {
@@ -660,12 +774,20 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		loop_results.push({ tool_call_id: call.tool_call_id, tool_name: call.tool, output: output ?? null });
 	}
 
-	/** Drain finished → resubmit the loop with the accumulated results. */
+	/** Drain finished → resubmit the loop with the accumulated results.
+	 *  Placement dispatch: a ready browser brain continues the loop LOCALLY
+	 *  — the tool result already sits in wire_history (record_loop_resolution
+	 *  pushed it), the next iteration reads it as the promised envelope. */
 	function resubmit_loop(): void {
 		loop_depth++;
+		streaming_index = null;
+		if (brain_state === 'ready' && brain) {
+			status = 'streaming';
+			void brain_loop();
+			return;
+		}
 		const tool_results = loop_results;
 		loop_results = [];
-		streaming_index = null;
 		void wire_round_trip({ tool_results });
 	}
 
@@ -752,7 +874,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		// Placement dispatch: a ready browser brain answers locally — no
 		// server ever sees the inference. Anything else rides the wire.
 		if (brain_state === 'ready' && brain) {
-			void browser_turn(trimmed);
+			void browser_turn();
 		} else {
 			void wire_round_trip({ message: trimmed });
 		}
@@ -775,7 +897,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		// must never fall onto the server wire (no inference runtime exists
 		// there in the browser-placement world).
 		if (brain_state === 'ready' && brain) {
-			void browser_turn(last_sent_text);
+			void browser_turn();
 		} else {
 			void wire_round_trip({ message: last_sent_text });
 		}
