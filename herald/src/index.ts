@@ -8,6 +8,7 @@ import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { subscribeToEmailSendRequests } from "./controllers/nats-sub/email-send.js";
 import { subscribeToNotifyRequests, notifyToSendRequest } from "./controllers/nats-sub/notify.js";
 import { reconcileProductDefaultRules } from "./modules/rules/product-defaults.js";
+import { installRuleRearmSweep } from "./modules/rules/rearm-sweep.js";
 import { EmailService } from "./services/email-service.js";
 import { subscribeToWebhooks, setWebhookApiKeyPort } from "./controllers/nats-sub/webhook-subscriber.js";
 import { compositeRouteHandler } from "./controllers/http/composite-route.js";
@@ -129,6 +130,13 @@ async function main(): Promise<void> {
       // creation-only, never resurrects user deletions, never overwrites
       // admin tuning. Best-effort: failures log loud and retry next boot.
       await reconcileProductDefaultRules();
+      // Rule-trigger rearm sweep — the data-driven twin of the SDK's
+      // system-job retry cadence: re-converges every live rule's trigger
+      // onto the jobs control plane at boot, on a 30s interval, and on
+      // gateway_online. Mandatory after an engine re-genesis (the
+      // job→chancellor migration): without it, rules whose triggers were
+      // never re-armed would silently stop firing.
+      installRuleRearmSweep();
     },
   });
 }

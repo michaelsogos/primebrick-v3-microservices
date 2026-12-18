@@ -53,6 +53,13 @@ export class NotificationRulesService extends DomainService<NotificationRuleEnti
     })) as (NotificationRuleEntity & Record<string, unknown>) | null;
   }
 
+  /** Every live rule — the rearm-sweep input (rearm-sweep.ts): the pass
+   *  that re-converges rule triggers onto the jobs control plane after an
+   *  engine re-genesis, when no rule write is in flight to re-arm them. */
+  async listAllLive(): Promise<(NotificationRuleEntity & Record<string, unknown>)[]> {
+    return (await this.svc.query(null, {})) as unknown as (NotificationRuleEntity & Record<string, unknown>)[];
+  }
+
   override async create(body: Record<string, unknown>, tx?: Repository) {
     const row = await super.create(body, tx);
     try {
