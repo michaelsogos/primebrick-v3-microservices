@@ -106,10 +106,29 @@ export const moduleAssetsRoutes: RpcRoute[] = [
         sendNotFound(ctx.res);
         return;
       }
+      // Weak validator from size+mtime — load-bearing for the big self-
+      // contained worker bundle (~72MB of embedded wasm): entry names are
+      // no-cache by design, and without a validator every revalidation is a
+      // full re-download. With it, an unchanged asset answers 304 and the
+      // browser reuses the cached bytes; a rebuild changes mtime and the
+      // fresh bytes flow — the same freshness contract, honest physics.
+      const etag = `W/"${info.size}-${Math.floor(info.mtimeMs)}"`;
+      const ifNoneMatch = ctx.req.headers["if-none-match"];
+      const matches = typeof ifNoneMatch === "string"
+        && ifNoneMatch.split(",").map((v) => v.trim()).includes(etag);
+      if (matches) {
+        ctx.res.writeHead(304, {
+          "Cache-Control": moduleAssetCacheControl(rel),
+          ETag: etag,
+        });
+        ctx.res.end();
+        return;
+      }
       ctx.res.writeHead(200, {
         "Content-Type": moduleAssetContentType(abs),
         "Content-Length": info.size,
         "Cache-Control": moduleAssetCacheControl(rel),
+        ETag: etag,
       });
       await pipeline(createReadStream(abs), ctx.res);
     },

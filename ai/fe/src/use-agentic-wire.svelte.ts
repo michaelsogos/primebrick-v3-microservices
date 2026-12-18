@@ -40,7 +40,7 @@
  *      sending it twice is the duplication defect corrected in L1.d.
  */
 import { extJsonParse, extJsonStringify } from '@primebrick/core';
-import { getServiceApi, createBrainClient, type BrainClient, type BrainChatMessage, type BrainProgress } from '@primebrick/ui';
+import { getServiceApi, createBrainClient, fetchAiConfigEntries, type BrainClient, type BrainChatMessage, type BrainProgress } from '@primebrick/ui';
 import {
 	create_chat_state,
 	append_user_message,
@@ -331,20 +331,19 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		}
 		brain_state = 'loading';
 		try {
-			const api = getServiceApi('ai');
-			// The configured assistant model — config_entry is user-readable
-			// in the ai schema; a missing key is an honest boot error, not a
-			// silent default (the operator must configure the brain).
-			const cfgRes = await api('/api/v1/entities/config_entry/list?page_size=200');
-			if (!cfgRes.ok) throw new Error(`config unreadable (http-${cfgRes.status})`);
-			const cfgData = extJsonParse<{ rows: { key: string; value: unknown }[] }>(await cfgRes.text());
-			const raw = cfgData.rows.find((r) => r.key === 'ai_assistant_model')?.value;
-			const rawStr = typeof raw === 'string' ? raw : typeof (raw as { value?: unknown })?.value === 'string' ? (raw as { value: string }).value : null;
+			// The configured assistant model — rides the canonical helper of
+			// the ui lib: the config_entry surface answers with its own
+			// `{config_entries}` envelope (never `{rows}` — that shape belongs
+			// to the batch-D1 entities), and a missing key is an honest boot
+			// error, not a silent default (the operator must configure the brain).
+			const entries = await fetchAiConfigEntries();
+			const rawStr = entries.find((r) => r.key === 'ai_assistant_model')?.value ?? null;
 			if (!rawStr) throw new Error('ai_assistant_model is not configured');
 			const ref = parse_assistant_model_ref(rawStr);
 
 			// The registry row carries dtype fallback, execution_config and
 			// generation defaults — the worker contract reads them verbatim.
+			const api = getServiceApi('ai');
 			const params = new URLSearchParams({ page_size: '5', page: '1' });
 			params.set('filters[0][field]', 'model_id');
 			params.set('filters[0][op]', '=');
