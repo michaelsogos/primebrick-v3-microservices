@@ -76,7 +76,13 @@ export interface CeremonyPorts {
   }): Promise<void>;
 }
 
-type MachineState = "idle" | "initiated" | "vl1_acked" | "committed";
+// No "committed" rest state exists: the commit is the END of the ceremony
+// lifecycle, not a phase of it — post-commit the machine returns to idle
+// exactly like a post-restart reconstruction does (volatile scrubbed = no
+// pending, ever). A persistent committed state wedges every subsequent
+// ceremony in the same process lifetime — the wedge bug captured empirically
+// by scripts/kms-ceremony-wedge.test.mjs (INIT-2 → 400 after retirement).
+type MachineState = "idle" | "initiated" | "vl1_acked";
 
 const VOLATILE_KEY = "kms:ceremony:pending";
 
@@ -179,7 +185,6 @@ export class CeremonyMachine {
   async observe(): Promise<PendingCeremonyStatus | null> {
     const pending = await this.syncFromVolatile();
     if (pending === null) return null;
-    if (this.state === "committed") return null;
     return {
       ceremony_id: pending.ceremony_id,
       phase: pending.phase,
@@ -209,7 +214,7 @@ export class CeremonyMachine {
     // lost — re-initiation is never a silent redo, abort is the explicit path.
     const existing = await this.syncFromVolatile();
     if (this.state !== "idle" || existing !== null) {
-      throw new CeremonyStateError("a ceremony is already pending or committed — one at a time, fleet-wide");
+      throw new CeremonyStateError("a ceremony is already in flight — one at a time, fleet-wide");
     }
     const { recipients, threshold } = options;
     const passphrase = randomBytes(24).toString("base64url");
@@ -273,12 +278,9 @@ export class CeremonyMachine {
    *  code. Verified against the stored fingerprint — the cleartext code is
    *  never in the system to compare against. K confirmations commit. */
   async confirmVl2(shareIndex: number, code: string): Promise<{ committed: boolean }> {
-    if (this.state === "committed") {
-      throw new CeremonyStateError("the ceremony already committed — further confirmations are meaningless");
-    }
     const pending = await this.syncFromVolatile();
     if (this.state !== "vl1_acked") {
-      throw new CeremonyStateError("VL2 proofs are only valid after the VL1 engagement ack — the flow is guided");
+      throw new CeremonyStateError("VL2 proofs are only valid during a live ceremony after the VL1 engagement ack — the flow is guided");
     }
     if (pending === null) {
       throw new CeremonyStateError("pending ceremony state lost — abort and restart (abort-harmless by design)");
@@ -347,14 +349,22 @@ export class CeremonyMachine {
     // scrub first-degree custody material: the system forgets the passphrase
     // forever — it now lives only in the recipients' Shamir custody.
     await this.ports.volatileDelete(VOLATILE_KEY);
-    this.state = "committed";
+    // the ceremony is OVER — the machine returns to idle exactly like a
+    // post-restart reconstruction finds it (volatile scrubbed = no pending).
+    // Confirmed shares die with the ceremony they belonged to: leaking them
+    // into the next one would corrupt its threshold arithmetic.
+    this.confirmedShares.clear();
+    this.state = "idle";
   }
 
-  /** Abort — harmless pre-commit: zero committed state, volatile scrubbed,
-   *  the ceremony can restart cleanly. */
+  /** Abort — harmless pre-commit: volatile scrubbed, the ceremony can
+   *  restart cleanly. Refused honestly when nothing is in flight: post-commit
+   *  there is no pending by construction (the volatile died at commit), and
+   *  aborting emptiness would lie about what happened. */
   async abort(): Promise<void> {
-    if (this.state === "committed") {
-      throw new CeremonyStateError("a committed ceremony cannot be aborted — the anchor exists");
+    const pending = await this.syncFromVolatile();
+    if (pending === null) {
+      throw new CeremonyStateError("no ceremony is in flight — there is nothing to abort");
     }
     await this.ports.volatileDelete(VOLATILE_KEY);
     this.confirmedShares.clear();
