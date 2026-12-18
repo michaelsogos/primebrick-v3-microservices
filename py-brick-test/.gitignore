@@ -1,8 +1,0 @@
-__pycache__/
-*.pyc
-temp/
-.env.local
-.venv/
-dist/
-*.egg-info/
-db-meta/.signing-key
