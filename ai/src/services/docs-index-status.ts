@@ -1,6 +1,6 @@
 /**
  * Docs-index admin status — the service behind
- * `GET /api/v1/ai/docs/index-status`. Pure `(input) → result`: per-repo KB
+ * `GET /api/v1/actions/ai_docs_index_status`. Pure `(input) → result`: per-repo KB
  * inventory (docs/chunks/unembedded/content+vector bytes), source-vs-index
  * drift per service pack, append-only ingest history, and optional search
  * probes. All reads go through the DAL (`findAll`/`findByPage`/`find` with
