@@ -18,7 +18,7 @@
     "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm check:vendor-drift && pnpm db:check && pnpm generate:docs && pnpm fe:build && pnpm generate:licenses",
     "dev": "node ../scripts/dev-hot.mjs",
     "build": "tsc",
-    "fe:build": "vite build fe",
+    "fe:build": "vite build fe && vite build fe --config fe/vite.worker.config.ts",
     "fe:check": "cd fe && svelte-check",
     "prestart": "pnpm run build",
     "start": "bun dist/index.js",

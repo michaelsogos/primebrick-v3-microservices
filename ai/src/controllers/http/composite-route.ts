@@ -50,6 +50,16 @@ interface ChatToolResult {
   output: unknown;
 }
 
+interface PersistedTurnBody {
+  conversation_uuid?: string;
+  messages: {
+    role: "user" | "assistant" | "tool";
+    content: { text?: string } & Record<string, unknown>;
+    tokens_in?: number;
+    tokens_out?: number;
+  }[];
+}
+
 interface ChatBody {
   /** Absent on tool-loop continuations (the tool result IS the turn). */
   message?: string;
@@ -228,6 +238,97 @@ export const AI_ROUTES: RpcRoute[] = [
           },
         },
       );
+    },
+  },
+
+  {
+    // Browser-placement write path — when inference runs INSIDE the user's
+    // browser (L1 tier) the server never sees the turn happen, so durability
+    // cannot stay implicit in the chat wire. The caller persists the
+    // COMPLETED turn atomically: same coupled writes (message insert +
+    // parent watermark in one deferred statement), same ownership scoping,
+    // same row shapes as the orchestrated path — a rebuilt transcript is
+    // indistinguishable regardless of where the brain ran. The server
+    // validates shape and ownership, never content: the memory belongs to
+    // the user, and a local brain is still the user's own conversation.
+    method: "POST",
+    path: "/api/v1/actions/ai-chat-turn",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    body: (raw) => {
+      const b = raw as { conversation_uuid?: unknown; messages?: unknown };
+      if (!Array.isArray(b?.messages) || b.messages.length === 0) {
+        throw new Error("Missing 'messages' — a completed turn carries at least one row.");
+      }
+      for (const m of b.messages as { role?: unknown; content?: unknown }[]) {
+        if (m?.role !== "user" && m?.role !== "assistant" && m?.role !== "tool") {
+          throw new Error("message role must be 'user', 'assistant' or 'tool'.");
+        }
+        if (typeof m.content !== "object" || m.content === null) {
+          throw new Error("message content must be an object matching the wire row shape.");
+        }
+      }
+      return b as PersistedTurnBody;
+    },
+    openapi: {
+      summary: "Persist a browser-inferred chat turn",
+      description:
+        "Atomic durability write for the browser placement (L1): the completed turn's rows are inserted in order with the coupled parent-watermark stamp, inside the caller's ownership scope. Row shapes are exactly those of the orchestrated path — user {text}, assistant {text, tool_calls?, tool_results?}, tool {tool_call_id, tool_name, output}. Absent conversation_uuid creates the conversation with the title derived from the first user message.",
+      tags: ["ai"],
+      requestSchema: {
+        type: "object",
+        required: ["messages"],
+        properties: {
+          conversation_uuid: { type: "string", format: "uuid" },
+          messages: { type: "array", items: { type: "object" } },
+        },
+      },
+      responseSchema: { type: "object", properties: { conversation_uuid: { type: "string", format: "uuid" } } },
+    },
+    handler: async (ctx) => {
+      const { res, user } = ctx;
+      const body = ctx.body as PersistedTurnBody;
+      const userUuid = user!.id;
+
+      const rateLimit = await checkRateLimit(userUuid);
+      if (!rateLimit.allowed) {
+        res.writeHead(429, { "Content-Type": "application/json", "Retry-After": String(rateLimit.retryAfter ?? 60) });
+        res.end(extJsonStringify({
+          type: "https://primebrick.io/errors/rate-limited",
+          title: "Rate Limited",
+          status: 429,
+          detail: "Too many AI chat requests. Please try again later.",
+          retry_after: rateLimit.retryAfter ?? 60,
+        }));
+        return;
+      }
+
+      let conversationUuid = body.conversation_uuid;
+      if (!conversationUuid) {
+        const firstUser = body.messages.find((m) => m.role === "user");
+        const firstText = typeof firstUser?.content?.text === "string" ? firstUser.content.text : "";
+        const title = firstText.slice(0, 80) + (firstText.length > 80 ? "…" : "");
+        const conv = await conversations.createConversation({ actor: userUuid, title: title || "conversation" });
+        conversationUuid = conv.uuid;
+      } else {
+        const conv = await conversations.getConversation(conversationUuid, userUuid);
+        if (!conv) {
+          sendError(res, 404, "Not Found", "Conversation not found or does not belong to this user.");
+          return;
+        }
+      }
+
+      for (const m of body.messages) {
+        await conversations.insertMessage({
+          conversation_uuid: conversationUuid,
+          role: m.role,
+          content: m.content,
+          tokens_in: m.tokens_in ?? 0,
+          tokens_out: m.tokens_out ?? 0,
+          actor: userUuid,
+        });
+      }
+      return { conversation_uuid: conversationUuid };
     },
   },
 
