@@ -21,7 +21,7 @@
  * module is the only place the dialect is interpreted.
  */
 
-import { extJsonParse } from '@primebrick/core';
+import { extJsonParse, extJsonStringify } from '@primebrick/core';
 
 export interface SseFrame {
 	event: string;
@@ -233,7 +233,7 @@ export interface BrainToolDeclaration {
  *  constraint never cares about input dialects; the model just needs to
  *  read the output it is being handed — one shape, promised verbatim. */
 export function brain_tool_result_envelope(tool: string, output: unknown): string {
-	return `[risultato strumento "${tool}"] ` + JSON.stringify(output ?? null);
+	return `[risultato strumento "${tool}"] ` + extJsonStringify(output ?? null);
 }
 
 /** The system prompt — bench science verbatim in shape, dynamic in the
@@ -252,7 +252,7 @@ export function build_brain_system_prompt(tools: BrainToolDeclaration[]): string
 		return { name: t.name, description: t.description, args };
 	});
 	return `Sei un assistente aziendale. Puoi usare SOLO questi strumenti:
-${JSON.stringify(catalog)}
+${extJsonStringify(catalog)}
 Rispondi SEMPRE con esattamente un oggetto JSON e nessun altro testo:
 - per chiamare uno strumento: {"action":"call","tool":"<nome>","args":{...}}
 - per rispondere all'utente, se nessuno strumento è adatto oppure dopo aver ricevuto un risultato: {"action":"respond","text":"<la risposta in italiano, in linguaggio naturale>"}
@@ -303,7 +303,7 @@ export function brain_render_tool_entry(
 	if (role === 'assistant' && call) {
 		return {
 			role: 'assistant',
-			content: JSON.stringify({ action: 'call', tool: call.toolName, args: call.input ?? {} }),
+			content: extJsonStringify({ action: 'call', tool: call.toolName, args: call.input ?? {} }),
 		};
 	}
 	const result = parts.find((p) => p.type === 'tool-result');
