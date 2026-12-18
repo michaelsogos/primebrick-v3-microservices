@@ -43,7 +43,8 @@
     },
     "findall-exposure": {
       "allowPaths": [
-        "adapters/config-repository-adapter.ts"
+        "adapters/config-repository-adapter.ts",
+        "modules/rules/product-defaults.ts"
       ]
     },
     "raw-query": {

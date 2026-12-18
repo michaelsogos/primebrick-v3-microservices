@@ -36,6 +36,27 @@ export class QuarantineCaseEntity extends Deletable(Auditable(EntityBase)) imple
   @Column({ length: 120, nullable: true })
   signature_version?: string;
 
+  /** Denormalized notification snapshot (S4 quarantine wiring, D1 ratified
+   *  2026-12-18) — extends the EXISTING case-snapshot pattern (engine /
+   *  signature_version / reason are already facts-at-opening copies). The
+   *  automatic entity event on case create then carries a mail-ready
+   *  payload with zero authored emission: the logical filename the admin
+   *  knows, the namespace, the sha256 IOC. Written once at case insert by
+   *  the scan-writeback transaction, never mutated — the case is the
+   *  snapshot of what happened, readable when the scan is long past.
+   *  Nullable: cases opened before the wiring carry no snapshot. */
+  @Column({ nullable: true })
+  object_key?: string;
+
+  @Column({ length: 80, nullable: true })
+  namespace_code?: string;
+
+  @Column({ pgType: "char", length: 64, nullable: true })
+  sha256?: string;
+
+  @Column({ jsType: "bigint", nullable: true })
+  size_bytes?: bigint;
+
   @Column({ jsType: "instant", nullable: false })
   retention_until!: Date;
 

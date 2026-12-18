@@ -35,6 +35,8 @@ import { DomainService, field, Filter } from "@primebrick/dal-pg";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import { ObjectVersionEntity } from "../domain/entities/object_version_entity.js";
 import { ScanEventEntity } from "../domain/entities/scan_event_entity.js";
+import { ObjectEntity } from "../domain/entities/object_entity.js";
+import { NamespaceEntity } from "../domain/entities/namespace_entity.js";
 import { QuarantineCaseEntity } from "../domain/entities/quarantine_case_entity.js";
 import { ThreatIntelHashEntity } from "../domain/entities/threat_intel_hash_entity.js";
 import { ConfigEntryEntity } from "../domain/entities/config_entry_entity.js";
@@ -83,6 +85,7 @@ export class ScanWritebackService extends DomainService<ObjectVersionEntity & Re
       object_uuid: string;
       scan_state: string;
       sha256: string;
+      size_bytes: bigint;
     }>(null, {
       filters: [Filter.fieldValue(field(ObjectVersionEntity, "uuid"), "=", facts.object_version_uuid)],
       throwIfNotFound: false,
@@ -128,6 +131,27 @@ export class ScanWritebackService extends DomainService<ObjectVersionEntity & Re
     }
 
     const retentionDays = await this.configInt("quarantine_retention_days", 90);
+
+    // denormalized notification snapshot (D1 ratified 2026-12-18) — the case
+    // carries the facts a security mail needs, extending the pre-existing
+    // engine/signature/reason snapshot pattern. Reads stay inside this
+    // schema on this service's own entities: zero sovereignty surface, and
+    // they sit outside the transaction like every read here — the write seam
+    // stays minimal. The automatic entity event on case create then IS the
+    // mail-ready payload — no authored emission anywhere.
+    const needsCase = verdict === "infected" || verdict === "error";
+    const objectRow = needsCase
+      ? await this.svcFor(ObjectEntity as never).find<{ key: string; namespace_uuid: string }>(null, {
+          filters: [Filter.fieldValue(field(ObjectEntity, "uuid"), "=", versionRow.object_uuid)],
+          throwIfNotFound: false,
+        })
+      : null;
+    const namespaceRow = objectRow
+      ? await this.svcFor(NamespaceEntity as never).find<{ code: string }>(null, {
+          filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", objectRow.namespace_uuid)],
+          throwIfNotFound: false,
+        })
+      : null;
 
     await this.svc.transaction(async (repo) => {
       // the version transition FIRST — the quarantine trigger reads
@@ -179,6 +203,10 @@ export class ScanWritebackService extends DomainService<ObjectVersionEntity & Re
             engine: facts.engine,
             signature_version: facts.signature_version,
             retention_until: new Date(Date.now() + retentionDays * 86400000),
+            object_key: objectRow?.key ?? null,
+            namespace_code: namespaceRow?.code ?? null,
+            sha256: versionRow.sha256,
+            size_bytes: versionRow.size_bytes,
           } as never,
           { actor: ACTOR },
         );

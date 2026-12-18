@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-18T12:03:40.352Z",
+  "key_id": "dev-micha-2",
+  "issued_at": "2026-12-18T18:37:58.718Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -30,9 +30,10 @@
     "20261217201000_vault_explorer_translations": "d844b2aec6b08d1bd215b74954cf1ebfbdaa3c865b6be43c9b163525441633ae",
     "20261217203000_vault_explorer_translations_it": "2ef2788b3db30d496553885a86a9b1ab7b14f9450f79283516deac21926b706c",
     "20261218131000_partition_maintenance_callable_i18n": "1ede081731972d70117a3dc5c6d99409fc5f2b6945e0072a45df7f20440bf721",
+    "20261218190000_quarantine_case_denormalized_snapshot": "3329d021a889ee7497555f1239252fbbe9c07130aeb9d1eabcbcc8710b40f640",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b"
   },
-  "signature": "MdDJ4r2skw5o1bXbkW9eqSi/5Q1oLg8KEVvcb545x0SEw2hkUHo2bLYds827lmgf4fLC7WfSqBKksHVUK4DnDg=="
+  "signature": "Sz1QMVfhBAElPLGmCi4sQhiPj5Xu+cNfmfu5nqWM8J42eq/5jHo5ofmynSbWD9KCtKbjAST0YOeI2HprXdkICg=="
 }

@@ -18,7 +18,10 @@
  * persists in the table and the lookup sees it.
  */
 import { logger, runWithSession } from "@primebrick/sdk";
+import { Filter, field } from "@primebrick/dal-pg";
 import { actorSession } from "../../db/entity-repo.js";
+import { ConfigEntryEntity } from "../../domain/entities/config_entry_entity.js";
+import { dalInfra } from "../../db/dal.js";
 import { NotificationRulesService } from "./rules.service.js";
 
 export interface ProductDefaultRuleDecl {
@@ -29,6 +32,12 @@ export interface ProductDefaultRuleDecl {
   template_code: string;
   language_mode: "fixed" | "actor" | "event";
   language?: string;
+  /** Recipient entries in the persisted shape — plus the DECL-ONLY marker
+   *  `{kind: "config_ref", key}` (D2 ratified 2026-12-18): the reconcile reads
+   *  the herald config entry ONCE at materialize time and persists the value
+   *  as a plain `{kind: "const", value}` literal. The rule is truth afterward
+   *  — a valid external address is fine, the firing path never resolves
+   *  anything, and admin tuning is never overwritten (creation-only). */
   recipients: unknown[];
   variables_map?: Record<string, unknown>;
   filter?: unknown;
@@ -59,6 +68,61 @@ export const PRODUCT_DEFAULT_RULES: ProductDefaultRuleDecl[] = [
       locked_minutes: { kind: "path", path: "$.lockout.locked_minutes" },
     },
   },
+  // QUARANTINE — the first real security notifications of the storage lane
+  // (S4 wiring, D1/D2/D3 ratified 2026-12-18). The event is the AUTOMATIC
+  // entity event on the quarantine-case create: the row denormalizes the
+  // notification snapshot (object_key/namespace_code/sha256/size_bytes —
+  // the pre-existing engine/signature/reason snapshot pattern extended),
+  // so the payload IS mail-ready and emission can never be forgotten by
+  // any future writer. Two separate rules (D3) discriminate on case_type
+  // through the closed trigger-filter grammar — bare dot paths against the
+  // decrypted envelope, per the chancellor matchFilter contract. Language
+  // is fixed: recipients are static security-team addresses with no locale
+  // fact anywhere in the platform — admin retunes per installation.
+  {
+    system_key: "herald.default.storage_quarantine_infected",
+    name: "Storage quarantine — infected file",
+    event_subject: "events.storage.quarantine_case.>",
+    channel: "email",
+    template_code: "storage_file_quarantined",
+    language_mode: "fixed",
+    language: "en-US",
+    recipients: [{ kind: "config_ref", key: "sec_it_email" }],
+    filter: [
+      { field: "event.action", op: "eq", value: "create" },
+      { field: "entity_diff.after.case_type", op: "eq", value: "infected" },
+    ],
+    variables_map: {
+      object_key: { kind: "path", path: "$.entity_diff.after.object_key" },
+      namespace_code: { kind: "path", path: "$.entity_diff.after.namespace_code" },
+      sha256: { kind: "path", path: "$.entity_diff.after.sha256" },
+      size_bytes: { kind: "path", path: "$.entity_diff.after.size_bytes" },
+      reason: { kind: "path", path: "$.entity_diff.after.reason" },
+      engine: { kind: "path", path: "$.entity_diff.after.engine" },
+    },
+  },
+  {
+    system_key: "herald.default.storage_quarantine_scan_error",
+    name: "Storage quarantine — scan error",
+    event_subject: "events.storage.quarantine_case.>",
+    channel: "email",
+    template_code: "storage_scan_error",
+    language_mode: "fixed",
+    language: "en-US",
+    recipients: [{ kind: "config_ref", key: "sec_it_email" }],
+    filter: [
+      { field: "event.action", op: "eq", value: "create" },
+      { field: "entity_diff.after.case_type", op: "eq", value: "scan_error" },
+    ],
+    variables_map: {
+      object_key: { kind: "path", path: "$.entity_diff.after.object_key" },
+      namespace_code: { kind: "path", path: "$.entity_diff.after.namespace_code" },
+      sha256: { kind: "path", path: "$.entity_diff.after.sha256" },
+      size_bytes: { kind: "path", path: "$.entity_diff.after.size_bytes" },
+      reason: { kind: "path", path: "$.entity_diff.after.reason" },
+      engine: { kind: "path", path: "$.entity_diff.after.engine" },
+    },
+  },
 ];
 
 /** Boot reconcile — creation-only. Best-effort with loud logging: a failed
@@ -76,6 +140,32 @@ export async function reconcileProductDefaultRules(): Promise<void> {
         );
         continue;
       }
+      // config_ref resolution (D2) — decl-only markers become plain const
+      // literals BEFORE the governed create: the persisted rule carries no
+      // indirection, the firing path never resolves anything, and a missing
+      // config row aborts THIS decl loudly (retried at next boot) rather
+      // than materializing a rule that notifies nobody.
+      const recipients: unknown[] = [];
+      await runWithSession(actorSession("system:herald"), async () => {
+        for (const entry of decl.recipients) {
+          const marker = entry as { kind?: string; key?: string };
+          if (marker?.kind === "config_ref" && typeof marker.key === "string") {
+            // server-side filtered read — never a full-table scan for one
+            // key (findall-exposure doctrine). Same infra gateway the
+            // config-repository-adapter rides.
+            const rows = await dalInfra().findAll<ConfigEntryEntity>(ConfigEntryEntity, null, {
+              filters: [Filter.fieldValue(field(ConfigEntryEntity, "key"), "=", marker.key)],
+            });
+            const row = Array.isArray(rows) ? rows[0] : undefined;
+            if (!row?.value) {
+              throw new Error(`config_ref recipients resolution failed — herald config '${marker.key}' missing or empty; seed it and restart`);
+            }
+            recipients.push({ kind: "const", value: row.value });
+          } else {
+            recipients.push(entry);
+          }
+        }
+      });
       await runWithSession(actorSession("system:herald"), async () => {
         await service.create({
           system_key: decl.system_key,
@@ -85,7 +175,7 @@ export async function reconcileProductDefaultRules(): Promise<void> {
           template_code: decl.template_code,
           language_mode: decl.language_mode,
           ...(decl.language ? { language: decl.language } : {}),
-          recipients: decl.recipients,
+          recipients,
           ...(decl.variables_map ? { variables_map: decl.variables_map } : {}),
           ...(decl.filter ? { filter: decl.filter } : {}),
         });
