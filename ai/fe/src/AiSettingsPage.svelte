@@ -10,13 +10,14 @@
    *     rendered by the shell PageHeader from the route decl.
    *   - Config entries are AI-SCHEMA-owned (`ai.config_entries`) — fetched
    *     and written through ctx.api (`/svc/ai`), never the host config API.
-   *   - Deletion goes through ctx.components.mfaStepUp — the step-up dialog
-   *     is rendered host-side inside RemotePageMount's own markup.
+   *   - Deletion/restore ride the canonical `runEntityOp` invoker — the
+   *     confirm gate renders host-side in EntityOpConfirmHost; the
+   *     remote's vendored copy delegates through ctx.components.entityOp.
    *   - Sheets (`ai.cerebellum`/`ai.modelImport`/`ai.modelTestReport`) open
    *     via getOpenSheet() — remote-declared panels resolved by the host
    *     sheet engine.
    */
-  import { getT, getNotify, getOpenSheet, getStepUp } from '@primebrick/ui';
+  import { getT, getNotify, getOpenSheet, runEntityOp, extJsonParse, type EntityMetaResponse } from '@primebrick/ui';
   import { onMount } from 'svelte';
   import { useAiModels } from '@primebrick/ui';
   import { fetchAiConfigEntries, updateAiConfigEntry, type AiConfigEntry } from '@primebrick/ui';
@@ -30,7 +31,6 @@
   import { Popover } from '@primebrick/ui';
   import { ComboSelect } from '@primebrick/ui';
   import { CerebellumRecommendationBadge } from '@primebrick/ui';
-  import { DeleteDialog } from '@primebrick/ui';
   import { Button } from '@primebrick/ui';
   import { DeletionFilterToggle } from '@primebrick/ui';
   import { Badge } from '@primebrick/ui';
@@ -48,7 +48,6 @@
   const t = getT();
   const notify = getNotify();
   const openSheet = getOpenSheet();
-  const mfaStepUp = getStepUp();
 
   const aiModels = useAiModels();
   const machine = useMachineCapabilities();
@@ -93,6 +92,24 @@
   let cerebellumRows = $state<AiCerebellum[]>([]);
   let cerebellumError = $state<string | null>(null);
 
+  // Served entity metas — drive the entity-op invoker's confirm dialog
+  // (entities_ns scope) and endpoint resolution. Fetched once on mount;
+  // the canonical fallback paths are correct for these entities even
+  // if the meta arrives late.
+  let modelMeta = $state<EntityMetaResponse | null>(null);
+  let cerebellumMeta = $state<EntityMetaResponse | null>(null);
+
+  async function fetchMeta(entity: string): Promise<EntityMetaResponse | null> {
+    try {
+      const res = await ctx.api(`/api/v1/entities/${entity}/meta`);
+      if (!res.ok) return null;
+      const text = await res.text();
+      return text ? extJsonParse<EntityMetaResponse>(text) : null;
+    } catch {
+      return null;
+    }
+  }
+
   onMount(async () => {
     await aiModels.ensureLoaded();
     try {
@@ -110,6 +127,8 @@
     } catch (err) {
       cerebellumError = err instanceof Error ? err.message : 'Failed to load cerebellum tunings';
     }
+    void fetchMeta('ai_model').then((m) => (modelMeta = m));
+    void fetchMeta('ai_cerebellum').then((m) => (cerebellumMeta = m));
   });
 
   // Selected assistant in the models-toolbar dropdown — null = model defaults
@@ -129,20 +148,25 @@
     return [...byKey.entries()].map(([key, row]) => ({ key, name: row.name }));
   });
 
-  /** Tuning for a (model_id, selected assistant) pair, or null. */
-  function tuningFor(model_id: string): AiCerebellum | null {
+  /** Tuning of the selected assistant for a model variant, or null. Rows store
+   *  the normalized pair (model_id, dtype) — the variant key is never compared
+   *  as a composed string. */
+  function tuningFor(model: AiModel): AiCerebellum | null {
     if (!selectedAssistantKey) return null;
     return activeTunings.find(
-      (r) => r.assistant_key === selectedAssistantKey && r.model_id === model_id,
+      (r) =>
+        r.assistant_key === selectedAssistantKey &&
+        r.model_id === model.model_id &&
+        (r.dtype ?? null) === (model.dtype ?? null),
     ) ?? null;
   }
 
   /** Enabled tunings of a model carrying a recommendation, grouped by type —
    *  shown on the card when no assistant is selected (model defaults). */
-  function recommendationsFor(model_id: string): { recommendation: 'RECOMMENDED' | 'NOT_RECOMMENDED'; names: string[] }[] {
+  function recommendationsFor(model: AiModel): { recommendation: 'RECOMMENDED' | 'NOT_RECOMMENDED'; names: string[] }[] {
     const names: Record<string, string[]> = { RECOMMENDED: [], NOT_RECOMMENDED: [] };
     for (const r of activeTunings) {
-      if (r.model_id === model_id && r.recommendation) names[r.recommendation].push(r.name);
+      if (r.model_id === model.model_id && (r.dtype ?? null) === (model.dtype ?? null) && r.recommendation) names[r.recommendation].push(r.name);
     }
     return (Object.keys(names) as ('RECOMMENDED' | 'NOT_RECOMMENDED')[])
       .filter((k) => names[k].length > 0)
@@ -184,96 +208,50 @@
     aiModels.setDeletionFilterMode(mode);
   }
 
-  // Delete dialog state — the trash CTA is contextual on the cerebellum
+  // Delete/restore ride the canonical entity-op invoker — the confirm
+  // gate, MFA step-up wrap, RFC7807 failure notify and success toast are
+  // platform machinery (host-mounted EntityOpConfirmHost owns the dialog
+  // channel cross-realm). The trash CTA is contextual on the cerebellum
   // assistant selector: defaults ('') → soft delete the MODEL; a selected
-  // assistant → soft delete its cerebellum tuning for that model (hidden
-  // when the model has no tuning for the selected assistant).
-  type DeleteTarget = {
-    kind: 'model' | 'cerebellum';
-    entity: 'ai_model' | 'ai_cerebellum';
-    uuid: string;
-    name: string;
-    version: number;
-  };
-  let deleteDialogOpen = $state(false);
-  let deleteTarget = $state<DeleteTarget | null>(null);
-  let isDeleting = $state(false);
-
+  // assistant → soft delete its cerebellum tuning for that model.
   function handleDeleteClick(model: AiModel, tuning: AiCerebellum | null) {
     if (selectedAssistantKey === '') {
-      deleteTarget = {
-        kind: 'model',
+      void runEntityOp({
+        op: 'delete.single',
         entity: 'ai_model',
-        uuid: model.uuid,
-        name: model.name,
-        version: Number(model.version),
-      };
+        service: 'ai',
+        meta: modelMeta,
+        row: model as unknown as Record<string, unknown>,
+        recordName: model.name,
+        onDone: () => aiModels.reload(),
+      });
     } else if (tuning) {
-      deleteTarget = {
-        kind: 'cerebellum',
+      void runEntityOp({
+        op: 'delete.single',
         entity: 'ai_cerebellum',
-        uuid: tuning.uuid,
-        name: $t(tuning.name),
-        version: Number(tuning.version),
-      };
-    } else {
-      return;
-    }
-    deleteDialogOpen = true;
-  }
-
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    const target = deleteTarget;
-    isDeleting = true;
-    // Always go through step-up MFA — the service requires it. The bridge
-    // runs the first attempt without a token; on 403+mfa_step_up_required
-    // the host shows ITS OWN step-up dialog, then retries with the
-    // X-MFA-Action-Authorization header.
-    const resp = await mfaStepUp(
-      (token) => ctx.api(`/api/v1/entities/${target.entity}/${target.uuid}?version=${target.version}`, {
-        method: 'DELETE',
-        headers: token ? { 'X-MFA-Action-Authorization': token } : {},
-      }),
-      { action: 'delete', target_resource: target.entity },
-    );
-    if (resp.ok) {
-      if (target.kind === 'model') {
-        await aiModels.reload();
-      } else {
-        cerebellumRows = await fetchAiCerebellum();
-      }
-    } else {
-      notify({
-        impact: 'MEDIUM',
-        messageKey: 'app.common.delete_failed',
-        scope: 'AI Model',
-        detail: `Delete failed (${resp.status})`,
-        toast: true,
+        service: 'ai',
+        meta: cerebellumMeta,
+        row: tuning as unknown as Record<string, unknown>,
+        recordName: $t(tuning.name),
+        onDone: async () => {
+          cerebellumRows = await fetchAiCerebellum();
+        },
       });
     }
-    isDeleting = false;
-    deleteDialogOpen = false;
-    deleteTarget = null;
   }
 
-  function cancelDelete() {
-    deleteDialogOpen = false;
-    deleteTarget = null;
-  }
-
-  // Restore handler.
-  async function handleRestore(uuid: string, version: number) {
-    const ok = await aiModels.restoreModel(uuid, version);
-    if (!ok) {
-      notify({
-        impact: 'MEDIUM',
-        messageKey: 'app.common.restore_failed',
-        scope: 'AI Model',
-        detail: 'Restore failed',
-        toast: true,
-      });
-    }
+  // Restore — same canonical invoker; the platform RestoreDialog gates
+  // the op (D-E2.3 ratified: the console joins the platform convention).
+  function handleRestore(model: AiModel) {
+    void runEntityOp({
+      op: 'restore.single',
+      entity: 'ai_model',
+      service: 'ai',
+      meta: modelMeta,
+      row: model as unknown as Record<string, unknown>,
+      recordName: model.name,
+      onDone: () => aiModels.reload(),
+    });
   }
 
   // Rank formula explanation (quality × 0.8 + speed × 0.2).
@@ -367,6 +345,7 @@
             <DeletionFilterToggle
               deletionFilterMode={deletionFilterMode}
               onDeletionFilterModeChange={onDeletionFilterModeChange}
+              test_id="ai-models-deletion"
             />
           {/snippet}
           {#snippet createPrimary()}
@@ -426,7 +405,7 @@
         {:else}
           <div class="space-y-2">
             {#each allModels as model (model.uuid)}
-              {@const tuning = tuningFor(modelVariantKey(model))}
+              {@const tuning = tuningFor(model)}
               {@const eff = resolveEffectiveParams(model, tuning)}
               {@const overridden = tuningOverriddenKeys(tuning)}
               <div
@@ -462,7 +441,7 @@
                         {#if tuning?.recommendation}
                           <CerebellumRecommendationBadge recommendation={tuning.recommendation} size="md" />
                         {:else if !selectedAssistantKey}
-                          {#each recommendationsFor(modelVariantKey(model)) as rec (rec.recommendation)}
+                          {#each recommendationsFor(model) as rec (rec.recommendation)}
                             <CerebellumRecommendationBadge recommendation={rec.recommendation} names={rec.names} size="md" />
                           {/each}
                         {/if}
@@ -628,7 +607,7 @@
                       <Button
                         variant="soft"
                         size="sm"
-                        onclick={() => handleRestore(model.uuid, Number(model.version))}
+                        onclick={() => handleRestore(model)}
                         disabled={aiModels.state.loading}
                         title={$t('app.common.restore')}
                         data-testid={`ai-model-restore-${modelVariantKey(model)}`}
@@ -696,15 +675,3 @@
     </div>
   </div>
 </div>
-
-<!-- Delete confirmation dialog — entity-aware title (model vs cerebellum) -->
-<DeleteDialog
-  entity={deleteTarget?.entity ?? 'ai_model'}
-  entities_ns="ai"
-  recordName={deleteTarget?.name}
-  bind:open={deleteDialogOpen}
-  onOpenChange={(open) => { if (!open) cancelDelete(); }}
-  isDeleting={isDeleting}
-  onConfirm={confirmDelete}
-  onCancel={cancelDelete}
-/>
