@@ -46,7 +46,8 @@
     },
     "raw-sql": {
       "allowPaths": [
-        "services/kms-runtime.ts"
+        "services/kms-runtime.ts",
+        "services/rotation-machine.ts"
       ]
     },
     "getPool": {
