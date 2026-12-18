@@ -229,8 +229,12 @@
 						{/snippet}
 					</Conversation.EmptyState>
 				{:else}
-					{#each chat.messages as msg (msg.id)}
-						<AiMessage.Root from={msg.role} data-testid="agentic-chat-message">
+					{#each chat.messages as msg, mi (msg.id)}
+						<AiMessage.Root
+							from={msg.role}
+							data-testid="agentic-chat-message"
+							data-streaming={chat.status === 'streaming' && mi === chat.messages.length - 1 && msg.role === 'assistant' ? 'true' : undefined}
+						>
 							<AiMessage.Content>
 								{#if msg.role === 'assistant'}
 									{#if msg.tool_parts && msg.tool_parts.length > 0}

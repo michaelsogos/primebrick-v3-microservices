@@ -454,7 +454,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	 *  otherwise is exactly the lie the memory contract exists against. */
 	async function persist_browser_turn(user_text: string, assistant_text: string): Promise<void> {
 		const api = getServiceApi('ai');
-		const res = await api('/api/v1/actions/ai-chat-turn', {
+		const res = await api('/api/v1/actions/ai_chat_turn', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: extJsonStringify({
