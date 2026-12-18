@@ -50,7 +50,12 @@ function scanMtimes(roots) {
       if (e.isDirectory()) {
         if (!NOISE_DIRS.has(e.name)) walk(p);
       } else {
-        try { out.set(p, statSync(p).mtimeMs); } catch { /* vanished mid-scan — next poll catches it */ }
+        // mtime rounded to SECONDS: sub-second precision is meaningless for a
+        // 500ms-polling watcher, and through the virtiofs mount the metadata
+        // cache can re-resolve the same file at different precision across
+        // expiry boundaries — phantom dirty scans measured as ~2min-periodic
+        // restart storms with zero real writes (2026-12-18 forensic).
+        try { out.set(p, Math.round(statSync(p).mtimeMs / 1000)); } catch { /* vanished mid-scan — next poll catches it */ }
       }
     }
   };
@@ -134,6 +139,7 @@ function main() {
   startChild();
 
   let fp = fingerprint(scanMtimes(watch));
+  let prevMap = null;
   let dirtyAt = null;
 
   process.on('SIGTERM', () => { stopRequested = true; });
@@ -154,11 +160,22 @@ function main() {
       console.error(`dev-watch: child exited (${how}) — waiting for changes to restart`);
       exitLogged = true;
     }
-    const cur = fingerprint(scanMtimes(watch));
+    const curMap = scanMtimes(watch);
+    const cur = fingerprint(curMap);
     if (cur !== fp) {
       fp = cur;
       dirtyAt = Date.now();
+      // forensic surface: name the paths that changed — a restart storm with
+      // zero real writes was untraceable until the watcher itself became the
+      // evidence (2026-12-18: phantom-burst hunt).
+      if (prevMap) {
+        const diffs = [];
+        for (const [k, v] of curMap) { if (prevMap.get(k) !== v) diffs.push(k); }
+        for (const k of prevMap.keys()) { if (!curMap.has(k)) diffs.push(`-${k}`); }
+        if (diffs.length) console.error(`dev-watch: dirty paths: ${diffs.slice(0, 4).join(' | ')}${diffs.length > 4 ? ` (+${diffs.length - 4})` : ''}`);
+      }
     }
+    prevMap = curMap;
     if (dirtyAt !== null && Date.now() - dirtyAt >= QUIET_PERIOD_MS) {
       dirtyAt = null;
       console.error('dev-watch: change detected — restarting');
