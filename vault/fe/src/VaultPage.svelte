@@ -84,12 +84,17 @@
 		return { method: 'POST', headers: { 'content-type': 'application/json' }, body: extJsonStringify(body) };
 	}
 
-	async function loadKeyMaterial() {
+	async function fetchKeyMaterial() {
 		const res = await api('/api/v1/actions/vault_key_material');
 		keyMaterial = res?.key_material ?? null;
 		const lockSeconds = Number((keyMaterial as Record<string, unknown> | null)?.lock_timeout_seconds);
 		if (Number.isFinite(lockSeconds) && lockSeconds > 0) session.setAutoLockMs(lockSeconds * 1000);
-		phase = keyMaterial ? 'locked' : 'activation';
+		return keyMaterial;
+	}
+
+	async function loadKeyMaterial() {
+		const km = await fetchKeyMaterial();
+		phase = km ? 'locked' : 'activation';
 	}
 
 	async function decryptAll(rows: EntryRow[]) {
@@ -130,6 +135,7 @@
 			masterPassword = '';
 			masterConfirm = '';
 			phase = 'unlocked';
+			await fetchKeyMaterial();
 			await refreshEntries();
 		} finally {
 			busy = false;
