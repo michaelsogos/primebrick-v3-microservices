@@ -1,5 +1,5 @@
 /**
- * `ai.ai_messages` — chat messages inside an `ai_conversations` row.
+ * `nimue.ai_messages` — chat messages inside an `ai_conversations` row.
  *
  * Auditable (`IAuditableEntity`): `created_by` stamps who triggered the
  * write (the session user — assistant replies are written inside the

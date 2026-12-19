@@ -53,7 +53,7 @@
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-2">
       <Cpu class="size-4 text-foreground/70" />
-      <h2 class="text-sm font-semibold">{$t('ai.console.machine.title')}</h2>
+      <h2 class="text-sm font-semibold">{$t('nimue.console.machine.title')}</h2>
     </div>
   </div>
 
@@ -75,7 +75,7 @@
             <Hourglass class="size-20 text-info" />
           </div>
           <div class="text-sm font-medium text-muted-foreground">
-            {$t('ai.console.machine.measuring')}
+            {$t('nimue.console.machine.measuring')}
           </div>
         </div>
       </div>
@@ -86,7 +86,7 @@
             <TriangleAlert class="size-20 text-warning" />
           </div>
           <div class="text-sm font-medium text-muted-foreground">
-            {$t('ai.console.machine.unavailable')}
+            {$t('nimue.console.machine.unavailable')}
           </div>
         </div>
       </div>
@@ -113,11 +113,11 @@
         <div class="flex flex-1 items-stretch justify-center gap-3">
           {#if caps.bandwidth_gbs !== null}
             <StatCard
-              label={$t('ai.console.machine.bandwidth')}
+              label={$t('nimue.console.machine.bandwidth')}
               value={Math.round(caps.bandwidth_gbs)}
               suffix=" GB/s"
               class="text-amber-600 dark:text-amber-400"
-              title={$t('ai.console.machine.bandwidth')}
+              title={$t('nimue.console.machine.bandwidth')}
               data-testid="ai-machine-bandwidth"
             >
               {#snippet icon()}<Zap class="size-4 shrink-0" />{/snippet}
@@ -125,12 +125,12 @@
           {/if}
           {#if caps.gflops !== null}
             <StatCard
-              label={$t('ai.console.machine.compute')}
+              label={$t('nimue.console.machine.compute')}
               value={caps.gflops >= 1000 ? caps.gflops / 1000 : caps.gflops}
               decimals={caps.gflops >= 1000 ? 1 : 0}
               suffix={caps.gflops >= 1000 ? ' TFLOPS' : ' GFLOPS'}
               class="text-sky-600 dark:text-sky-400"
-              title={$t('ai.console.machine.compute')}
+              title={$t('nimue.console.machine.compute')}
               data-testid="ai-machine-gflops"
             >
               {#snippet icon()}<Gauge class="size-4 shrink-0" />{/snippet}
@@ -138,25 +138,25 @@
           {/if}
           {#if caps.vram_dedicated_mb !== null}
             <StatCard
-              label={$t('ai.console.machine.vram_dedicated')}
+              label={$t('nimue.console.machine.vram_dedicated')}
               value={caps.vram_dedicated_mb / 1024}
               decimals={1}
               suffix=" GB"
               class={vramClass(caps.vram_dedicated_mb)}
-              title={$t('ai.console.machine.vram_dedicated')}
+              title={$t('nimue.console.machine.vram_dedicated')}
               data-testid="ai-machine-vram"
             >
               {#snippet icon()}<Gpu class="size-4 shrink-0" />{/snippet}
             </StatCard>
           {:else if caps.memory_fast_mb !== null}
             <StatCard
-              label={$t('ai.console.machine.vram')}
+              label={$t('nimue.console.machine.vram')}
               value={caps.memory_fast_mb / 1024}
               decimals={0}
               prefix="≥"
               suffix=" GB"
               class={vramClass(caps.memory_fast_mb)}
-              title={$t('ai.console.machine.fits_catalog')}
+              title={$t('nimue.console.machine.fits_catalog')}
               data-testid="ai-machine-vram"
             >
               {#snippet icon()}<Gpu class="size-4 shrink-0" />{/snippet}
@@ -164,11 +164,11 @@
           {/if}
           {#if caps.system_memory_gb !== null}
             <StatCard
-              label={$t('ai.console.machine.system_memory')}
+              label={$t('nimue.console.machine.system_memory')}
               value={caps.system_memory_gb}
               suffix=" GB"
               class="text-zinc-700 dark:text-zinc-200"
-              title={$t('ai.console.machine.system_memory')}
+              title={$t('nimue.console.machine.system_memory')}
               data-testid="ai-machine-ram"
             >
               {#snippet icon()}<MemoryStick class="size-4 shrink-0" />{/snippet}
@@ -176,10 +176,10 @@
           {/if}
           {#if caps.cpu_threads !== null}
             <StatCard
-              label={$t('ai.console.machine.cpu_threads')}
+              label={$t('nimue.console.machine.cpu_threads')}
               value={caps.cpu_threads}
               class="text-zinc-700 dark:text-zinc-200"
-              title={$t('ai.console.machine.cpu_threads')}
+              title={$t('nimue.console.machine.cpu_threads')}
               data-testid="ai-machine-cpu"
             >
               {#snippet icon()}<Cpu class="size-4 shrink-0" />{/snippet}
@@ -190,7 +190,7 @@
         <!-- Machine rank gauge — pinned to the far right; "—" until the
              VRAM probe provides the memory data the rank needs. -->
         <div class="flex shrink-0 items-center self-center pl-4">
-          <ScoreGauge value={machineRank} label={$t('ai.console.machine.machine_rank')} />
+          <ScoreGauge value={machineRank} label={$t('nimue.console.machine.machine_rank')} />
         </div>
       </div>
     {/if}

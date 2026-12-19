@@ -5,7 +5,7 @@
  * Built exclusively through the SDK `makeEntityRouter` factory — the same
  * mandatory chain (auth → RBAC → validation → ONE service call → RFC 7807)
  * the BE's Express router enforced. Paths are identical to the former BE
- * routes so the BE→US `/svc/ai` proxy is a pure transport hop:
+ * routes so the BE→US `/svc/nimue` proxy is a pure transport hop:
  *
  *   /api/v1/entities/ai_model/meta|list|:uuid|restore|audit
  *   /api/v1/entities/ai_cerebellum/meta|list|:uuid|restore|audit
@@ -59,7 +59,7 @@ export const aiEntityDecls: EntityRouteDecl[] = [
     entityName: "ai_model",
     // nav:false — user-ratified 2026-12-14, implemented Batch B 2026-12-17:
     // the standard list/create pages die (leaf + routes → 404), the custom
-    // console at /system/ai/console is the only management surface. The
+    // console at /system/nimue/console is the only management surface. The
     // entity API is unaffected — the console consumes all five operations.
     nav: false,
     spec: { tag: "ai_models" },
@@ -115,7 +115,7 @@ export const aiEntityDecls: EntityRouteDecl[] = [
   // assistant, and protection comes from the ownership binding ALONE,
   // never from grants (a grant-gated personal surface would be the exact
   // "authenticated is too broad" mistake dressed up). The escalation
-  // permissions (`ai.ai_conversation.read.all` etc.) open support/admin
+  // permissions (`nimue.ai_conversation.read.all` etc.) open support/admin
   // visibility; nothing else does. No writes are declared: creation is
   // implicit in the chat wire, messages are pipeline-coupled, and the
   // title rename UI never shipped — undeclared ops never register.

@@ -4,7 +4,7 @@
  * Each row is a chunk of documentation (MDX, OpenAPI spec, or auto-generated
  * reference doc) that has been embedded into a vector for RAG retrieval.
  *
- * The table lives in the `ai` schema — schema sovereignty: ai owns its RAG
+ * The table lives in the `nimue` schema — schema sovereignty: ai owns its RAG
  * knowledge base end-to-end (BE/MCP reach it through ai's API surface).
  */
 import {

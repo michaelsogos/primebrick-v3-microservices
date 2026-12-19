@@ -3,7 +3,7 @@
  * (was `telemetry-repository.ts`). Per-request metrics for the AI
  * orchestrator.
  *
- * Entity-backed on `ai.ai_telemetry` (AiTelemetryEntity) — no raw SQL:
+ * Entity-backed on `nimue.ai_telemetry` (AiTelemetryEntity) — no raw SQL:
  * inserts go through `svc.create`, stats through `Project.expr`
  * aggregates, recent listing through `findByPage` + sort.
  * AiTelemetryEntity is NOT auditable — `user_uuid` is a domain column,

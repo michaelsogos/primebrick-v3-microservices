@@ -8,12 +8,12 @@
    * Rendering boundaries (cross-bundle rules — snippets NEVER cross):
    *   - Page chrome (breadcrumb/star/title/description) is HOST-owned —
    *     rendered by the shell PageHeader from the route decl.
-   *   - Config entries are AI-SCHEMA-owned (`ai.config_entries`) — fetched
+   *   - Config entries are AI-SCHEMA-owned (`nimue.config_entries`) — fetched
    *     and written through ctx.api (`/svc/ai`), never the host config API.
    *   - Deletion/restore ride the canonical `runEntityOp` invoker — the
    *     confirm gate renders host-side in EntityOpConfirmHost; the
    *     remote's vendored copy delegates through ctx.components.entityOp.
-   *   - Sheets (`ai.cerebellum`/`ai.modelImport`/`ai.modelTestReport`) open
+   *   - Sheets (`nimue.cerebellum`/`nimue.modelImport`/`nimue.modelTestReport`) open
    *     via getOpenSheet() — remote-declared panels resolved by the host
    *     sheet engine.
    */
@@ -52,7 +52,7 @@
   const aiModels = useAiModels();
   const machine = useMachineCapabilities();
 
-  // Default model = the `ai_assistant_model` row of `ai.config_entries` —
+  // Default model = the `ai_assistant_model` row of `nimue.config_entries` —
   // module-owned config served by the ai service (never the host table).
   let configEntries = $state<AiConfigEntry[]>([]);
   let defaultEntry = $derived(configEntries.find((e) => e.key === 'ai_assistant_model'));
@@ -68,14 +68,14 @@
       configEntries = await fetchAiConfigEntries();
       notify({
         impact: 'NONE',
-        message: `${model.name} → ${$t('ai.entities.ai_model.default')}`,
+        message: `${model.name} → ${$t('nimue.entities.ai_model.default')}`,
         scope: 'AI Model',
         toast: true,
       });
     } catch (err) {
       notify({
         impact: 'MEDIUM',
-        messageKey: 'ai.entities.ai_model.set_as_default',
+        messageKey: 'nimue.entities.ai_model.set_as_default',
         scope: 'AI Model',
         detail: err instanceof Error ? err.message : 'Set default failed',
         toast: true,
@@ -174,7 +174,7 @@
   }
 
   function openCerebellumCreate() {
-    openSheet('ai.cerebellum', {
+    openSheet('nimue.cerebellum', {
       models: aiModels.getAliveCompatibleModels(),
       assistants: cerebellumAssistants,
       rows: cerebellumRows,
@@ -219,7 +219,7 @@
       void runEntityOp({
         op: 'delete.single',
         entity: 'ai_model',
-        service: 'ai',
+        service: 'nimue',
         meta: modelMeta,
         row: model as unknown as Record<string, unknown>,
         recordName: model.name,
@@ -229,7 +229,7 @@
       void runEntityOp({
         op: 'delete.single',
         entity: 'ai_cerebellum',
-        service: 'ai',
+        service: 'nimue',
         meta: cerebellumMeta,
         row: tuning as unknown as Record<string, unknown>,
         recordName: $t(tuning.name),
@@ -246,7 +246,7 @@
     void runEntityOp({
       op: 'restore.single',
       entity: 'ai_model',
-      service: 'ai',
+      service: 'nimue',
       meta: modelMeta,
       row: model as unknown as Record<string, unknown>,
       recordName: model.name,
@@ -290,18 +290,18 @@
         >
           <div class="flex items-center gap-2">
             <BrainCircuit class="size-4 text-foreground/70" />
-            <h2 class="text-sm font-semibold">{$t('ai.console.models_section.title')}</h2>
+            <h2 class="text-sm font-semibold">{$t('nimue.console.models_section.title')}</h2>
           </div>
           <!-- Toolbar (card chrome): isolated groups | refresh | primary CTA -->
           {#snippet fitsGroup()}
-            <ButtonGroup segmented aria-label={$t('ai.console.models_section.fits_machine')}>
+            <ButtonGroup segmented aria-label={$t('nimue.console.models_section.fits_machine')}>
               <Button
                 variant="ghost"
                 size="icon-sm"
                 type="button"
                 class={cn(!fitsMachineOnly && 'bg-foreground/10 text-foreground shadow-xs')}
                 aria-pressed={!fitsMachineOnly}
-                title={$t('ai.console.models_section.all_models')}
+                title={$t('nimue.console.models_section.all_models')}
                 disabled={machineRank === null}
                 onclick={() => (fitsMachineOnly = false)}
               >
@@ -313,7 +313,7 @@
                 type="button"
                 class={cn(fitsMachineOnly && 'bg-foreground/10 text-foreground shadow-xs')}
                 aria-pressed={fitsMachineOnly}
-                title={$t('ai.console.models_section.fits_machine_only')}
+                title={$t('nimue.console.models_section.fits_machine_only')}
                 disabled={machineRank === null}
                 data-testid="ai-models-fits-machine-switch"
                 onclick={() => (fitsMachineOnly = true)}
@@ -329,15 +329,15 @@
               mode="single"
               bind:value={selectedAssistantKey}
               options={[
-                { key: '', label: $t('app.smart.ai.cerebellum.model_default') },
+                { key: '', label: $t('app.smart.nimue.cerebellum.model_default') },
                 ...cerebellumAssistants.map((a) => ({ key: a.key, label: $t(a.name) })),
               ]}
               valueField="key"
               labelField="label"
               searchable={false}
               class="w-44"
-              aria-label={$t('app.smart.ai.cerebellum.title')}
-              title={$t('app.smart.ai.cerebellum.title')}
+              aria-label={$t('app.smart.nimue.cerebellum.title')}
+              title={$t('app.smart.nimue.cerebellum.title')}
               data-testid="ai-cerebellum-assistant-trigger"
             />
           {/snippet}
@@ -356,21 +356,21 @@
               onclick={openCerebellumCreate}
               data-testid="ai-cerebellum-create-cta"
             >
-              {$t('ai.entities.ai_cerebellum.create')}
+              {$t('nimue.entities.ai_cerebellum.create')}
             </Button>
             <Button
               variant="default"
               size="sm"
               type="button"
               onclick={() =>
-                openSheet('ai.modelImport', {
+                openSheet('nimue.modelImport', {
                   existing_model_ids: aiModels.state.models.map((m) => m.model_id),
                   on_added: () => aiModels.reload(),
                 })}
               data-testid="ai-model-import-cta"
             >
               <Download class="size-4" />
-              {$t('ai.entities.ai_model.add_model')}
+              {$t('nimue.entities.ai_model.add_model')}
             </Button>
           {/snippet}
           <Toolbar
@@ -420,11 +420,11 @@
                       <div class="flex items-center gap-2">
                         <span class="text-sm font-medium">{model.name}</span>
                         {#if model.is_compatible}
-                          <span class="flex items-center gap-0.5 text-[10px] text-emerald-600 dark:text-emerald-400" title={$t('ai.entities.ai_model.compatibility.compatible')}>
+                          <span class="flex items-center gap-0.5 text-[10px] text-emerald-600 dark:text-emerald-400" title={$t('nimue.entities.ai_model.compatibility.compatible')}>
                             <ShieldCheck class="size-3" />
                           </span>
                         {:else}
-                          <span class="flex items-center gap-0.5 text-[10px] text-rose-600 dark:text-rose-400" title={$t('ai.entities.ai_model.compatibility.not_compatible')}>
+                          <span class="flex items-center gap-0.5 text-[10px] text-rose-600 dark:text-rose-400" title={$t('nimue.entities.ai_model.compatibility.not_compatible')}>
                             <ShieldX class="size-3" />
                           </span>
                         {/if}
@@ -435,7 +435,7 @@
                             data-testid={`ai-model-default-${modelVariantKey(model)}`}
                           >
                             <Star class="size-3 fill-current" />
-                            {$t('ai.entities.ai_model.default')}
+                            {$t('nimue.entities.ai_model.default')}
                           </Badge>
                         {/if}
                         {#if tuning?.recommendation}
@@ -449,41 +449,41 @@
                       <div class="text-xs text-muted-foreground font-mono break-all">{model.model_id}</div>
                       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         {#if model.download_size_mb}
-                          <span class="flex items-center gap-1" title={$t('ai.entities.ai_model.fields.download_size_mb')}>
+                          <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.download_size_mb')}>
                             <Download class="size-3" />
                             {model.download_size_mb} MB
                           </span>
                         {/if}
                         {#if model.vram_mb}
-                          <span class="flex items-center gap-1" title={$t('ai.entities.ai_model.fields.vram_mb')}>
+                          <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.vram_mb')}>
                             <MemoryStick class="size-3" />
                             {Math.round(model.vram_mb)} MB
                           </span>
                         {/if}
-                        <span class="flex items-center gap-1" title={$t('ai.entities.ai_model.fields.enable_thinking')}>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.enable_thinking')}>
                           {#if eff.enable_thinking}
                             <BrainCircuit class="size-3" />
-                            <span class={overridden.has('enable_thinking') ? 'text-primary-gradient' : ''}>{$t('ai.entities.ai_model.thinking.true')}</span>
+                            <span class={overridden.has('enable_thinking') ? 'text-primary-gradient' : ''}>{$t('nimue.entities.ai_model.thinking.true')}</span>
                           {:else}
                             <Cpu class="size-3" />
-                            <span class={overridden.has('enable_thinking') ? 'text-primary-gradient' : ''}>{$t('ai.entities.ai_model.thinking.false')}</span>
+                            <span class={overridden.has('enable_thinking') ? 'text-primary-gradient' : ''}>{$t('nimue.entities.ai_model.thinking.false')}</span>
                           {/if}
                         </span>
                       </div>
                       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <span class="flex items-center gap-1" title={$t('ai.entities.ai_model.fields.temperature')}>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.temperature')}>
                           <Thermometer class="size-3" />
                           <span class={overridden.has('temperature') ? 'text-primary-gradient' : ''}>T={eff.temperature}</span>
                         </span>
-                        <span class="flex items-center gap-1" title={$t('ai.entities.ai_model.fields.top_p')}>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.top_p')}>
                           <Gauge class="size-3" />
                           <span class={overridden.has('top_p') ? 'text-primary-gradient' : ''}>top_p={eff.top_p}</span>
                         </span>
-                        <span class="flex items-center gap-1" title={$t('ai.entities.ai_model.fields.max_tokens')}>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.max_tokens')}>
                           <Brackets class="size-3" />
                           <span class={overridden.has('max_tokens') ? 'text-primary-gradient' : ''}>max_tokens={eff.max_tokens}</span>
                         </span>
-                        <span class="flex items-center gap-1" title={$t('ai.entities.ai_model.fields.repetition_penalty')}>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.repetition_penalty')}>
                           <Gavel class="size-3" />
                           <span class={overridden.has('repetition_penalty') ? 'text-primary-gradient' : ''}>rep_penalty={eff.repetition_penalty}</span>
                         </span>
@@ -497,21 +497,21 @@
                     <Popover.RootCloseOnScroll>
                       <Popover.Trigger
                         class="inline-flex"
-                        title={$t('ai.entities.ai_model.fields.power_level')}
+                        title={$t('nimue.entities.ai_model.fields.power_level')}
                         data-testid={`ai-model-power-cta-${modelVariantKey(model)}`}
                       >
-                        <ScoreGauge value={model.power_level} label={$t('ai.entities.ai_model.fields.power_level')} />
+                        <ScoreGauge value={model.power_level} label={$t('nimue.entities.ai_model.fields.power_level')} />
                       </Popover.Trigger>
                       <Popover.Content align="start" class="w-64 p-0">
                         <div class="space-y-1 p-2" data-testid={`ai-model-power-dropdown-${modelVariantKey(model)}`}>
                           <div class="text-xs font-semibold border-b border-border/40 pb-1 mb-1">
-                            {$t('ai.entities.ai_model.fields.power_level')}
+                            {$t('nimue.entities.ai_model.fields.power_level')}
                           </div>
                           <div class="text-[10px] text-muted-foreground space-y-1">
-                            <p>{$t('ai.entities.ai_model.power_level.explanation')}</p>
+                            <p>{$t('nimue.entities.ai_model.power_level.explanation')}</p>
                             <p class="font-mono text-xs">{powerExplanation(model)}</p>
                             <p class="border-t border-border/40 pt-1">
-                              {$t('ai.entities.ai_model.power_level.disclaimer')}
+                              {$t('nimue.entities.ai_model.power_level.disclaimer')}
                             </p>
                           </div>
                         </div>
@@ -525,23 +525,23 @@
                       {@const tsSummary = summarizeTestScores(model.test_scores)}
                       <Popover.Trigger
                         class="inline-flex"
-                        title={$t('ai.entities.ai_model.fields.speed')}
+                        title={$t('nimue.entities.ai_model.fields.speed')}
                         data-testid={`ai-model-speed-cta-${modelVariantKey(model)}`}
                       >
-                        <ScoreGauge value={tsSummary.speed} label={$t('ai.entities.ai_model.fields.speed')} />
+                        <ScoreGauge value={tsSummary.speed} label={$t('nimue.entities.ai_model.fields.speed')} />
                       </Popover.Trigger>
                       <Popover.Content align="start" class="w-72 p-0">
                         <div class="space-y-2 p-2" data-testid={`ai-model-speed-dropdown-${modelVariantKey(model)}`}>
                           <div class="flex items-center justify-between border-b border-border/40 pb-1">
-                            <span class="text-xs font-semibold">{$t('ai.entities.ai_model.fields.speed')}</span>
+                            <span class="text-xs font-semibold">{$t('nimue.entities.ai_model.fields.speed')}</span>
                             <span class="text-sm font-bold">{tsSummary.speed?.toFixed(1) ?? '—'}</span>
                           </div>
                           <p class="text-[10px] text-muted-foreground">
-                            {$t('ai.entities.ai_model.speed.explanation')}
+                            {$t('nimue.entities.ai_model.speed.explanation')}
                           </p>
                           {#if tsSummary.avg_response_s !== null}
                             <div class="flex items-center justify-between rounded bg-muted/40 px-2 py-1 font-mono text-xs">
-                              <span class="text-muted-foreground">{$t('ai.entities.ai_model.speed.avg_response')}</span>
+                              <span class="text-muted-foreground">{$t('nimue.entities.ai_model.speed.avg_response')}</span>
                               <span class="font-semibold">{tsSummary.avg_response_s.toFixed(1)}s</span>
                             </div>
                           {/if}
@@ -563,7 +563,7 @@
                                 <div
                                   class="absolute -top-1 h-3.5 w-px bg-foreground"
                                   style="left:{Math.min(100, Math.max(0, (tsSummary.speed / 5) * 100))}%"
-                                  title={$t('ai.entities.ai_model.fields.speed')}
+                                  title={$t('nimue.entities.ai_model.fields.speed')}
                                 ></div>
                               {/if}
                               <div class="absolute inset-x-0 top-3.5 flex font-mono text-[9px] text-muted-foreground">
@@ -581,18 +581,18 @@
                     <Popover.RootCloseOnScroll>
                       <Popover.Trigger
                         class="inline-flex"
-                        title={$t('ai.entities.ai_model.fields.rank')}
+                        title={$t('nimue.entities.ai_model.fields.rank')}
                         data-testid={`ai-model-rank-cta-${modelVariantKey(model)}`}
                       >
-                        <ScoreGauge value={model.rank} label={$t('ai.entities.ai_model.fields.rank')} />
+                        <ScoreGauge value={model.rank} label={$t('nimue.entities.ai_model.fields.rank')} />
                       </Popover.Trigger>
                       <Popover.Content align="start" class="w-56 p-0">
                         <div class="space-y-1 p-2" data-testid={`ai-model-rank-dropdown-${modelVariantKey(model)}`}>
                           <div class="text-xs font-semibold border-b border-border/40 pb-1 mb-1">
-                            {$t('ai.entities.ai_model.fields.rank')}
+                            {$t('nimue.entities.ai_model.fields.rank')}
                           </div>
                           <div class="text-[10px] text-muted-foreground space-y-1">
-                            <p>{$t('ai.entities.ai_model.rank.explanation')}</p>
+                            <p>{$t('nimue.entities.ai_model.rank.explanation')}</p>
                             <p class="font-mono text-xs">{rankExplanation(model)}</p>
                           </div>
                         </div>
@@ -626,8 +626,8 @@
                           size="icon-sm"
                           onclick={() => setDefaultModel(model)}
                           disabled={settingDefaultFor !== null}
-                          title={$t('ai.entities.ai_model.set_as_default')}
-                          aria-label={$t('ai.entities.ai_model.set_as_default')}
+                          title={$t('nimue.entities.ai_model.set_as_default')}
+                          aria-label={$t('nimue.entities.ai_model.set_as_default')}
                           data-testid={`ai-model-set-default-${modelVariantKey(model)}`}
                         >
                           <Star class={settingDefaultFor === modelVariantKey(model) ? 'size-4 animate-spin' : 'size-4'} />
@@ -665,7 +665,7 @@
           {#snippet header()}
             <div class="flex items-center gap-2">
               <HardDrive class="size-4 text-foreground/70" />
-              <h2 class="text-sm font-semibold">{$t('ai.console.cache_section.title')}</h2>
+              <h2 class="text-sm font-semibold">{$t('nimue.console.cache_section.title')}</h2>
             </div>
           {/snippet}
         </ModelCacheSection>

@@ -59,7 +59,7 @@ export async function getDocsIndexStatus(opts: { probe?: boolean } = {}): Promis
   const history = historyPage.entities as unknown as Array<Record<string, unknown>>;
 
   const storage = (await dal.find<DocsKbEntity, { total_bytes: bigint }>(DocsKbEntity, [
-    Project.expr("pg_total_relation_size('ai.docs_kb')", "total_bytes"),
+    Project.expr("pg_total_relation_size('nimue.docs_kb')", "total_bytes"),
   ]));
 
   const packs = await new DocsPackReindexService().pullAllPacks();

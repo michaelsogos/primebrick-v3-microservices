@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * ModelCacheSheet — `ai.modelCache` remote sheet content (module-owned).
+   * ModelCacheSheet — `nimue.modelCache` remote sheet content (module-owned).
    *
    * Full model-cache detail view (censused + orphaned rows, storage
    * breakdown, bulk actions). Reuses ModelCacheSection — the same shared
@@ -28,7 +28,7 @@
   {/snippet}
 
   {#snippet title()}
-    {t('app.smart.regex.ai.cache.title')}
+    {t('app.smart.regex.nimue.cache.title')}
   {/snippet}
 
   <div data-testid="ai-model-cache-sheet">

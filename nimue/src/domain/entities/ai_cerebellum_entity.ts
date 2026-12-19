@@ -16,13 +16,13 @@
  * overrides.
  *
  * `name` is server-owned: the assistant display-name i18n key derived
- * from `assistant_key` (`app.smart.<assistant_key>.ai.cerebellum_name`),
+ * from `assistant_key` (`app.smart.<assistant_key>.nimue.cerebellum_name`),
  * overwritten by the service on every write — never client-authored.
  *
  * `test_scores` stores per-tuning measurements keyed by test case so the
  * harness can rank tunings independently of the model-level scores.
  *
- * The table lives in the `ai` schema — owned exclusively by this service.
+ * The table lives in the `nimue` schema — owned exclusively by this service.
  */
 
 import type { UUID, IExposableEntity } from "@primebrick/dal-pg";

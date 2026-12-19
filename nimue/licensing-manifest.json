@@ -1048,7 +1048,7 @@
     },
     {
       "packageKey": "ai@7.0.144",
-      "name": "ai",
+      "name": "nimue",
       "version": "7.0.144",
       "licenseDeclared": "Apache-2.0",
       "licenseConcluded": "Apache-2.0",

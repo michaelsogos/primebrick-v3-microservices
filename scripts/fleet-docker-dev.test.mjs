@@ -6,7 +6,7 @@
  * universal transition address (host.docker.internal — reachable host-side
  * AND intra-fabric, measured R.11), and the container owns the port.
  *
- * Per-brick nuance: ai's `llm` health check reflects the host llama.cpp
+ * Per-brick nuance: nimue's `llm` health check reflects the host llama.cpp
  * server being up or not — environmental, orthogonal to migration. The spec
  * asserts the migration truth (reachability + db/nats green + identity +
  * registry), never the state of an external dev model server.
@@ -43,7 +43,7 @@ const FLEET = [
   { code: "herald", port: 3008, overall: true },
   { code: "crm", port: 3007, overall: true },
   { code: "avalon", port: 3009, overall: true },
-  { code: "ai", port: 3004, overall: false },
+  { code: "nimue", port: 3004, overall: false },
   { code: "kay", port: 3005, overall: true },
 ];
 

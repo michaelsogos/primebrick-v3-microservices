@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * DocsIndexPage — /system/ai/docs-index, module-owned (ai) remote page.
+   * DocsIndexPage — /system/nimue/docs-index, module-owned (ai) remote page.
    *
    * Observability and controlled recovery for the ai-owned documentation
    * knowledge base (docs_kb / pgvector):
@@ -11,7 +11,7 @@
    *     authored in the source repos and ride the release, never live-edited
    *   - Search probes: canonical queries against the live index
    *
-   * Data: GET  /svc/ai/api/v1/actions/ai_docs_index_status   (via the 'ai' slot)
+   * Data: GET  /svc/ai/api/v1/actions/ai_docs_index_status   (via the 'nimue' slot)
    *       POST /svc/ai/api/v1/actions/ai_docs_reindex {mode:'packs', repo?}
    */
   import { getT, getNotify } from '@primebrick/ui';
@@ -65,8 +65,8 @@
       error = e instanceof Error ? e.message : 'Failed to load the index status';
       notify({
         impact: 'HIGH',
-        messageKey: 'ai.docs.load_failed',
-        scope: $t('ai.docs.title'),
+        messageKey: 'nimue.docs.load_failed',
+        scope: $t('nimue.docs.title'),
         detail: error,
       });
     } finally {
@@ -83,17 +83,17 @@
       notify({
         impact: failed.length > 0 ? 'MEDIUM' : 'NONE',
         messageKey: failed.length > 0
-          ? 'ai.docs.reindex_failed'
-          : 'ai.docs.reindex_done',
-        scope: $t('ai.docs.title'),
+          ? 'nimue.docs.reindex_failed'
+          : 'nimue.docs.reindex_done',
+        scope: $t('nimue.docs.title'),
         detail: failed.length > 0 ? failed.map((f) => `${f.service}: ${f.error}`).join(' — ') : undefined,
       });
       await load();
     } catch (e) {
       notify({
         impact: 'HIGH',
-        messageKey: 'ai.docs.reindex_failed',
-        scope: $t('ai.docs.title'),
+        messageKey: 'nimue.docs.reindex_failed',
+        scope: $t('nimue.docs.title'),
         detail: e instanceof Error ? e.message : undefined,
       });
     } finally {
@@ -121,7 +121,7 @@
           <div class="grid min-h-56 place-items-center p-3">
             <div class="relative flex flex-col items-center gap-2 text-center">
               <div class="pb-watermark-empty"><TriangleAlert class="size-20 text-warning" /></div>
-              <div class="text-sm font-medium text-muted-foreground">{$t('ai.docs.load_failed')}</div>
+              <div class="text-sm font-medium text-muted-foreground">{$t('nimue.docs.load_failed')}</div>
               <Button variant="outline" size="sm" onclick={() => load()}>{$t('app.common.retry')}</Button>
             </div>
           </div>
@@ -130,9 +130,9 @@
             <!-- Index inventory -->
             <section class="space-y-2">
               <div class="flex items-center justify-between">
-                <h2 class="text-sm font-semibold">{$t('ai.docs.section.index')}</h2>
+                <h2 class="text-sm font-semibold">{$t('nimue.docs.section.index')}</h2>
                 <div class="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span class="flex items-center gap-1"><Database class="size-3.5" />{$t('ai.docs.storage')}: {formatBytes(status.storage?.total_bytes)}</span>
+                  <span class="flex items-center gap-1"><Database class="size-3.5" />{$t('nimue.docs.storage')}: {formatBytes(status.storage?.total_bytes)}</span>
                   <span>{totalDocs} docs · {totalChunks} chunks{#if totalUnembedded > 0} · <span class="text-destructive">{totalUnembedded} unembedded</span>{/if}</span>
                 </div>
               </div>
@@ -140,12 +140,12 @@
                 <table class="w-full text-sm">
                   <thead>
                     <tr class="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                      <th class="px-3 py-2 font-medium">{$t('ai.docs.col.repo')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.docs')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.chunks')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.unembedded')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.content_size')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.vector_size')}</th>
+                      <th class="px-3 py-2 font-medium">{$t('nimue.docs.col.repo')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.docs')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.chunks')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.unembedded')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.content_size')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.vector_size')}</th>
                       <th class="px-3 py-2"></th>
                     </tr>
                   </thead>
@@ -159,7 +159,7 @@
                         <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">{formatBytes(repo.content_bytes)}</td>
                         <td class="px-3 py-2 text-right tabular-nums text-muted-foreground">{formatBytes(repo.vector_bytes)}</td>
                         <td class="px-3 py-2 text-right">
-                          <Button variant="ghost" size="icon" disabled={reindexing !== null} onclick={() => reindex(repo.repo)} title={$t('ai.docs.reindex')}>
+                          <Button variant="ghost" size="icon" disabled={reindexing !== null} onclick={() => reindex(repo.repo)} title={$t('nimue.docs.reindex')}>
                             <RefreshCw class={cn('size-3.5', reindexing === repo.repo && 'animate-spin')} />
                           </Button>
                         </td>
@@ -172,18 +172,18 @@
 
             <!-- Drift -->
             <section class="space-y-2">
-              <h2 class="text-sm font-semibold">{$t('ai.docs.section.drift')}</h2>
+              <h2 class="text-sm font-semibold">{$t('nimue.docs.section.drift')}</h2>
               <div class="rounded-lg border">
                 <table class="w-full text-sm">
                   <thead>
                     <tr class="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                      <th class="px-3 py-2 font-medium">{$t('ai.docs.col.service')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.expected_docs')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.expected_chunks')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.missing')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.stale')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.orphans')}</th>
-                      <th class="px-3 py-2 font-medium text-right">{$t('ai.docs.col.status')}</th>
+                      <th class="px-3 py-2 font-medium">{$t('nimue.docs.col.service')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.expected_docs')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.expected_chunks')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.missing')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.stale')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.orphans')}</th>
+                      <th class="px-3 py-2 font-medium text-right">{$t('nimue.docs.col.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -198,15 +198,15 @@
                         <td class="px-3 py-2 text-right">
                           {#if d.error}
                             <Badge variant="outline" title={d.error} class="gap-1 border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300">
-                              <XCircle class="size-3.5" />{$t('ai.docs.pack_error')}
+                              <XCircle class="size-3.5" />{$t('nimue.docs.pack_error')}
                             </Badge>
                           {:else if driftIssueCount(d) === 0}
                             <Badge variant="outline" class="gap-1 border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                              <CheckCircle2 class="size-3.5" />{$t('ai.docs.aligned')}
+                              <CheckCircle2 class="size-3.5" />{$t('nimue.docs.aligned')}
                             </Badge>
                           {:else}
                             <Badge variant="outline" title={[...(d.missing_from_index ?? []), ...(d.stale ?? []), ...(d.orphans ?? [])].join('\n')} class="gap-1 border-yellow-500/25 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300">
-                              <TriangleAlert class="size-3.5" />{$t('ai.docs.drift_detected')}
+                              <TriangleAlert class="size-3.5" />{$t('nimue.docs.drift_detected')}
                             </Badge>
                           {/if}
                         </td>
@@ -220,12 +220,12 @@
             <!-- Search probes -->
             <section class="space-y-2">
               <div class="flex items-center justify-between">
-                <h2 class="text-sm font-semibold">{$t('ai.docs.section.probes')}</h2>
+                <h2 class="text-sm font-semibold">{$t('nimue.docs.section.probes')}</h2>
                 <Button variant="outline" size="sm" disabled={probing} onclick={() => load(true)}>
-                  <BookSearch class="size-3.5" />{#if probing}{$t('app.common.loading')}{:else}{$t('ai.docs.run_probes')}{/if}
+                  <BookSearch class="size-3.5" />{#if probing}{$t('app.common.loading')}{:else}{$t('nimue.docs.run_probes')}{/if}
                 </Button>
               </div>
-              <p class="text-xs text-muted-foreground">{$t('ai.docs.probes_hint')}</p>
+              <p class="text-xs text-muted-foreground">{$t('nimue.docs.probes_hint')}</p>
               {#if status.probes}
                 <div class="rounded-lg border">
                   <table class="w-full text-sm">
@@ -261,16 +261,16 @@
 
             <!-- History -->
             <section class="space-y-2">
-              <h2 class="text-sm font-semibold">{$t('ai.docs.section.history')}</h2>
+              <h2 class="text-sm font-semibold">{$t('nimue.docs.section.history')}</h2>
               <div class="rounded-lg border">
                 <table class="w-full text-sm">
                   <thead>
                     <tr class="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                      <th class="px-3 py-2 font-medium">{$t('ai.docs.col.service')}</th>
-                      <th class="px-3 py-2 font-medium">{$t('ai.docs.col.repo')}</th>
-                      <th class="px-3 py-2 font-medium">{$t('ai.docs.col.trigger')}</th>
-                      <th class="px-3 py-2 font-medium">{$t('ai.docs.col.result')}</th>
-                      <th class="px-3 py-2 font-medium">{$t('ai.docs.col.when')}</th>
+                      <th class="px-3 py-2 font-medium">{$t('nimue.docs.col.service')}</th>
+                      <th class="px-3 py-2 font-medium">{$t('nimue.docs.col.repo')}</th>
+                      <th class="px-3 py-2 font-medium">{$t('nimue.docs.col.trigger')}</th>
+                      <th class="px-3 py-2 font-medium">{$t('nimue.docs.col.result')}</th>
+                      <th class="px-3 py-2 font-medium">{$t('nimue.docs.col.when')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -304,7 +304,7 @@
         <div class="flex items-center justify-end gap-2">
           <Button variant="default" disabled={reindexing !== null} onclick={() => reindex()}>
             <RefreshCw class={cn('size-4', reindexing === '*' && 'animate-spin')} />
-            {#if reindexing === '*'}{$t('ai.docs.reindexing')}{:else}{$t('ai.docs.reindex_all')}{/if}
+            {#if reindexing === '*'}{$t('nimue.docs.reindexing')}{:else}{$t('nimue.docs.reindex_all')}{/if}
           </Button>
         </div>
       </div>

@@ -4,7 +4,7 @@
  * Core CRUD is generic; the entity-specific rule lives in the write hooks:
  * `name` is server-owned — never client-authored. It is the assistant's
  * display-name i18n key derived from `assistant_key`
- * (`app.smart.<assistant_key>.ai.cerebellum_name`) and overwritten on every
+ * (`app.smart.<assistant_key>.nimue.cerebellum_name`) and overwritten on every
  * write, so a stale or malicious client payload can never win.
  *
  * Migrated from the BE's `modules/ai-cerebellum`.
@@ -20,7 +20,7 @@ type T = AiCerebellumDetailDto & Record<string, unknown>;
 
 /** The canonical derivation — one rule, no exceptions. */
 export function deriveCerebellumName(assistantKey: string): string {
-  return `app.smart.${assistantKey}.ai.cerebellum_name`;
+  return `app.smart.${assistantKey}.nimue.cerebellum_name`;
 }
 
 export class AiCerebellumService extends DomainService<T> {

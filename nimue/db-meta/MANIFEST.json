@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-19T13:19:41.184Z",
+  "issued_at": "2026-12-19T21:48:17.356Z",
   "patches": {
     "0001_ai_schema": "1d3db8305d2a1114da22b197444b5486651b556e0bf5750b684b69d963a36c65",
     "0002_seed_config": "9b1c33abb48950074654b08ba277d8435078abb1320ceae21cfe7748fd724f44",
@@ -42,7 +42,9 @@
     "20270105090000_batch_a2_dtype_mandatory_webllm_removal": "3646c4eadabf8b82b236515a6cd890a25e78918d38fa642472d3da5c8f7077fd",
     "20270106090000_batch_c_cerebellum_name_server_derived": "467170c6a03e1ebba45b57ea9fcb15f416ad14c8f487540390edda10a8d6dfa3",
     "20270107090000_brain_surface_i18n": "c40d6cdbdc2686baebe501cb2066000c158b88364de89811b79c984775eaee0a",
-    "20270108090000_batch_d3_feedback_erasure": "cd4adf16942609967b71ba0f2902c1611774843535140f281a5ef1d876db24ca"
+    "20270108090000_batch_d3_feedback_erasure": "cd4adf16942609967b71ba0f2902c1611774843535140f281a5ef1d876db24ca",
+    "20270109090000_move_schema_to_nimue": "368462adda1531fe6338c19c6f61398c70b318f0c2ba46720c9ef7e1a9c2babd",
+    "20270109090100_config_service_code_nimue": "48c750695c336c08d46e1125595bb96ef2dca32aa2552f8cd6dd261054bbafa5"
   },
-  "signature": "ZGExBEAGfn7HeleFFDSUu9oovGAv93xsnhlU0mpFHFEf2oCKxeGbXtUAFYXsdp8AS7sV26Bb+a/bBRzYB8VDCQ=="
+  "signature": "A2bgE+oWur9gQt/s0lxPm0yoSS29dNPc1dfcaz/jB0x8qEjoS7IbqvWhHg0lkAnBpo1yU/eqnr4+swMR8yegBw=="
 }

@@ -15,7 +15,7 @@ import {
 export const aiCerebellumMeta: EntityMeta = withColumnConstraints({
   entity: "ai_cerebellum",
   translation_key: "ai_cerebellum",
-  entities_ns: "ai",
+  entities_ns: "nimue",
   uid: "uuid",
   display_field: "assistant_key",
   columns: AI_CEREBELLUM_LIST_COLUMNS,

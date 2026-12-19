@@ -24,7 +24,7 @@ import {
 	type AgenticLayoutState,
 } from './agentic-layout.js';
 
-const STORAGE_KEY = 'primebrick.ai.agentic-layout.v1';
+const STORAGE_KEY = 'primebrick.nimue.agentic-layout.v1';
 
 function loadInitial(): AgenticLayoutState {
 	if (typeof localStorage === 'undefined') return createAgenticLayout();

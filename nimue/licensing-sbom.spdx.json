@@ -346,7 +346,7 @@
     },
     {
       "SPDXID": "SPDXRef-Package-ai-7.0.144",
-      "name": "ai",
+      "name": "nimue",
       "versionInfo": "7.0.144",
       "downloadLocation": "https://ai-sdk.dev/docs",
       "licenseConcluded": "Apache-2.0",

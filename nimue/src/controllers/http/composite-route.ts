@@ -76,7 +76,7 @@ function sendError(res: ServerResponse, status: number, title: string, detail: s
 export const AI_ROUTES: RpcRoute[] = [
   {
     // Canonical action surface (ai-module-vertical-stream D2) — reached
-    // through the generic service proxy at /svc/ai/api/v1/actions/ai_chat.
+    // through the generic service proxy at /svc/nimue/api/v1/actions/ai_chat.
     method: "POST",
     path: "/api/v1/actions/ai_chat",
     auth: "user",
@@ -94,7 +94,7 @@ export const AI_ROUTES: RpcRoute[] = [
     openapi: {
       summary: "Chat with AI (SSE streaming)",
       description: "Streams tokens via Server-Sent Events: text-delta, tool-call, tool-result, client-tool-call, finish, error. Returns X-Conversation-UUID header. The agentic loop is caller-driven: pass `tools` (defs from GET /system/mcp/tools), receive `client-tool-call` events, execute via POST /system/mcp/call, resubmit with `tool_results` + updated `history`.",
-      tags: ["ai"],
+      tags: ["nimue"],
       requestSchema: {
         type: "object",
         properties: {
@@ -252,7 +252,7 @@ export const AI_ROUTES: RpcRoute[] = [
       summary: "Persist a browser-inferred chat turn",
       description:
         "Atomic durability write for the browser placement (L1): the completed turn's rows are inserted in order with the coupled parent-watermark stamp, inside the caller's ownership scope. Row shapes are exactly those of the orchestrated path — user {text}, assistant {text, tool_calls?, tool_results?}, tool {tool_call_id, tool_name, output}. Absent conversation_uuid creates the conversation with the title derived from the first user message.",
-      tags: ["ai"],
+      tags: ["nimue"],
       requestSchema: {
         type: "object",
         required: ["messages"],
@@ -319,7 +319,7 @@ export const AI_ROUTES: RpcRoute[] = [
       summary: "Docs KB indexing status (admin)",
       description:
         "Per-repo doc/chunk counts, missing-embedding coverage, source-vs-index drift per service pack, and recent docs_ingest_log history. ?probe=1 also runs the canonical search probes (slower — embeds queries).",
-      tags: ["ai", "embeddings"],
+      tags: ["nimue", "embeddings"],
     },
     handler: async ({ query }) =>
       getDocsIndexStatus({ probe: query.get("probe") === "1" }),
@@ -343,7 +343,7 @@ export const AI_ROUTES: RpcRoute[] = [
       summary: "Trigger documentation re-index (admin)",
       description:
         "Body: { mode?: 'packs'|'fs', repo?: string }. Default 'packs' — re-pulls every live service's docs pack and re-ingests incrementally (repo narrows to one pack). 'fs' is the dev-only filesystem fallback, gated by docs_fs_pipeline=true.",
-      tags: ["ai", "embeddings"],
+      tags: ["nimue", "embeddings"],
     },
     handler: async ({ body, res }) => {
       const b = (body ?? {}) as { mode?: string; repo?: string };

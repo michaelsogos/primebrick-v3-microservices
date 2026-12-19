@@ -1,6 +1,6 @@
 /**
  * docs_kb search DAL — semantic + keyword search over the documentation
- * knowledge base (`ai.docs_kb`, populated by the ai microservice's manual
+ * knowledge base (`nimue.docs_kb`, populated by the ai microservice's manual
  * embedding pipeline).
  *
  * All SQL is built by the DAL's `vectorSearch` hybrid builder — no raw

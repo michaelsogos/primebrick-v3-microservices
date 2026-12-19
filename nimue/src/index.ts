@@ -20,7 +20,7 @@ import { AI_EVENTS } from "./events-declaration.js";
 
 async function main(): Promise<void> {
   await createMicroservice({
-    serviceName: "ai",
+    serviceName: "nimue",
     // Vault custody (arch-vault-kms M10 V1): llm_api_key migrates out of
     // config_entries at first boot — required=false because local mistral.rs
     // legitimately runs keyless (the "not-required" fallback is semantic).
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
     schemas: OWNED_SCHEMAS,
     vaultSecrets: [{ key: "llm_api_key", required: false }],
     serviceDisplayName: "AI Assistants Management",
-    labelKey: "ai.module.name",
+    labelKey: "nimue.module.name",
     serviceDescription: "AI chat microservice with RAG knowledge base",
     icon: "sparkles",
     iconType: "icon",
@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     partOf: "system",
 
     // Module self-declaration — persisted in service_registry.endpoints.nav.
-    // The ai module OWNS its sheet panels (`ai.*`): the host sheet engine
+    // The ai module OWNS its sheet panels (`nimue.*`): the host sheet engine
     // mounts the content chunk at runtime, exactly like remote pages.
     nav: AI_NAV,
     events: AI_EVENTS,
@@ -68,7 +68,7 @@ async function main(): Promise<void> {
           : ["dev", "release"],
     },
 
-    // Shared system job — the SDK mounts `ai.partition_maintenance` and
+    // Shared system job — the SDK mounts `nimue.partition_maintenance` and
     // materializes its trigger when the registry carries a maintained
     // surface (@Partition / @AuditTrail / @Retention). Trigger row = the
     // schedule of record (user-governed).

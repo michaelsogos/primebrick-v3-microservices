@@ -1,5 +1,5 @@
 /**
- * `ai.ai_telemetry` — per-request metrics for the AI orchestrator.
+ * `nimue.ai_telemetry` — per-request metrics for the AI orchestrator.
  *
  * Plain (non-auditable) entity: append-only metrics rows, `created_at` is
  * a server-default timestamp, `user_uuid` is a domain column (not the

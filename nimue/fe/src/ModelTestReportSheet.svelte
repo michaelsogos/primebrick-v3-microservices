@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * ModelTestReportSheet — `ai.modelTestReport` remote sheet content
+   * ModelTestReportSheet — `nimue.modelTestReport` remote sheet content
    * (module-owned). Full test report for one ai_model row. Cases render as
    * accordions (closed by default): trigger = case label + avg quality /
    * avg speed / last-tested date on the right; content = load info,
@@ -53,11 +53,11 @@
     return v === null ? '—' : v.toFixed(1);
   }
 
-  const scoreKey = 'ai.entities.ai_model.test_report.score';
-  const qualityKey = 'ai.entities.ai_model.test_report.quality';
-  const speedKey = 'ai.entities.ai_model.fields.speed';
-  const passedKey = 'ai.entities.ai_model.test_report.passed';
-  const avgKey = 'ai.entities.ai_model.speed.avg_response';
+  const scoreKey = 'nimue.entities.ai_model.test_report.score';
+  const qualityKey = 'nimue.entities.ai_model.test_report.quality';
+  const speedKey = 'nimue.entities.ai_model.fields.speed';
+  const passedKey = 'nimue.entities.ai_model.test_report.passed';
+  const avgKey = 'nimue.entities.ai_model.speed.avg_response';
 </script>
 
 <SheetPanelLayout contentClass="p-0" onClose={ctx.sheet.close}>
@@ -66,7 +66,7 @@
   {/snippet}
 
   {#snippet title()}
-    {t('ai.entities.ai_model.test_report.title')}
+    {t('nimue.entities.ai_model.test_report.title')}
   {/snippet}
 
   <div data-testid={`ai-model-test-sheet-${modelVariantKey(model)}`}>

@@ -8,7 +8,7 @@
  *
  * Used by the FE module config page AND the AI console remote page via the
  * BE proxy:
- *   FE → BE /svc/ai/api/v1/entities/config_entry/list → ai
+ *   FE → BE /svc/nimue/api/v1/entities/config_entry/list → ai
  *
  * Precedent: emailsender's config-route — same RpcRoute shape. Addition:
  * `type === 'secret'` rows mask `value` to null on reads (BE
@@ -46,7 +46,7 @@ function sendError(
 /** Entity metadata for the config_entry entity (consumed by MCP get_entity_meta tool). */
 export const CONFIG_ENTRIES_META = {
   entity: "config_entry",
-  module: "ai",
+  module: "nimue",
   fields: [
     { name: "uuid", type: "uuid", nullable: false, primary_key: true },
     { name: "key", type: "string", nullable: false, description: "Configuration key name" },

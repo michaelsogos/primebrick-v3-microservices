@@ -30,7 +30,7 @@ export const aiRouteHandler = makeServiceRoutes({
   },
   serverUrl: "http://localhost:3004",
   tags: [
-    { name: "ai", description: "AI assistant endpoints" },
+    { name: "nimue", description: "AI assistant endpoints" },
     { name: "conversations", description: "Conversation lifecycle" },
     { name: "embeddings", description: "Docs knowledge-base embeddings" },
     { name: "ai_models", description: "AI model catalog entity" },

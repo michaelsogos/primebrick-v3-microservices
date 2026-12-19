@@ -5,8 +5,8 @@
  *   POST /api/v1/actions/ai_docs_document  → { document } | 404
  *   POST /api/v1/actions/ai_docs_index     → { repos: DocsIndexRepo[] }
  *
- * Paths identical to the former BE routes so the BE→US `/svc/ai` proxy is a
- * pure transport hop. The FE calls `/svc/ai/api/v1/actions/ai_docs_*`; the MCP
+ * Paths identical to the former BE routes so the BE→US `/svc/nimue` proxy is a
+ * pure transport hop. The FE calls `/svc/nimue/api/v1/actions/ai_docs_*`; the MCP
  * `search_docs`/`docs_fetch` tools reach the same endpoints through the
  * gateway's OpenAPI dispatch.
  */

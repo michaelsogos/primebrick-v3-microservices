@@ -1,5 +1,5 @@
 /**
- * `ai.docs_ingest_log` — append-only log of docs-pack ingest runs.
+ * `nimue.docs_ingest_log` — append-only log of docs-pack ingest runs.
  *
  * One row per `pullAndIngest` execution, across every trigger source
  * (`startup` | `register` | `gateway_online` | `manual` | `dev_script`).

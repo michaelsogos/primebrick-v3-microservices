@@ -1,5 +1,5 @@
 /**
- * MessagesService — the canonical read surface of `ai.ai_messages`
+ * MessagesService — the canonical read surface of `nimue.ai_messages`
  * (ai-module-vertical-stream D1).
  *
  * READ-ONLY by design: messages are written exclusively inside the chat
@@ -12,7 +12,7 @@
  * (assistant replies are written inside the user's request — the actor is
  * the user, never the model), so the ONLY_MINE binding applies directly,
  * with no parent join. The escalation grants open support/admin
- * visibility (`ai.ai_message.read.all` / `.read.single`).
+ * visibility (`nimue.ai_message.read.all` / `.read.single`).
  */
 import { DomainService } from "@primebrick/dal-pg";
 import { entityActor, entityPermissions } from "../db/entity-repo.js";
@@ -26,7 +26,7 @@ export class MessagesService extends DomainService<MessagesT> {
       entity: AiMessageEntity as never,
       actor: entityActor,
       permissions: entityPermissions,
-      ownership: { field: "created_by", scope: "ai.ai_message" },
+      ownership: { field: "created_by", scope: "nimue.ai_message" },
       // Headless surface — the assistant panel consumes the entity API
       // directly; no meta-served list page exists or is wanted.
       list: {

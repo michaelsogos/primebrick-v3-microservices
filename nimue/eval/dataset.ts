@@ -166,7 +166,7 @@ export const evalCases: EvalCase[] = [
     id: "gen-02",
     category: "general",
     question: "Who are you?",
-    expected_keywords: ["ai", "assistant", "primebrick"],
+    expected_keywords: ["nimue", "assistant", "primebrick"],
     expected_tools: [],
   },
   {

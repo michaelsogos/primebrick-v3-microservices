@@ -1,5 +1,5 @@
 /**
- * `ai.ai_conversations` — chat sessions of the assistant/Guide feature.
+ * `nimue.ai_conversations` — chat sessions of the assistant/Guide feature.
  *
  * Auditable (`IAuditableEntity`): `created_by` IS the owner — it replaced
  * the former `user_uuid` domain column (same value, stamped by the standard

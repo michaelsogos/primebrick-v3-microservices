@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * AgenticPage — /system/ai/assistant, module-owned (ai) remote page.
+	 * AgenticPage — /system/nimue/assistant, module-owned (ai) remote page.
 	 *
 	 * L0 skeleton of the full-page agentic conversation system (Part AE of
 	 * the cerebellum plan): ONE page, two layout states.
@@ -145,10 +145,10 @@
 		<Button variant="ghost" size="sm" onclick={flip} data-testid="agentic-flip">
 			{#if mode === 'conversation'}
 				<LayoutDashboard class="size-4" />
-				{$t('ai.assistant.lavagna.open')}
+				{$t('nimue.assistant.lavagna.open')}
 			{:else}
 				<MessagesSquare class="size-4" />
-				{$t('ai.assistant.lavagna.close')}
+				{$t('nimue.assistant.lavagna.close')}
 			{/if}
 		</Button>
 	</div>
@@ -177,7 +177,7 @@
 				style:bottom="1rem"
 				style:left="1rem"
 				style:z-index="20"
-				aria-label={$t('ai.assistant.sessions.show')}
+				aria-label={$t('nimue.assistant.sessions.show')}
 				data-testid="agentic-sessions-fab"
 				onclick={() => layout.open_overlay()}
 			>
@@ -201,11 +201,11 @@
 					data-testid="agentic-sessions-overlay"
 				>
 					<div class="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
-						<span class="text-sm font-medium">{$t('ai.assistant.sessions.title')}</span>
+						<span class="text-sm font-medium">{$t('nimue.assistant.sessions.title')}</span>
 						<button
 							type="button"
 							class="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-							aria-label={$t('ai.assistant.sessions.show')}
+							aria-label={$t('nimue.assistant.sessions.show')}
 							data-testid="agentic-sessions-overlay-close"
 							onclick={() => layout.close_overlay()}
 						>
@@ -222,7 +222,7 @@
 {#snippet sessionsPane()}
 	<div class="flex h-full flex-col border-r border-border bg-card/40" data-testid="agentic-sessions-pane">
 		<div class="shrink-0 border-b border-border px-3 py-2">
-			<span class="text-sm font-medium">{$t('ai.assistant.sessions.title')}</span>
+			<span class="text-sm font-medium">{$t('nimue.assistant.sessions.title')}</span>
 		</div>
 		{@render sessionsBody()}
 	</div>
@@ -239,12 +239,12 @@
 				data-testid="agentic-session-new"
 				onclick={() => chat.new_conversation()}
 			>
-				{$t('ai.assistant.sessions.new')}
+				{$t('nimue.assistant.sessions.new')}
 			</button>
 		</div>
 		{#if chat.conversations.length === 0}
 			<div class="flex min-h-0 flex-1 items-center justify-center p-4">
-				<p class="text-center text-sm text-muted-foreground">{$t('ai.assistant.sessions.empty')}</p>
+				<p class="text-center text-sm text-muted-foreground">{$t('nimue.assistant.sessions.empty')}</p>
 			</div>
 		{:else}
 			<div class="min-h-0 flex-1 overflow-y-auto p-1.5">
@@ -272,8 +272,8 @@
 			<Conversation.Content class="gap-6 p-4">
 				{#if chat.messages.length === 0}
 					<Conversation.EmptyState
-						title={$t('ai.assistant.chat.empty.title')}
-						description={$t('ai.assistant.chat.empty')}
+						title={$t('nimue.assistant.chat.empty.title')}
+						description={$t('nimue.assistant.chat.empty')}
 						data-testid="agentic-chat-empty"
 					>
 						{#snippet icon()}
@@ -327,17 +327,17 @@
 								state="approval-requested"
 							>
 								<AiConfirmation.Title>
-									{$t('ai.assistant.chat.confirm.title')}
+									{$t('nimue.assistant.chat.confirm.title')}
 								</AiConfirmation.Title>
 								<AiConfirmation.Request>
-									{$t(`ai.assistant.chat.confirm.tool.${chat.pending_confirmation.tool}`)}
+									{$t(`nimue.assistant.chat.confirm.tool.${chat.pending_confirmation.tool}`)}
 								</AiConfirmation.Request>
 								<AiConfirmation.Actions>
 									<AiConfirmation.Action variant="outline" onclick={() => chat.dismiss()} data-testid="agentic-chat-confirm-decline">
-										{$t('ai.assistant.chat.confirm.decline')}
+										{$t('nimue.assistant.chat.confirm.decline')}
 									</AiConfirmation.Action>
 									<AiConfirmation.Action onclick={() => chat.confirm()} data-testid="agentic-chat-confirm-approve">
-										{$t('ai.assistant.chat.confirm.approve')}
+										{$t('nimue.assistant.chat.confirm.approve')}
 									</AiConfirmation.Action>
 								</AiConfirmation.Actions>
 							</AiConfirmation.Root>
@@ -362,7 +362,7 @@
 			>
 				{#if chat.brain_state === 'ready'}
 					<p class="text-xs text-muted-foreground">
-						{$t('ai.assistant.brain.ready')}
+						{$t('nimue.assistant.brain.ready')}
 						<!-- Transparency is the contract: the user reads which brain
 						     answers — the configured model verbatim, never a marketing
 						     rename. Model names are data, not copy: no i18n key. -->
@@ -372,18 +372,18 @@
 					</p>
 				{:else if chat.brain_state === 'error'}
 					<div class="min-w-0 flex-1">
-						<p class="text-sm font-medium text-destructive">{$t('ai.assistant.brain.error.title')}</p>
+						<p class="text-sm font-medium text-destructive">{$t('nimue.assistant.brain.error.title')}</p>
 						{#if chat.brain_error}
 							<p class="mt-0.5 font-mono text-[11px] text-muted-foreground/70">{chat.brain_error}</p>
 						{/if}
 					</div>
 					<Button variant="outline" size="sm" class="shrink-0" onclick={() => chat.retry_brain()} data-testid="agentic-brain-retry">
-						{$t('ai.assistant.brain.error.retry')}
+						{$t('nimue.assistant.brain.error.retry')}
 					</Button>
 				{:else}
 					<div class="min-w-0 flex-1" data-testid="agentic-brain-progress">
 						<p class="text-xs text-muted-foreground">
-							{$t('ai.assistant.brain.loading')}
+							{$t('nimue.assistant.brain.loading')}
 							{#if chat.brain_progress?.total_files}
 								— {chat.brain_progress.completed_files ?? 0}/{chat.brain_progress.total_files}
 							{/if}
@@ -409,15 +409,15 @@
 				role="alert"
 			>
 				<div class="min-w-0 flex-1">
-					<p class="text-sm font-medium text-destructive">{$t('ai.assistant.chat.error.title')}</p>
-					<p class="mt-0.5 text-xs text-muted-foreground">{$t('ai.assistant.chat.error.hint')}</p>
+					<p class="text-sm font-medium text-destructive">{$t('nimue.assistant.chat.error.title')}</p>
+					<p class="mt-0.5 text-xs text-muted-foreground">{$t('nimue.assistant.chat.error.hint')}</p>
 					{#if chat.wire_error}
 						<p class="mt-1 font-mono text-[11px] text-muted-foreground/70">{chat.wire_error}</p>
 					{/if}
 				</div>
 				{#if chat.can_retry}
 					<Button variant="outline" size="sm" class="shrink-0" onclick={() => chat.retry()} data-testid="agentic-chat-retry">
-						{$t('ai.assistant.chat.error.retry')}
+						{$t('nimue.assistant.chat.error.retry')}
 					</Button>
 				{/if}
 			</div>
@@ -428,7 +428,7 @@
 				<PromptInput.Body>
 					<PromptInput.Textarea
 						bind:value={composer_draft}
-						placeholder={$t('ai.assistant.chat.composer.placeholder')}
+						placeholder={$t('nimue.assistant.chat.composer.placeholder')}
 						disabled={chat.busy || chat.brain_gated}
 					/>
 				</PromptInput.Body>
@@ -444,7 +444,7 @@
 {#snippet lavagnaPane()}
 	<div class="flex h-full flex-col bg-muted/20" data-testid="agentic-lavagna-pane">
 		<div class="flex min-h-0 flex-1 items-center justify-center p-6">
-			<p class="max-w-md text-center text-sm text-muted-foreground">{$t('ai.assistant.lavagna.empty')}</p>
+			<p class="max-w-md text-center text-sm text-muted-foreground">{$t('nimue.assistant.lavagna.empty')}</p>
 		</div>
 	</div>
 {/snippet}

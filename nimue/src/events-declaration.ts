@@ -7,8 +7,8 @@
  * declared nowhere (decoupled by design). Dynamic tail segments use the
  * NATS `*` single-token wildcard.
  *
- * `jobs.result.ai.<job>` — JetStream result of a system-job run
- *   (the SDK-mounted `ai.partition_maintenance` callable —
+ * `jobs.result.nimue.<job>` — JetStream result of a system-job run
+ *   (the SDK-mounted `nimue.partition_maintenance` callable —
  *   createMicroservice `partitionMaintenance` option). The job name is a
  *   per-job token — today only `partition_maintenance`, future system
  *   jobs publish under the same template.
@@ -16,5 +16,5 @@
 import type { ModuleEventsDecl } from "@primebrick/sdk";
 
 export const AI_EVENTS: ModuleEventsDecl = {
-  emits: [{ subject: "jobs.result.ai.*" }],
+  emits: [{ subject: "jobs.result.nimue.*" }],
 };

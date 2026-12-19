@@ -2,7 +2,7 @@
   /**
    * AiModelTestReport — ScoreGauge trigger + minimal popover with the test
    * score summary; a "details" CTA opens the remote-declared right-side
-   * sheet (`ai.modelTestReport`) with the full per-case report.
+   * sheet (`nimue.modelTestReport`) with the full per-case report.
    *
    * Used on the AI console page — extracted so the popover stays readable.
    */
@@ -42,7 +42,7 @@
   });
 
   function openDetails() {
-    openSheet('ai.modelTestReport', { model });
+    openSheet('nimue.modelTestReport', { model });
   }
 </script>
 
@@ -60,30 +60,30 @@
 <Popover.RootCloseOnScroll>
   <Popover.Trigger
     class="inline-flex"
-    title={$t('ai.entities.ai_model.fields.test_scores')}
+    title={$t('nimue.entities.ai_model.fields.test_scores')}
     data-testid={`ai-model-test-scores-cta-${modelVariantKey(model)}`}
   >
-    <ScoreGauge value={tsSummary.score} label={$t('ai.entities.ai_model.fields.test_scores')} />
+    <ScoreGauge value={tsSummary.score} label={$t('nimue.entities.ai_model.fields.test_scores')} />
   </Popover.Trigger>
   <Popover.Content align="start" class="w-72 p-0 overflow-visible">
     <div class="space-y-2 p-2" data-testid={`ai-model-test-scores-dropdown-${modelVariantKey(model)}`}>
       <div class="flex items-center justify-between border-b border-border/40 pb-1">
-        <span class="text-xs font-semibold">{$t('ai.entities.ai_model.fields.test_scores')}</span>
+        <span class="text-xs font-semibold">{$t('nimue.entities.ai_model.fields.test_scores')}</span>
         <span class="text-sm font-bold" style="color:{tsSummary.score !== null ? gaugeColor(tsSummary.score, 5) : undefined}">{tsSummary.score?.toFixed(1) ?? '—'}</span>
       </div>
       {#if tsSummary.quality !== null || tsSummary.speed !== null || passedTurns || tsSummary.avg_response_s !== null}
         <div class="flex items-center gap-3 text-[10px] text-muted-foreground">
           {#if tsSummary.quality !== null}
-            {@render metric(Award, $t('ai.entities.ai_model.test_report.quality'), tsSummary.quality.toFixed(1), gaugeColor(tsSummary.quality, 5))}
+            {@render metric(Award, $t('nimue.entities.ai_model.test_report.quality'), tsSummary.quality.toFixed(1), gaugeColor(tsSummary.quality, 5))}
           {/if}
           {#if tsSummary.speed !== null}
-            {@render metric(Gauge, $t('ai.entities.ai_model.fields.speed'), tsSummary.speed.toFixed(1), gaugeColor(tsSummary.speed, 5))}
+            {@render metric(Gauge, $t('nimue.entities.ai_model.fields.speed'), tsSummary.speed.toFixed(1), gaugeColor(tsSummary.speed, 5))}
           {/if}
           {#if passedTurns}
-            {@render metric(FlaskConical, $t('ai.entities.ai_model.test_report.passed'), passedTurns.text, gaugeColor((passedTurns.passed / passedTurns.total) * 5, 5))}
+            {@render metric(FlaskConical, $t('nimue.entities.ai_model.test_report.passed'), passedTurns.text, gaugeColor((passedTurns.passed / passedTurns.total) * 5, 5))}
           {/if}
           {#if tsSummary.avg_response_s !== null}
-            {@render metric(CircleGauge, $t('ai.entities.ai_model.speed.avg_response'), `${tsSummary.avg_response_s.toFixed(1)}s`, gaugeColor(turnSpeedScore(tsSummary.avg_response_s), 5))}
+            {@render metric(CircleGauge, $t('nimue.entities.ai_model.speed.avg_response'), `${tsSummary.avg_response_s.toFixed(1)}s`, gaugeColor(turnSpeedScore(tsSummary.avg_response_s), 5))}
           {/if}
         </div>
       {/if}
@@ -99,7 +99,7 @@
         data-testid={`ai-model-test-details-cta-${modelVariantKey(model)}`}
       >
         <Maximize2 class="size-3" />
-        {$t('ai.entities.ai_model.test_report.title')}
+        {$t('nimue.entities.ai_model.test_report.title')}
       </Popover.Close>
     </div>
   </Popover.Content>

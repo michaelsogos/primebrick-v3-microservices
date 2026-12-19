@@ -3,7 +3,7 @@
  *
  * Migrated from the BE's `modules/system/docs-search.service.ts`: the BE
  * used to call `POST /api/v1/ai/embed` over HTTP and then run pgvector SQL
- * against `ai.docs_kb` itself — both removed: the embedding provider and
+ * against `nimue.docs_kb` itself — both removed: the embedding provider and
  * the table live here, so `query` is embedded in-process and the search
  * runs against the service's own schema.
  */

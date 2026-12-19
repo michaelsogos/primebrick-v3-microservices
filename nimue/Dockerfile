@@ -1,7 +1,7 @@
 # Runtime image over a `pnpm deploy` artifact — build context is the
 # deployed dir, NOT this repo. Produce it first:
-#   node primebrick-us-v3/scripts/deploy-service.mjs ai
-#   docker build -f primebrick-us-v3/ai/Dockerfile <primebrick>/temp/deploy-out/ai
+#   node primebrick-us-v3/scripts/deploy-service.mjs nimue
+#   docker build -f primebrick-us-v3/nimue/Dockerfile <primebrick>/temp/deploy-out/nimue
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
 FROM oven/bun:1.1.0-alpine

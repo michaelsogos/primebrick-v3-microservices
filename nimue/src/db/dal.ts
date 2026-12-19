@@ -23,7 +23,7 @@ import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
  * migration scripts. Add a schema ONLY when the service genuinely owns
  * more than one.
  */
-export const OWNED_SCHEMAS = ["ai"] as const;
+export const OWNED_SCHEMAS = ["nimue"] as const;
 
 export async function initDal(): Promise<void> {
   const { url } = assertDbEnv();
@@ -36,7 +36,7 @@ export async function initDal(): Promise<void> {
     applicationName: "primebrick-ai",
   });
 
-  await wireEntityEventEmission(getDal(), "ai");
+  await wireEntityEventEmission(getDal(), "nimue");
 }
 
 export { getDal } from "@primebrick/dal-pg";

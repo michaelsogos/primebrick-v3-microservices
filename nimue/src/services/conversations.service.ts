@@ -3,7 +3,7 @@
  * `DomainService` (was `conversation-repository.ts`).
  *
  * Standard DAL entities (`AiConversationEntity` / `AiMessageEntity`,
- * `ai` schema) — no raw SQL. Both are `IAuditableEntity` without an
+ * `nimue` schema) — no raw SQL. Both are `IAuditableEntity` without an
  * audit trail: the writer's identity is stamped via `created_by`/
  * `updated_by` — that IS the owner column.
  *
@@ -83,8 +83,8 @@ export class ConversationsService extends DomainService<ConversationsT> {
       // ONLY_MINE (ai-module-vertical-stream D1): conversations are the
       // platform's first ownership-scoped entity — every op reaches only
       // rows whose created_by is the actor, unless the actor holds the
-      // escalation grant (`ai.ai_conversation.{op}` — support/admin).
-      ownership: { field: "created_by", scope: "ai.ai_conversation" },
+      // escalation grant (`nimue.ai_conversation.{op}` — support/admin).
+      ownership: { field: "created_by", scope: "nimue.ai_conversation" },
       // Headless surface (no meta-served list page — the assistant panel
       // consumes the entity API directly). Filterable keys are the wire
       // allowlist; uuid + audit actors join it automatically.

@@ -1,12 +1,12 @@
 <script lang="ts">
   /**
-   * CerebellumSheet — `ai.cerebellum` remote sheet content (module-owned):
+   * CerebellumSheet — `nimue.cerebellum` remote sheet content (module-owned):
    * create/edit form for an `ai_cerebellum` tuning row.
    *
    * A cerebellum is a per-(assistant_key, model_id) preset of optional
    * generation-param overrides; NULL fields inherit the model defaults.
    * `name` is NOT user-editable: it is the assistant's i18n key
-   * (`app.smart.<ns>.ai.cerebellum_name`) derived from `assistant_key`.
+   * (`app.smart.<ns>.nimue.cerebellum_name`) derived from `assistant_key`.
    *
    * If the (assistant_key, model_id) pair already exists in `rows`, the
    * sheet becomes an EDIT: fields are prepopulated and save() issues
@@ -38,7 +38,7 @@
   const rows = $derived((ctx.sheet.props['rows'] ?? []) as readonly AiCerebellum[]);
   const onCreated = $derived(ctx.sheet.props['onCreated'] as (() => void) | undefined);
 
-  const fieldNs = 'ai.entities.ai_cerebellum.fields';
+  const fieldNs = 'nimue.entities.ai_cerebellum.fields';
 
   let assistant_key = $state('');
   let model_id = $state('');
@@ -75,7 +75,7 @@
   // semantics — disabled-until-pivot, reset-on-pivot-change,
   // auto-select-single. Zero bespoke cascade logic in the sheet.
   const dtypeField = useVocabField({
-    service: 'ai',
+    service: 'nimue',
     entity: 'ai_cerebellum',
     column: 'dtype',
     pivot: () => model_id,
@@ -173,7 +173,7 @@
   {/snippet}
 
   {#snippet title()}
-    {t('ai.entities.ai_cerebellum.title')}
+    {t('nimue.entities.ai_cerebellum.title')}
   {/snippet}
 
   <div class="space-y-4 p-4" data-testid="ai-cerebellum-panel">
@@ -230,7 +230,7 @@
 
       <div class="space-y-1.5">
         <label class="text-xs font-medium text-muted-foreground" for="cerebellum-dtype">
-          {t('ai.entities.ai_model.fields.dtype')}
+          {t('nimue.entities.ai_model.fields.dtype')}
         </label>
         <ComboSelect
           id="cerebellum-dtype"
@@ -241,7 +241,7 @@
           labelField="label"
           disabled={dtypeField.disabled}
           loading={dtypeField.loading}
-          placeholder={t('ai.entities.ai_model.fields.dtype')}
+          placeholder={t('nimue.entities.ai_model.fields.dtype')}
           searchable={false}
           data-testid="ai-cerebellum-dtype"
         />
@@ -298,8 +298,8 @@
           mode="single"
           bind:value={recommendation}
           options={[
-            { value: 'RECOMMENDED', label: t('app.smart.ai.cerebellum.recommended'), color: 'emerald-500' },
-            { value: 'NOT_RECOMMENDED', label: t('app.smart.ai.cerebellum.not_recommended'), color: 'amber-500' },
+            { value: 'RECOMMENDED', label: t('app.smart.nimue.cerebellum.recommended'), color: 'emerald-500' },
+            { value: 'NOT_RECOMMENDED', label: t('app.smart.nimue.cerebellum.not_recommended'), color: 'amber-500' },
           ]}
           valueField="value"
           labelField="label"

@@ -27,7 +27,7 @@ import "reflect-metadata";
 import { evalCases, type EvalCase } from "./dataset.js";
 import { orchestrate } from "../src/services/orchestrator.js";
 import { initDal, getDal } from "../src/db/dal.js";
-import type { ModelMessage } from "ai";
+import type { ModelMessage } from "nimue";
 import { logger } from "@primebrick/sdk";
 
 interface CaseResult {

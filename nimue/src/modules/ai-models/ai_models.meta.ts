@@ -15,7 +15,7 @@ import {
 export const aiModelMeta: EntityMeta = withColumnConstraints({
   entity: "ai_model",
   translation_key: "ai_model",
-  entities_ns: "ai",
+  entities_ns: "nimue",
   uid: "uuid",
   display_field: "model_id",
   columns: AI_MODEL_LIST_COLUMNS,

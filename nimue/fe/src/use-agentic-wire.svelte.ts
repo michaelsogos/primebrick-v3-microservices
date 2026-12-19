@@ -61,7 +61,7 @@ export type ComposerStatus = 'ready' | 'submitted' | 'streaming' | 'error';
 
 const WIRE_URL = '/svc/ai/api/v1/actions/ai_chat';
 // The conversations/messages surface is the canonical entity CRUD —
-// `/api/v1/entities/ai_conversation|ai_message/list` on the 'ai' service-api
+// `/api/v1/entities/ai_conversation|ai_message/list` on the 'nimue' service-api
 // slot (bound to /svc/ai by the host). The bespoke /api/v1/ai/conversations
 // routes were retired by batch D1 (ownership-scoped canonical entities).
 
@@ -370,7 +370,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 
 			// The registry row carries dtype fallback, execution_config and
 			// generation defaults — the worker contract reads them verbatim.
-			const api = getServiceApi('ai');
+			const api = getServiceApi('nimue');
 			const params = new URLSearchParams({ page_size: '5', page: '1' });
 			params.set('filters[0][field]', 'model_id');
 			params.set('filters[0][op]', '=');
@@ -641,7 +641,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	}
 
 	async function persist_browser_turn(): Promise<void> {
-		const api = getServiceApi('ai');
+		const api = getServiceApi('nimue');
 		const res = await api('/api/v1/actions/ai_chat_turn', {
 			method: 'POST',
 			// keepalive: the write outlives the page that started it — a reload
@@ -1003,7 +1003,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	 *  watermark ordering. No filter, no sort param — the surface is the contract. */
 	async function load_conversations(): Promise<void> {
 		try {
-			const api = getServiceApi('ai');
+			const api = getServiceApi('nimue');
 			const params = new URLSearchParams({ page_size: '50', page: '1' });
 			const res = await api(`/api/v1/entities/ai_conversation/list?${params.toString()}`);
 			if (!res.ok) return;
@@ -1023,7 +1023,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	async function open_conversation(uuid: string): Promise<void> {
 		if (is_busy()) return;
 		try {
-			const api = getServiceApi('ai');
+			const api = getServiceApi('nimue');
 			// Canonical entity surface (batch D1): messages filtered by parent,
 			// ownership enforced server-side, default sort created_at asc —
 			// the write order. Paginated honestly: a long session never
