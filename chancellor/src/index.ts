@@ -1,5 +1,6 @@
 import "dotenv/config";
 import "reflect-metadata";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   createMicroservice,
@@ -10,6 +11,8 @@ import {
 } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
 import { initDal, getDal, OWNED_SCHEMAS } from "./db/dal.js";
+import { wireEntityEventEmission } from "@primebrick/sdk";
+import { devwatchHealthCheck } from "./devwatch-probe.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { ConfigRepositoryAdapter } from "./adapters/config-repository-adapter.js";
 import { HealthCheckAdapter } from "./adapters/health-check-adapter.js";
@@ -25,6 +28,41 @@ import { startTriggersEngine, refreshTrigger } from "./services/triggers-engine.
 import { JobTriggersService } from "./modules/jobs/jobs.service.js";
 import { JOB_NAV } from "./nav-declaration.js";
 import { JOB_EVENTS } from "./events-declaration.js";
+
+// ── Docker-dev enforcement — the boot-level refusal (spec D11) ─────────────
+// Lane chancellor-docker-dev, user directive 2026-12-18: "totale, senza
+// possibilità di tornare a lavorare come ora". `pnpm dev` already refuses
+// (scripts/refuse-host-dev.mjs) but a direct `bun src/index.ts` bypasses
+// package.json entirely — measured breach: temp/dev/chancellor-manual.sh.
+// This guard closes the breach at the only choke point no invocation can
+// skip: the process itself.
+//
+// Why `/.dockerenv` is the correct discriminant HERE: this file is the
+// SOURCE entry — it executes only in dev shapes. Production never runs it:
+// the runtime image COPYs only `dist/` and boots `bun dist/index.js`, so
+// the guard compiled into dist is dead code there (and every production
+// shape is a container anyway). What remains is exactly the dev world:
+//   - inside the dev container  → /.dockerenv present  → boot
+//   - on the host (the breach)  → /.dockerenv absent   → refuse
+//   - `--emit-docs` on host     → exempt: the docs pipeline short-circuits
+//                                 before listen and never joins the fabric
+if (!process.argv.includes("--emit-docs") && !existsSync("/.dockerenv")) {
+  console.error(`
+✖  chancellor does not boot on the host — docker-dev only, no exceptions.
+
+   This refusal is the enforcement of the docker-dev doctrine: development
+   happens exclusively inside the dev container, so that every feature lane
+   is an isolated clone and the runtime is production-faithful.
+
+   Start the container through the workspace dev-stack:
+
+       node primebrick-workspace/scripts/dev-stack.mjs start chancellor
+
+   The container bind-mounts this tree — edit sources normally, the polling
+   watcher inside restarts the service. Health: http://localhost:3006/health
+`);
+  process.exit(1);
+}
 
 async function main(): Promise<void> {
   await createMicroservice({
@@ -74,8 +112,19 @@ async function main(): Promise<void> {
       pool: () => getDal().getPool(),
       patchesDir: join(process.cwd(), "db-meta", "patches"),
       entityRegistry: [...ENTITY_REGISTRY],
+      // Trust is a property of the TARGET DATABASE, never of the process
+      // shape: the docker-dev container is production-shaped by construction
+      // (NODE_ENV=production — the sdk binds 0.0.0.0 on it, deliberately
+      // without opt-in) yet migrates the shared DEV database whose patches
+      // are dev-signed. The dev-stack docker entry declares the dev posture
+      // explicitly via PRIMEBRICK_MIGRATION_TRUST=dev; absence keeps the
+      // safe release-only default under production. Boot-construction env —
+      // same class as DATABASE_URL, unreadable from config_entries by
+      // construction (trust is needed before the db can be read at all).
       allowedTrust:
-        process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
+        process.env.NODE_ENV === "production" && process.env.PRIMEBRICK_MIGRATION_TRUST !== "dev"
+          ? ["release"]
+          : ["dev", "release"],
     },
 
     // Shared system job — the SDK mounts `chancellor.partition_maintenance` and
@@ -89,9 +138,26 @@ async function main(): Promise<void> {
     authConfigPort: (configLoader) => new JobAuthConfigPort(configLoader),
     healthCheckPort: () => new HealthCheckAdapter(getDal()),
 
+    // The devwatch probe surfaces through /health ONLY in the dev container
+    // (PRIMEBRICK_DEV_CONTAINER is injected by the dev-stack docker entry,
+    // never by any production shape). Boot-construction wiring — same env
+    // class as DATABASE_URL. Governed RPC routes cannot serve it: the fabric
+    // requires the internal request signature even on Permission.PUBLIC
+    // (measured 2026-12-18 — raw host fetch → 401 AUTH_SIGNATURE_MISSING).
+    ...(process.env.PRIMEBRICK_DEV_CONTAINER === "1"
+      ? { customHealthChecks: { devwatch: devwatchHealthCheck } }
+      : {}),
+
     routeHandler: jobServiceRouteHandler,
 
     onReady: async (ctx) => {
+      // Entity-event emission wiring — HERE, never in initDal: the first
+      // NatsClient.getConnection() caller wins the singleton, and a pre-config
+      // call resolves the loopback default — fatal inside containers where
+      // loopback is the container itself (latent defect exposed by the
+      // docker-dev migration, 2026-12-18). At onReady the configured connect
+      // (createMicroservice step: nats_url from config_entries) already holds.
+      await wireEntityEventEmission(getDal(), "chancellor");
       // JOBS stream — scheduler storage. Wildcards kept NARROW on purpose:
       // `jobs.ctl.*` request subjects must NOT be captured by the stream
       // or the PubAck impersonates the correlation reply.

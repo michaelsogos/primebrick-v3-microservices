@@ -160,18 +160,45 @@ async function main() {
   let prevMap = null;
   let dirtyAt = null;
 
-  process.on('SIGTERM', () => { stopRequested = true; });
-  process.on('SIGINT', () => { stopRequested = true; });
+  // ── SIGTERM/SIGINT — the graceful-shutdown chain, correct by construction ─
+  // Forensic 2026-12-19 (D10 hunt): the previous shape set a flag here and
+  // forwarded from the LOOP — two compounding defects. (1) Latency: the loop
+  // spends its life inside `await scanMtimes()` (~3s through virtiofs), so the
+  // forward waited a full scan cycle. (2) Fatal: the loop's forwarding branch
+  // `return`ed WITHOUT re-scheduling the next iteration, the exit timer was
+  // unref'd, and every other timer in this process is unref'd — the event
+  // loop emptied within milliseconds, PID 1 exited, the container died and
+  // the kernel SIGKILLed the child MID-UNREGISTER. Measured: docker stop
+  // never produced a registry unregister. The replica experiment (throwaway
+  // container) proved the correct shape: forward HERE, immediately, and stay
+  // alive on a REF'D hard cap until the child's own exit event — the only
+  // honest witness that the unregister completed. 4s cap sits comfortably
+  // inside docker stop's 10s grace; the child's measured cleanup is ~1s.
+  let shutdownArmed = false;
+  const gracefulShutdown = (sig) => {
+    if (shutdownArmed) return;
+    shutdownArmed = true;
+    stopRequested = true;
+    console.error(`dev-watch: ${sig} — forwarding to child, waiting for graceful exit`);
+    if (!child || child.devWatchDead) { process.exit(0); return; }
+    const victim = child;
+    victim.on('exit', () => {
+      console.error('dev-watch: child exited cleanly — watcher leaving');
+      process.exit(0);
+    });
+    killChild(victim);
+    // REF'D on purpose — this timer is what keeps the event loop (and thus
+    // the container) alive while the child unregisters. Never unref it.
+    setTimeout(() => {
+      console.error('dev-watch: graceful window expired — leaving (docker SIGKILL follows)');
+      process.exit(0);
+    }, 4000);
+  };
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
   const loop = async () => {
-    if (stopRequested) {
-      console.error('dev-watch: SIGTERM — forwarding to child for graceful shutdown');
-      killChild(child);
-      // the child's graceful window, then leave — docker stop has its own
-      // hard timeout after ours; never outstay it
-      setTimeout(() => process.exit(0), 4800).unref();
-      return;
-    }
+    if (stopRequested) return; // shutdown in flight — the handler owns the endgame
     if (child && child.devWatchDead && !exitLogged) {
       const ex = child.devWatchExit;
       const how = ex?.signal ? `signal ${ex.signal}` : `code ${ex?.code ?? '?'}`;

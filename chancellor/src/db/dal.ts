@@ -4,7 +4,7 @@
  * enforced by assertDbEnv — the owned schema list is OWNED_SCHEMAS (`chancellor`).
  */
 import { getDal, type Dal } from "@primebrick/dal-pg";
-import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
+import { assertDbEnv } from "@primebrick/sdk";
 
 /**
  * Owned PG schemas — [0] = the primary/owned schema. The single source
@@ -25,7 +25,6 @@ export async function initDal(): Promise<void> {
     applicationName: "primebrick-chancellor",
   });
 
-  await wireEntityEventEmission(getDal(), "chancellor");
 }
 
 export { getDal } from "@primebrick/dal-pg";

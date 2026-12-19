@@ -12,10 +12,9 @@
     "node": "24"
   },
   "scripts": {
-    "predev": "pnpm check:standards && pnpm check:vendor-drift && pnpm check:types",
     "version:auto": "node ../scripts/version-sync.mjs",
     "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm check:vendor-drift && pnpm db:check && pnpm generate:docs && pnpm fe:build && pnpm generate:licenses",
-    "dev": "node ../scripts/dev-hot.mjs",
+    "dev": "node scripts/refuse-host-dev.mjs",
     "db:migrate": "bun scripts/database-patch-apply.ts",
     "build": "tsc",
     "prestart": "pnpm run build",
