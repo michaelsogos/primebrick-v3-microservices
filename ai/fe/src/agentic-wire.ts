@@ -246,8 +246,13 @@ export function build_brain_system_prompt(tools: BrainToolDeclaration[]): string
 		const props = (t.input_schema?.properties ?? {}) as Record<string, unknown>;
 		const args: Record<string, string> = {};
 		for (const key of Object.keys(props)) {
-			const type = (props[key] as { type?: string })?.type;
-			args[key] = type ?? 'string';
+			const prop = props[key] as { type?: string; description?: string };
+			const type = prop?.type ?? 'string';
+			// The per-argument meaning — the zod-derived MCP schemas carry it
+			// and a small model needs it verbatim, never paraphrased. Bounded:
+			// the catalog rides every generation, size is physics.
+			const desc = typeof prop?.description === 'string' ? prop.description.slice(0, 120) : '';
+			args[key] = desc.length > 0 ? `${type} — ${desc}` : type;
 		}
 		return { name: t.name, description: t.description, args };
 	});
@@ -314,4 +319,73 @@ export function brain_render_tool_entry(
 		};
 	}
 	return null;
+}
+
+/** One entry of the platform's generic MCP catalog — the shape
+ *  GET /api/v1/system/mcp/tools answers (be-v3 generic-tools.ts). */
+export interface McpCatalogEntry {
+	name: string;
+	title?: string;
+	description: string;
+	input_schema: Record<string, unknown>;
+	read_only?: boolean;
+}
+
+/** Curate the platform catalog into the brain's tool declarations — the
+ *  brain never sees the whole catalog: writes and service management stay
+ *  out until their own slice ratifies them, and search_docs requires a
+ *  pre-computed embedding the browser cannot produce yet. The filter is
+ *  an allowlist exactly so that a future catalog addition never leaks
+ *  into the brain unreviewed. */
+export function mcp_tools_from_catalog(
+	catalog: McpCatalogEntry[],
+	allowed_names: string[],
+): { name: string; description: string; input_schema: Record<string, unknown>; read_only: boolean }[] {
+	const out: { name: string; description: string; input_schema: Record<string, unknown>; read_only: boolean }[] = [];
+	for (const name of allowed_names) {
+		const entry = catalog.find((e) => e.name === name);
+		if (!entry) continue;
+		out.push({
+			name: entry.name,
+			description: entry.description,
+			input_schema: entry.input_schema ?? { type: 'object' },
+			read_only: entry.read_only === true,
+		});
+	}
+	return out;
+}
+
+/** The serialized size budget of one tool result handed back to the
+ *  brain — the result rides the prefill of every subsequent generation in
+ *  the loop, and a 4B-class model pays that context in latency and in
+ *  attention dilution. 3000 chars of JSON is roughly a page of data:
+ *  enough to answer, never enough to drown the turn. */
+export const BRAIN_TOOL_RESULT_BUDGET = 3000;
+
+/** Unwrap the MCP REST envelope into the plain payload the brain reads.
+ *  POST /api/v1/system/mcp/call answers a CallToolResult — content blocks
+ *  whose text is the serialized result. The brain never sees the
+ *  envelope: errors become `{error}` honest outputs (the model must read
+ *  failure exactly like success), payloads over the budget are truncated
+ *  with a visible marker — a truncated JSON string is not parseable, but
+ *  the model does not parse it programmatically: it READS it, and the
+ *  marker tells it the data continues. */
+export function unwrap_mcp_result(payload: unknown, budget: number = BRAIN_TOOL_RESULT_BUDGET): unknown {
+	const envelope = payload as { content?: { type?: string; text?: string }[]; isError?: boolean } | null;
+	const text = envelope?.content?.[0]?.text;
+	if (typeof text !== 'string') {
+		return { error: 'empty tool response' };
+	}
+	if (envelope?.isError === true) {
+		return { error: text.slice(0, budget) };
+	}
+	let parsed: unknown;
+	try {
+		parsed = extJsonParse(text) as unknown;
+	} catch {
+		parsed = text;
+	}
+	const serialized = extJsonStringify(parsed);
+	if (serialized.length <= budget) return parsed;
+	return `${serialized.slice(0, budget)}…[troncato — i dati continuano, restringi la ricerca]`;
 }

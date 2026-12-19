@@ -76,12 +76,20 @@ const MAX_LOOP_STEPS = 8;
 const ACTIVE_CONVERSATION_KEY = 'primebrick.agentic.active-conversation';
 
 /** A client tool the page owns: the wire declaration rides the POST body,
- *  the execute runs locally after the user's explicit confirmation. */
+ *  the execute runs locally after the user's explicit confirmation —
+ *  UNLESS the tool is read-only: the platform classifies reads as safe
+ *  exactly "so loop drivers can auto-execute safe calls" (be-v3
+ *  generic-tools.ts verbatim). A read-only call executes the moment the
+ *  brain commits to it — never invisibly: the tool part renders in the
+ *  transcript with its outcome, always. */
 export interface WireClientTool {
 	name: string;
 	description: string;
 	input_schema: Record<string, unknown>;
 	execute: (args: unknown) => unknown | Promise<unknown>;
+	/** Reads auto-execute without confirmation; mutations NEVER do —
+	 *  absent means gated, the safe default. */
+	read_only?: boolean;
 }
 
 /** The decision object the chrome renders — one pending client call. */
@@ -271,7 +279,11 @@ function parse_assistant_model_ref(raw: string): { model_id: string; dtype: stri
 }
 
 export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
-	const client_tools = options?.tools ?? [];
+	// Reactive catalog: the MCP tool declarations arrive asynchronously
+	// (the platform catalog rides a fetch at page boot) — registration
+	// after construction is the contract, and reads always happen per-turn
+	// inside the loop functions, never snapshotted at boot.
+	const client_tools = $state<WireClientTool[]>([...(options?.tools ?? [])]);
 	const state: ChatState = $state(create_chat_state());
 	let status = $state<ComposerStatus>('ready');
 	/** The wire truth of the current failure — drives the honest error surface. */
@@ -422,7 +434,12 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		const out: BrainChatMessage[] = [];
 		for (const h of wire_history) {
 			const role = h.role as string;
-			if (role !== 'user' && role !== 'assistant' && role !== 'system') continue;
+			// 'tool' entries MUST pass through: their renderer produces the
+			// user-role result envelope the system prompt promises — filtering
+			// them out blinds the brain to every execution outcome (measured
+			// 2026-12-18: the birth slice closed its turns on plausible
+			// hallucination, never on the real result).
+			if (role !== 'user' && role !== 'assistant' && role !== 'system' && role !== 'tool') continue;
 			const content = h.content;
 			if (typeof content === 'string') {
 				out.push({ role: role as BrainChatMessage['role'], content });
@@ -503,10 +520,7 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 			}
 
 			if (result.tool_call && loop_depth < MAX_LOOP_STEPS) {
-				// The brain committed to a call — the confirmation machine
-				// owns what happens next. NEVER self-executing: the action
-				// waits for consent, in the browser placement exactly as in
-				// the server placement.
+				const declaration = client_tools.find((t) => t.name === result.tool_call?.tool);
 				const call_id = crypto.randomUUID();
 				stream.tool_parts.push({
 					kind: 'client',
@@ -523,6 +537,39 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 				if (final_text.length > 0) {
 					wire_history.push({ role: 'assistant', content: final_text });
 				}
+
+				if (declaration?.read_only === true) {
+					// READ-ONLY AUTO-EXECUTION — the platform's own classification
+					// ("so loop drivers can auto-execute safe calls", be-v3
+					// generic-tools.ts verbatim). The user never clicks for looking:
+					// consent is the price of mutation, not of reading what they
+					// already own. Transparency is never optional: the tool part
+					// renders with its outcome, and execution failure becomes the
+					// honest output the brain reads.
+					const call: PendingConfirmation = { tool_call_id: call_id, tool: result.tool_call.tool, args: result.tool_call.args };
+					let output: unknown;
+					try {
+						output = await declaration.execute(call.args);
+					} catch (e) {
+						output = { error: e instanceof Error ? e.message : 'execution failed' };
+					}
+					record_loop_resolution(call, output);
+					mark_part_resolved(call, output);
+					// The loop continues autonomously — the result already sits in
+					// wire_history and the next iteration reads it as the promised
+					// envelope. The depth guard is the only brake the loop has. The
+					// streaming index resets exactly like the server placement's
+					// resubmit: each loop iteration owns its bubble — the tool part
+					// of this one stays visible where the user saw it resolve.
+					loop_depth++;
+					streaming_index = null;
+					await brain_loop();
+					return;
+				}
+
+				// Mutations: the confirmation machine owns what happens next.
+				// NEVER self-executing — the action waits for consent, in the
+				// browser placement exactly as in the server placement.
 				pending_queue = [{ tool_call_id: call_id, tool: result.tool_call.tool, args: result.tool_call.args }];
 				pending_confirmation = pending_queue[0];
 				// The turn is paused mid-flight — submitted is the truth: the
@@ -759,10 +806,9 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 
 		if (pendings.length > 0 && loop_depth < MAX_LOOP_STEPS) {
 			pending_queue = pendings;
-			pending_confirmation = pending_queue[0];
-			// The turn is paused mid-flight — submitted is the truth: the brain
-			// cannot continue until the user decides.
-			status = 'submitted';
+			// The unified processor owns what happens next: read-only heads
+			// auto-execute inline, the first mutating call surfaces for consent.
+			void process_queue();
 			return;
 		}
 
@@ -811,10 +857,33 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 	}
 
 	/** Advance the decision queue — resubmit when it is empty. */
-	function advance_queue(): void {
-		pending_queue.shift();
+	/** The unified decision-queue processor — one semantics for both
+	 *  placements: read-only heads execute inline without ever surfacing
+	 *  (the platform classifies them safe exactly so loop drivers can
+	 *  auto-execute them), the first mutating call surfaces for the user's
+	 *  consent. Order is preserved exactly: a read sitting BEHIND a gate
+	 *  waits for the gate's decision like everything else — causality is
+	 *  never reordered. */
+	async function process_queue(): Promise<void> {
+		while (pending_queue.length > 0) {
+			const head = pending_queue[0];
+			const declaration = client_tools.find((t) => t.name === head.tool);
+			if (declaration?.read_only !== true) break;
+			let output: unknown;
+			try {
+				output = await declaration.execute(head.args);
+			} catch (e) {
+				output = { error: e instanceof Error ? e.message : 'execution failed' };
+			}
+			record_loop_resolution(head, output);
+			mark_part_resolved(head, output);
+			pending_queue.shift();
+		}
 		if (pending_queue.length > 0) {
 			pending_confirmation = pending_queue[0];
+			// The turn is paused mid-flight — submitted is the truth: the brain
+			// cannot continue until the user decides.
+			status = 'submitted';
 			return;
 		}
 		pending_confirmation = null;
@@ -823,6 +892,11 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		} else {
 			status = 'ready';
 		}
+	}
+
+	function advance_queue(): void {
+		pending_queue.shift();
+		void process_queue();
 	}
 
 	/**
@@ -1079,5 +1153,20 @@ export function useAgenticWire(options?: { tools?: WireClientTool[] }) {
 		load_conversations,
 		open_conversation,
 		new_conversation,
+		/** Register additional client tools after construction — the platform
+		 *  MCP catalog arrives asynchronously at page boot, and the constraint
+		 *  schema + system prompt are rebuilt per turn, so registration takes
+		 *  effect from the next generation. Tools whose name collides with an
+		 *  already-registered one are replaced, never duplicated. */
+		register_client_tools: (tools: WireClientTool[]) => {
+			for (const tool of tools) {
+				const existing = client_tools.findIndex((t) => t.name === tool.name);
+				if (existing >= 0) {
+					client_tools[existing] = tool;
+				} else {
+					client_tools.push(tool);
+				}
+			}
+		},
 	};
 }

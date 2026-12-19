@@ -22,7 +22,9 @@
 	import type { PaneSpec } from '@primebrick/ui';
 	import { LayoutDashboard, MessagesSquare, PanelLeftOpen, X } from '@primebrick/ui/vendor/lucide';
 	import { useAgenticLayout } from './use-agentic-layout.svelte.js';
-	import { useAgenticWire } from './use-agentic-wire.svelte.js';
+	import { useAgenticWire, type WireClientTool } from './use-agentic-wire.svelte.js';
+	import { mcp_tools_from_catalog, unwrap_mcp_result, type McpCatalogEntry } from './agentic-wire.js';
+	import { extJsonParse, extJsonStringify } from '@primebrick/core';
 
 	// L0: ctx is the page contract — host interaction lands with real
 	// databound conversations in L2.
@@ -48,6 +50,56 @@
 			},
 		],
 	});
+
+	// The platform's real tool catalog (brain-tools-entities slice): the
+	// read-only discovery/query tools of the generic MCP surface reach the
+	// brain through the SAME endpoints the server placement uses — RBAC is
+	// enforced inside the shared handlers, the brain placement changes
+	// nothing about who may read what. Writes and service management stay
+	// out of the allowlist until their own slice ratifies them; search_docs
+	// requires a pre-computed embedding the browser cannot produce yet.
+	// Registration is asynchronous by design: the page never blocks its
+	// boot on the catalog fetch, the constraint schema is rebuilt per turn.
+	const MCP_READ_ALLOWLIST = ['list_available_entities', 'get_entity_meta', 'list_entities', 'get_entity'];
+
+	function mcp_executor(tool_name: string): (args: unknown) => Promise<unknown> {
+		return async (args: unknown) => {
+			try {
+				const res = await fetch('/api/v1/system/mcp/call', {
+					method: 'POST',
+					credentials: 'include',
+					headers: { 'Content-Type': 'application/json' },
+					body: extJsonStringify({ tool: tool_name, args: (args ?? {}) as Record<string, unknown> }),
+				});
+				if (!res.ok) return { error: `http-${res.status}` };
+				return unwrap_mcp_result(extJsonParse(await res.text()));
+			} catch (e) {
+				return { error: e instanceof Error ? e.message : 'tool call failed' };
+			}
+		};
+	}
+
+	void (async () => {
+		try {
+			const res = await fetch('/api/v1/system/mcp/tools', { credentials: 'include' });
+			if (!res.ok) return;
+			const payload = extJsonParse(await res.text()) as { tools?: McpCatalogEntry[] };
+			const curated = mcp_tools_from_catalog(payload.tools ?? [], MCP_READ_ALLOWLIST);
+			const tools: WireClientTool[] = curated.map((t) => ({
+				name: t.name,
+				description: t.description,
+				input_schema: t.input_schema,
+				read_only: t.read_only,
+				execute: mcp_executor(t.name),
+			}));
+			chat.register_client_tools(tools);
+		} catch {
+			// The catalog failing to load degrades the brain to its page-owned
+			// tools — never a dead surface: conversation and open_canvas keep
+			// working exactly as before. The degradation is visible in what the
+			// assistant cannot do, the honest failure surface of a missing capability.
+		}
+	})();
 
 	// The composer draft is bound only to drive the submit-disabled state;
 	// the submission text itself travels in the PromptInput message payload.

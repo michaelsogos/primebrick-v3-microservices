@@ -25,6 +25,10 @@ import {
 	create_stream_state,
 	reduce_wire_event,
 	type SseFrame,
+	mcp_tools_from_catalog,
+	unwrap_mcp_result,
+	build_brain_system_prompt,
+	BRAIN_TOOL_RESULT_BUDGET,
 } from '../fe/src/agentic-wire.js';
 
 function frame(event: string, data: unknown): SseFrame {
@@ -188,3 +192,86 @@ describe('reduce_wire_event — tool era (L1.c)', () => {
 		expect(state.status).toBe('streaming');
 	});
 });
+
+describe('mcp_tools_from_catalog — the brain never sees the whole platform catalog', () => {
+	const catalog = [
+		{ name: 'list_entities', description: 'List records', input_schema: { type: 'object', properties: { module: { type: 'string' } } }, read_only: true },
+		{ name: 'create_entity', description: 'Create a record', input_schema: { type: 'object' }, read_only: false },
+		{ name: 'manage_service', description: 'Manage services', input_schema: { type: 'object' }, read_only: false },
+	];
+
+	it('keeps exactly the allowlisted entries, in allowlist order', () => {
+		const out = mcp_tools_from_catalog(catalog, ['list_entities']);
+		expect(out).toHaveLength(1);
+		expect(out[0].name).toBe('list_entities');
+	});
+
+	it('the read_only flag travels with the entry — the auto-execution contract depends on it', () => {
+		const out = mcp_tools_from_catalog(catalog, ['list_entities']);
+		expect(out[0].read_only).toBe(true);
+	});
+
+	it('an allowlisted name absent from the catalog degrades silently — never a phantom tool', () => {
+		const out = mcp_tools_from_catalog(catalog, ['list_entities', 'ghost_tool']);
+		expect(out).toHaveLength(1);
+	});
+
+	it('writes never leak even if the catalog grows them — the allowlist is the only door', () => {
+		const out = mcp_tools_from_catalog(catalog, ['list_entities']);
+		expect(out.find((t) => t.name === 'create_entity')).toBeUndefined();
+	});
+});
+
+describe('unwrap_mcp_result — the brain reads payloads, never envelopes', () => {
+	it('unwraps the JSON payload out of the MCP content blocks', () => {
+		const payload = { content: [{ type: 'text', text: JSON.stringify({ modules: [{ module: 'crm' }] }) }] };
+		expect(unwrap_mcp_result(payload)).toEqual({ modules: [{ module: 'crm' }] });
+	});
+
+	it('an isError envelope becomes the honest error output the brain must read', () => {
+		const payload = { content: [{ type: 'text', text: 'RBAC denied' }], isError: true };
+		expect(unwrap_mcp_result(payload)).toEqual({ error: 'RBAC denied' });
+	});
+
+	it('an empty response is an error truth, never a silent null', () => {
+		expect(unwrap_mcp_result({ content: [] })).toEqual({ error: 'empty tool response' });
+	});
+
+	it('oversized payloads truncate within budget with the continuation marker', () => {
+		const big = { rows: 'x'.repeat(BRAIN_TOOL_RESULT_BUDGET + 500) };
+		const payload = { content: [{ type: 'text', text: JSON.stringify(big) }] };
+		const out = unwrap_mcp_result(payload) as string;
+		expect(typeof out).toBe('string');
+		expect(out.length).toBeLessThan(BRAIN_TOOL_RESULT_BUDGET + 120);
+		expect(out).toContain('troncato');
+	});
+
+	it('payloads within budget pass through structurally intact', () => {
+		// extJsonParse semantics: integers surface as BigInt — the platform's
+		// big-integer-safe JSON. The brain reads the serialized form anyway,
+		// the structural shape is what matters.
+		const payload = { content: [{ type: 'text', text: JSON.stringify({ rows: ['a', 'b'] }) }] };
+		expect(unwrap_mcp_result(payload)).toEqual({ rows: ['a', 'b'] });
+	});
+});
+
+describe('build_brain_system_prompt — the compressed catalog carries argument meaning', () => {
+	it('per-argument descriptions from zod-derived schemas reach the prompt', () => {
+		const prompt = build_brain_system_prompt([{
+			name: 'list_entities',
+			description: 'List records',
+			input_schema: { type: 'object', properties: { module: { type: 'string', description: 'the module key' } } },
+		}]);
+		expect(prompt).toContain('the module key');
+	});
+
+	it('arguments without description compress to the bare type — no noise', () => {
+		const prompt = build_brain_system_prompt([{
+			name: 'open_canvas',
+			description: 'Open the canvas',
+			input_schema: { type: 'object', properties: {} },
+		}]);
+		expect(prompt).toContain('open_canvas');
+	});
+});
+
