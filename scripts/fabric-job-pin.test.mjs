@@ -218,7 +218,12 @@ try {
     try { execFileSync("docker", ["rm", "-f", LANE], { stdio: "pipe" }); console.log("lane container removed"); } catch { /* gone */ }
   }
   try {
+    // Probe hygiene: retract is the governed soft-delete, but probe rows
+    // are spec-ephemeral by construction — hard-delete them (runs first,
+    // the FK demands the order) so repeated spec runs never accumulate
+    // disabled fossils in the jobs surfaces.
     psql(`delete from chancellor.job_runs where trigger_uuid in (select uuid from chancellor.job_triggers where system_key = 'herald.${JOBKEY}')`);
+    psql(`delete from chancellor.job_triggers where system_key = 'herald.${JOBKEY}'`);
   } catch { /* hygiene best-effort */ }
 }
 
