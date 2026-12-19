@@ -31,6 +31,7 @@ from .adapters import (  # noqa: E402
 )
 from .dal import OWNED_SCHEMAS, dal_close, dal_pool, db_banner, init_dal  # noqa: E402
 from .db_migrations import MigrationEngineAdapter  # noqa: E402
+from .fe_build import build_fe_assets  # noqa: E402
 from .nav_declaration import BOILERPLATE_NAV  # noqa: E402
 from .service_routes import build_route_handler  # noqa: E402
 
@@ -41,6 +42,13 @@ async def main() -> None:
     # `boilerplate` service, so what you clone IS what runs — zero template
     # drift possible. The historical guard died with the thin rewrite; the
     # clone procedure loses the rename-guard step entirely.
+    # fe build first — materialize fe/dist (assets + sha256/deps siblings)
+    # before the serving route can answer: stale integrity is impossible by
+    # construction, never by discipline.
+    emitted = build_fe_assets(str(Path.cwd()))
+    if emitted:
+        print(f"[fe-build] dist materialized: {', '.join(emitted)}", flush=True)
+
     await create_microservice(
         service_name="boilerplate",
         service_display_name="Boilerplate Service",
