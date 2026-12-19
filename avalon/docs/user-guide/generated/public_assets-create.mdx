@@ -1,0 +1,57 @@
+---
+title: Create Published asset
+description: Create a new published asset.
+entity: public_asset
+---
+
+Create a new published asset.
+
+The page is visible with the `access.system.avalon.public_assets.create` grant.
+
+## Pages routes
+
+- `/system/avalon/public_assets` — List, search and manage all published assets.
+- `/system/avalon/public_assets/create` — Create a new public asset. *(this page)*
+- `/system/avalon/public_assets/{uuid}` — View and edit an existing public asset.
+
+## What you can do here
+
+### How to create a new published asset
+1. On the **Public Assets** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **object uuid**, **object version uuid**, **Asset**, **Public address**, **sha256**, **Status**.
+3. Click **Save** — the new published asset is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **object uuid** | required | — |
+| **object version uuid** | required | — |
+| **Asset** | required | max 255; min 5 |
+| **Public address** | required | — |
+| **sha256** | required | max 64 |
+| **Status** | required | max 32 |
+
+- The **object uuid** field is a required field.
+- The **object version uuid** field is a required field.
+- The **Asset** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Public address** field is a required field.
+- The **sha256** field is a required field that allows up to 64 characters.
+- The **Status** field is a required field that allows up to 32 characters.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `avalon.public_asset.create.single` | Validates the form and creates the published asset | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the published asset and it requires the `avalon.public_asset.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Public Assets](/docs/user-guide/generated/public_assets)
+- [Public Assets Edit](/docs/user-guide/generated/public_assets-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

@@ -82,7 +82,7 @@ export const PRODUCT_DEFAULT_RULES: ProductDefaultRuleDecl[] = [
   {
     system_key: "herald.default.storage_quarantine_infected",
     name: "Storage quarantine — infected file",
-    event_subject: "events.storage.quarantine_case.>",
+    event_subject: "events.avalon.quarantine_case.>",
     channel: "email",
     template_code: "storage_file_quarantined",
     language_mode: "fixed",
@@ -104,7 +104,7 @@ export const PRODUCT_DEFAULT_RULES: ProductDefaultRuleDecl[] = [
   {
     system_key: "herald.default.storage_quarantine_scan_error",
     name: "Storage quarantine — scan error",
-    event_subject: "events.storage.quarantine_case.>",
+    event_subject: "events.avalon.quarantine_case.>",
     channel: "email",
     template_code: "storage_scan_error",
     language_mode: "fixed",

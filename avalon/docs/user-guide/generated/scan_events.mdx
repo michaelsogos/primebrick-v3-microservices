@@ -1,0 +1,96 @@
+---
+title: Scan events List
+description: List, search and manage all scan events.
+entity: scan_event
+---
+
+List, search and manage all scan events.
+
+Each row shows the File version, the Scan layer, the Result, the Engine.
+
+The page is visible with the `access.system.avalon.scan_events` grant.
+
+## Pages routes
+
+- `/system/avalon/scan_events` — List, search and manage all scan events. *(this page)*
+- `/system/avalon/scan_events/create` — Create a new scan event.
+
+## What you can do here
+
+### How to create a new scan event
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **File version**, **Scan layer**, **Result**, **Engine**, **detail**.
+3. Click **Save** — the new scan event is created.
+
+### How to delete a scan event
+1. Open the row actions menu on the scan event and click **Delete**.
+2. Confirm the deletion in the dialog — the scan event is soft-deleted and can be restored.
+
+### How to restore a deleted scan event
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the scan event and click **Restore**.
+3. Confirm in the dialog — the scan event is active again.
+
+### How to view the change history of a scan event
+1. Open the row actions menu on the scan event and click **Audit history**.
+2. The version history of the scan event will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **File version** | yes | yes | yes |  |
+| **Scan layer** | yes | yes | yes |  |
+| **Result** | yes | yes | yes |  |
+| **Engine** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **signature version** | no | yes | yes |  |
+| **detail** | no | yes | yes |  |
+
+- The File version column is shown by default and can be sorted and filtered.
+- The Scan layer column is shown by default and can be sorted and filtered.
+- The Result column is shown by default and can be sorted and filtered.
+- The Engine column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The signature version column is hidden by default and can be sorted and filtered.
+- The detail column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `avalon.scan_event.create.single` | Creates a new scan event | no |
+| **update** | DISABLED | `avalon.scan_event.update.single` | Opens the scan event for editing | no |
+| **delete** | ENABLED | `avalon.scan_event.delete.single` | Marks the scan event as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `avalon.scan_event.restore.single` | Brings a soft-deleted scan event back | no |
+| **purge** | DISABLED | — | Removes the scan event forever | no |
+| **audit history** | ENABLED | `avalon.scan_event.read.audit` | Shows the change history of the scan event | no |
+
+- Creating a new scan event is available on this page — the create action opens the create form in the same tab and it requires the `avalon.scan_event.create.single` permission.
+- Editing a scan event is not available on this page — if enabled, it would require the `avalon.scan_event.update.single` permission.
+- Soft-deleting a scan event is available on this page — marks the scan event as deleted but keeps it so it can be restored and it requires the `avalon.scan_event.delete.single` permission.
+- Restoring a soft-deleted scan event is available on this page — brings a soft-deleted scan event back and it requires the `avalon.scan_event.restore.single` permission.
+- Permanently deleting a scan event is not available on this page — no permission is declared for it on scan events.
+- Viewing the change history of a scan event is available on this page — every scan event keeps a full version history and it requires the `avalon.scan_event.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `avalon.scan_event.delete.bulk` | Marks the selected scan events as deleted | no |
+| **restore** | ENABLED | `avalon.scan_event.restore.bulk` | Restores the selected scan events | no |
+| **duplicate** | DISABLED | — | Duplicates the selected scan events | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected scan events is available on this page — marks the selected scan events as deleted and it requires the `avalon.scan_event.delete.bulk` permission.
+- Restoring the selected scan events is available on this page — restores the selected scan events and it requires the `avalon.scan_event.restore.bulk` permission.
+- Duplicating the selected scan events is not available on this page — no permission is declared for it on scan events.
+- Exporting the list is not available on this page — no permission is declared for it on scan events.
+
+## Doc references
+
+- [Scan Events Create](/docs/user-guide/generated/scan_events-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

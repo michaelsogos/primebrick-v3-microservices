@@ -42,7 +42,7 @@ async function health(port) {
 const FLEET = [
   { code: "herald", port: 3008, overall: true },
   { code: "crm", port: 3007, overall: true },
-  { code: "storage", port: 3009, overall: true },
+  { code: "avalon", port: 3009, overall: true },
   { code: "ai", port: 3004, overall: false },
   { code: "kay", port: 3005, overall: true },
 ];
