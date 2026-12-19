@@ -31,9 +31,22 @@ import {
   setMessageKeyProvider,
   systemAuthUser,
   buildNatsAuthHeaders,
+  configureInternalClient,
+  buildUserAgent,
+  detectPackageIdentity,
 } from "@primebrick/sdk";
 
-const [subject, mode, payloadJson, awaitResponse] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const extraHeaders = {};
+const positional = [];
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === "--header" && argv[i + 1]) {
+    const eq = argv[i + 1].indexOf("=");
+    extraHeaders[argv[i + 1].slice(0, eq)] = argv[i + 1].slice(eq + 1);
+    i++;
+  } else positional.push(argv[i]);
+}
+const [subject, mode, payloadJson, awaitResponse] = positional;
 if (!subject || !mode || !payloadJson) {
   console.error("usage: bun fabric-publish.mjs <subject> <durable|ephemeral> <payload-json> [--await-response]");
   process.exit(2);
@@ -51,6 +64,9 @@ try {
   const provider = new MessageKeyProvider(() => vaultReader.readGenerations(MESSAGE_KEY_MATERIAL_REF));
   await provider.refresh();
   setMessageKeyProvider(provider);
+  // Same User-Agent identity stamp the boot configures — fabric messages
+  // from a brick always carry it (observability; trust is the seal).
+  configureInternalClient(() => ({ "User-Agent": buildUserAgent(detectPackageIdentity()) }));
 
   await NatsClient.getConnection(NATS_URL);
   const payload = JSON.parse(payloadJson);
@@ -77,11 +93,12 @@ try {
   // back to them — the same names the platform config uses unless customized.
   const authHeaders = buildNatsAuthHeaders(systemAuthUser("fabric-pin-spec"), { gateway: { headers: {} } });
 
+  const outHeaders = { ...authHeaders, ...extraHeaders };
   if (mode === "durable") {
-    const seq = await NatsClient.publish(subject, payload, authHeaders);
+    const seq = await NatsClient.publish(subject, payload, outHeaders);
     console.log(`published durable subject=${subject} seq=${seq}`);
   } else {
-    await NatsClient.publishEphemeralLossy(subject, payload, authHeaders);
+    await NatsClient.publishEphemeralLossy(subject, payload, outHeaders);
     console.log(`published ephemeral subject=${subject}`);
   }
 
