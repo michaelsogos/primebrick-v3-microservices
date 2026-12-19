@@ -1,1 +1,6 @@
-{"pages":["index"]}
+{
+  "pages": [
+    "index",
+    "public-assets-dev-exposure"
+  ]
+}
