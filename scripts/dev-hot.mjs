@@ -26,7 +26,7 @@ const workspaceRoot = resolve(serviceDir, '..', '..');
 // host-process dev does not exist) must NEVER be served by this host
 // supervisor — not even when invoked directly, bypassing the package.json
 // refusal. The brick lives in docker; dev-stack is the way.
-const CONTAINER_MIGRATED = new Set(['primebrick-galahad', 'primebrick-chancellor', 'primebrick-herald', 'primebrick-crm']);
+const CONTAINER_MIGRATED = new Set(['primebrick-galahad', 'primebrick-chancellor', 'primebrick-herald', 'primebrick-crm', 'primebrick-kay']);
 try {
   const pkgName = JSON.parse(readFileSync(resolve(serviceDir, 'package.json'), 'utf8')).name;
   if (CONTAINER_MIGRATED.has(pkgName)) {

@@ -1,5 +1,5 @@
 /**
- * Auth port implementations for the webhook microservice.
+ * Auth port implementations for the kay microservice.
  *
  * The service is a public DMZ ingress — inbound calls carry an API key,
  * not a gateway-resolved user. AuthConfig is still required by the SDK

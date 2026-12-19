@@ -4,7 +4,7 @@
  * microservice via `pnpm deploy`.
  *
  * Usage:
- *   node scripts/deploy-service.mjs <service-dir-name>   # e.g. webhook
+ *   node scripts/deploy-service.mjs <service-dir-name>   # e.g. kay
  *
  * What it does:
  *   1. Builds the service (`pnpm --filter <pkg> run build` — full prebuild

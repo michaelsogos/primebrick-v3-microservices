@@ -44,6 +44,7 @@ const FLEET = [
   { code: "crm", port: 3007, overall: true },
   { code: "storage", port: 3009, overall: true },
   { code: "ai", port: 3004, overall: false },
+  { code: "kay", port: 3005, overall: true },
 ];
 
 for (const brick of FLEET) {

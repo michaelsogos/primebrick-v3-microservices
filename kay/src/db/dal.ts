@@ -12,7 +12,7 @@ import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
  * migration scripts. Add a schema ONLY when the service genuinely owns
  * more than one.
  */
-export const OWNED_SCHEMAS = ["webhook"] as const;
+export const OWNED_SCHEMAS = ["kay"] as const;
 
 export async function initDal(): Promise<void> {
   const { url } = assertDbEnv();
@@ -22,7 +22,7 @@ export async function initDal(): Promise<void> {
     schemas: [...OWNED_SCHEMAS],
     max: 10,
     statementTimeoutMs: 30000,
-    applicationName: "primebrick-webhook",
+    applicationName: "primebrick-kay",
   });
 
   await wireEntityEventEmission(getDal(), "webhook");

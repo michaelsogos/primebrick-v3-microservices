@@ -18,7 +18,7 @@ import { startRegistryCache } from "./registry/registry-cache.js";
 
 async function main(): Promise<void> {
   await createMicroservice({
-    serviceName: "webhook",
+    serviceName: "kay",
     schemas: OWNED_SCHEMAS,
     serviceDisplayName: "Webhook Ingress",
     serviceDescription:
@@ -32,7 +32,7 @@ async function main(): Promise<void> {
     // Module display-name key — resolved against this service's own
     // `webhook.translations` namespace by every UI surface; fallback:
     // raw registry `name`.
-    labelKey: "webhook.module.name",
+    labelKey: "kay.module.name",
 
     // Headless service — no nav, but it OWNS the inbound-webhook event
     // vocabulary: webhook.<service>.received is the domain signal other
@@ -51,7 +51,7 @@ async function main(): Promise<void> {
     dbBanner: () => pgServerBanner(getDal(), process.env.DATABASE_URL!),
 
     // Step 2.5 — own-schema migrations BEFORE ConfigLoader/registration.
-    // Mode lives in webhook.config_entries (key db_migration.mode).
+    // Mode lives in kay.config_entries (key db_migration.mode).
     dbPatches: {
       engine: dalMigrations,
       // standards-exempt: getPool — dbPatches migration engine needs the raw pool (sanctioned seam)
@@ -101,6 +101,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  logger.error("fatal", { tags: ["webhook"], error: err });
+  logger.error("fatal", { tags: ["kay"], error: err });
   process.exit(1);
 });

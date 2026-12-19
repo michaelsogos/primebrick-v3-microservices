@@ -1,7 +1,7 @@
 # Runtime image over a `pnpm deploy` artifact — build context is the
 # deployed dir, NOT this repo. Produce it first:
-#   node primebrick-us-v3/scripts/deploy-service.mjs webhook
-#   docker build -f primebrick-us-v3/webhook/Dockerfile <primebrick>/temp/deploy-out/webhook
+#   node primebrick-us-v3/scripts/deploy-service.mjs kay
+#   docker build -f primebrick-us-v3/kay/Dockerfile <primebrick>/temp/deploy-out/kay
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
 FROM oven/bun:1.1.0-alpine
@@ -52,4 +52,4 @@ ENV WORKSPACE_ROOT_IN_CONTAINER=""
 # forwarding SIGTERM so `docker stop` unregisters cleanly. Watch roots:
 # the brick sources + db-meta + the workspace library sources the
 # `development` export condition resolves into (mirror of dev-hot.mjs).
-CMD ["sh", "-c", "test -n \"$WORKSPACE_ROOT_IN_CONTAINER\" || { echo 'dev: WORKSPACE_ROOT_IN_CONTAINER unset — boot through dev-stack.mjs, never raw docker run' >&2; exit 2; }; exec bun \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/scripts/dev-watch.mjs\" --cwd \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/webhook\" --watch \"src,db-meta,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-sdk/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-dal-v3/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-core/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-decimal/src\" -- bun --conditions=development src/index.ts"]
+CMD ["sh", "-c", "test -n \"$WORKSPACE_ROOT_IN_CONTAINER\" || { echo 'dev: WORKSPACE_ROOT_IN_CONTAINER unset — boot through dev-stack.mjs, never raw docker run' >&2; exit 2; }; exec bun \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/scripts/dev-watch.mjs\" --cwd \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/kay\" --watch \"src,db-meta,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-sdk/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-dal-v3/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-core/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-decimal/src\" -- bun --conditions=development src/index.ts"]

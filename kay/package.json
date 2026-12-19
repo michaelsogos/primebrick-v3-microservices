@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "primebrick-webhook",
+  "name": "primebrick-kay",
   "version": "3.6.6",
   "capabilities": [
     "webhook_ingress"
