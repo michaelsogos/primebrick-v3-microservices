@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-19T15:35:22.868Z",
+  "issued_at": "2026-12-19T19:47:06.447Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -31,14 +31,18 @@
     "20261217203000_vault_explorer_translations_it": "2ef2788b3db30d496553885a86a9b1ab7b14f9450f79283516deac21926b706c",
     "20261218131000_partition_maintenance_callable_i18n": "1ede081731972d70117a3dc5c6d99409fc5f2b6945e0072a45df7f20440bf721",
     "20261218190000_quarantine_case_denormalized_snapshot": "3329d021a889ee7497555f1239252fbbe9c07130aeb9d1eabcbcc8710b40f640",
+    "20261219000000_vault_infra": "8a3f36fa5cfb9424435d2f3daa792a456556740f2531fcfa416e2f6be56f321e",
+    "20261219101756_create_vault_config_entries_vault_user_keys_vault_passkey_envelopes_vaul": "d9e093aa5e13d5e18867ffac0c3b2ff0773f28a00ba065c9306de47d88afe0a9",
+    "20261219102100_seed_vault_translations": "9af760099cb8287505475b0d49610701135fef4554e5db41fd714c99f7d4d4a8",
     "20261219160000_config_container_shaped": "a96c67ea13c8162311fad6b13c396cba5fd7c79dbcca9376260c062e5ce61da1",
     "20261219163000_config_filer_container": "53c794e652a9bee0307636450abdab2e67f4c3a983ed3e7ee22ce9574f154c3f",
     "20261219180000_move_schema_to_avalon": "6292d1f2e982394ddb7a8fea0e617bbb78a4d252b404dad75419fc4d91327c05",
     "20261219181000_config_service_code_avalon": "0f17350b36070240da21a12d57e9bde7350cf1b7117a13341db96e94c3aa625e",
     "20261219182000_translations_namespace_avalon": "039568b8165af3004432cac0042b7b7fc5f3c059e600c587c594ceb338e937d5",
+    "20261220100000_seed_vault_lock_timeout": "02c243002e3ed25c7509c931735f43730ae89c78aea3d31a64f37d8dd95db4bc",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b"
   },
-  "signature": "ja2Dss8QNX6w96Nn3Eam3b48schQdLthSriF27AU7iK/laQZbLJcAgyEdR5mKdoIZIpKeahCxWRt5am46XBqBA=="
+  "signature": "huTNI5rflYHBdnU/DmITjq+a5RRH93WhAasJN+uHXpCaDRkIihq3z8CmkMIeoFiQzMsBlI9gT1PYMV/5q2PQDg=="
 }

@@ -2,6 +2,8 @@ import "dotenv/config";
 import "reflect-metadata";
 import { join } from "node:path";
 import { peekVaultSecrets,
+  ServiceRegistrar,
+  readServiceVersion,
   createMicroservice,
   logger,
   pgServerBanner,
@@ -21,6 +23,7 @@ import {
 import { avalonRouteHandler } from "./service-routes.js";
 import { AVALON_EVENTS } from "./events-declaration.js";
 import { AVALON_NAV } from "./nav-declaration.js";
+import { VAULT_NAV } from "./vault-nav-declaration.js";
 import { provisionPhysicalBuckets } from "./services/bucket-provisioning.js";
 import { getScanWritebackService } from "./services/scan-writeback.js";
 
@@ -162,6 +165,39 @@ async function main(): Promise<void> {
           await writeback.recordAttemptFailure(facts as never);
         },
       });
+
+      // ── vault logical module registration (migration vault→avalon, lane
+      // feature-user-vault-zeroknowledge 2026-12-19) — ONE process, TWO
+      // modules. The vault user product is a logical module served by THIS
+      // process: the brick as a separate deployable unit is dead. This second
+      // registrar heartbeats the vault registry row carrying THIS service's
+      // own base_url — truthful backing: avalon IS the vault's serving
+      // process, /svc/vault proxies here by construction.
+      // Schema claim empty BY DESIGN: schema vault is owned and claimed by
+      // the avalon row — the BE one-module-one-schema ownership enforcement
+      // would reject a double claim; translations resolve by the code→schema
+      // naming convention (module vault → vault.translations) regardless.
+      const vaultBaseUrl = process.env.PRIMEBRICK_ADVERTISE_URL ?? ctx.configLoader.require("service_base_url");
+      const vaultModuleRegistrar = new ServiceRegistrar(NatsClient, {
+        serviceCode: "vault",
+        baseUrl: vaultBaseUrl,
+        endpoints: {
+          health: `${vaultBaseUrl}/health`,
+          nav: VAULT_NAV,
+        },
+        partOf: "vault",
+        service_version: readServiceVersion(),
+        name: "Vault",
+        description:
+          "Zero-knowledge user vault — personal and organization secret spaces; the server stores and serves opaque ciphertext only",
+        is_behind_scaler: false,
+        icon: "package",
+        icon_type: "icon",
+        gatewayUrl: ctx.configLoader.require("be_base_url"),
+        schemas: [],
+        codeSource: "derived",
+      });
+      await vaultModuleRegistrar.register();
     },
   });
 }

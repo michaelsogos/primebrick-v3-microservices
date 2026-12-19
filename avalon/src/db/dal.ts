@@ -14,7 +14,7 @@ import { assertDbEnv, wireEntityEventEmission, RedisMeshRootStore, MeshDekCustod
  * migration scripts. Add a schema ONLY when the service genuinely owns
  * more than one.
  */
-export const OWNED_SCHEMAS = ["avalon"] as const;
+export const OWNED_SCHEMAS = ["avalon", "vault"] as const;
 let meshStore: RedisMeshRootStore | null = null;
 let custody: MeshDekCustody | null = null;
 
