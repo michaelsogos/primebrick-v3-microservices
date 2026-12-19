@@ -149,14 +149,26 @@ export async function buildActivation(masterPassword: string): Promise<Activatio
 }
 
 // ── unlock — derive + AEAD-unwrap locally; failure = wrong password ────────
+
+/** Step-up variant — the RAW uk bytes, for exactly-one-use ceremonies that
+ *  must wrap them for a new factor (passkey enrollment). The bytes leave
+ *  this function exactly once; the CALLER owns zeroization. Wrong password
+ *  throws in the AEAD unwrap — same local math, zero server involvement. */
+export async function unwrapUkBytes(
+	masterPassword: string,
+	keyMaterial: { argon2_salt: string; argon2_params: string; password_envelope: string },
+): Promise<Uint8Array> {
+	const masterRaw = await deriveMasterKey(masterPassword, keyMaterial.argon2_salt, keyMaterial.argon2_params);
+	const masterKey = await importAesKey(masterRaw, false);
+	zeroize(masterRaw);
+	return await unwrapEnvelope(masterKey, keyMaterial.password_envelope); // throws on wrong password
+}
+
 export async function unlockWithPassword(
 	masterPassword: string,
 	keyMaterial: { argon2_salt: string; argon2_params: string; password_envelope: string },
 ): Promise<CryptoKey> {
-	const masterRaw = await deriveMasterKey(masterPassword, keyMaterial.argon2_salt, keyMaterial.argon2_params);
-	const masterKey = await importAesKey(masterRaw, false);
-	zeroize(masterRaw);
-	const ukRaw = await unwrapEnvelope(masterKey, keyMaterial.password_envelope); // throws on wrong password
+	const ukRaw = await unwrapUkBytes(masterPassword, keyMaterial);
 	try {
 		return await importAesKey(ukRaw, false);
 	} finally {

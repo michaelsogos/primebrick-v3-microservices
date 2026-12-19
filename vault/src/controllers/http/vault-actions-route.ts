@@ -55,6 +55,21 @@ function activationBody(raw: unknown): ActivationInput {
   };
 }
 
+function passkeyEnrollBody(raw: unknown): { credential_id: string; envelope: string; label?: string } {
+  const body = raw as Record<string, unknown>;
+  for (const key of ["credential_id", "envelope"]) {
+    if (typeof body?.[key] !== "string" || (body[key] as string).length === 0) {
+      throw new ValidationError(`Request body must carry ${key}: string — the opaque envelope material produced in the browser`);
+    }
+  }
+  const out: { credential_id: string; envelope: string; label?: string } = {
+    credential_id: body.credential_id as string,
+    envelope: body.envelope as string,
+  };
+  if (typeof body.label === "string" && body.label.length > 0) out.label = body.label;
+  return out;
+}
+
 function entryBody(raw: unknown): EntryInput {
   const body = raw as Record<string, unknown>;
   for (const key of ["entry_type", "ciphertext", "cek_envelope"]) {
@@ -127,6 +142,32 @@ export const vaultActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = requireUserUuid(ctx);
       return { key_material: await vaultSpineService.keyMaterial(userUuid) };
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/vault_passkey_enroll",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Enroll a passkey envelope",
+      description:
+        "Stores a new passkey envelope after the browser-side step-up ceremony (master password re-proven locally, PRF ceremony against the authenticator). Max 5 per user, one per credential — both enforced as hard 409s.",
+      tags: ["vault"],
+      requestSchema: {
+        type: "object",
+        required: ["credential_id", "envelope"],
+        properties: {
+          credential_id: { type: "string", description: "base64 credential id — the enrollment key, not a secret" },
+          envelope: OPAQUE,
+          label: { type: "string" },
+        },
+      },
+    },
+    body: passkeyEnrollBody,
+    handler: async (ctx) => {
+      const userUuid = requireUserUuid(ctx);
+      return vaultSpineService.passkeyEnroll(userUuid, ctx.body as { credential_id: string; envelope: string; label?: string });
     },
   },
   {

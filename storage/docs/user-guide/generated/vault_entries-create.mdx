@@ -12,7 +12,7 @@ The page is visible with the `access.system.storage.vault_entries.create` grant.
 
 ## Pages routes
 
-- `/system/storage/vault_entries` — List, search and manage all vault entrys.
+- `/system/storage/vault_entries` — List, search and manage all vault entries.
 - `/system/storage/vault_entries/create` — Create a new vault entry. *(this page)*
 - `/system/storage/vault_entries/{uuid}` — View and edit an existing vault entry.
 
@@ -20,20 +20,20 @@ The page is visible with the `access.system.storage.vault_entries.create` grant.
 
 ### How to create a new vault entry
 1. On the **Vault Entries** list page, click **New** in the toolbar.
-2. Fill in the fields below — required: **scope**, **key**, **ciphertext**.
+2. Fill in the fields below — required: **Scope**, **Key**, **Secret value**.
 3. Click **Save** — the new vault entry is created.
 
 ## Fields
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| **scope** | required | max 100 |
-| **key** | required | max 200; min 5 |
-| **ciphertext** | required | — |
+| **Scope** | required | max 100 |
+| **Key** | required | max 200; min 5 |
+| **Secret value** | required | — |
 
-- The **scope** field is a required field that allows up to 100 characters.
-- The **key** field is a required field that allows up to 200 characters and requires at least 5 characters.
-- The **ciphertext** field is a required field.
+- The **Scope** field is a required field that allows up to 100 characters.
+- The **Key** field is a required field that allows up to 200 characters and requires at least 5 characters.
+- The **Secret value** field is a required field.
 
 ## Actions
 

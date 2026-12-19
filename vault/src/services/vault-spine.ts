@@ -24,6 +24,7 @@ import { entityActor } from "../db/entity-repo.js";
 import { VaultEntryEntity } from "../domain/entities/vault_entry_entity.js";
 import { UserKeyEntity } from "../domain/entities/user_key_entity.js";
 import { PasskeyEnvelopeEntity } from "../domain/entities/passkey_envelope_entity.js";
+import { ConfigEntryEntity } from "../domain/entities/config_entry_entity.js";
 
 export class VaultSpineError extends Error {
   /** Machine code surfaced in the RFC 7807 body — the http-server fallthrough
@@ -136,7 +137,56 @@ export class VaultSpineService extends DomainService<VaultEntryEntity & Record<s
         envelope: p.envelope,
         label: p.label ?? null,
       })),
+      // auto-lock delay — runtime config (never env, doctrine), read fresh on
+      // every unlock-material fetch so a config change needs no service restart
+      lock_timeout_seconds: await this.lockTimeoutSeconds(),
     };
+  }
+
+  /** lock_timeout_seconds from vault.config_entries — fresh read per request.
+   *  Missing row = the shipped default 300s (the seed patch is the source of
+   *  truth; this fallback only covers a hand-damaged database). */
+  private async lockTimeoutSeconds(): Promise<number> {
+    const row = await this.svcFor(ConfigEntryEntity as never).find<{ value?: string | null }>(null, {
+      filters: [Filter.fieldValue(field(ConfigEntryEntity, "key"), "=", "lock_timeout_seconds")],
+      throwIfNotFound: false,
+    });
+    const parsed = Number.parseInt(row?.value ?? "", 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 300;
+  }
+
+  // ── passkey envelopes — additive unlock factors, never a replacement ──────
+
+  /** Enroll a new passkey envelope — step-up completed client-side, here the
+   *  server only stores opaque material under two hard invariants: max 5
+   *  envelopes per user (industry bound — Bitwarden identical) and one
+   *  envelope per credential. The vault MUST already exist: enrolling an
+   *  unlock factor for a vault that does not exist is meaningless. */
+  async passkeyEnroll(userUuid: string, input: { credential_id: string; envelope: string; label?: string }): Promise<{ enrolled: true }> {
+    const ukRow = await this.svcFor(UserKeyEntity as never).find<{ uuid?: string }>(null, {
+      filters: [Filter.fieldValue(field(UserKeyEntity, "user_uuid"), "=", userUuid)],
+      throwIfNotFound: false,
+    });
+    if (!ukRow) {
+      throw new VaultSpineError(409, "VAULT_NOT_ACTIVATED", "the vault must be activated before enrolling a passkey");
+    }
+    const existing = await this.svcFor(PasskeyEnvelopeEntity as never).query<Record<string, unknown>>(null, {
+      filters: [Filter.fieldValue(field(PasskeyEnvelopeEntity, "user_uuid"), "=", userUuid)],
+    });
+    const rows = existing ?? [];
+    if (rows.length >= 5) {
+      throw new VaultSpineError(409, "VAULT_PASSKEY_LIMIT", "maximum 5 passkeys per vault — remove one before enrolling another");
+    }
+    if (rows.some((r) => r.credential_id === input.credential_id)) {
+      throw new VaultSpineError(409, "VAULT_PASSKEY_DUPLICATE", "this passkey is already enrolled in the vault");
+    }
+    await this.svcFor(PasskeyEnvelopeEntity as never).create({
+      user_uuid: userUuid,
+      credential_id: input.credential_id,
+      envelope: input.envelope,
+      label: input.label ?? null,
+    } as never);
+    return { enrolled: true };
   }
 
   // ── entries — every query owner-scoped, no exceptions ────────────────────

@@ -44,6 +44,7 @@
     "vault"
   ],
   "i18n_key_ref_exempt": [
-    "20261219102000_seed_vault_config.sql"
+    "20261219102000_seed_vault_config.sql",
+    "20261220100000_seed_vault_lock_timeout.sql"
   ]
 }

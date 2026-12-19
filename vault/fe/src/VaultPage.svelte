@@ -22,6 +22,7 @@
 		type EntryDocument,
 	} from './vault-crypto';
 	import { createVaultSession } from './vault-session';
+	import { enrollPasskey, unlockWithPasskey } from './vault-passkey';
 
 	let { ctx }: { ctx: ModulePageHost } = $props();
 
@@ -45,6 +46,9 @@
 	let reveal = $state(false);
 	let editing = $state(false);
 	let confirmingDelete = $state(false);
+	let passkeyEnrolling = $state(false);
+	let passkeyStepupPassword = $state('');
+	let passkeyError = $state('');
 
 	// form fields
 	let masterPassword = $state('');
@@ -83,6 +87,8 @@
 	async function loadKeyMaterial() {
 		const res = await api('/api/v1/actions/vault_key_material');
 		keyMaterial = res?.key_material ?? null;
+		const lockSeconds = Number((keyMaterial as Record<string, unknown> | null)?.lock_timeout_seconds);
+		if (Number.isFinite(lockSeconds) && lockSeconds > 0) session.setAutoLockMs(lockSeconds * 1000);
 		phase = keyMaterial ? 'locked' : 'activation';
 	}
 
@@ -159,6 +165,59 @@
 	function lock() {
 		session.lock();
 		applyLockVisuals();
+	}
+
+	// ── passkey — additive unlock factor (enrollment is a step-up ceremony) ──
+	function hasEnrolledPasskeys(): boolean {
+		const envs = (keyMaterial as { passkey_envelopes?: unknown[] } | null)?.passkey_envelopes;
+		return Array.isArray(envs) && envs.length > 0;
+	}
+
+	async function submitUnlockPasskey() {
+		if (!keyMaterial) return;
+		busy = true;
+		unlockError = false;
+		passkeyError = '';
+		try {
+			const uk = await unlockWithPasskey(keyMaterial as never);
+			session.unlock(uk);
+			phase = 'unlocked';
+			await refreshEntries();
+			const resumeUuid = session.state.openEntryUuid;
+			if (resumeUuid) {
+				const found = entries.find((e) => e.row.uuid === resumeUuid);
+				if (found) openEntryDetail(found);
+			}
+		} catch (err) {
+			// same binary answer as a wrong password — the failure is local math;
+			// the message distinguishes only a NON-PRF-capable authenticator
+			passkeyError = err instanceof Error ? err.message : 'passkey unlock failed';
+			unlockError = true;
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function submitPasskeyEnroll() {
+		if (!passkeyStepupPassword || !keyMaterial) return;
+		busy = true;
+		passkeyError = '';
+		try {
+			// step-up: master password re-proven locally — uk bytes exist exactly
+			// once inside enrollPasskey and are zeroized before it returns
+			const enrolled = await enrollPasskey(passkeyStepupPassword, keyMaterial as never);
+			await api('/api/v1/actions/vault_passkey_enroll', post({
+				credential_id: enrolled.credential_id,
+				envelope: enrolled.envelope,
+			}));
+			passkeyStepupPassword = '';
+			passkeyEnrolling = false;
+			await loadKeyMaterial();
+		} catch (err) {
+			passkeyError = err instanceof Error ? err.message : 'enrollment failed';
+		} finally {
+			busy = false;
+		}
 	}
 
 	// ── entries CRUD ─────────────────────────────────────────────────────────
@@ -285,6 +344,33 @@
 						<button data-testid="vault-entry-create" class="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onclick={startCreate}>
 							+ nuova entry
 						</button>
+						{#if passkeyEnrolling}
+							<div class="flex flex-col gap-2 rounded-md border p-3" data-testid="vault-passkey-enroll-form">
+								<div class="text-xs text-muted-foreground">
+									Registra una passkey come metodo di sblocco aggiuntivo. Per sicurezza serve di nuovo la master password:
+									la chiave del vault viene riavvolta per la passkey dentro questo browser e mai altrove.
+								</div>
+								<input data-testid="vault-passkey-stepup-password" type="password" placeholder="master password"
+									class="rounded-md border px-3 py-2 text-sm" bind:value={passkeyStepupPassword} />
+								<div class="flex gap-2">
+									<button data-testid="vault-passkey-enroll-submit" class="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground disabled:opacity-50"
+										disabled={busy || !passkeyStepupPassword} onclick={submitPasskeyEnroll}>
+										{busy ? 'cerimonia passkey…' : 'registra'}
+									</button>
+									<button data-testid="vault-passkey-enroll-cancel" class="rounded-md border px-3 py-1.5 text-xs"
+										onclick={() => { passkeyEnrolling = false; passkeyStepupPassword = ''; passkeyError = ''; }}>
+										annulla
+									</button>
+								</div>
+								{#if passkeyError}
+									<div class="text-xs text-destructive" data-testid="vault-passkey-enroll-error">{passkeyError}</div>
+								{/if}
+							</div>
+						{:else}
+							<button data-testid="vault-passkey-enroll" class="rounded-md border px-3 py-2 text-xs" onclick={() => (passkeyEnrolling = true)}>
+								registra passkey
+							</button>
+						{/if}
 						<div class="flex flex-col gap-1">
 							{#each entries as entry (entry.row.uuid)}
 								{#if 'integrityError' in entry}
@@ -367,5 +453,14 @@
 			disabled={busy || !unlockPassword} onclick={submitUnlock}>
 			{busy ? 'sblocco…' : 'sblocca'}
 		</button>
+		{#if hasEnrolledPasskeys()}
+			<button data-testid="vault-unlock-passkey" class="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+				disabled={busy} onclick={submitUnlockPasskey}>
+				sblocca con passkey
+			</button>
+		{/if}
+		{#if passkeyError}
+			<div class="text-xs text-destructive" data-testid="vault-passkey-error">{passkeyError}</div>
+		{/if}
 	</div>
 {/snippet}

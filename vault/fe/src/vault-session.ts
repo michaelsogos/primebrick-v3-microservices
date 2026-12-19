@@ -23,7 +23,7 @@ export interface VaultSessionState {
 	locked: boolean;
 }
 
-const AUTO_LOCK_MS = 5 * 60 * 1000;
+const DEFAULT_AUTO_LOCK_MS = 5 * 60 * 1000;
 
 export function createVaultSession(onAutoLock: () => void) {
 	const state: VaultSessionState = {
@@ -35,13 +35,23 @@ export function createVaultSession(onAutoLock: () => void) {
 	};
 
 	let timer: ReturnType<typeof setTimeout> | null = null;
+	let autoLockMs = DEFAULT_AUTO_LOCK_MS;
+
+	/** Runtime-configurable lock delay — the server serves lock_timeout_seconds
+	 *  inside the unlock material (config entry, doctrine: runtime config never
+	 *  in env). Applied live: the armed timer re-arms with the new delay. */
+	function setAutoLockMs(ms: number) {
+		if (!Number.isFinite(ms) || ms <= 0) return;
+		autoLockMs = ms;
+		if (!state.locked) armTimer();
+	}
 
 	function armTimer() {
 		if (timer) clearTimeout(timer);
 		timer = setTimeout(() => {
 			lock();
 			onAutoLock();
-		}, AUTO_LOCK_MS);
+		}, autoLockMs);
 	}
 
 	function unlock(uk: CryptoKey) {
@@ -71,7 +81,7 @@ export function createVaultSession(onAutoLock: () => void) {
 		lock();
 	}
 
-	return { state, unlock, lock, touch, destroy };
+	return { state, unlock, lock, touch, destroy, setAutoLockMs };
 }
 
 export type VaultSession = ReturnType<typeof createVaultSession>;
