@@ -1,0 +1,59 @@
+---
+title: Create Role Mapping
+description: Create a new role mapping.
+entity: role_mapping
+---
+
+Create a new role mapping.
+
+The page is visible with the `access.system.settings.roles.create` grant.
+
+## Pages routes
+
+- `/system/settings/roles` — List, search and manage all role mappings.
+- `/system/settings/roles/{uuid}` — View and edit an existing role.
+- `/system/settings/roles/create` — Create a new role. *(this page)*
+
+## What you can do here
+
+### How to create a new role mapping
+1. On the **Roles** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **role**, **org**, **label key**.
+3. Click **Save** — the new role mapping is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **IDP Role** | required | text input |
+| **Organization** | required | only organizations backed by a real identity-provider organization are listed |
+| **Label Translation** | required | text input |
+| **Admin** | optional | checkbox |
+
+- The **IDP Role** field is a required text input.
+- The **Organization** field is a required field — only organizations backed by a real identity-provider organization are listed.
+- The **Label Translation** field is a required text input.
+- The **Admin** field is an optional checkbox.
+
+## Related entities
+
+- A **Role Mapping** is linked to **Organizations** through the **Organization** field — see [Organizations](/docs/user-guide/generated/organizations).
+- A **Role Mapping** is linked to **Roles** through the **Permissions** field — see [Roles](/docs/user-guide/generated/roles).
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `role_mapping.create.single` | Validates the form and creates the role mapping | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the role mapping and it requires the `role_mapping.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Roles](/docs/user-guide/generated/roles)
+- [Roles Edit](/docs/user-guide/generated/roles-edit)
+- [Organizations](/docs/user-guide/generated/organizations)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

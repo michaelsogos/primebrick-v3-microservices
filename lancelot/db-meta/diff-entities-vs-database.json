@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-19T11:34:27.047Z",
+  "onlyInEntityTables": [],
+  "onlyInDatabaseTables": [],
+  "tables": {
+    "public.service_registry": {
+      "onlyInEntityColumns": [
+        "instance_id"
+      ],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    }
+  }
+}

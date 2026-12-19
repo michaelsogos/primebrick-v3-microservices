@@ -1,0 +1,137 @@
+---
+title: Key custody
+description: What the master key protects, how the protection ceremony works, who the custodians are, and how key rotation keeps your data survivable — a guide for administrators.
+---
+
+# Key custody
+
+Every system that encrypts data eventually faces the question nobody likes
+to ask: *where is the key?* If the key sits next to the data, encryption is
+a locked door with the key hanging beside it. If the key lives only inside
+the running system, a total disaster — servers gone, storage gone, backups
+the only thing left — means the data is encrypted forever, even for you.
+Primebrick's answer is a small ceremony involving people you trust, run
+once, that makes your data survivable in both directions: nobody who steals
+a backup can read it, and you can always recover it yourselves.
+
+## The one picture
+
+| Piece of the puzzle | Who holds it |
+|---------------------|--------------|
+| The master key, actively protecting data | The running platform — never written anywhere readable |
+| A sealed copy of the master key, for disaster recovery | Inside the database — but locked by the master passphrase, so it is useless on its own |
+| The master passphrase | **Only people** — the operator who ran the ceremony, plus the recovery pieces held by the custodians. Nowhere in the system |
+
+No single piece unlocks anything by itself. A stolen backup gives an
+attacker encrypted data and a locked copy of the key — but the passphrase
+that opens it exists only in human hands.
+
+## What the master key protects
+
+The master key protects the encryption keys of individual records — the
+same keys that make [data protection](./data-protection) work. It never
+leaves the running system in readable form, and it is managed by a small
+internal service whose only job is this custody. Day-to-day encryption and
+decryption happen inside the services that own the data, so the custody
+service stays out of the way — and because it is only needed for ceremonies
+and key lifecycle events, its steady-state cost is essentially zero.
+
+## The protection ceremony
+
+You run the ceremony once, from **System → Global settings → Key custody**.
+It takes a few minutes of your time plus the custodians' confirmations:
+
+1. **Choose three custodians** — people you trust in your organization.
+   The master passphrase is split into three recovery pieces, and each
+   piece is emailed to one custodian. A single piece unlocks nothing; any
+   **two** pieces together can restore the key if the worst ever happens.
+   The third custodian is your safety margin.
+2. **Copy your master passphrase** — it is shown exactly once, and the
+   system forgets it forever the moment the ceremony completes. Store it
+   somewhere genuinely safe: a password manager, a sealed envelope in a
+   safe. It is the lifeline that unlocks recovery. If you lose it, the
+   custodians' pieces are the remaining path.
+3. **Collect the confirmation codes** — each custodian's email contains a
+   short code alongside their piece. When they read it to you — by phone,
+   chat or in person — enter it in the ceremony dialog. **Two confirmations
+   are enough** to seal the protection; the ceremony completes and the
+   dashboard shows *"Protection is active"*.
+
+Until the ceremony completes, the platform honestly refuses to encrypt new
+personal data — storing it without a recoverable key would be data loss
+waiting to happen. After it completes, protection is permanent and
+automatic.
+
+## The custody dashboard
+
+The **Key custody** page is the ongoing truth about your protection:
+
+- **Protection is active** — the master key is secured and the recovery
+  pieces are in the custodians' hands.
+- **Key generation** — which generation of the key is current. Every
+  rotation increases it by one.
+- **Custodians** — who confirmed and who is still awaited, exactly as the
+  last ceremony recorded them.
+
+## Rotating the master key
+
+Good security practice — and several compliance standards — call for
+periodic key rotation. In Primebrick this is a guided operation, not a
+maintenance project: click **Rotate the master key** and the same ceremony
+flows again — new passphrase, new recovery pieces, new confirmations.
+
+While the rotation completes, everything keeps working as usual. The
+platform re-protects existing data with the new key in the background, and
+the dashboard shows the progress service by service until every part is
+updated. There is no downtime and no maintenance window — rotation is
+designed to be boring enough that you will actually do it.
+
+If the passphrase is ever lost, rotation is also the answer: as long as the
+system is alive, you never need the old passphrase back — you rotate to a
+new one, distribute new pieces, and the old one becomes irrelevant.
+
+## Frequently asked questions
+
+**What if a custodian leaves the company?**
+Rotate the key and choose the current team. The rotation ceremony
+distributes fresh pieces to people you pick — they can be the same
+custodians or different ones.
+
+**What if two custodians lose their pieces?**
+While the system is running normally, nothing bad happens — rotate and
+redistribute. The pieces matter only for disaster recovery; day-to-day
+protection never depends on them.
+
+**What if the worst happens — everything is lost?**
+Restore the database backup, then open the sealed key copy with the master
+passphrase — yours, or reconstructed from any two custodians' pieces. This
+is the scenario the whole ceremony exists for, and the reason the pieces
+must live with real people in different places.
+
+**Can we use our own key-management system instead?**
+The internal custody service is the default and needs nothing external.
+Support for importing externally-managed keys — so organizations with an
+existing key-management infrastructure keep full control — is on the
+product roadmap rather than available today.
+
+## Honest limits
+
+- The master passphrase is never stored by the system — that is the
+  feature, not an inconvenience. If it is lost **and** the custodians'
+  pieces are lost **and** the running system is entirely destroyed at the
+  same time, encrypted data is unrecoverable by anyone, including us.
+  Distribute the pieces to people in different roles and places, exactly
+  as the ceremony asks.
+- The confirmation codes prove delivery, not identity — they are short
+  enough to dictate by phone precisely because they are not secret key
+  material. The pieces themselves are the sensitive part: custodians
+  should store them like passwords.
+- Encryption protects data at rest. The security of the running servers —
+  operating system, hosting, access control — remains your organization's
+  responsibility, as with any self-hosted platform.
+
+## Where to go next
+
+- [Data protection and erasure](./data-protection) — what the protected fields mean in daily work
+- [Signing in and MFA](./security-and-mfa) — the step-up protection behind sensitive operations
+- [Roles and permissions](./rbac) — who can access the custody settings
