@@ -31,7 +31,8 @@
  *             injects nothing (mirror of dev_watch.py `--` semantics).
  */
 import { spawn } from 'node:child_process';
-import { readdirSync, statSync, existsSync } from 'node:fs';
+import { readdirSync, existsSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { resolve, join, isAbsolute } from 'node:path';
 import process from 'node:process';
 
@@ -39,8 +40,18 @@ const POLL_INTERVAL_MS = 500;
 const QUIET_PERIOD_MS = 300;
 const NOISE_DIRS = new Set(['node_modules', '.git', 'dist', '.svelte-kit', '__pycache__']);
 
-function scanMtimes(roots) {
-  const out = new Map();
+// Parallel scan — measured necessity, never taste: every stat through the
+// virtiofs mount costs ~45ms, so a serial scan of the watched trees (407
+// files: brick + shared libs) took 16-22 SECONDS — the "500ms poll" never
+// existed and detection latency alone ate the reload budget (2026-12-18
+// forensic). Pipelining the stats at concurrency 32 measures the same scan
+// at ~2.9s. mtime rounded to SECONDS: sub-second precision is meaningless
+// for a polling watcher, and through the virtiofs metadata cache it
+// re-resolves at different precision across expiry boundaries — phantom
+// dirty scans measured as ~2min-periodic restart storms with zero real
+// writes (same forensic).
+async function scanMtimes(roots) {
+  const files = [];
   const walk = (dir) => {
     let entries;
     try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
@@ -50,12 +61,7 @@ function scanMtimes(roots) {
       if (e.isDirectory()) {
         if (!NOISE_DIRS.has(e.name)) walk(p);
       } else {
-        // mtime rounded to SECONDS: sub-second precision is meaningless for a
-        // 500ms-polling watcher, and through the virtiofs mount the metadata
-        // cache can re-resolve the same file at different precision across
-        // expiry boundaries — phantom dirty scans measured as ~2min-periodic
-        // restart storms with zero real writes (2026-12-18 forensic).
-        try { out.set(p, Math.round(statSync(p).mtimeMs / 1000)); } catch { /* vanished mid-scan — next poll catches it */ }
+        files.push(p);
       }
     }
   };
@@ -63,6 +69,18 @@ function scanMtimes(roots) {
     const abs = isAbsolute(root) ? root : resolve(process.cwd(), root);
     if (existsSync(abs)) walk(abs);
   }
+  const out = new Map();
+  let idx = 0;
+  const worker = async () => {
+    while (idx < files.length) {
+      const i = idx++;
+      try {
+        const st = await stat(files[i]);
+        out.set(files[i], Math.round(st.mtimeMs / 1000));
+      } catch { /* vanished mid-scan — next poll catches it */ }
+    }
+  };
+  await Promise.all(Array.from({ length: 32 }, worker));
   return out;
 }
 
@@ -97,7 +115,7 @@ function parseArgs(argv) {
   return { cwd, watch: watch.length ? watch : ['src'], childCmd };
 }
 
-function main() {
+async function main() {
   const { cwd, watch, childCmd } = parseArgs(process.argv.slice(2));
   if (!childCmd.length) {
     console.error('dev-watch: no child command after `--` — usage: bun dev-watch.mjs [--cwd dir] [--watch a,b] -- <child cmd...>');
@@ -138,14 +156,14 @@ function main() {
   console.error(`dev-watch: starting ${childCmd.join(' ')} — cwd ${process.cwd()} — watching [${watch.join(', ')}] (poll ${POLL_INTERVAL_MS}ms)`);
   startChild();
 
-  let fp = fingerprint(scanMtimes(watch));
+  let fp = fingerprint(await scanMtimes(watch));
   let prevMap = null;
   let dirtyAt = null;
 
   process.on('SIGTERM', () => { stopRequested = true; });
   process.on('SIGINT', () => { stopRequested = true; });
 
-  const loop = () => {
+  const loop = async () => {
     if (stopRequested) {
       console.error('dev-watch: SIGTERM — forwarding to child for graceful shutdown');
       killChild(child);
@@ -160,7 +178,7 @@ function main() {
       console.error(`dev-watch: child exited (${how}) — waiting for changes to restart`);
       exitLogged = true;
     }
-    const curMap = scanMtimes(watch);
+    const curMap = await scanMtimes(watch);
     const cur = fingerprint(curMap);
     if (cur !== fp) {
       fp = cur;
