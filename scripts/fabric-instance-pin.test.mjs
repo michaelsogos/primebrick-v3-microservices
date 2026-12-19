@@ -16,8 +16,12 @@
  *     identity serialized into the envelope (the machine door the routes
  *     declare), consumption evidence = the service's own outcome message on
  *     herald.response.<request_id> — immune to log-level filtering.
- *   HTTP — herald/scripts/fabric-http.mjs: internal proof-of-possession
- *     signature through the BE proxy (internal class — unsigned gets 401).
+ *   HTTP — direct ip:port reach (Q-C ratified surface): every instance must
+ *     serve its own /health at its own advertised address, from the host AND
+ *     intra-fabric. The proxy-pin header path is USER traffic by construction
+ *     (the BE proxy is the public ingress — authentication is the design, not
+ *     an obstacle) and is verified in the e2e world where user sessions exist
+ *     — decomposition ratified 2026-12-19, ledger R.11.
  * Attribution of pinned delivery is BY CONSTRUCTION: NATS routes exact
  * subjects, only the pinned instance subscribes pin.<id>.*, so consumption
  * evidence can only mean that instance. The per-plane ghost probes prove
@@ -32,8 +36,6 @@ import net from "node:net";
 const NET = "primebrick-infra-net";
 const PLATFORM = "primebrick-herald-dev";
 const PUBLISH_SCRIPT = "/mnt/host/d/git/primebrick/primebrick-us-v3/herald/scripts/fabric-publish.mjs";
-const HTTP_SCRIPT = "/mnt/host/d/git/primebrick/primebrick-us-v3/herald/scripts/fabric-http.mjs";
-const BE_INTERNAL = "http://host.docker.internal:3001";
 const LANE = `herald-pin-lane-${Date.now().toString(36)}`;
 const probe = (tag) => `pinprobe-${tag}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
 
@@ -66,19 +68,6 @@ function fabricPublish(subject, requestId, mode) {
     const out = `${err.stdout ?? ""}${err.stderr ?? ""}`;
     if (out.includes("response-absent")) return { consumed: false, count: 0, out };
     throw new Error(`fabric-publish harness failure: ${out.split("\n").slice(0, 3).join(" | ")}`);
-  }
-}
-
-/** Signed internal HTTP GET through the BE proxy, from inside the fabric. */
-function fabricHttp(path, pin) {
-  const args = ["exec", PLATFORM, "bun", HTTP_SCRIPT, `${BE_INTERNAL}${path}`];
-  if (pin) args.push(pin);
-  try {
-    const out = shq("docker", args);
-    const [status, ...rest] = out.split("\n");
-    return { status: status.trim(), body: rest.join("\n") };
-  } catch (err) {
-    throw new Error(`fabric-http harness failure: ${String(err.stderr ?? err.message).split("\n")[0]}`);
   }
 }
 
@@ -192,23 +181,30 @@ async function main() {
       assert.ok(!r.consumed, "ghost pin was consumed — the pin silently reroutes, false-green machinery");
     });
 
-    // ── 4. HTTP pin through the BE proxy ────────────────────────────────
-    await check("proxy pin to the LANE instance yields that instance's own response", async () => {
-      const r = fabricHttp("/svc/herald/health", laneIid);
-      assert.equal(r.status, "200", `pinned health must be 200, got ${r.status}: ${r.body.slice(0, 120)}`);
-      assert.ok(r.body.includes(laneIid), `response must echo lane instance ${laneIid}: ${r.body.slice(0, 200)}`);
+    // ── 4. direct ip:port reach — the Q-C ratified surface ─────────────
+    // Every instance serves its own HTTP at its own advertised address.
+    // Host-side fetches need no auth (brick /health is open) — and the
+    // intra-fabric fetch proves the universal-reach property of the
+    // orchestrator-injected advertise (host.docker.internal resolves
+    // everywhere in the docker-dev topology).
+    await check("the LANE instance serves its own /health at its advertised address (host side)", async () => {
+      const body = shq("curl", ["-s", "-m", "8", `${advertise}/health`]);
+      assert.ok(body.includes(laneIid), `lane health must echo ${laneIid}: ${body.slice(0, 160)}`);
     });
 
-    await check("proxy pin to the PLATFORM instance yields that instance's own response", async () => {
-      const r = fabricHttp("/svc/herald/health", platformIid);
-      assert.equal(r.status, "200", `pinned health must be 200, got ${r.status}: ${r.body.slice(0, 120)}`);
-      assert.ok(r.body.includes(platformIid), `response must echo platform instance ${platformIid}: ${r.body.slice(0, 200)}`);
+    await check("the LANE instance is reachable at its advertised address INTRA-FABRIC", async () => {
+      const out = shq("docker", [
+        "exec", PLATFORM, "bun", "-e",
+        `const r = await fetch(${JSON.stringify(advertise + "/health")}); console.log(await r.text());`,
+      ]);
+      assert.ok(out.includes(laneIid), `intra-fabric lane health must echo ${laneIid}: ${out.slice(0, 160)}`);
     });
 
-    await check("proxy pin to unknown instance errors explicitly — never silent fallback", async () => {
-      const r = fabricHttp("/svc/herald/health", "ghostdead99");
-      assert.equal(r.status, "502", `expected explicit 502, got ${r.status}: ${r.body.slice(0, 120)}`);
-      assert.ok(r.body.includes("PIN_INSTANCE_UNAVAILABLE"), `error must be the pin-specific one: ${r.body.slice(0, 160)}`);
+    await check("the PLATFORM instance serves its own /health at its advertised address (host side)", async () => {
+      const platformRow = rows.find((r) => r[0] === platformIid);
+      assert.ok(platformRow, "platform row missing");
+      const body = shq("curl", ["-s", "-m", "8", `${platformRow[1]}/health`]);
+      assert.ok(body.includes(platformIid), `platform health must echo ${platformIid}: ${body.slice(0, 160)}`);
     });
 
     // ── 5. killing one instance is absorbed — the doctrine invariant ────
