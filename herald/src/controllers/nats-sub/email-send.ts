@@ -34,7 +34,11 @@ export async function subscribeToEmailSendRequests(
         durable: true,
         // Work item: exactly one herald replica processes each request.
         queue: "herald",
-        permissions: [Permission.HERALD_SEND_EMAIL],
+        // Mixed archetype (WP-B sentinel): user sends ride the operator's
+        // HERALD_SEND_EMAIL permission; auth-lane sends (welcome emails,
+        // kms ceremony shares) ride the synthetic system identity — the
+        // sentinel is the ONLY machine door, explicitly declared.
+        permissions: [Permission.HERALD_SEND_EMAIL, Permission.SYSTEM_PROCESS],
         payload_schema: {
           schema: SEND_EMAIL_PAYLOAD_SCHEMA,
           parse: (raw) => SendEmailSchema.parse(raw),
