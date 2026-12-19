@@ -3,7 +3,6 @@
  * module. Thin orchestration over the dal-pg migration engine helpers;
  * the controller layer only validates + serializes (controller-boundary).
  */
-import { join } from "node:path";
 import {
   registryStatus,
   retryFailedPatches,
@@ -40,7 +39,7 @@ export class DbMigrationService {
       // standards-exempt: getPool — migration engine needs the raw pool (advisory locks, DDL)
       pool: getPool(),
       schema: SCHEMA,
-      patchesDir: join(process.cwd(), "db-meta", "patches"),
+      patchesDir: `${process.cwd()}/db-meta/patches`,
       allowedTrust:
         process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
       actor,

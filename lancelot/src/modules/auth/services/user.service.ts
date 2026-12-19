@@ -18,7 +18,6 @@
  */
 
 import { extJsonStringify, logger } from "@primebrick/sdk";
-import { randomBytes } from "node:crypto";
 import {
   entityDateToApiIso,
   type Repository,
@@ -43,6 +42,7 @@ import { parsePasswordPolicy, type PasswordPolicy } from "../password-policy.js"
 import { requireActor } from "@primebrick/sdk";
 import { ApiError, NotFoundError, ValidationError } from "../../../http/api-errors.js";
 import type { CreateUserBody, UserUpdateBody } from "../dto.js";
+import { randomHex } from "../../../crypto-utils.js";
 
 const USER_PROFILE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 min
 
@@ -619,7 +619,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
         // create the user without a password, and the user will set it via
         // the welcome page. We pass a random placeholder if no password is
         // provided, because Casdoor requires a non-empty password field.
-        password: password || (send_invitation ? randomBytes(16).toString("hex") : undefined),
+        password: password || (send_invitation ? randomHex(16) : undefined),
         roles: (roles || []).map((r) => ({ name: r })),
         customFields: {
           app_avatar_color: defaultColor,

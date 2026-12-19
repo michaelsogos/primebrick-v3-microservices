@@ -76,7 +76,7 @@ export function systemRouter() {
     "/api/v1/system/docs/pack",
     requireInternalProvenance(),
     asyncHandler(async (_req, res) => {
-      res.json(new DocsPackService().getPack());
+      res.json(await new DocsPackService().getPack());
     }),
   );
 

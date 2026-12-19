@@ -34,9 +34,6 @@
  */
 
 import { extJsonStringify, logger } from "@primebrick/sdk";
-import { randomBytes, randomUUID } from "crypto";
-import { request as httpRequest } from "http";
-import { request as httpsRequest } from "https";
 
 import { getAuthConfig } from "../config.js";
 import { CasdoorService } from "./casdoor.service.js";
@@ -63,6 +60,7 @@ import {
   NotFoundError,
   RedisUnavailableError,
 } from "../../../http/api-errors.js";
+import { randomBase64Url } from "../../../crypto-utils.js";
 
 // --- fetchWithHost --------------------------------------------------------
 /**
@@ -85,41 +83,15 @@ function fetchWithHost(
   url: string,
   init: { method?: string; headers?: Record<string, string>; body?: string } & { hostOverride: string },
 ): Promise<FetchLikeResponse> {
-  return new Promise((resolve, reject) => {
-    const parsed = new URL(url);
-    const isTls = parsed.protocol === "https:";
-    const lib = isTls ? httpsRequest : httpRequest;
-    const options = {
-      hostname: parsed.hostname,
-      port: parsed.port || (isTls ? 443 : 80),
-      path: parsed.pathname + parsed.search,
-      method: init.method || "GET",
-      headers: { ...init.headers, Host: init.hostOverride },
-    };
-    const req = lib(options, (res) => {
-      const chunks: Buffer[] = [];
-      res.on("data", (chunk: Buffer) => chunks.push(chunk));
-      res.on("end", () => {
-        const body = Buffer.concat(chunks).toString("utf-8");
-        const headers = res.headers as Record<string, string | string[] | undefined>;
-        resolve({
-          ok: res.statusCode! >= 200 && res.statusCode! < 300,
-          status: res.statusCode!,
-          text: async () => body,
-          json: async () => JSON.parse(body),
-          headers: {
-            get(name: string): string | null {
-              const val = headers[name.toLowerCase()];
-              return Array.isArray(val) ? val.join(", ") : (val ?? null);
-            },
-          },
-        });
-      });
-    });
-    req.on("error", reject);
-    if (init.body) req.write(init.body);
-    req.end();
-  });
+  // bun's native fetch honors the explicit Host header (empirically verified —
+  // undici silently dropped it, which is why this wrapper used node:http).
+  // The node machinery is gone with the runtime dismissal; the wrapper stays
+  // as the documented seam of the WebAuthn RPOrigin-via-Host contract.
+  return fetch(url, {
+    method: init.method || "GET",
+    headers: { ...init.headers, Host: init.hostOverride },
+    body: init.body,
+  }) as Promise<FetchLikeResponse>;
 }
 
 // --- Result types ---------------------------------------------------------
@@ -165,9 +137,7 @@ export interface WebauthnCredentialInfo {
 
 const FAKE_SESSION_SENTINEL = "__r18_fake_ceremony__";
 
-function base64url(buf: Buffer): string {
-  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
+
 
 function isCasdoorEmbeddedError(options: unknown): options is { status: string; msg?: string } {
   return (
@@ -182,12 +152,12 @@ function buildFakePublicKeyOptions(origin: string): { publicKey: Record<string, 
   const rpId = new URL(origin).hostname;
   return {
     publicKey: {
-      challenge: base64url(randomBytes(32)),
+      challenge: randomBase64Url(32),
       rpId,
       allowCredentials: [
         {
           type: "public-key",
-          id: base64url(randomBytes(32)),
+          id: randomBase64Url(32),
         },
       ],
       timeout: 60000,
@@ -222,7 +192,7 @@ function sessionRelayKey(nonce: string): string {
 }
 
 async function stashCasdoorSession(cookie: string): Promise<string> {
-  const nonce = randomUUID();
+  const nonce = crypto.randomUUID();
   const port = getCachePort();
   if (port) {
     try {

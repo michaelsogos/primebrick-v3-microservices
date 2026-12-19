@@ -15,7 +15,6 @@
  */
 
 import { logger, getVaultSecrets } from "@primebrick/sdk";
-import { createHash, randomBytes, randomInt, createHmac } from "crypto";
 import { runAsSystem, requireActor } from "@primebrick/sdk";
 
 import { DomainService } from "../../../db/domain-service.js";
@@ -37,6 +36,7 @@ import {
   type AuthEventType,
   type AuthRequestContext,
 } from "./auth-events.service.js";
+import { randomHex, randomInt, sha256Hex, hmacSha256Hex, stringToBase64Url, base64UrlToString } from "../../../crypto-utils.js";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -297,7 +297,7 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
    */
   private generateToken(): string {
     const uuidPart = crypto.randomUUID();
-    const randomPart = randomBytes(32).toString("hex");
+    const randomPart = randomHex(32);
     return `${uuidPart}.${randomPart}`;
   }
 
@@ -305,7 +305,7 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
    * Hash a token with SHA-256 for safe DB storage.
    */
   private hashToken(token: string): string {
-    return createHash("sha256").update(token).digest("hex");
+    return sha256Hex(token);
   }
 
   /**
@@ -319,7 +319,7 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
    * Hash an OTP code with SHA-256 for safe DB storage.
    */
   private hashOtp(otp: string): string {
-    return createHash("sha256").update(otp).digest("hex");
+    return sha256Hex(otp);
   }
 
   // ─── Alert link generation ─────────────────────────────────────────────────
@@ -332,8 +332,8 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
     const secret = await this.getNotificationAlertSecret();
     const timestamp = Date.now().toString();
     const payload = `${userUuid}:${alertType}:${timestamp}`;
-    const hmac = createHmac("sha256", secret).update(payload).digest("hex");
-    const token = Buffer.from(`${userUuid}:${timestamp}:${hmac}`).toString("base64url");
+    const hmac = hmacSha256Hex(secret, payload);
+    const token = stringToBase64Url(`${userUuid}:${timestamp}:${hmac}`);
     const frontendUrl = await this.getFrontendUrl();
     return `${frontendUrl}/login?alert=unauthorized-${alertType}&token=${token}`;
   }
@@ -799,7 +799,7 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
     // Decode token
     let decoded: string;
     try {
-      decoded = Buffer.from(token, "base64url").toString("utf-8");
+      decoded = base64UrlToString(token);
     } catch {
       // Invalid token — silently return (don't leak info)
       return;
@@ -814,7 +814,7 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
     const payload = `${userUuid}:unauthorized-${alertType}:${timestamp}`;
 
     // Verify HMAC
-    const expectedHmac = createHmac("sha256", secret).update(payload).digest("hex");
+    const expectedHmac = hmacSha256Hex(secret, payload);
     if (hmac !== expectedHmac) {
       // Invalid HMAC — silently return
       return;

@@ -6,10 +6,7 @@
  * rule (core infra db/idp/redis/nats gates health; llm is informational).
  */
 
-import { extJsonParse, NatsClient, logger, peekVaultSecrets, type HealthResponse } from "@primebrick/sdk";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { extJsonParse, NatsClient, logger, peekVaultSecrets, detectPackageIdentity, type HealthResponse } from "@primebrick/sdk";
 import { getDal } from "../../db/dal-gateway.js";
 import { isDatabaseUnavailableError } from "../../http/api-errors.js";
 import { getConfigEntriesService } from "../auth/services/config-entries.service.js";
@@ -19,10 +16,10 @@ import { ServiceRegistryService } from "./service-registry.service.js";
 type HealthCheckResult = { ok: boolean; version?: string; type?: string; model?: string; error?: string };
 
 export function readBackendVersion(): string {
-  const here = dirname(fileURLToPath(import.meta.url)); // backend/src/modules/system
-  const pkgPath = resolve(here, "../../..", "package.json");
-  const pkg = extJsonParse(readFileSync(pkgPath, "utf-8")) as { version?: string };
-  return pkg.version ?? "0.0.0";
+  // SDK-shared package detection — walks up from the entry file, identical
+  // result in src and dist shapes (verified against the old hand-rolled
+  // node:fs walk, purged with the node:x dismissal).
+  return detectPackageIdentity().version ?? "0.0.0";
 }
 
 const BACKEND_VERSION = readBackendVersion();

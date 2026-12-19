@@ -13,7 +13,6 @@
 
 import { logger, buildNatsAuthHeaders, getAuthConfig, getSession, systemAuthUser } from "@primebrick/sdk";
 import { NatsClient } from "@primebrick/sdk";
-import { randomUUID } from "crypto";
 
 export interface SendEmailParams {
   template_code: string;
@@ -35,7 +34,7 @@ export async function sendEmail(params: SendEmailParams): Promise<void> {
   }
 
   const request = {
-    request_id: randomUUID(),
+    request_id: crypto.randomUUID(),
     template_code: params.template_code,
     language_iso: params.language_iso,
     to: params.to,

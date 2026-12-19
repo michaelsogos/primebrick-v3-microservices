@@ -25,9 +25,6 @@ import { initMcpModule } from "./modules/mcp/index.js";
 import { mountMcp } from "./controllers/http/mcp/index.js";
 // Side-effect import: activates `Express.Request.user` type augmentation.
 import "./modules/auth/express-augmentation.js";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
 import { ServiceRegistryService } from "./modules/system/service-registry.service.js";
 import { ServiceLifecycleSubscriber } from "./controllers/nats-sub/service-lifecycle-subscriber.js";
 import { startInternalRequestRoutes } from "./controllers/nats-sub/internal-request-routes.js";

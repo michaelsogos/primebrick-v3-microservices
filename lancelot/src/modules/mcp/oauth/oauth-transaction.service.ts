@@ -8,8 +8,9 @@
  * state, so every entry point fails closed when the client is unavailable.
  */
 
-import { createHash, randomBytes } from "node:crypto";
 import { extJsonParse, extJsonStringify, getRedisClient } from "@primebrick/sdk";
+import { randomBase64Url, sha256Base64Url } from "../../../crypto-utils.js";
+export { sha256Base64Url } from "../../../crypto-utils.js";
 
 const PREFIX = "primebrick:mcp_oauth_tx";
 const TTL_MS = 10 * 60_000;
@@ -57,12 +58,9 @@ function redis() {
 }
 
 function randomId(): string {
-  return randomBytes(32).toString("base64url");
+  return randomBase64Url(32);
 }
 
-export function sha256Base64Url(value: string): string {
-  return createHash("sha256").update(value).digest("base64url");
-}
 
 function parseTx(raw: unknown): McpOauthTransaction | null {
   if (typeof raw !== "string") return null;

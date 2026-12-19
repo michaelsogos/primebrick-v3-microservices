@@ -22,7 +22,6 @@
  *   This service is stateless (no in-memory maps). All state is in PG or Casdoor.
  */
 
-import { createHmac, createHash, randomUUID } from "crypto";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 
 import { runAsSystem, getVaultSecrets } from "@primebrick/sdk";
@@ -52,6 +51,7 @@ import {
   UnauthorizedError,
   NotFoundError,
 } from "../../../http/api-errors.js";
+import { sha256Hex, hmacSha1Bytes } from "../../../crypto-utils.js";
 
 // --- TOTP (RFC 6238) ------------------------------------------------------
 
@@ -59,7 +59,7 @@ import {
  * Decode a Base32 string (RFC 4648, no padding) into a Buffer.
  * Used to decode the TOTP secret returned by Casdoor.
  */
-function base32Decode(secret: string): Buffer {
+function base32Decode(secret: string): Uint8Array {
   const cleaned = secret.replace(/\s/g, "").replace(/=+$/, "").toUpperCase();
   const lookup = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   const bits: string[] = [];
@@ -73,7 +73,7 @@ function base32Decode(secret: string): Buffer {
   for (let i = 0; i + 8 <= allBits.length; i += 8) {
     bytes.push(parseInt(allBits.slice(i, i + 8), 2));
   }
-  return Buffer.from(bytes);
+  return new Uint8Array(bytes);
 }
 
 /**
@@ -85,9 +85,9 @@ function base32Decode(secret: string): Buffer {
 export function generateTotp(secret: string, timeStep = 30, digits = 6, stepOffset = 0): string {
   const key = base32Decode(secret);
   const counter = Math.floor(Date.now() / 1000 / timeStep) + stepOffset;
-  const buf = Buffer.alloc(8);
-  buf.writeBigUInt64BE(BigInt(counter));
-  const hmac = createHmac("sha1", key).update(buf).digest();
+  const buf = new Uint8Array(8);
+  new DataView(buf.buffer).setBigUint64(0, BigInt(counter), false);
+  const hmac = hmacSha1Bytes(key, buf);
   const offset = hmac[hmac.length - 1] & 0xf;
   const code =
     ((hmac[offset] & 0x7f) << 24) |
@@ -688,7 +688,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // verify TOTP codes locally without a Casdoor round-trip.
     const profileUuid = await this.resolveProfileUuid(userUuid);
     const secret = await this.getMfaChallengeSecret();
-    const encryptedSecret = encrypt(entry.secret, secret);
+    const encryptedSecret = await encrypt(entry.secret, secret);
     const factorUuid = await this.createFactor({
       user_profile_uuid: profileUuid,
       factor_type: "totp",
@@ -825,7 +825,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
 
     const secret = await this.getMfaChallengeSecret();
     const ttl = await this.getMfaChallengeTtl();
-    const jti = randomUUID();
+    const jti = crypto.randomUUID();
     const token = await signMfaChallengeToken(
       {
         jti,
@@ -879,7 +879,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    const newJti = randomUUID();
+    const newJti = crypto.randomUUID();
     if (!(await moveTokens(payload.jti, newJti))) {
       throw new UnauthorizedError("MFA challenge expired or already used", {
         internal_code: "MFA_CHALLENGE_EXPIRED",
@@ -972,7 +972,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     const signingSecret = await this.getMfaChallengeSecret();
     let totpSecret: string;
     try {
-      totpSecret = decrypt(factor.totp_secret_encrypted, signingSecret);
+      totpSecret = await decrypt(factor.totp_secret_encrypted, signingSecret);
     } catch {
       throw new ApiError(
         "/errors/mfa-secret-decrypt-failed",
@@ -1073,7 +1073,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
 
     const secret = await this.getMfaChallengeSecret();
     const ttl = await this.getMfaChallengeTtl();
-    const jti = randomUUID();
+    const jti = crypto.randomUUID();
     const token = await signMfaChallengeToken(
       {
         jti,
@@ -1152,7 +1152,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     const signingSecret = await this.getMfaChallengeSecret();
     let totpSecret: string;
     try {
-      totpSecret = decrypt(factor.totp_secret_encrypted, signingSecret);
+      totpSecret = await decrypt(factor.totp_secret_encrypted, signingSecret);
     } catch {
       throw new ApiError(
         "/errors/mfa-secret-decrypt-failed",
@@ -1179,7 +1179,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     }));
 
     // Issue a single-use action authorization token (JWT, short TTL)
-    const actionJti = randomUUID();
+    const actionJti = crypto.randomUUID();
     const actionTtl = 300; // 5 minutes — the action must be performed quickly
     const actionToken = await new SignJWT({
       action: payload.action,
@@ -1194,7 +1194,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       .sign(new Uint8Array(Buffer.from(secret, "hex")));
 
     // Store the action authorization in the DB (for single-use enforcement + audit)
-    const tokenHash = createHash("sha256").update(actionToken).digest("hex");
+    const tokenHash = sha256Hex(actionToken);
     const expiresAt = new Date(Date.now() + actionTtl * 1000);
 
     await runAsSystem(() =>
@@ -1266,7 +1266,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     }
 
     // Verify the token hash matches (defense in depth — prevents token forgery)
-    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const tokenHash = sha256Hex(token);
     if (tokenHash !== record.token_hash) {
       throw new UnauthorizedError("Action authorization token hash mismatch", {
         internal_code: "MFA_ACTION_TOKEN_HASH_MISMATCH",

@@ -11,47 +11,65 @@
  * - Ciphertext: variable length
  *
  * All values are hex-encoded for safe storage in a text column.
+ *
+ * node:crypto dismissal (user directive): Web Crypto `subtle.encrypt` —
+ * async by construction, so `encrypt`/`decrypt` are async. WIRE FORMAT IS
+ * BYTE-IDENTICAL to the node implementation: Web Crypto appends the auth
+ * tag at the END of the ciphertext output (the last 16 bytes), node split
+ * it out — the storage format re-splits/re-joins at the boundary, so every
+ * secret already at rest in PG decrypts unchanged (parity-verified against
+ * node:crypto reference vectors before the swap).
  */
 
-import { createCipheriv, createDecipheriv, randomBytes, createHash } from "crypto";
+import { sha256Bytes, randomBytes, bytesToHex, hexToBytes } from "../../crypto-utils.js";
 
-/**
- * Derive a 32-byte AES-256 key from a secret string.
- * The secret is hashed with SHA-256 to produce a fixed-length key.
- */
-function deriveKey(secret: string): Buffer {
-  return createHash("sha256").update(secret).digest();
+/** Derive the 32-byte AES-256 key — SHA-256 of the secret, unchanged semantics. */
+function deriveKey(secret: string): Uint8Array {
+  return sha256Bytes(secret);
+}
+
+async function importKey(keyBytes: Uint8Array): Promise<Awaited<ReturnType<typeof crypto.subtle.importKey>>> {
+  return crypto.subtle.importKey("raw", keyBytes.buffer as ArrayBuffer, { name: "AES-GCM" }, false, [
+    "encrypt",
+    "decrypt",
+  ]);
 }
 
 /**
  * Encrypt a plaintext string using AES-256-GCM.
- * Returns `<iv_hex>:<auth_tag_hex>:<ciphertext_hex>`.
+ * Returns `<iv_hex>:<auth_tag_hex>:<ciphertext_hex>` — the exact storage
+ * format of the node:crypto era.
  */
-export function encrypt(plaintext: string, secret: string): string {
-  const key = deriveKey(secret);
+export async function encrypt(plaintext: string, secret: string): Promise<string> {
+  const key = await importKey(deriveKey(secret));
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-  return `${iv.toString("hex")}:${authTag.toString("hex")}:${ciphertext.toString("hex")}`;
+  const sealed = new Uint8Array(
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv.buffer as ArrayBuffer }, key, new TextEncoder().encode(plaintext)),
+  );
+  // Web Crypto output = ciphertext || authTag (tag = trailing 16 bytes).
+  const ciphertext = sealed.slice(0, sealed.length - 16);
+  const authTag = sealed.slice(sealed.length - 16);
+  return `${bytesToHex(iv)}:${bytesToHex(authTag)}:${bytesToHex(ciphertext)}`;
 }
 
 /**
  * Decrypt a string produced by `encrypt()`.
  * Throws if the auth tag doesn't verify (tampering or wrong key).
  */
-export function decrypt(encrypted: string, secret: string): string {
-  const key = deriveKey(secret);
+export async function decrypt(encrypted: string, secret: string): Promise<string> {
+  const key = await importKey(deriveKey(secret));
   const parts = encrypted.split(":");
   if (parts.length !== 3) {
     throw new Error("Invalid encrypted format — expected <iv>:<auth_tag>:<ciphertext>");
   }
   const [ivHex, authTagHex, ciphertextHex] = parts;
-  const iv = Buffer.from(ivHex, "hex");
-  const authTag = Buffer.from(authTagHex, "hex");
-  const ciphertext = Buffer.from(ciphertextHex, "hex");
-  const decipher = createDecipheriv("aes-256-gcm", key, iv);
-  decipher.setAuthTag(authTag);
-  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-  return plaintext.toString("utf8");
+  const iv = hexToBytes(ivHex);
+  // Reassemble Web Crypto's expected input shape: ciphertext || authTag.
+  const ciphertext = hexToBytes(ciphertextHex);
+  const authTag = hexToBytes(authTagHex);
+  const sealed = new Uint8Array(ciphertext.length + authTag.length);
+  sealed.set(ciphertext, 0);
+  sealed.set(authTag, ciphertext.length);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv.buffer as ArrayBuffer }, key, sealed);
+  return new TextDecoder().decode(plain);
 }

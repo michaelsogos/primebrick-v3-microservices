@@ -25,7 +25,6 @@
  */
 
 import type { IncomingMessage } from "node:http";
-import { randomUUID } from "node:crypto";
 import {
   logger,
   getAuthConfig,
@@ -97,7 +96,7 @@ interface ClientRegistrationRequest {
 
 /** Generate a random client secret (64 hex chars = 256 bits). */
 function generateClientSecret(): string {
-  return randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "");
+  return crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
 }
 
 /** Build the RFC 7591 registration response from the stored client. */
@@ -381,7 +380,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
           }
         }
 
-        const clientId = `mcp_${randomUUID().replace(/-/g, "")}`;
+        const clientId = `mcp_${crypto.randomUUID().replace(/-/g, "")}`;
         const authMethod = body.token_endpoint_auth_method ?? "client_secret_post";
         const clientSecret = authMethod === "none" ? null : generateClientSecret();
 

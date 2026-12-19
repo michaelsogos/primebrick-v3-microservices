@@ -9,7 +9,6 @@
  * any other table read — mode is read by the engine from
  * public.config_entries (key `db_migration.mode`), never from env.
  */
-import { join } from "node:path";
 import { runMigrations, type MigrationRunResult } from "@primebrick/dal-pg";
 import { getPool } from "./dal-gateway.js";
 import { ENTITY_REGISTRY } from "../domain/entities/registry.js";
@@ -35,7 +34,7 @@ export async function runModuleMigrations(): Promise<ModuleMigrationState> {
       // standards-exempt: getPool — migration engine needs the raw pool (advisory locks, DDL)
       pool: getPool(),
       schema: OWNED_SCHEMAS[0],
-      patchesDir: join(process.cwd(), "db-meta", "patches"),
+      patchesDir: `${process.cwd()}/db-meta/patches`,
       allowedTrust:
         process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
       actor: `be-boot:${process.pid}`,
