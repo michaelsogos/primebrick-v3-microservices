@@ -106,7 +106,7 @@ describe("anchor ceremony — state machine exact, custody invariants enforced",
     // K=2 threshold reached — anchor committed, distribution happened after
     const anchor = pgRows.find((r) => r._kind === "anchor");
     expect(anchor).toBeTruthy();
-    expect(events).toContain("kms.anchor_committed");
+    expect(events).toContain("galahad.anchor_committed");
     // ordering invariant verifiable: the anchor row exists in the same
     // machine state that then published — distribution never precedes anchor.
   });

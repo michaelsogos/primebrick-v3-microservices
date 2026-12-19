@@ -9,22 +9,22 @@ import type { ModuleEventsDecl } from "@primebrick/sdk";
 export const KMS_EVENTS: ModuleEventsDecl = {
   emits: [
     {
-      subject: "kms.mesh.genesis",
+      subject: "galahad.mesh.genesis",
       label_key: "kms.events.mesh_genesis.label",
       description_key: "kms.events.mesh_genesis.description",
     },
     {
-      subject: "kms.anchor_committed",
+      subject: "galahad.anchor_committed",
       label_key: "kms.events.anchor_committed.label",
       description_key: "kms.events.anchor_committed.description",
     },
     {
-      subject: "kms.rotation_committed",
+      subject: "galahad.rotation_committed",
       label_key: "kms.events.rotation_committed.label",
       description_key: "kms.events.rotation_committed.description",
     },
     {
-      subject: "kms.rotation_retired",
+      subject: "galahad.rotation_retired",
       label_key: "kms.events.rotation_retired.label",
       description_key: "kms.events.rotation_retired.description",
     },

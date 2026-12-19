@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "primebrick-kms",
+  "name": "primebrick-galahad",
   "version": "3.6.6",
   "capabilities": [],
   "private": true,
@@ -9,10 +9,10 @@
     "node": "24"
   },
   "scripts": {
-    "predev": "node ../scripts/dev-refuse-host.mjs primebrick-kms",
+    "predev": "node ../scripts/dev-refuse-host.mjs primebrick-galahad",
     "version:auto": "node ../scripts/version-sync.mjs",
     "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm db:check && pnpm generate:docs && pnpm generate:licenses",
-    "dev": "node ../scripts/dev-refuse-host.mjs primebrick-kms",
+    "dev": "node ../scripts/dev-refuse-host.mjs primebrick-galahad",
     "db:migrate": "bun scripts/database-patch-apply.ts",
     "build": "tsc",
     "prestart": "pnpm run build",

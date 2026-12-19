@@ -99,7 +99,7 @@ export async function commitRotation(
       if (material === null) continue;
       const wrapped = sealAnchorWithPassphrase(passphrase, material);
       await ports.pgQuery(
-        `INSERT INTO kms.root_anchor (generation, wrapped_root) VALUES ($1, $2)
+        `INSERT INTO galahad.root_anchor (generation, wrapped_root) VALUES ($1, $2)
          ON CONFLICT (generation) DO UPDATE SET wrapped_root = EXCLUDED.wrapped_root`,
         [gen, wrapped],
       );
@@ -109,7 +109,7 @@ export async function commitRotation(
     //    the partial unique index: a second active rotation physically
     //    cannot coexist (D9.3).
     await ports.pgQuery(
-      `INSERT INTO kms.rotation (rotation_id, generation, state, ceremony_id) VALUES ($1, $2, 'rotating', $3)`,
+      `INSERT INTO galahad.rotation (rotation_id, generation, state, ceremony_id) VALUES ($1, $2, 'rotating', $3)`,
       [rotationId, generation, ceremonyId],
     );
     await ports.pgQuery("COMMIT", []);
@@ -125,10 +125,10 @@ export async function commitRotation(
 
   // 5. sweeping transition + fleet pull-trigger — the event carries the
   //    subject ONLY (piece 1 doctrine: never key material on the wire).
-  await ports.pgQuery(`UPDATE kms.rotation SET state = 'sweeping' WHERE rotation_id = $1 AND state = 'rotating'`, [
+  await ports.pgQuery(`UPDATE galahad.rotation SET state = 'sweeping' WHERE rotation_id = $1 AND state = 'rotating'`, [
     rotationId,
   ]);
-  await ports.publishEvent("kms.rotation_committed");
+  await ports.publishEvent("galahad.rotation_committed");
   ports.log("rotation committed — sweep propagation issued", {
     tags: ["kms", "rotation"],
     rotation_id: rotationId,
@@ -172,7 +172,7 @@ export async function censusCryptoKeySchemas(ports: RotationPorts): Promise<stri
  *  throws for a missing rotation — absence is the steady state. */
 export async function inspectRotation(ports: RotationPorts): Promise<RotationStatus | null> {
   const { rows } = await ports.pgQuery(
-    `SELECT rotation_id, generation, state, started_at FROM kms.rotation
+    `SELECT rotation_id, generation, state, started_at FROM galahad.rotation
      WHERE state IN ('rotating', 'sweeping') ORDER BY generation DESC LIMIT 1`,
     [],
   );
@@ -197,11 +197,11 @@ export async function inspectRotation(ports: RotationPorts): Promise<RotationSta
     // the metadata projection — the KMS writes its own inspection truth,
     // idempotently. completed_at stamps the FIRST observed completion.
     await ports.pgQuery(
-      `INSERT INTO kms.rotation_schema (rotation_id, schema, completed_at)
+      `INSERT INTO galahad.rotation_schema (rotation_id, schema, completed_at)
        VALUES ($1, $2, $3)
        ON CONFLICT (rotation_id, schema) DO UPDATE
          SET completed_at = CASE
-           WHEN kms.rotation_schema.completed_at IS NOT NULL THEN kms.rotation_schema.completed_at
+           WHEN galahad.rotation_schema.completed_at IS NOT NULL THEN galahad.rotation_schema.completed_at
            ELSE EXCLUDED.completed_at
          END`,
       [rotation.rotation_id, schema, complete ? new Date().toISOString() : null],
@@ -232,7 +232,7 @@ async function retireRotation(ports: RotationPorts, rotationId: string, survivin
   // anchor first: drop every generation except the survivor — the DR copy
   // of the retired material ceases to exist, which is exactly the point of
   // retirement (keys die when their data no longer needs them).
-  await ports.pgQuery(`DELETE FROM kms.root_anchor WHERE generation <> $1`, [survivingGeneration]);
+  await ports.pgQuery(`DELETE FROM galahad.root_anchor WHERE generation <> $1`, [survivingGeneration]);
 
   // mesh window replacement — RAM first, then the rendezvous republish.
   const surviving = ports.meshStore.rootFor(survivingGeneration);
@@ -241,8 +241,8 @@ async function retireRotation(ports: RotationPorts, rotationId: string, survivin
     await publishMeshWindow(ports);
   }
 
-  await ports.pgQuery(`UPDATE kms.rotation SET state = 'retired', retired_at = now() WHERE rotation_id = $1`, [rotationId]);
-  await ports.publishEvent("kms.rotation_retired");
+  await ports.pgQuery(`UPDATE galahad.rotation SET state = 'retired', retired_at = now() WHERE rotation_id = $1`, [rotationId]);
+  await ports.publishEvent("galahad.rotation_retired");
   ports.log("rotation retired — old generation left the mesh, the anchor and the rendezvous", {
     tags: ["kms", "rotation"],
     rotation_id: rotationId,
@@ -258,7 +258,7 @@ async function retireRotation(ports: RotationPorts, rotationId: string, survivin
  *  is in-flight (the sweeping inspection loop), null otherwise. */
 export async function recoverRotationAtBoot(ports: RotationPorts): Promise<NodeJS.Timeout | null> {
   const { rows } = await ports.pgQuery(
-    `SELECT rotation_id, state FROM kms.rotation WHERE state IN ('rotating', 'sweeping') LIMIT 1`,
+    `SELECT rotation_id, state FROM galahad.rotation WHERE state IN ('rotating', 'sweeping') LIMIT 1`,
     [],
   );
   const active = rows[0] as { rotation_id: string; state: string } | undefined;
@@ -272,10 +272,10 @@ export async function recoverRotationAtBoot(ports: RotationPorts): Promise<NodeJ
       rotation_id: active.rotation_id,
     });
     await publishMeshWindow(ports);
-    await ports.pgQuery(`UPDATE kms.rotation SET state = 'sweeping' WHERE rotation_id = $1 AND state = 'rotating'`, [
+    await ports.pgQuery(`UPDATE galahad.rotation SET state = 'sweeping' WHERE rotation_id = $1 AND state = 'rotating'`, [
       active.rotation_id,
     ]);
-    await ports.publishEvent("kms.rotation_committed");
+    await ports.publishEvent("galahad.rotation_committed");
   }
 
   // the sweeping inspection loop — the same machinery the commit path

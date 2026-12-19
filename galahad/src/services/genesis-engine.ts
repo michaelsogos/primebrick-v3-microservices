@@ -89,7 +89,7 @@ export async function runGenesis(ports: GenesisPorts): Promise<GenesisOutcome> {
 
   // genesis won — notify the fleet as a pull-trigger. The notification
   // carries the subject ONLY: key material never rides the wire.
-  await ports.meshPublish("kms.mesh.genesis");
+  await ports.meshPublish("galahad.mesh.genesis");
   return {
     action: "generated",
     generation: 1,

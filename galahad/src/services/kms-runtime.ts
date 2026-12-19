@@ -81,7 +81,7 @@ export async function bootKmsRuntime(): Promise<void> {
   const pool = getDal().getPool();
 
   const anchorExists = async (): Promise<boolean> => {
-    const res = await pool.query("SELECT 1 FROM kms.root_anchor LIMIT 1");
+    const res = await pool.query("SELECT 1 FROM galahad.root_anchor LIMIT 1");
     return res.rows.length > 0;
   };
 
@@ -152,7 +152,7 @@ export async function bootKmsRuntime(): Promise<void> {
   const ceremony = new CeremonyMachine({
     pgInsert: async (row) => {
       await pool.query(
-        'INSERT INTO kms.ceremony_ledger (kind, ceremony_id, share_index, recipient, code_fingerprint) VALUES ($1, $2, $3, $4, $5)',
+        'INSERT INTO galahad.ceremony_ledger (kind, ceremony_id, share_index, recipient, code_fingerprint) VALUES ($1, $2, $3, $4, $5)',
         [
           typeof row.kind === "string" ? row.kind : "unknown",
           typeof row.ceremony_id === "string" && row.ceremony_id.length > 0 ? row.ceremony_id : null,
@@ -191,7 +191,7 @@ export async function bootKmsRuntime(): Promise<void> {
         // the synthetic is_system user — the MACHINE distributes the
         // shares, not the initiating operator; the operator's initiation
         // is audited in the ceremony ledger.
-        const authHeaders = buildNatsAuthHeaders(systemAuthUser("primebrick-kms"), getAuthConfig());
+        const authHeaders = buildNatsAuthHeaders(systemAuthUser("primebrick-galahad"), getAuthConfig());
         await NatsClient.publish(
           "herald.send.email",
           {
@@ -199,7 +199,7 @@ export async function bootKmsRuntime(): Promise<void> {
             template_code: "kms_ceremony_share",
             to: [to],
             variables: { share, code },
-            initiated_by: "primebrick-kms",
+            initiated_by: "primebrick-galahad",
           },
           authHeaders,
         );
@@ -231,7 +231,7 @@ export async function bootKmsRuntime(): Promise<void> {
     },
     writeAnchor: async (row) => {
       await pool.query(
-        'INSERT INTO kms.root_anchor (generation, wrapped_root) VALUES ($1, $2) ON CONFLICT (generation) DO NOTHING',
+        'INSERT INTO galahad.root_anchor (generation, wrapped_root) VALUES ($1, $2) ON CONFLICT (generation) DO NOTHING',
         [row.generation, row.wrapped_root],
       );
       store.markAnchorSealed();
@@ -266,7 +266,7 @@ export async function bootKmsRuntime(): Promise<void> {
  *  partial unique index remains the physical backstop. */
 export async function rotationInFlight(): Promise<boolean> {
   const pool = getDal().getPool();
-  const res = await pool.query("SELECT 1 FROM kms.rotation WHERE state IN ('rotating', 'sweeping') LIMIT 1");
+  const res = await pool.query("SELECT 1 FROM galahad.rotation WHERE state IN ('rotating', 'sweeping') LIMIT 1");
   return res.rows.length > 0;
 }
 
@@ -314,7 +314,7 @@ export async function custodyStatus(): Promise<CustodyStatus> {
   const pool = getDal().getPool();
 
   const anchor = await pool.query(
-    "SELECT generation, created_at FROM kms.root_anchor ORDER BY generation DESC LIMIT 1",
+    "SELECT generation, created_at FROM galahad.root_anchor ORDER BY generation DESC LIMIT 1",
   );
   const anchorRow = anchor.rows[0] as { generation: number; created_at: Date } | undefined;
 
@@ -322,16 +322,16 @@ export async function custodyStatus(): Promise<CustodyStatus> {
 
   let lastCeremony: CustodyStatus["last_ceremony"] = null;
   const committed = await pool.query(
-    "SELECT ceremony_id, created_at FROM kms.ceremony_ledger WHERE kind = 'ceremony_committed' ORDER BY id DESC LIMIT 1",
+    "SELECT ceremony_id, created_at FROM galahad.ceremony_ledger WHERE kind = 'ceremony_committed' ORDER BY id DESC LIMIT 1",
   );
   const committedRow = committed.rows[0] as { ceremony_id: string | null; created_at: Date } | undefined;
   if (committedRow?.ceremony_id && anchorRow) {
     const recipientRows = await pool.query(
-      "SELECT share_index, recipient FROM kms.ceremony_ledger WHERE kind = 'ceremony_recipient' AND ceremony_id = $1 ORDER BY share_index",
+      "SELECT share_index, recipient FROM galahad.ceremony_ledger WHERE kind = 'ceremony_recipient' AND ceremony_id = $1 ORDER BY share_index",
       [committedRow.ceremony_id],
     );
     const confirmationRows = await pool.query(
-      "SELECT share_index FROM kms.ceremony_ledger WHERE kind = 'ceremony_vl2_confirmation' AND ceremony_id = $1",
+      "SELECT share_index FROM galahad.ceremony_ledger WHERE kind = 'ceremony_vl2_confirmation' AND ceremony_id = $1",
       [committedRow.ceremony_id],
     );
     const confirmedSet = new Set((confirmationRows.rows as { share_index: number }[]).map((r) => r.share_index));
@@ -352,14 +352,14 @@ export async function custodyStatus(): Promise<CustodyStatus> {
   // from RAM: a mid-rotation KMS restart must show the identical truth.
   let rotation: CustodyStatus["rotation"] = null;
   const rotationRows = await pool.query(
-    "SELECT rotation_id, generation, state, started_at FROM kms.rotation WHERE state IN ('rotating', 'sweeping') ORDER BY generation DESC LIMIT 1",
+    "SELECT rotation_id, generation, state, started_at FROM galahad.rotation WHERE state IN ('rotating', 'sweeping') ORDER BY generation DESC LIMIT 1",
   );
   const activeRotation = rotationRows.rows[0] as
     | { rotation_id: string; generation: number; state: "rotating" | "sweeping"; started_at: Date }
     | undefined;
   if (activeRotation) {
     const schemaRows = await pool.query(
-      "SELECT schema, completed_at FROM kms.rotation_schema WHERE rotation_id = $1 ORDER BY schema",
+      "SELECT schema, completed_at FROM galahad.rotation_schema WHERE rotation_id = $1 ORDER BY schema",
       [activeRotation.rotation_id],
     );
     rotation = {

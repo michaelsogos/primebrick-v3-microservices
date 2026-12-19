@@ -341,7 +341,7 @@ export class CeremonyMachine {
       const generation = this.ports.rootGeneration !== undefined ? this.ports.rootGeneration() : 1;
       await this.ports.writeAnchor({ generation, wrapped_root: wrapped });
       // distribution happens strictly after the anchor exists.
-      await this.ports.publishEvent("kms.anchor_committed");
+      await this.ports.publishEvent("galahad.anchor_committed");
     }
     // the commit marker row — the exact derivation source for the custody
     // dashboard's last-ceremony metadata (never ambiguous across redos).

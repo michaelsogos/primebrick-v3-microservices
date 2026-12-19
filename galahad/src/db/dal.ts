@@ -14,7 +14,7 @@ import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
  * migration scripts. Add a schema ONLY when the service genuinely owns
  * more than one.
  */
-export const OWNED_SCHEMAS = ["kms"] as const;
+export const OWNED_SCHEMAS = ["galahad"] as const;
 
 export async function initDal(): Promise<void> {
   const { url } = assertDbEnv();
@@ -24,7 +24,7 @@ export async function initDal(): Promise<void> {
     schemas: [...OWNED_SCHEMAS],
     max: 10,
     statementTimeoutMs: 30000,
-    applicationName: "primebrick-kms",
+    applicationName: "primebrick-galahad",
   });
 
   await wireEntityEventEmission(getDal(), "kms");

@@ -23,7 +23,7 @@ import { bootKmsRuntime } from "./services/kms-runtime.js";
 
 async function main(): Promise<void> {
   await createMicroservice({
-    serviceName: "kms",
+    serviceName: "galahad",
     // Owned schemas — service identity as code (db/dal.ts OWNED_SCHEMAS).
     schemas: OWNED_SCHEMAS,
     serviceDisplayName: "Key Management Service",
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
     dbBanner: () => pgServerBanner(getDal(), process.env.DATABASE_URL!),
 
     // Step 2.5 — own-schema migrations BEFORE ConfigLoader/registration.
-    // Mode lives in kms.config_entries (key db_migration.mode).
+    // Mode lives in galahad.config_entries (key db_migration.mode).
     // Trust: dev-signed manifests are accepted only outside production.
     dbPatches: {
       engine: dalMigrations,
