@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-2",
-  "issued_at": "2026-12-19T21:43:32.441Z",
+  "key_id": "dev-micha-3",
+  "issued_at": "2026-12-19T22:20:03.582Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -39,11 +39,12 @@
     "20261219180000_move_schema_to_avalon": "6292d1f2e982394ddb7a8fea0e617bbb78a4d252b404dad75419fc4d91327c05",
     "20261219181000_config_service_code_avalon": "0f17350b36070240da21a12d57e9bde7350cf1b7117a13341db96e94c3aa625e",
     "20261219182000_translations_namespace_avalon": "039568b8165af3004432cac0042b7b7fc5f3c059e600c587c594ceb338e937d5",
+    "20261219231500_seed_vault_personal_nav_translation": "b2054a154ee8aa0e7f1e06b731173472a4c84d18e265fb75ec02bc6154bcc42e",
     "20261220100000_seed_vault_lock_timeout": "02c243002e3ed25c7509c931735f43730ae89c78aea3d31a64f37d8dd95db4bc",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b",
     "20270104090000_seed_public_assets_base_url": "3876249507735c2f9c24ef085151e7f3ca6ef40cf609ef1388d1df205ce9b8a0"
   },
-  "signature": "eiVjI65Uudj4KapFO8BrAICgKhXNuThSiT5vuogKOBCliIEsicOB//VL8wnU6zBsiejDybm39Ari4MbCQvqmBA=="
+  "signature": "ZS8P/Ne1sGBfbnec8O3xUVUgGQy+pgf0ByuKB9mSC2yaFK/OeufVGuoOYn/Sq4bzdhTMtk4H2OGO/RY6XCVhBw=="
 }

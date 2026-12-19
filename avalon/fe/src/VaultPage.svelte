@@ -218,7 +218,10 @@
 			}));
 			passkeyStepupPassword = '';
 			passkeyEnrolling = false;
-			await loadKeyMaterial();
+			// refresh the material (enrolled envelopes list) WITHOUT touching the
+			// phase machine — the user is already unlocked; loadKeyMaterial would
+			// reset phase to 'locked' and kick them out of their open vault.
+			await fetchKeyMaterial();
 		} catch (err) {
 			passkeyError = err instanceof Error ? err.message : 'enrollment failed';
 		} finally {

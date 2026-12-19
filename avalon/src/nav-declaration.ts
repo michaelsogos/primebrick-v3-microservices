@@ -2,7 +2,7 @@
  * The avalon module's nav self-declaration — persisted verbatim into
  * service_registry.endpoints.nav at registration.
  *
- * Route paths are DERIVED via entityPaths, never literals. part_of 'system'
+ * Route paths are DERIVED via entityPaths, never literals. part_of self-rooted
  * ⇒ access namespace access.system.avalon. Every leaf access key derives
  * from its route; item access is never declarable.
  *
@@ -16,13 +16,13 @@
  */
 import { entityPaths, type ModuleNavDeclaration, type FormPageDecl } from "@primebrick/sdk";
 
-const objectsPaths = entityPaths("/system/avalon", "objects");
-const namespacesPaths = entityPaths("/system/avalon", "namespaces");
-const quarantinePaths = entityPaths("/system/avalon", "quarantine_cases");
-const assetsPaths = entityPaths("/system/avalon", "public_assets");
-const rulesPaths = entityPaths("/system/avalon", "notification_rules");
-const credentialsPaths = entityPaths("/system/avalon", "s3_credentials");
-const vaultPaths = entityPaths("/system/avalon", "vault_entries");
+const objectsPaths = entityPaths("/avalon", "objects");
+const namespacesPaths = entityPaths("/avalon", "namespaces");
+const quarantinePaths = entityPaths("/avalon", "quarantine_cases");
+const assetsPaths = entityPaths("/avalon", "public_assets");
+const rulesPaths = entityPaths("/avalon", "notification_rules");
+const credentialsPaths = entityPaths("/avalon", "s3_credentials");
+const vaultPaths = entityPaths("/avalon", "vault_entries");
 
 const NAMESPACE_FORM: FormPageDecl = {
   fields: [{ key: "code" }, { key: "display_name" }, { key: "description" }, { key: "visibility" }, { key: "status" }, { key: "org_uuid" }, { key: "owning_module" }, { key: "default_retention_days" }, { key: "lifecycle_policy", default_value: "{}" }],
@@ -85,8 +85,8 @@ const VAULT_DETAIL_FORM: FormPageDecl = {
 };
 
 export const AVALON_NAV: ModuleNavDeclaration = {
-  route_prefixes: ["/system/avalon"],
-  access: "access.system.avalon",
+  route_prefixes: ["/avalon"],
+  access: "access.avalon",
   nav: [
     { id: "objects", label_key: "avalon.nav.objects", href: objectsPaths.list, icon: "file-box", order: 10, default: true },
     { id: "namespaces", label_key: "avalon.nav.namespaces", href: namespacesPaths.list, icon: "hard-drive", order: 20 },
@@ -95,6 +95,7 @@ export const AVALON_NAV: ModuleNavDeclaration = {
     { id: "notification_rules", label_key: "avalon.nav.notification_rules", href: rulesPaths.list, icon: "bell", order: 50 },
     { id: "s3_credentials", label_key: "avalon.nav.s3_credentials", href: credentialsPaths.list, icon: "key-round", order: 60 },
     { id: "vault_entries", label_key: "avalon.nav.vault_entries", href: vaultPaths.list, icon: "lock-keyhole", order: 70 },
+    { id: "vault_personal", label_key: "avalon.nav.vault_personal", href: "/avalon/vault/personal", icon: "key-round", order: 80 },
   ],
   routes: [
     { route: objectsPaths.list, kind: "list", entity: "object", label_key: "avalon.nav.objects" },
@@ -126,6 +127,13 @@ export const AVALON_NAV: ModuleNavDeclaration = {
     { route: vaultPaths.list, kind: "list", entity: "vault_entry", label_key: "avalon.nav.vault_entries" },
     { route: vaultPaths.create, kind: "create", entity: "vault_entry", label_key: "avalon.entities.vault_entry.write", presentation: "sheet", page_props: { form: VAULT_WRITE_FORM } },
     { route: vaultPaths.detail, kind: "detail", entity: "vault_entry", label_key: "avalon.entities.vault_entry.singular", page_props: { form: VAULT_DETAIL_FORM } },
+    // The zero-knowledge USER vault (feature-user-vault-zeroknowledge lane,
+    // migration 2026-12-19) — the personal secrets product for every person.
+    // Remote chunk inside avalon/fe; crypto entirely browser-side, the server
+    // stores and serves opaque ciphertext only. NEVER confuse with the
+    // operative vault_entries above (platform machine secrets — object-storage
+    // lane perimeter; the two worlds never mix, INTERLOCK binding).
+    { route: "/avalon/vault/personal", kind: "page", label_key: "avalon.nav.vault_personal", component_url: "/svc/avalon/api/v1/module-assets/vault-pages.js", component_format: "esm-mount" },
   ],
   sheets: [
     {

@@ -186,6 +186,7 @@ export default defineConfig({
     lib: {
       entry: {
         'storage-sheets': 'src/index.ts',
+        'vault-pages': 'src/vault-pages.ts',
       },
       formats: ['es'],
       fileName: (_format, name) => `${name}.js`,
