@@ -339,10 +339,90 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
    */
   private async resolveRenderVariables(request: SendEmailRequest): Promise<Record<string, unknown>> {
     const supportEmail = await this.compositionStore.configValue("support_email");
+    const assetsBaseUrl = await this.resolveAssetsBaseUrl();
     return {
       ...(supportEmail ? { support_email: supportEmail } : {}),
+      ...(assetsBaseUrl ? { assets_base_url: assetsBaseUrl } : {}),
       ...(request.variables ?? {}),
     };
+  }
+
+  /**
+   * assets_base_url resolution (S-ASSETS, user-ratified semantics 2026-12-19):
+   * the public-asset serving prefix every transactional template consumes.
+   *
+   *   1. a present config row wins — the admin correction is always final
+   *   2. absent → lazy auto-derivation: the avalon peer endpoint (config
+   *      `avalon_base_url`, the same peer-endpoint pattern as be_base_url)
+   *      plus the serving-route convention — then the derived value is
+   *      WRITTEN BACK as a config row, because the admin must SEE what the
+   *      system decided to be able to correct it
+   *   3. no avalon_base_url either → nothing is invented: the variable is
+   *      absent and the render shows the gap (a broken image is a visible
+   *      failure; a silently wrong URL is an invisible one)
+   *
+   * When the plane moves behind a CDN/tunnel or onto an external object
+   * store, the admin corrects the row — or deletes it and the next render
+   * re-derives. Future lane note: derivation should ultimately consume
+   * avalon's own plane truth (registry/propagation) rather than the peer
+   * endpoint — ledgered in arch-object-storage.
+   */
+  private async resolveAssetsBaseUrl(): Promise<string | undefined> {
+    const existing = await this.compositionStore.configValue("assets_base_url");
+    if (existing) return existing;
+    const avalonBase = await this.compositionStore.configValue("avalon_base_url");
+    if (!avalonBase) {
+      logger.warn("assets_base_url unresolvable — neither the config row nor avalon_base_url exist; transactional asset images will render broken until configured", { tags: ["email-service"] });
+      return undefined;
+    }
+    const derived = `${avalonBase.replace(/\/+$/, "")}/api/v1/actions/serve_public_asset?key=`;
+    try {
+      await this.svcFor(ConfigEntryEntity).create({
+        key: "assets_base_url",
+        value: derived,
+        type: "string",
+        reserved: false,
+      } as never);
+      logger.info(`assets_base_url auto-derived and materialized: ${derived}`, { tags: ["email-service"] });
+    } catch (err) {
+      // Concurrent derivation race — the other writer won; the row now
+      // exists and the next read converges. Never fail a render for this.
+      logger.warn("assets_base_url derivation write-back raced — converging on next render", { tags: ["email-service"], error: (err as Error).message });
+    }
+    return derived;
+  }
+
+  /**
+   * render_template_preview business logic — the render pipeline WITHOUT
+   * dispatch: same template resolution, same variable resolution, same mjml
+   * composition as a real send. Admin-facing witness surface (S-ASSETS T8)
+   * and the future template-editor preview seam — never sends anything.
+   */
+  async renderPreview(input: { template_code: string; language_iso: string; variables?: Record<string, unknown> }): Promise<{ html: string; text: string; subject: string }> {
+    return runWithSession(actorSession("system:herald"), async () => {
+      const template = await resolveTemplateWithFallback(this.compositionStore, input.template_code, input.language_iso);
+      if (!template) throw new Error(`template '${input.template_code}' (${input.language_iso}) not found`);
+      const renderVariables = await this.resolveRenderVariables({
+        template_code: input.template_code,
+        language_iso: input.language_iso,
+        to: [],
+        request_id: "preview",
+        variables: input.variables,
+      } as SendEmailRequest);
+      const subject = Handlebars.compile(template.subject || "")(renderVariables);
+      if (template.content_mjml) {
+        const composition = await resolveComposition(this.compositionStore, template);
+        const rendered = await renderEmail(composition, renderVariables, {
+          text_override: template.text_override || undefined,
+        });
+        return { html: rendered.html, text: rendered.text, subject };
+      }
+      return {
+        html: Handlebars.compile(template.body_html || "")(renderVariables),
+        text: Handlebars.compile(template.body_text || "")(renderVariables),
+        subject,
+      };
+    });
   }
 
   /**

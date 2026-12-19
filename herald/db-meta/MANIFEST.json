@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-19T15:35:56.997Z",
+  "key_id": "dev-micha-2",
+  "issued_at": "2026-12-19T21:54:04.409Z",
   "patches": {
     "0001_herald_schema": "accb36a7ae3205509321da568d933a3b296a2db7229d43f66bd5912e5ca80604",
     "0002_seed_config": "410d8ef95ab3e96f3ccbbdb9e6bfcd62e0a8fe71ad66eb3eabc75a3955f3a73d",
@@ -49,7 +49,9 @@
     "20270102100000_sender_log_request_id": "c6ef5ad3b972c97f1ee28f9801951816426d6a11aa286176348acea12cf45bc1",
     "20270102110000_seed_transactional_communication_default_language": "1a5ea61ac972388cf9597c5d1e489b784e65d4b71912ee051f80a3d85f121bf2",
     "20270102120000_seed_support_email": "937d5dc0b32b4fd8d04ff6c85fc369fb56344865d4e617e1f530f8dc52e841a4",
-    "20270102130000_seed_kms_ceremony_share_template": "bc491a23ea7bbf1adfc324ff23f18edbe2f04d3a07ab950325a0d4bb8435d4de"
+    "20270102130000_seed_kms_ceremony_share_template": "bc491a23ea7bbf1adfc324ff23f18edbe2f04d3a07ab950325a0d4bb8435d4de",
+    "20270104100000_sassets_avalon_base_url_and_template_migration": "d36062ef341df42bd765006d234b632ac034bcc9a72fa05d67b9cf13fd4a745b",
+    "20270104110000_sassets_sections_migration": "7b718744237a0c4bf62427a5ca98eb91cacb791112b417414935a7a3d1054477"
   },
-  "signature": "j5nc8/UxldyvPRTpbkC5q7ga6y/xngB+5sOPnewFYRRQfC+nf8IQcJY1sOlotLnyOEIa3hMt6UXgt0m48GZnAw=="
+  "signature": "ykaGBANcY/HhrgYtk35rgpd+6xUBqXAOptg4V3VDaeCXhqg3t4dhKtMQEFzZfaQPPFwSPeaOBPEt56PbIkTJBA=="
 }

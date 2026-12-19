@@ -102,7 +102,13 @@ async function main(): Promise<void> {
     // credential IS the authentication (SigV4 fail-closed inside), so the
     // platform internal-provenance wall must not ask it for service-to-service
     // signatures — no M2M client could ever carry one.
-    identityExemptPaths: [/^\/s3(\/|$)/],
+    // serve_public_asset joins the exemption for the same structural reason
+    // (S-ASSETS): the mail client fetching a published asset is anonymous
+    // internet traffic by construction — it carries no platform identity and
+    // never could. The route IS the security boundary: active-status check,
+    // frozen-version TOCTOU scan re-check, sha256 integrity witness,
+    // enumeration indistinguishability. Obscurity is never the defense.
+    identityExemptPaths: [/^\/s3(\/|$)/, /^\/api\/v1\/actions\/serve_public_asset$/],
 
     onReady: async (ctx) => {
       // FLE mesh boot sync (CRM precedent) — after the factory boot wired the

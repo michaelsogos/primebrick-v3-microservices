@@ -21,6 +21,7 @@ import { s3SurfaceRoutes } from "./controllers/http/s3-route.js";
 import { moduleAssetsRoutes } from "./controllers/http/module-assets-route.js";
 import { vaultWriteRoutes } from "./controllers/http/vault-write-route.js";
 import { vaultActionRoutes } from "./controllers/http/vault-actions-route.js";
+import { publicAssetsActionRoutes } from "./controllers/http/public-assets-route.js";
 
 export const avalonRouteHandler = makeServiceRoutes({
   schemas: OWNED_SCHEMAS,
@@ -37,5 +38,5 @@ export const avalonRouteHandler = makeServiceRoutes({
     ...avalonEntityDecls.map((d) => ({ name: d.spec?.tag ?? d.entityName, description: d.spec?.label ?? d.entityName })),
   ],
   entities: avalonEntityDecls,
-  rpc: [configEntryRoutes, bytepathActionRoutes, credentialActionRoutes, s3SurfaceRoutes, moduleAssetsRoutes, vaultWriteRoutes, vaultActionRoutes],
+  rpc: [configEntryRoutes, bytepathActionRoutes, credentialActionRoutes, s3SurfaceRoutes, moduleAssetsRoutes, vaultWriteRoutes, vaultActionRoutes, publicAssetsActionRoutes],
 });
