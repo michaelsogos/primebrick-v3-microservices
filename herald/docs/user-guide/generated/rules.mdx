@@ -1,0 +1,107 @@
+---
+title: Notification rules
+description: List, search and manage all notification rules.
+entity: notification_rule
+---
+
+List, search and manage all notification rules.
+
+Each row shows the Name, the When this event happens, the Channel, the Template to use.
+
+The page is visible with the `access.system.herald.rules` grant.
+
+## Pages routes
+
+- `/system/herald/rules` — List, search and manage all notification rules. *(this page)*
+- `/system/herald/rules/create` — Create a new notification rule.
+- `/system/herald/rules/{uuid}` — View and edit an existing notification rule.
+
+## What you can do here
+
+### How to create a new notification rule
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Name**, **event Subject**, **template Code**, **Fixed language**, **filter Json**.
+3. Click **Save** — the new notification rule is created.
+
+### How to edit a notification rule
+1. Open the row actions menu on the notification rule and click **Edit**.
+2. Update the fields — required: **Name**, **event Subject**, **template Code**, **Fixed language**, **filter Json**.
+3. Click **Save** — the changes to the notification rule are saved.
+
+### How to delete a notification rule
+1. Open the row actions menu on the notification rule and click **Delete**.
+2. Confirm the deletion in the dialog — the notification rule is soft-deleted and can be restored.
+
+### How to restore a deleted notification rule
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the notification rule and click **Restore**.
+3. Confirm in the dialog — the notification rule is active again.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Name** | yes | yes | yes |  |
+| **When this event happens** | yes | yes | yes |  |
+| **Channel** | yes | yes | yes |  |
+| **Template to use** | yes | yes | yes |  |
+| **Language choice** | no | yes | yes |  |
+| **Fixed language** | no | yes | yes |  |
+| **Who receives the notification** | no | yes | yes |  |
+| **Template values** | no | yes | yes |  |
+| **Only when** | no | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **system key** | no | yes | yes |  |
+
+- The Name column is shown by default and can be sorted and filtered.
+- The When this event happens column is shown by default and can be sorted and filtered.
+- The Channel column is shown by default and can be sorted and filtered.
+- The Template to use column is shown by default and can be sorted and filtered.
+- The Language choice column is hidden by default and can be sorted and filtered.
+- The Fixed language column is hidden by default and can be sorted and filtered.
+- The Who receives the notification column is hidden by default and can be sorted and filtered.
+- The Template values column is hidden by default and can be sorted and filtered.
+- The Only when column is hidden by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The system key column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `herald.notification_rule.create.single` | Creates a new notification rule | no |
+| **update** | ENABLED | `herald.notification_rule.update.single` | Opens the notification rule for editing | no |
+| **delete** | ENABLED | `herald.notification_rule.delete.single` | Marks the notification rule as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `herald.notification_rule.restore.single` | Brings a soft-deleted notification rule back | no |
+| **purge** | DISABLED | — | Removes the notification rule forever | no |
+| **audit history** | DISABLED | — | Shows the change history of the notification rule | no |
+
+- Creating a new notification rule is available on this page — the create action opens the create form in the same tab and it requires the `herald.notification_rule.create.single` permission.
+- Editing a notification rule is available on this page — the row action opens the record in the same tab and it requires the `herald.notification_rule.update.single` permission.
+- Soft-deleting a notification rule is available on this page — marks the notification rule as deleted but keeps it so it can be restored and it requires the `herald.notification_rule.delete.single` permission.
+- Restoring a soft-deleted notification rule is available on this page — brings a soft-deleted notification rule back and it requires the `herald.notification_rule.restore.single` permission.
+- Permanently deleting a notification rule is not available on this page — no permission is declared for it on notification rules.
+- Viewing the change history of a notification rule is not available on this page — no permission is declared for it on notification rules.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected notification rules as deleted | no |
+| **restore** | DISABLED | — | Restores the selected notification rules | no |
+| **duplicate** | DISABLED | — | Duplicates the selected notification rules | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected notification rules is not available on this page — no permission is declared for it on notification rules.
+- Restoring the selected notification rules is not available on this page — no permission is declared for it on notification rules.
+- Duplicating the selected notification rules is not available on this page — no permission is declared for it on notification rules.
+- Exporting the list is not available on this page — no permission is declared for it on notification rules.
+
+## Doc references
+
+- [Rules Create](/docs/user-guide/generated/rules-create)
+- [Rules Edit](/docs/user-guide/generated/rules-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

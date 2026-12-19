@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-24T19:12:10.323Z",
+  "generatedAt": "2026-12-18T09:30:14.140Z",
   "source": "entities",
   "tables": {
     "ai.docs_kb": {
@@ -295,7 +295,7 @@
           "isUnique": true,
           "isPostgresIdentity": false,
           "propertyKey": "dtype",
-          "isNullable": true
+          "isNullable": false
         },
         "engine_type": {
           "name": "engine_type",
@@ -307,7 +307,7 @@
           "isPostgresIdentity": false,
           "propertyKey": "engine_type",
           "isNullable": false,
-          "defaultSql": "'webllm'"
+          "defaultSql": "'onnx'"
         },
         "name": {
           "name": "name",
@@ -689,13 +689,13 @@
         "dtype": {
           "name": "dtype",
           "ordinalPosition": 11,
-          "dataType": "varchar(40)",
-          "typname": "varchar(40)",
+          "dataType": "varchar(20)",
+          "typname": "varchar(20)",
           "isPrimaryKey": false,
           "isUnique": true,
           "isPostgresIdentity": false,
           "propertyKey": "dtype",
-          "isNullable": true
+          "isNullable": false
         },
         "name": {
           "name": "name",
@@ -1491,136 +1491,6 @@
         "parentRefColumn": "uuid"
       }
     },
-    "ai.ai_feedback": {
-      "kind": "table",
-      "schema": "ai",
-      "name": "ai_feedback",
-      "entityClassName": "AiFeedbackEntity",
-      "columns": {
-        "created_at": {
-          "name": "created_at",
-          "ordinalPosition": 1,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "created_at",
-          "isNullable": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "created_by": {
-          "name": "created_by",
-          "ordinalPosition": 2,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "created_by",
-          "isNullable": false,
-          "defaultSql": "'system'"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "ordinalPosition": 3,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "updated_at",
-          "isNullable": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "ordinalPosition": 4,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "updated_by",
-          "isNullable": false,
-          "defaultSql": "'system'"
-        },
-        "version": {
-          "name": "version",
-          "ordinalPosition": 5,
-          "dataType": "int4",
-          "typname": "int4",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "version",
-          "isNullable": false,
-          "defaultSql": "1"
-        },
-        "uuid": {
-          "name": "uuid",
-          "ordinalPosition": 6,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "isPrimaryKey": true,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "uuid",
-          "isNullable": false,
-          "defaultSql": "uuidv7()"
-        },
-        "message_uuid": {
-          "name": "message_uuid",
-          "ordinalPosition": 7,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "message_uuid",
-          "isNullable": false
-        },
-        "conversation_uuid": {
-          "name": "conversation_uuid",
-          "ordinalPosition": 8,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "conversation_uuid",
-          "isNullable": true
-        },
-        "rating": {
-          "name": "rating",
-          "ordinalPosition": 9,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "rating",
-          "isNullable": false
-        },
-        "comment": {
-          "name": "comment",
-          "ordinalPosition": 10,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "comment",
-          "isNullable": true
-        }
-      },
-      "partitionChildOf": {
-        "parentTable": "ai_conversations",
-        "parentSchema": "ai",
-        "refColumn": "conversation_uuid",
-        "parentRefColumn": "uuid"
-      }
-    },
     "ai.ai_telemetry": {
       "kind": "table",
       "schema": "ai",
@@ -2022,8 +1892,8 @@
         "revive_every": {
           "name": "revive_every",
           "ordinalPosition": 19,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
@@ -2033,8 +1903,8 @@
         "revive_grace": {
           "name": "revive_grace",
           "ordinalPosition": 20,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,

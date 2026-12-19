@@ -7,3 +7,10 @@
 
 # dev-hot logs + deploy artifacts
 temp/
+
+# python bricks — bytecode, venvs, packaging artifacts
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/*.egg-info/
+py-*/db-meta/.signing-key

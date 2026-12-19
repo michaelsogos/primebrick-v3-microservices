@@ -1,0 +1,80 @@
+---
+title: Runs
+description: List, search and manage all job runs.
+entity: job_run
+---
+
+List, search and manage all job runs.
+
+Each row shows the Trigger, the Status, the Started at, the Finished at, the Duration, the Error Code, the Redeliveries, the Fire #, the Report.
+
+The page is visible with the `access.system.chancellor.job_runs` grant.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Trigger** | yes | yes | yes |  |
+| **Status** | yes | yes | yes |  |
+| **Scheduler** | no | yes | yes |  |
+| **Duration** | yes | yes | yes |  |
+| **Source Queue** | no | yes | yes |  |
+| **Destination Event** | no | yes | yes |  |
+| **Run As** | no | yes | yes |  |
+| **Error Code** | yes | yes | yes |  |
+| **Redeliveries** | yes | yes | yes |  |
+| **Fire #** | yes | yes | no |  |
+| **Report** | yes | yes | no |  |
+| **UUID** | no | yes | yes |  |
+
+- The Trigger column is shown by default and can be sorted and filtered.
+- The Status column is shown by default and can be sorted and filtered.
+- The Scheduler column is hidden by default and can be sorted and filtered.
+- The Duration column is shown by default and can be sorted and filtered.
+- The Source Queue column is hidden by default and can be sorted and filtered.
+- The Destination Event column is hidden by default and can be sorted and filtered.
+- The Run As column is hidden by default and can be sorted and filtered.
+- The Error Code column is shown by default and can be sorted and filtered.
+- The Redeliveries column is shown by default and can be sorted and filtered.
+- The Fire # column is shown by default and can be sorted but not filtered.
+- The Report column is shown by default and can be sorted but not filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | DISABLED | — | Creates a new job run | no |
+| **update** | DISABLED | — | Opens the job run for editing | no |
+| **delete** | DISABLED | — | Marks the job run as deleted but keeps it so it can be restored | no |
+| **restore** | DISABLED | — | Brings a soft-deleted job run back | no |
+| **purge** | DISABLED | — | Removes the job run forever | no |
+| **audit history** | DISABLED | — | Shows the change history of the job run | no |
+
+- Creating a new job run is not available on this page — no permission is declared for it on job runs.
+- Editing a job run is not available on this page — no permission is declared for it on job runs.
+- Soft-deleting a job run is not available on this page — no permission is declared for it on job runs.
+- Restoring a soft-deleted job run is not available on this page — no permission is declared for it on job runs.
+- Permanently deleting a job run is not available on this page — no permission is declared for it on job runs.
+- Viewing the change history of a job run is not available on this page — no permission is declared for it on job runs.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected job runs as deleted | no |
+| **restore** | DISABLED | — | Restores the selected job runs | no |
+| **duplicate** | DISABLED | — | Duplicates the selected job runs | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected job runs is not available on this page — no permission is declared for it on job runs.
+- Restoring the selected job runs is not available on this page — no permission is declared for it on job runs.
+- Duplicating the selected job runs is not available on this page — no permission is declared for it on job runs.
+- Exporting the list is not available on this page — no permission is declared for it on job runs.
+
+## Doc references
+
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

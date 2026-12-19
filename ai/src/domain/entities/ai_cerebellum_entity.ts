@@ -9,10 +9,15 @@
  * enabled cerebellum rows for (assistant_key, model_id); the selected row's
  * non-NULL values override the model defaults, NULLs inherit.
  *
- * The assistant's dedicated tuning for a model is auto-selected on open —
- * the (assistant_key, model_id) pair is unique, so at most one enabled row
- * exists per pair. There is no per-cerebellum "default" — the defaults live
- * on the model (`ai_models`), cerebellum rows are only overrides.
+ * The assistant's dedicated tuning for a model variant is auto-selected on
+ * open — the (assistant_key, model_id, dtype) triple is unique, so at most
+ * one enabled row exists per triple. There is no per-cerebellum "default" —
+ * the defaults live on the model (`ai_models`), cerebellum rows are only
+ * overrides.
+ *
+ * `name` is server-owned: the assistant display-name i18n key derived
+ * from `assistant_key` (`app.smart.<assistant_key>.ai.cerebellum_name`),
+ * overwritten by the service on every write — never client-authored.
  *
  * `test_scores` stores per-tuning measurements keyed by test case so the
  * harness can rank tunings independently of the model-level scores.
@@ -61,15 +66,16 @@ export class AiCerebellumEntity
   @Column({ length: 100, nullable: false })
   model_id: string;
 
-  /** Model variant dtype (e.g. `q4f16`); NULL = WebLLM variant
-   *  (quantization encoded in model_id). Mirrors ai_models.dtype —
-   *  (model_id, dtype) identifies the catalog variant; the runtime key is
-   *  `<model_id>#<dtype>` (modelVariantKey()). */
+  /** Model variant dtype (e.g. `q4f16`) — mandatory: a cerebellum binding is
+   *  to a (model_id, dtype) catalog variant, dtype is identity here, never an
+   *  inherited/optional tuning value. Mirrors ai_models.dtype; the runtime key
+   *  is `<model_id>#<dtype>` (modelVariantKey()). */
   @Unique("ai_cerebellum_assistant_model_dtype_uq", 2)
-  @Column({ length: 40, nullable: true })
-  dtype?: string;
+  @Column({ length: 20, nullable: false })
+  dtype: string;
 
-  /** Tuning name shown in the footer dropdown (e.g. `default`, `precise`). */
+  /** Assistant display-name i18n key — server-derived from `assistant_key`
+   *  on every write, never client-authored. */
   @Column({ length: 80, nullable: false })
   name: string;
 

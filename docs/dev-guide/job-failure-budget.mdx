@@ -1,0 +1,60 @@
+---
+title: Job failure budget & suspension
+description: How job-handler suspends chronically failing triggers, classifies the cause, and restores them
+---
+
+# Job failure budget & suspension
+
+Job-trigger executions are recorded as rows in `job.job_runs`. When a trigger
+accumulates **5 consecutive terminal failures** (a success or a non-counting
+row breaks the chain), job-handler **suspends the trigger**: the system sets
+`suspended_at` / `suspended_reason` on the `job_trigger` row through the
+governed DomainService pipeline with actor `system:failure-budget`.
+
+Suspension is **system-imposed** — never a user action:
+
+- event-driven triggers stop consuming events (no per-event skipped rows —
+  the audit is the suspended state plus the original failure chain);
+- schedule-bearing triggers are not armed and do not fire;
+- the event emitter itself never stops publishing.
+
+## Failure classes
+
+`suspended_reason` is the composite `<class>:<error_code>`. The class decides
+how the trigger can be re-enabled:
+
+| class | meaning | restore path |
+|---|---|---|
+| `transient` | infrastructure-level failure (e.g. `DISPATCH_TIMEOUT`) | automatic on service re-registration, or manual resume |
+| `job_fault` | the target job itself is failing | automatic on re-registration, or manual resume |
+| `platform_crypto` | message-envelope cryptography failures (`MESSAGE_*` codes) | reseal/redeploy cure — automatic on re-registration |
+| `identity_config` | auth/actor misconfiguration (`AUTH_*` codes) | **only** editing the trigger configuration — manual resume is rejected with guidance |
+
+## Delivery-exhaustion cause chain
+
+JetStream delivery-budget exhaustion terminates as
+`MESSAGE_DELIVERY_EXHAUSTED` — an umbrella state, not a cause. At exhaustion
+the transport inspects the terminal error: when it provably carries a
+self-classifying `MESSAGE_*` code at message head, the detail embeds
+`cause:<CODE>`; unproven errors stay bare and are never re-labelled. The
+failure budget classifies exhaustion rows by the embedded cause — a
+crypto-caused exhaustion attributes `platform_crypto`, never `job_fault`.
+
+## Restore surfaces
+
+- **Automatic on re-registration** — when a service re-announces itself on
+  the bus, triggers targeting it in the auto-restorable classes are cleared
+  in one atomic write.
+- **Automatic on contract change** — materialize drift-writes fuse the
+  suspension clear into the same write.
+- **Manual** — `POST /api/v1/actions/resume-trigger` with body `{ uuid }`
+  (the entity_op `row_key` contract — the trigger row's only identity
+  field). Exposed as the row action on the triggers list. Rejected for
+  `identity_config` suspensions and for non-suspended triggers.
+- **Edit** — a user edit of the trigger configuration clears an
+  `identity_config` suspension in the same write: the edit IS the cure.
+
+Users can never forge or set suspension state directly — writes carrying
+`suspended_at`/`suspended_reason` are rejected at the entity hook. Only the
+system actor may set them; a user-authorized clear is allowed solely through
+the restore surfaces above.

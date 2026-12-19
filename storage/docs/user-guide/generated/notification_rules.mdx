@@ -1,0 +1,109 @@
+---
+title: Notification rules
+description: List, search and manage all notification rules.
+entity: notification_rule
+---
+
+List, search and manage all notification rules.
+
+Each row shows the Event, the Channel, the Scope, the Email recipient, the User recipient, the Namespace, the Label, plus the status flags Active.
+
+The page is visible with the `access.system.storage.notification_rules` grant.
+
+## Pages routes
+
+- `/system/storage/notification_rules` — List, search and manage all notification rules. *(this page)*
+- `/system/storage/notification_rules/create` — Create a new notification rule.
+- `/system/storage/notification_rules/{uuid}` — View and edit an existing notification rule.
+
+## What you can do here
+
+### How to create a new notification rule
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Event**, **Channel**, **Scope**, **Active**.
+3. Click **Save** — the new notification rule is created.
+
+### How to edit a notification rule
+1. Open the row actions menu on the notification rule and click **Edit**.
+2. Update the fields — required: **Event**, **Channel**, **Scope**, **Active**.
+3. Click **Save** — the changes to the notification rule are saved.
+
+### How to delete a notification rule
+1. Open the row actions menu on the notification rule and click **Delete**.
+2. Confirm the deletion in the dialog — the notification rule is soft-deleted and can be restored.
+
+### How to restore a deleted notification rule
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the notification rule and click **Restore**.
+3. Confirm in the dialog — the notification rule is active again.
+
+### How to view the change history of a notification rule
+1. Open the row actions menu on the notification rule and click **Audit history**.
+2. The version history of the notification rule will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Event** | yes | yes | yes |  |
+| **Channel** | yes | yes | yes |  |
+| **Scope** | yes | yes | yes |  |
+| **Active** | yes | yes | yes |  |
+| **Email recipient** | yes | yes | yes |  |
+| **User recipient** | yes | yes | yes |  |
+| **Namespace** | yes | yes | yes |  |
+| **Label** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **org uuid** | no | yes | yes |  |
+
+- The Event column is shown by default and can be sorted and filtered.
+- The Channel column is shown by default and can be sorted and filtered.
+- The Scope column is shown by default and can be sorted and filtered.
+- The Active column is shown by default and can be sorted and filtered.
+- The Email recipient column is shown by default and can be sorted and filtered.
+- The User recipient column is shown by default and can be sorted and filtered.
+- The Namespace column is shown by default and can be sorted and filtered.
+- The Label column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The org uuid column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `storage.notification_rule.create.single` | Creates a new notification rule | no |
+| **update** | ENABLED | `storage.notification_rule.update.single` | Opens the notification rule for editing | no |
+| **delete** | ENABLED | `storage.notification_rule.delete.single` | Marks the notification rule as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `storage.notification_rule.restore.single` | Brings a soft-deleted notification rule back | no |
+| **purge** | DISABLED | — | Removes the notification rule forever | no |
+| **audit history** | ENABLED | `storage.notification_rule.read.audit` | Shows the change history of the notification rule | no |
+
+- Creating a new notification rule is available on this page — the create action opens the create form in the same tab and it requires the `storage.notification_rule.create.single` permission.
+- Editing a notification rule is available on this page — the row action opens the record in the same tab and it requires the `storage.notification_rule.update.single` permission.
+- Soft-deleting a notification rule is available on this page — marks the notification rule as deleted but keeps it so it can be restored and it requires the `storage.notification_rule.delete.single` permission.
+- Restoring a soft-deleted notification rule is available on this page — brings a soft-deleted notification rule back and it requires the `storage.notification_rule.restore.single` permission.
+- Permanently deleting a notification rule is not available on this page — no permission is declared for it on notification rules.
+- Viewing the change history of a notification rule is available on this page — every notification rule keeps a full version history and it requires the `storage.notification_rule.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `storage.notification_rule.delete.bulk` | Marks the selected notification rules as deleted | no |
+| **restore** | ENABLED | `storage.notification_rule.restore.bulk` | Restores the selected notification rules | no |
+| **duplicate** | DISABLED | — | Duplicates the selected notification rules | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected notification rules is available on this page — marks the selected notification rules as deleted and it requires the `storage.notification_rule.delete.bulk` permission.
+- Restoring the selected notification rules is available on this page — restores the selected notification rules and it requires the `storage.notification_rule.restore.bulk` permission.
+- Duplicating the selected notification rules is not available on this page — no permission is declared for it on notification rules.
+- Exporting the list is not available on this page — no permission is declared for it on notification rules.
+
+## Doc references
+
+- [Notification Rules Create](/docs/user-guide/generated/notification_rules-create)
+- [Notification Rules Edit](/docs/user-guide/generated/notification_rules-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

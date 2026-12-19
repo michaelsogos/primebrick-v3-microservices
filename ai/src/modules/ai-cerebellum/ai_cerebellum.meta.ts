@@ -3,7 +3,7 @@
  * `GET /api/v1/entities/ai_cerebellum/meta`.
  */
 
-import type { EntityMeta } from "../shared/entity-meta-types.js";
+import type { EntityMeta } from "@primebrick/sdk";
 import { listColumnKeys } from "@primebrick/sdk";
 import { withColumnConstraints } from "@primebrick/dal-pg";
 import { AiCerebellumEntity } from "../../domain/entities/ai_cerebellum_entity.js";
@@ -16,7 +16,6 @@ export const aiCerebellumMeta: EntityMeta = withColumnConstraints({
   entity: "ai_cerebellum",
   translation_key: "ai_cerebellum",
   entities_ns: "ai",
-  title_key: "ai.entities.ai_cerebellum.title",
   uid: "uuid",
   display_field: "assistant_key",
   columns: AI_CEREBELLUM_LIST_COLUMNS,

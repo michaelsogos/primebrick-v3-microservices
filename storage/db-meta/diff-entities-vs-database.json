@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-17T10:35:15.758Z",
+  "onlyInEntityTables": [
+    "storage.s3_credentials_pii",
+    "storage.vault_entries",
+    "storage.crypto_keys"
+  ],
+  "onlyInDatabaseTables": [],
+  "tables": {
+    "storage.object_versions": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [
+        {
+          "column": "sha256",
+          "entityComparable": "raw:char(64)",
+          "databaseComparable": "char",
+          "entityType": "char(64)",
+          "databaseType": "bpchar",
+          "entityTypname": "char(64)",
+          "databaseTypname": "bpchar"
+        }
+      ],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "object_versions_physical_uq",
+        "object_versions_object_seq_uq",
+        "object_versions_scan_idx"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [
+        "object_versions_object_uuid_fkey"
+      ],
+      "foreignKeyMismatches": []
+    },
+    "storage.access_tickets": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [
+        {
+          "column": "token_hash",
+          "entityComparable": "raw:char(64)",
+          "databaseComparable": "char",
+          "entityType": "char(64)",
+          "databaseType": "bpchar",
+          "entityTypname": "char(64)",
+          "databaseTypname": "bpchar"
+        }
+      ],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "access_tickets_token_uq",
+        "access_tickets_expiry_idx"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [
+        "access_tickets_namespace_uuid_fkey",
+        "access_tickets_object_uuid_fkey",
+        "access_tickets_object_version_uuid_fkey"
+      ],
+      "foreignKeyMismatches": []
+    },
+    "storage.public_assets": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [
+        {
+          "column": "sha256",
+          "entityComparable": "raw:char(64)",
+          "databaseComparable": "char",
+          "entityType": "char(64)",
+          "databaseType": "bpchar",
+          "entityTypname": "char(64)",
+          "databaseTypname": "bpchar"
+        }
+      ],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "public_assets_path_live_uq"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [
+        "public_assets_object_uuid_fkey",
+        "public_assets_object_version_uuid_fkey"
+      ],
+      "foreignKeyMismatches": []
+    }
+  }
+}

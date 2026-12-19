@@ -13,7 +13,7 @@
   "scripts": {
     "predev": "pnpm check:standards && pnpm check:vendor-drift && pnpm check:types && node ../scripts/check-i18n-docs.mjs",
     "version:auto": "node ../scripts/version-sync.mjs",
-    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm check:vendor-drift && pnpm db:check && pnpm generate:docs",
+    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm check:vendor-drift && pnpm db:check && pnpm generate:docs && pnpm generate:licenses",
     "dev": "node ../scripts/dev-hot.mjs",
     "db:migrate": "bun scripts/database-patch-apply.ts",
     "db:seed:customers": "bun scripts/seed-customers.ts",
@@ -29,7 +29,8 @@
     "db:check": "bun scripts/database-patch-check.ts",
     "deploy": "node ../scripts/deploy-service.mjs crm",
     "db:meta:compare": "bun scripts/database-patch-compare.ts",
-    "check:vendor-drift": "bun ../../primebrick-v3-sdk/tools/check-vendor-drift.ts"
+    "check:vendor-drift": "bun ../../primebrick-v3-sdk/tools/check-vendor-drift.ts",
+    "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/crm --artifact us-crm-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out ."
   },
   "dependencies": {
     "@primebrick/dal-pg": "workspace:*",

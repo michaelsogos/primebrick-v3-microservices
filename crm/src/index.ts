@@ -24,7 +24,7 @@ import {
   pgServerBanner,
 } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
-import { initDal, getDal, OWNED_SCHEMAS } from "./db/dal.js";
+import { initDal, getDal, syncCrmMesh, OWNED_SCHEMAS , wireCrmRotationSweep} from "./db/dal.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { ConfigRepositoryAdapter } from "./adapters/config-repository-adapter.js";
 import { HealthCheckAdapter } from "./adapters/health-check-adapter.js";
@@ -103,6 +103,11 @@ async function main(): Promise<void> {
     routeHandler: compositeRouteHandler,
 
     onReady: async () => {
+      // FLE mesh boot sync (piece 11 anatomy point 3) — after the factory
+      // boot wired the Redis cache; fail-closed covers the window before it.
+      await syncCrmMesh();
+      // piece-10 fork-C rotation sweep wiring — boot self-heal + event liveness
+      await wireCrmRotationSweep();
       // PoC fake-event emitter — publishes canned/overridable payloads on
       // the declared crm.* event subjects, forwarding caller auth so
       // user-lane rules can arm. Removed when real sales logic emits them.

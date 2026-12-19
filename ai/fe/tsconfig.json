@@ -11,5 +11,10 @@
     "resolveJsonModule": true,
     "types": ["svelte"]
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  // brain-worker-entry is a vite build-only entry (never imported by the app
+  // graph): it pulls @huggingface/transformers types into the program, which
+  // hit a typescript-6 × svelte-check incompatibility (forEachResolvedModule).
+  // The worker build itself is its verification — vite compiles it strictly.
+  "exclude": ["src/brain-worker-entry.ts"]
 }

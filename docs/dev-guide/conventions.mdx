@@ -85,11 +85,14 @@ curl -X POST -H "Authorization: Bearer <jwt>" \
 Non-CRUD business actions:
 
 ```
-POST   /api/v1/actions/send-email                 → send an email using a template
-POST   /api/v1/actions/test-provider-connection   → test a provider's API key
+POST   /api/v1/actions/send_email                 → send an email using a template
+POST   /api/v1/actions/test_provider_connection   → test a provider's API key
 ```
 
-- `:action` is a snake_case verb-noun.
+- `:action` is a snake_case verb-noun — one doctrine, no exceptions:
+  kebab-case action names are illegal (ratified 2026-12-18, Batch D3).
+  Entities, permissions, JSON fields and action paths share the single
+  snake_case namespace, so a name greps cleanly across every layer.
 - These are NOT exposed as MCP generic CRUD tools.
 
 ### Webhooks (`/webhook` or `/webhook/:identifier`)
@@ -104,13 +107,28 @@ POST   /webhook/brevo                              → Brevo-specific webhook
 - Webhooks use API key authentication, NOT JWT.
 - Webhook paths do NOT use the `/api/v1/` prefix.
 
-### System / Health
+### Infrastructure routes (the third species — closed list)
+
+A service's HTTP surface has exactly three species: `entities/`, `actions/`,
+and **infra**. Infra routes are mechanically necessary transport, never
+business logic and never entity data — they exist because the architecture
+cannot function without them, and the list is closed: adding one is a
+governance decision, never a convenience.
 
 ```
-GET    /health                                     → health check (public, no auth)
+GET    /health                                     → health check (public, no auth — the mesh probes it, even in degraded mode)
 GET    /api/v1/openapi.json                        → OpenAPI spec (client-shielded — the BE fetches it via internalFetch during discovery)
 GET    /api/v1/system/info                         → service info (authenticated)
+GET    /api/v1/module-assets/<file>                → the service's own compiled UI chunks (module federation: the brick serves its own pages — the shell never rebuilds when a brick ships)
+GET    /api/v1/system/docs/pack                    → service-to-service docs capability pull (mesh internal, never a FE consumer)
 ```
+
+Module-assets is a file server by construction: the JS chunk IS the compiled
+svelte page, mounted dynamically by the shell with sha256 integrity and the
+vendor handshake (`deps.json` — chunks use the shell-provided UI libs, so the
+only CSS served is the small module-owned extraction). Renaming it into the
+business taxonomy would be a lie of shape; hiding it would be an invisible
+exception. Documented necessity is neither.
 
 ### OpenAPI spec requirements
 

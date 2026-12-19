@@ -3,7 +3,7 @@
  * `GET /api/v1/entities/ai_model/meta`.
  */
 
-import type { EntityMeta } from "../shared/entity-meta-types.js";
+import type { EntityMeta } from "@primebrick/sdk";
 import { listColumnKeys } from "@primebrick/sdk";
 import { withColumnConstraints } from "@primebrick/dal-pg";
 import { AiModelEntity } from "../../domain/entities/ai_model_entity.js";
@@ -16,7 +16,6 @@ export const aiModelMeta: EntityMeta = withColumnConstraints({
   entity: "ai_model",
   translation_key: "ai_model",
   entities_ns: "ai",
-  title_key: "ai.entities.ai_model.title",
   uid: "uuid",
   display_field: "model_id",
   columns: AI_MODEL_LIST_COLUMNS,

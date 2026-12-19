@@ -21,9 +21,13 @@ import { AI_EVENTS } from "./events-declaration.js";
 async function main(): Promise<void> {
   await createMicroservice({
     serviceName: "ai",
+    // Vault custody (arch-vault-kms M10 V1): llm_api_key migrates out of
+    // config_entries at first boot — required=false because local mistral.rs
+    // legitimately runs keyless (the "not-required" fallback is semantic).
     // Owned schemas — service identity as code (db/dal.ts OWNED_SCHEMAS);
     // env cannot mutate it (DATABASE_SCHEMA is a boot violation).
     schemas: OWNED_SCHEMAS,
+    vaultSecrets: [{ key: "llm_api_key", required: false }],
     serviceDisplayName: "AI Assistants Management",
     labelKey: "ai.module.name",
     serviceDescription: "AI chat microservice with RAG knowledge base",

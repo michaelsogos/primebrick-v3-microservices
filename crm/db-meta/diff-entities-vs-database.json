@@ -1,7 +1,35 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-03T22:11:33.466Z",
-  "onlyInEntityTables": [],
+  "generatedAt": "2026-12-16T12:48:58.226Z",
+  "onlyInEntityTables": [
+    "crm.customers_pii",
+    "crm.local_addresses_pii",
+    "crm.customer_contacts_pii",
+    "crm.customer_consents_pii",
+    "crm.crypto_keys"
+  ],
   "onlyInDatabaseTables": [],
-  "tables": {}
+  "tables": {
+    "crm.customer_consents": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [
+        "ip",
+        "user_agent"
+      ],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "customer_consents_customer_uuid_idx"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [
+        "customer_consents_customer_uuid_fkey"
+      ],
+      "foreignKeyMismatches": []
+    }
+  }
 }

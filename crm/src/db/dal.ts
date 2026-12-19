@@ -4,7 +4,17 @@
  * enforced by assertDbEnv — the owned schema list is OWNED_SCHEMAS (`crm`).
  */
 import { getDal, type Dal } from "@primebrick/dal-pg";
-import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
+import {
+  assertDbEnv,
+  wireEntityEventEmission,
+  RedisMeshRootStore,
+  MeshDekCustody,
+  syncMeshFromInfra,
+  anchorExistsPg,
+  getRedisClient,
+  wireRotationSweep,
+} from "@primebrick/sdk";
+import { logger } from "@primebrick/sdk";
 
 /**
  * Owned PG schemas — [0] = the primary/owned schema. The single source
@@ -14,8 +24,19 @@ import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
  */
 export const OWNED_SCHEMAS = ["crm"] as const;
 
+/** FLE mesh RAM view (piece 1/11) — module singleton: constructed with zero
+ *  I/O in initDal so the custody port can ride the dal config, populated by
+ *  `syncCrmMesh()` after the factory boot wires the Redis cache. */
+let meshStore: RedisMeshRootStore | null = null;
+
 export async function initDal(): Promise<void> {
   const { url } = assertDbEnv();
+
+  // FLE custody wiring (piece 4 Q4.3 ratified): the port is constructed
+  // I/O-free and injected into the dal config — the write path resolves
+  // per-record DEKs through it. The mesh store fills at sync time; until
+  // then every secured write fails closed, exactly as F11.3 binds.
+  meshStore = new RedisMeshRootStore();
 
   getDal({
     connectionString: url,
@@ -23,9 +44,37 @@ export async function initDal(): Promise<void> {
     max: 10,
     statementTimeoutMs: 30000,
     applicationName: "primebrick-crm",
+    fieldKeyCustody: new MeshDekCustody(meshStore),
   });
 
   await wireEntityEventEmission(getDal(), "crm");
+}
+
+/** Mesh boot sync — pull the rendezvous root + the PG-metadata anchor-seal
+ *  fact into the RAM view. Best-effort by design (piece 1 economics): a
+ *  failed sync never crashes the boot — non-secured traffic is untouched,
+ *  secured writes keep failing closed until a sync succeeds. Idempotent
+ *  and monotonic: safe to re-run on hint events. */
+export async function syncCrmMesh(): Promise<void> {
+  const redis = getRedisClient();
+  if (redis === null || meshStore === null) {
+    logger.warn("crm mesh sync skipped — redis cache or mesh store unavailable", { tags: ["crm", "fle"] });
+    return;
+  }
+  try {
+    const outcome = await syncMeshFromInfra(meshStore, {
+      redisGet: async (key) => redis.get(key),
+      anchorExists: () =>
+        anchorExistsPg(async (sql, params) => {
+          // standards-exempt: getPool — mesh anchorExistsPg execute port: infra seam mirroring the migration-engine sanctioned pattern
+          const r = await getDal().getPool().query(sql, params);
+          return { rows: r.rows as unknown[] };
+        }),
+    });
+    logger.info("crm mesh sync resolved", { tags: ["crm", "fle"], ...outcome });
+  } catch (err) {
+    logger.warn("crm mesh sync failed — custody stays fail-closed until a sync succeeds", { tags: ["crm", "fle"], error: err });
+  }
 }
 
 export { getDal } from "@primebrick/dal-pg";
@@ -39,4 +88,23 @@ export { getDal } from "@primebrick/dal-pg";
  */
 export function dalInfra(): Dal {
   return getDal();
+}
+
+/** Rotation sweep wiring — the piece-10 fork-C composition (boot self-heal
+ *  + event-driven liveness) shared identically across every FLE owner
+ *  service. Called once from onReady after the mesh boot sync; internal
+ *  triggers are fire-and-forget convergence, never boot-blocking (mixed-
+ *  generation reads are a legal steady state — piece 10.7). */
+export async function wireCrmRotationSweep(): Promise<void> {
+  if (meshStore === null) return;
+  await wireRotationSweep({
+    schema: "crm",
+    meshStore,
+    execute: async (sql, params) => {
+      // standards-exempt: getPool — rotation sweep executor port: infra custody seam mirroring the anchorExistsPg sanctioned pattern
+      const r = await getDal().getPool().query(sql, params as never[]);
+      return { rows: r.rows as Record<string, unknown>[] };
+    },
+    syncMesh: syncCrmMesh,
+  });
 }

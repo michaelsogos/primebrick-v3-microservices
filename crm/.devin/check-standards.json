@@ -33,7 +33,13 @@
     },
     "findall-exposure": {
       "allowPaths": [
-        "adapters/config-repository-adapter.ts"
+        "adapters/config-repository-adapter.ts",
+        "modules/customers/anonymize-op.ts"
+      ]
+    },
+    "raw-query": {
+      "allowPaths": [
+        "db/dal.ts"
       ]
     }
   },

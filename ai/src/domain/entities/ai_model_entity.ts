@@ -1,8 +1,10 @@
 /**
- * `ai_models` — catalog of WebLLM models available for browser-local AI features.
+ * `ai_models` — catalog of model variants available for browser-local AI features.
  *
- * Each row describes a single WebLLM model with its exact `model_id` (the string
- * passed to `CreateMLCEngine`), a user-facing display name, a power level
+ * Each row describes a single model variant: the bare HF repo id in `model_id`
+ * plus its mandatory quantization `dtype` — the pair (model_id, dtype) IS the
+ * variant identity, dtype is never NULL and never encoded inside model_id.
+ * Rows also carry a user-facing display name, a power level
  * (1-5) for the UI 5-bar indicator, and the per-model sampling parameters that
  * the FE passes to `engine.chat.completions.create()` (temperature, top_p,
  * max_tokens, repetition_penalty, enable_thinking).
@@ -47,16 +49,16 @@ export class AiModelEntity
   @Column({ length: 100, nullable: false })
   model_id: string;
 
-  /** ONNX quantization dtype for Transformers.js models (e.g. `q4f16`, `fp16`, `int8`, `q8`).
-   *  NULL for WebLLM models (which encode quantization in the model_id).
-   *  Part of the variant identity: (model_id, dtype) is unique. */
+  /** Quantization dtype of this variant (e.g. `q4f16`, `fp16`, `int8`, `q8`).
+   *  Mandatory — dtype is never NULL and never embedded in `model_id`:
+   *  the pair (model_id, dtype) IS the variant identity. */
   @Unique("ai_models_model_id_dtype_uq", 1)
-  @Column({ length: 20, nullable: true })
-  dtype?: string;
+  @Column({ length: 20, nullable: false })
+  dtype: string;
 
-  /** Inference engine type: `webllm` (MLC stack) or `onnx`
-   *  (Transformers.js + onnxruntime-web). Drives the FE worker path. */
-  @Column({ length: 20, nullable: false, defaultSql: "'webllm'" })
+  /** Inference engine type: `onnx` (Transformers.js + onnxruntime-web) —
+   *  the only supported engine. Drives the FE worker path. */
+  @Column({ length: 20, nullable: false, defaultSql: "'onnx'" })
   engine_type: string;
 
   /** Short display name (e.g. `Qwen3 1.7B`) — language-neutral, not translated. */
@@ -73,7 +75,7 @@ export class AiModelEntity
 
   /** Power indicator 1-5 (1=Lowest, 5=Highest). Drives the 5-bar UI.
    *  Derived from working_set_mb via powerLevelFromWorkingSet() on the
-   *  write path; manual only when working_set_mb is unknown (webllm). */
+   *  write path; manual only when working_set_mb is unknown. */
   @Column({ pgType: "integer", nullable: false, defaultSql: "3" })
   power_level: number;
 
@@ -83,7 +85,7 @@ export class AiModelEntity
    *  (success = turn >= 4) and speed = mean per-turn score from real
    *  response_s (<=3s→5 … <=60s→1, timeout→0). >=2 timeouts of 5 turns
    *  => NOT_COMPATIBLE. power_level is not part of rank.
-   *  See docs/modules/ai-models.md for the full scoring spec. */
+   *  See src/domain/jsonb-contracts.ts for the scoring shape documentation. */
   @Column({ pgType: "float8", nullable: false, defaultSql: "1.0" })
   rank: number;
 
@@ -92,7 +94,7 @@ export class AiModelEntity
   @Column({ pgType: "jsonb", nullable: true })
   test_scores?: Record<string, AiTestScore>;
 
-  /** Whether to pass `enable_thinking: true` to WebLLM for this model. */
+  /** Whether the model supports extended thinking — passed to the runtime for this model. */
   @Column({ pgType: "boolean", nullable: false, defaultSql: "false" })
   enable_thinking: boolean;
 

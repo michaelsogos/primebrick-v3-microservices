@@ -16,11 +16,13 @@
 import { bindRemoteCtx, mountModuleContent, type ModulePageHost } from '@primebrick/ui';
 import AiSettingsPage from './AiSettingsPage.svelte';
 import DocsIndexPage from './DocsIndexPage.svelte';
+import AgenticPage from './AgenticPage.svelte';
 import type { Component } from 'svelte';
 
 const PAGES: Record<string, Component<{ ctx: ModulePageHost }>> = {
 	'/system/ai/console': AiSettingsPage,
 	'/system/ai/docs-index': DocsIndexPage,
+	'/system/ai/assistant': AgenticPage,
 };
 
 export function mountPage(el: HTMLElement, ctx: ModulePageHost) {

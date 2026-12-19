@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-24T19:12:10.332Z",
+  "generatedAt": "2026-12-18T09:30:14.149Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -531,7 +531,7 @@
           "formatType": "character varying(20)",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": true,
+          "isNullable": false,
           "isPrimaryKey": false
         },
         "engine_type": {
@@ -546,7 +546,7 @@
           "numericScale": null,
           "isNullable": false,
           "isPrimaryKey": false,
-          "defaultSql": "'webllm'::character varying"
+          "defaultSql": "'onnx'::character varying"
         },
         "execution_config": {
           "name": "execution_config",
@@ -651,7 +651,7 @@
             "model_id",
             "dtype"
           ],
-          "definition": "CREATE UNIQUE INDEX ai_models_model_id_dtype_uq ON ai.ai_models USING btree (model_id, dtype)"
+          "definition": "CREATE UNIQUE INDEX ai_models_model_id_dtype_uq ON ai.ai_models USING btree (model_id, dtype) NULLS NOT DISTINCT"
         }
       ]
     },
@@ -933,10 +933,10 @@
           "typname": "varchar",
           "typeOid": 1043,
           "typcategory": "S",
-          "formatType": "character varying(40)",
+          "formatType": "character varying(20)",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": true,
+          "isNullable": false,
           "isPrimaryKey": false
         },
         "is_compatible": {
@@ -1745,169 +1745,6 @@
         }
       ]
     },
-    "ai.ai_feedback": {
-      "kind": "table",
-      "schema": "ai",
-      "name": "ai_feedback",
-      "columns": {
-        "uuid": {
-          "name": "uuid",
-          "ordinalPosition": 2,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "typeOid": 2950,
-          "typcategory": "U",
-          "formatType": "uuid",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": true,
-          "defaultSql": "uuidv7()"
-        },
-        "message_uuid": {
-          "name": "message_uuid",
-          "ordinalPosition": 3,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "typeOid": 2950,
-          "typcategory": "U",
-          "formatType": "uuid",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false
-        },
-        "conversation_uuid": {
-          "name": "conversation_uuid",
-          "ordinalPosition": 4,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "typeOid": 2950,
-          "typcategory": "U",
-          "formatType": "uuid",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "rating": {
-          "name": "rating",
-          "ordinalPosition": 6,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false
-        },
-        "comment": {
-          "name": "comment",
-          "ordinalPosition": 7,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "ordinalPosition": 8,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "typeOid": 1184,
-          "typcategory": "D",
-          "formatType": "timestamp with time zone",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "created_by": {
-          "name": "created_by",
-          "ordinalPosition": 9,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "'system'::text"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "ordinalPosition": 10,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "typeOid": 1184,
-          "typcategory": "D",
-          "formatType": "timestamp with time zone",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "ordinalPosition": 11,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "'system'::text"
-        },
-        "version": {
-          "name": "version",
-          "ordinalPosition": 12,
-          "dataType": "int4",
-          "typname": "int4",
-          "typeOid": 23,
-          "typcategory": "N",
-          "formatType": "integer",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "1"
-        }
-      },
-      "indexes": [
-        {
-          "name": "ai_feedback_created_by_idx",
-          "using": "btree",
-          "isUnique": false,
-          "columns": [
-            "created_by"
-          ],
-          "definition": "CREATE INDEX ai_feedback_created_by_idx ON ai.ai_feedback USING btree (created_by)"
-        },
-        {
-          "name": "ai_feedback_message_uuid_idx",
-          "using": "btree",
-          "isUnique": false,
-          "columns": [
-            "message_uuid"
-          ],
-          "definition": "CREATE INDEX ai_feedback_message_uuid_idx ON ai.ai_feedback USING btree (message_uuid)"
-        }
-      ]
-    },
     "ai.ai_telemetry": {
       "kind": "table",
       "schema": "ai",
@@ -2089,7 +1926,7 @@
           "numericScale": null,
           "isNullable": false,
           "isPrimaryKey": false,
-          "defaultSql": "now()"
+          "defaultSql": "clock_timestamp()"
         }
       },
       "indexes": [
@@ -2383,7 +2220,7 @@
           "typname": "varchar",
           "typeOid": 1043,
           "typcategory": "S",
-          "formatType": "character varying(30)",
+          "formatType": "character varying(40)",
           "numericPrecision": null,
           "numericScale": null,
           "isNullable": true,
@@ -2396,7 +2233,7 @@
           "typname": "varchar",
           "typeOid": 1043,
           "typcategory": "S",
-          "formatType": "character varying(30)",
+          "formatType": "character varying(40)",
           "numericPrecision": null,
           "numericScale": null,
           "isNullable": true,

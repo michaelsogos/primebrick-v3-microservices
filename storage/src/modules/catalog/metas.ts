@@ -1,0 +1,262 @@
+/**
+ * Entity metadata for the storage catalog entities — returned by
+ * GET /api/v1/entities/<entity>/meta. Pure data, no logic.
+ * entities_ns "storage": the module OWNS storage.entities.* label keys
+ * (seeded in storage.translations by the module's own patches).
+ */
+import type { EntityMeta } from "@primebrick/sdk";
+import { withColumnConstraints } from "@primebrick/dal-pg";
+import {
+  NamespaceEntity,
+  ObjectEntity,
+  ObjectVersionEntity,
+  ObjectGrantEntity,
+  AccessTicketEntity,
+  ScanEventEntity,
+  QuarantineCaseEntity,
+  PublicAssetEntity,
+  NotificationRuleEntity,
+  S3CredentialEntity,
+  MultipartUploadEntity,
+  VaultEntryEntity,
+} from "../../domain/entities/registry.js";
+
+const UPDATED_DESC = { key: "updated_at", dir: "desc" as const };
+
+const F_namespace = (c: string) => `storage.entities.namespace.fields.${c}`;
+
+export const namespaceMeta: EntityMeta = withColumnConstraints({
+  entity: "namespace",
+  translation_key: "namespace",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "display_name",
+  columns: [
+    { key: "code", label_key: F_namespace("code"), type: "text", order: 10 },
+    { key: "display_name", label_key: F_namespace("display_name"), type: "text", order: 20 },
+    { key: "visibility", label_key: F_namespace("visibility"), type: "text", order: 30 },
+    { key: "status", label_key: F_namespace("status"), type: "text", order: 40 },
+    { key: "org_uuid", label_key: F_namespace("org_uuid"), type: "uuid", order: 50 },
+    { key: "lifecycle_policy", label_key: F_namespace("lifecycle_policy"), type: "text", format: "json", order: 60 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, NamespaceEntity);
+
+const F_object = (c: string) => `storage.entities.object.fields.${c}`;
+
+export const objectMeta: EntityMeta = withColumnConstraints({
+  entity: "object",
+  translation_key: "object",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "key",
+  columns: [
+    { key: "key", label_key: F_object("key"), type: "text", order: 10 },
+    { key: "namespace_uuid", label_key: F_object("namespace_uuid"), type: "uuid", order: 20 },
+    { key: "visibility", label_key: F_object("visibility"), type: "text", order: 30 },
+    { key: "entity_table", label_key: F_object("entity_table"), type: "text", order: 40 },
+    { key: "metadata", label_key: F_object("metadata"), type: "text", format: "json", order: 50 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, ObjectEntity);
+
+const F_object_version = (c: string) => `storage.entities.object_version.fields.${c}`;
+
+export const objectVersionMeta: EntityMeta = withColumnConstraints({
+  entity: "object_version",
+  translation_key: "object_version",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "sha256",
+  columns: [
+    { key: "object_uuid", label_key: F_object_version("object_uuid"), type: "uuid", order: 10 },
+    { key: "version_seq", label_key: F_object_version("version_seq"), type: "integer", order: 20 },
+    { key: "size_bytes", label_key: F_object_version("size_bytes"), type: "integer", order: 30 },
+    { key: "sha256", label_key: F_object_version("sha256"), type: "text", order: 40 },
+    { key: "mime", label_key: F_object_version("mime"), type: "text", order: 50 },
+    { key: "scan_state", label_key: F_object_version("scan_state"), type: "text", order: 60 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, ObjectVersionEntity);
+
+const F_object_grant = (c: string) => `storage.entities.object_grant.fields.${c}`;
+
+export const objectGrantMeta: EntityMeta = withColumnConstraints({
+  entity: "object_grant",
+  translation_key: "object_grant",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "grantee_id",
+  columns: [
+    { key: "object_uuid", label_key: F_object_grant("object_uuid"), type: "uuid", order: 10 },
+    { key: "grantee_type", label_key: F_object_grant("grantee_type"), type: "text", order: 20 },
+    { key: "grantee_id", label_key: F_object_grant("grantee_id"), type: "text", order: 30 },
+    { key: "rights", label_key: F_object_grant("rights"), type: "array", order: 40 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, ObjectGrantEntity);
+
+const F_access_ticket = (c: string) => `storage.entities.access_ticket.fields.${c}`;
+
+export const accessTicketMeta: EntityMeta = withColumnConstraints({
+  entity: "access_ticket",
+  translation_key: "access_ticket",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "operation",
+  columns: [
+    { key: "operation", label_key: F_access_ticket("operation"), type: "text", order: 10 },
+    { key: "use_count", label_key: F_access_ticket("use_count"), type: "integer", order: 20 },
+    { key: "max_uses", label_key: F_access_ticket("max_uses"), type: "integer", order: 30 },
+    { key: "expires_at", label_key: F_access_ticket("expires_at"), type: "datetime", order: 40 },
+    { key: "consumed_at", label_key: F_access_ticket("consumed_at"), type: "datetime", order: 50 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, AccessTicketEntity);
+
+const F_scan_event = (c: string) => `storage.entities.scan_event.fields.${c}`;
+
+export const scanEventMeta: EntityMeta = withColumnConstraints({
+  entity: "scan_event",
+  translation_key: "scan_event",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "engine",
+  columns: [
+    { key: "object_version_uuid", label_key: F_scan_event("object_version_uuid"), type: "uuid", order: 10 },
+    { key: "layer", label_key: F_scan_event("layer"), type: "text", order: 20 },
+    { key: "result", label_key: F_scan_event("result"), type: "text", order: 30 },
+    { key: "engine", label_key: F_scan_event("engine"), type: "text", order: 40 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, ScanEventEntity);
+
+const F_quarantine_case = (c: string) => `storage.entities.quarantine_case.fields.${c}`;
+
+export const quarantineCaseMeta: EntityMeta = withColumnConstraints({
+  entity: "quarantine_case",
+  translation_key: "quarantine_case",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "reason",
+  columns: [
+    { key: "object_uuid", label_key: F_quarantine_case("object_uuid"), type: "uuid", order: 10 },
+    { key: "case_type", label_key: F_quarantine_case("case_type"), type: "text", order: 15 },
+    { key: "status", label_key: F_quarantine_case("status"), type: "text", order: 20 },
+    { key: "reason", label_key: F_quarantine_case("reason"), type: "text", order: 30 },
+    { key: "retention_until", label_key: F_quarantine_case("retention_until"), type: "datetime", order: 40 },
+    { key: "engine", label_key: F_quarantine_case("engine"), type: "text", order: 50 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, QuarantineCaseEntity);
+
+const F_public_asset = (c: string) => `storage.entities.public_asset.fields.${c}`;
+
+export const publicAssetMeta: EntityMeta = withColumnConstraints({
+  entity: "public_asset",
+  translation_key: "public_asset",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "asset_key",
+  columns: [
+    { key: "asset_key", label_key: F_public_asset("asset_key"), type: "text", order: 10 },
+    { key: "public_path", label_key: F_public_asset("public_path"), type: "text", order: 20 },
+    { key: "status", label_key: F_public_asset("status"), type: "text", order: 30 },
+    { key: "published_at", label_key: F_public_asset("published_at"), type: "datetime", order: 40 },
+    { key: "withdrawn_at", label_key: F_public_asset("withdrawn_at"), type: "datetime", order: 50 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, PublicAssetEntity);
+
+const F_notification_rule = (c: string) => `storage.entities.notification_rule.fields.${c}`;
+
+export const notificationRuleMeta: EntityMeta = withColumnConstraints({
+  entity: "notification_rule",
+  translation_key: "notification_rule",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "event_type",
+  columns: [
+    { key: "event_type", label_key: F_notification_rule("event_type"), type: "text", order: 10 },
+    { key: "channel", label_key: F_notification_rule("channel"), type: "text", order: 20 },
+    { key: "perimeter", label_key: F_notification_rule("perimeter"), type: "text", order: 30 },
+    { key: "enabled", label_key: F_notification_rule("enabled"), type: "boolean", order: 40 },
+    { key: "target_email", label_key: F_notification_rule("target_email"), type: "text", order: 50 },
+    { key: "target_user_uuid", label_key: F_notification_rule("target_user_uuid"), type: "uuid", order: 60 },
+    { key: "namespace_uuid", label_key: F_notification_rule("namespace_uuid"), type: "uuid", order: 70 },
+    { key: "label", label_key: F_notification_rule("label"), type: "text", order: 80 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, NotificationRuleEntity);
+
+const F_s3_credential = (c: string) => `storage.entities.s3_credential.fields.${c}`;
+
+export const s3CredentialMeta: EntityMeta = withColumnConstraints({
+  entity: "s3_credential",
+  translation_key: "s3_credential",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "label",
+  columns: [
+    { key: "label", label_key: F_s3_credential("label"), type: "text", order: 10 },
+    { key: "access_key_id", label_key: F_s3_credential("access_key_id"), type: "text", order: 20 },
+    // The grant set is a closed meaningful vocabulary — the ONLY permissions
+    // a machine credential can ever exercise on the S3 surface (contract
+    // actions mapping). jsonb array storage + badge type → the multi-badge
+    // rendering/composer on every surface, never a raw JSON editor.
+    {
+      key: "permissions", label_key: F_s3_credential("permissions"), type: "badge", order: 25,
+      badge: {
+        values: {
+          "storage.upload": { label_key: "storage.entities.s3_credential.permissions_values.upload", color: "emerald-300" },
+          "storage.download": { label_key: "storage.entities.s3_credential.permissions_values.download", color: "sky-300" },
+          "storage.delete": { label_key: "storage.entities.s3_credential.permissions_values.delete", color: "amber-300" },
+        },
+      },
+    },
+    { key: "status", label_key: F_s3_credential("status"), type: "text", order: 30 },
+    { key: "expires_at", label_key: F_s3_credential("expires_at"), type: "datetime", order: 40 },
+    { key: "last_used_at", label_key: F_s3_credential("last_used_at"), type: "datetime", order: 50 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, S3CredentialEntity);
+
+const F_multipart_upload = (c: string) => `storage.entities.multipart_upload.fields.${c}`;
+
+export const multipartUploadMeta: EntityMeta = withColumnConstraints({
+  entity: "multipart_upload",
+  translation_key: "multipart_upload",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "key",
+  columns: [
+    { key: "namespace_uuid", label_key: F_multipart_upload("namespace_uuid"), type: "uuid", order: 10 },
+    { key: "key", label_key: F_multipart_upload("key"), type: "text", order: 20 },
+    { key: "upload_id", label_key: F_multipart_upload("upload_id"), type: "text", order: 30 },
+    { key: "state", label_key: F_multipart_upload("state"), type: "text", order: 40 },
+    { key: "expires_at", label_key: F_multipart_upload("expires_at"), type: "datetime", order: 50 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, MultipartUploadEntity);
+
+const F_vault_entry = (c: string) => `storage.entities.vault_entry.fields.${c}`;
+
+/** vault_entry browse meta — the write-only explorer contract: the operator
+ *  sees the key, its scope, the revision chain and WHO/WHEN wrote each
+ *  revision (the retention window into secret lifecycle). `ciphertext` is
+ *  deliberately ABSENT from the column list — writeMode:"only" already
+ *  excludes it from the projection itself, and the browse surface must not
+ *  even suggest the value exists as a readable field. */
+export const vaultEntryMeta: EntityMeta = withColumnConstraints({
+  entity: "vault_entry",
+  translation_key: "vault_entry",
+  entities_ns: "storage",
+  uid: "uuid",
+  display_field: "key",
+  columns: [
+    { key: "scope", label_key: F_vault_entry("scope"), type: "text", order: 10 },
+    { key: "key", label_key: F_vault_entry("key"), type: "text", order: 20 },
+    { key: "revision", label_key: F_vault_entry("revision"), type: "integer", order: 30 },
+  ],
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, VaultEntryEntity);

@@ -1,0 +1,82 @@
+"""Service route surface — make_service_routes derives BOTH the request
+routers and /api/v1/openapi.json from ONE declaration. A route that exists
+but isn't documented (or vice versa) is impossible by construction.
+Importing this module is side-effect free (services are lazy factories).
+
+Mirror of the TS boilerplate controllers/http: entities-route.ts declares
+the entity CRUD with PER-ACTION permission sentinel lists (never a prefix
+object — the sdk reads per-action keys, anything else is invisible to the
+machinery); test-actions-route.ts carries the example RPC surface.
+"""
+
+from primebrick_sdk.rpc_router import ValidationError
+from primebrick_sdk.service_routes import make_service_routes
+
+from .dal import OWNED_SCHEMAS
+from .services.test_items import make_test_items_service
+from .test_actions import TEST_ACTION_ROUTES
+from .test_item_meta import TEST_ITEM_META
+
+# permission sentinels — the closed-grammar vocabulary (mirror of the TS
+# Permission.AUTHENTICATED_USER / AUTHENTICATED_ADMIN): read surface open
+# to any authenticated user, writes admin-only.
+READ_PERMS = ["_authenticated_user"]
+WRITE_PERMS = ["_authenticated_admin"]
+
+
+def entity_body(raw):
+    """{entity} write envelope — strict, no `translations` sibling
+    (piggyback translation writes are gateway-owned; a US entity route
+    must not accept them — mirror of the BE entityOnlyWriteBody)."""
+    body = raw if isinstance(raw, dict) else {}
+    if "translations" in body or not isinstance(body.get("entity"), dict) or isinstance(body.get("entity"), list):
+        raise ValidationError("Request body must be { entity: {...} }")
+    return {"entity": body["entity"]}
+
+
+BOILERPLATE_ENTITY_DECLS = [
+    {
+        "entity_name": "test_item",
+        "spec": {"tag": "test_items", "label": "test item"},
+        "service": make_test_items_service(),
+        "meta": TEST_ITEM_META,
+        # schemas keys are snake_case — the python router vocabulary
+        # (the TS reference spells them createBody/updateBody; the python
+        # wire output is the measured language-neutral contract either way)
+        "schemas": {"create_body": entity_body, "update_body": entity_body},
+        # per-action sentinel lists exactly like the TS reference. Pilot
+        # scope honesty: bulk ops stay UNDECLARED — the service does not
+        # expose them yet, so the routes simply do not exist (never a
+        # registered route without a backing implementation). They grow
+        # with the library planes; audit is declared and answers the
+        # honest empty page (no trail table in the canonical family).
+        "permissions": {
+            "meta": READ_PERMS,
+            "list": READ_PERMS,
+            "get": READ_PERMS,
+            "create": WRITE_PERMS,
+            "update": WRITE_PERMS,
+            "delete": WRITE_PERMS,
+            "restore": WRITE_PERMS,
+            "audit": WRITE_PERMS,
+        },
+    }
+]
+
+
+def build_route_handler():
+    return make_service_routes({
+        "schemas": OWNED_SCHEMAS,
+        "info": {
+            "title": "Boilerplate Catalog",
+            "version": "0.1.0",
+            "description": "Microservice boilerplate — test_item entity CRUD (rename on clone)",
+        },
+        "server_url": "http://localhost:3020",
+        "tags": [
+            {"name": "test_items", "description": "Example entity — replace with your domain entities"},
+            {"name": "test", "description": "Example RPC actions — replace with your domain actions"},
+        ],
+        "entities": BOILERPLATE_ENTITY_DECLS,
+        "rpc": [TEST_ACTION_ROUTES],
+    })

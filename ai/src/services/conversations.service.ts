@@ -40,10 +40,9 @@
  */
 import { DomainService, field, Filter, Project, Sort, type DeferredTransaction } from "@primebrick/dal-pg";
 import { runWithSession } from "@primebrick/sdk";
-import { actorSession, entityActor } from "../db/entity-repo.js";
+import { actorSession, entityActor, entityPermissions } from "../db/entity-repo.js";
 import { AiConversationEntity } from "../domain/entities/ai_conversation_entity.js";
 import { AiMessageEntity } from "../domain/entities/ai_message_entity.js";
-import { AiFeedbackEntity } from "../domain/entities/ai_feedback_entity.js";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -80,9 +79,35 @@ export class ConversationsService extends DomainService<ConversationsT> {
     super({
       entity: AiConversationEntity as never,
       actor: entityActor,
-      // Conversations are RPC-served, not meta-served.
-      list: { searchableKeys: [], filterableKeys: new Set(["created_by"]) },
+      permissions: entityPermissions,
+      // ONLY_MINE (ai-module-vertical-stream D1): conversations are the
+      // platform's first ownership-scoped entity — every op reaches only
+      // rows whose created_by is the actor, unless the actor holds the
+      // escalation grant (`ai.ai_conversation.{op}` — support/admin).
+      ownership: { field: "created_by", scope: "ai.ai_conversation" },
+      // Headless surface (no meta-served list page — the assistant panel
+      // consumes the entity API directly). Filterable keys are the wire
+      // allowlist; uuid + audit actors join it automatically.
+      list: {
+        searchableKeys: [],
+        filterableKeys: new Set(["created_by", "title"]),
+        defaultSort: { key: "last_seen_at", dir: "desc" },
+      },
     });
+  }
+
+  /**
+   * Entity-surface delete IS the physical cascade — a conversation is
+   * atomic, partial deletes are not a state. Ownership enforcement rides
+   * the factory `get` (foreign rows are indistinguishable from missing
+   * ones — the 404 the contract promises); the owner column is immutable,
+   * so the read-then-cascade sequence has no TOCTOU window by construction.
+   */
+  override async delete(uuid: string, version: bigint): Promise<ConversationsT> {
+    const row = await this.get(uuid);
+    const actor = entityActor();
+    await this.deleteConversation(uuid, version, actor);
+    return row as unknown as ConversationsT;
   }
 
   // ─── Conversations ────────────────────────────────────────────────────────
@@ -166,21 +191,12 @@ export class ConversationsService extends DomainService<ConversationsT> {
   async deleteConversation(uuid: string, version: bigint, actor: string): Promise<void> {
     // Physical cascade — conversations are auditable but NOT deletable
     // (no @DeletableField) → `hardDelete` is the physical path. Children
-    // (feedback, then messages) die in the SAME transaction: a conversation
+    // (messages) die in the SAME transaction: a conversation
     // is atomic, partial deletes are not a state. No DB FK exists on the
     // partitioned parent — this transaction IS the referential integrity.
-    // DECLARED TX SEAM: 3-entity cascade — svc cannot express it; repo ops
+    // DECLARED TX SEAM: 2-entity cascade — svc cannot express it; repo ops
     // carry `{ actor }` explicitly.
     await this.svc.transaction(async (repo) => {
-      const feedback = await repo.findAll(AiFeedbackEntity, [
-        Project.field(field(AiFeedbackEntity, "uuid")),
-        Project.field(field(AiFeedbackEntity, "version")),
-      ], {
-        filters: [Filter.fieldValue(field(AiFeedbackEntity, "conversation_uuid"), "=", uuid)],
-      }) as { uuid: string; version: number }[];
-      for (const f of feedback) {
-        await repo.hardDelete(AiFeedbackEntity, { uuid: f.uuid, version: f.version }, { actor });
-      }
       const msgs = await repo.findAll(AiMessageEntity, [
         Project.field(field(AiMessageEntity, "uuid")),
         Project.field(field(AiMessageEntity, "version")),

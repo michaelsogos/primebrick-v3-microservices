@@ -1,0 +1,63 @@
+---
+title: Create Namespace
+description: Create a new namespace.
+entity: namespace
+---
+
+Create a new namespace.
+
+The page is visible with the `access.system.storage.namespaces.create` grant.
+
+## Pages routes
+
+- `/system/storage/namespaces` — List, search and manage all namespaces.
+- `/system/storage/namespaces/create` — Create a new namespace. *(this page)*
+- `/system/storage/namespaces/{uuid}` — View and edit an existing namespace.
+
+## What you can do here
+
+### How to create a new namespace
+1. On the **Namespaces** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Code**, **Name**, **Visibility**, **Status**, **lifecycle policy**.
+3. Click **Save** — the new namespace is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Code** | required | max 80 |
+| **Name** | required | max 255; min 5 |
+| **description** | optional | — |
+| **Visibility** | required | max 32 |
+| **Status** | required | max 32 |
+| **Organization** | optional | — |
+| **owning module** | optional | max 80 |
+| **default retention days** | optional | — |
+| **lifecycle policy** | required | holds structured JSON |
+
+- The **Code** field is a required field that allows up to 80 characters.
+- The **Name** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **description** field is an optional field.
+- The **Visibility** field is a required field that allows up to 32 characters.
+- The **Status** field is a required field that allows up to 32 characters.
+- The **Organization** field is an optional field.
+- The **owning module** field is an optional field that allows up to 80 characters.
+- The **default retention days** field is an optional field.
+- The **lifecycle policy** field is a required field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `storage.namespace.create.single` | Validates the form and creates the namespace | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the namespace and it requires the `storage.namespace.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Namespaces](/docs/user-guide/generated/namespaces)
+- [Namespaces Edit](/docs/user-guide/generated/namespaces-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

@@ -1,0 +1,1787 @@
+{
+  "artifact": "us-ai-docker",
+  "platform": "linux-x64",
+  "generator": "@primebrick/licensing-engine",
+  "counts": {
+    "total": 86,
+    "families": {
+      "permissive": 82,
+      "lgpl": 4
+    }
+  },
+  "packages": [
+    {
+      "packageKey": "@ai-sdk/gateway@4.0.117",
+      "name": "@ai-sdk/gateway",
+      "version": "4.0.117",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright 2023 Vercel, Inc.",
+      "upstreamUrl": "https://ai-sdk.dev/docs",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@ai-sdk/openai-compatible@3.0.72",
+      "name": "@ai-sdk/openai-compatible",
+      "version": "3.0.72",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright 2023 Vercel, Inc.",
+      "upstreamUrl": "https://ai-sdk.dev/docs",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@ai-sdk/provider-utils@5.0.63",
+      "name": "@ai-sdk/provider-utils",
+      "version": "5.0.63",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://ai-sdk.dev/docs",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@ai-sdk/provider@4.0.30",
+      "name": "@ai-sdk/provider",
+      "version": "4.0.30",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright 2023 Vercel, Inc.",
+      "upstreamUrl": "https://ai-sdk.dev/docs",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@huggingface/jinja@0.5.10",
+      "name": "@huggingface/jinja",
+      "version": "0.5.10",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2023 Hugging Face",
+      "upstreamUrl": "https://github.com/huggingface/huggingface.js.git",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@huggingface/tokenizers@0.2.0",
+      "name": "@huggingface/tokenizers",
+      "version": "0.2.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/huggingface/tokenizers.js#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@huggingface/transformers@4.3.1",
+      "name": "@huggingface/transformers",
+      "version": "4.3.1",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/huggingface/transformers.js#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@img/colour@1.1.0",
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2012 Heather Arthur",
+      "upstreamUrl": "https://github.com/lovell/colour",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@img/sharp-libvips-linux-x64@1.3.4",
+      "name": "@img/sharp-libvips-linux-x64",
+      "version": "1.3.4",
+      "licenseConcluded": "LGPL-3.0-or-later",
+      "family": "lgpl",
+      "overlay": true,
+      "nested": [
+        {
+          "name": "aom",
+          "license": "BSD-2-Clause + AOM Patent License 1.0"
+        },
+        {
+          "name": "cairo",
+          "license": "MPL-1.1"
+        },
+        {
+          "name": "cgif",
+          "license": "MIT"
+        },
+        {
+          "name": "expat",
+          "license": "MIT"
+        },
+        {
+          "name": "fontconfig",
+          "license": "fontconfig License (BSD-like)"
+        },
+        {
+          "name": "freetype",
+          "license": "freetype License (BSD-like)"
+        },
+        {
+          "name": "fribidi",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "glib",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "harfbuzz",
+          "license": "MIT"
+        },
+        {
+          "name": "highway",
+          "license": "BSD-3-Clause"
+        },
+        {
+          "name": "lcms",
+          "license": "MIT"
+        },
+        {
+          "name": "libarchive",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libexif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libffi",
+          "license": "MIT"
+        },
+        {
+          "name": "libheif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libimagequant",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libnsgif",
+          "license": "MIT"
+        },
+        {
+          "name": "libpng",
+          "license": "libpng License"
+        },
+        {
+          "name": "librsvg",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libtiff",
+          "license": "libtiff License (BSD-like)"
+        },
+        {
+          "name": "libultrahdr",
+          "license": "MIT"
+        },
+        {
+          "name": "libvips",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libwebp",
+          "license": "BSD-3-Clause (New BSD)"
+        },
+        {
+          "name": "libxml2",
+          "license": "MIT"
+        },
+        {
+          "name": "mozjpeg",
+          "license": "zlib / IJG / BSD-3-Clause"
+        },
+        {
+          "name": "pango",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "pixman",
+          "license": "MIT"
+        },
+        {
+          "name": "proxy-libintl",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "zlib-ng",
+          "license": "zlib License"
+        }
+      ],
+      "sourceDirections": [
+        "https://github.com/lovell/sharp-libvips (build scripts producing the prebuilt binaries)",
+        "https://github.com/libvips/libvips (upstream libvips source)",
+        "Corresponding source for the exact binary versions is available from the sharp-libvips release artifacts per GPLv3 §6d network-distribution directions."
+      ],
+      "obligations": [
+        "notice",
+        "license-text",
+        "source-direction",
+        "relinking-notice"
+      ]
+    },
+    {
+      "packageKey": "@img/sharp-libvips-linuxmusl-x64@1.3.4",
+      "name": "@img/sharp-libvips-linuxmusl-x64",
+      "version": "1.3.4",
+      "licenseConcluded": "LGPL-3.0-or-later",
+      "family": "lgpl",
+      "overlay": true,
+      "nested": [
+        {
+          "name": "aom",
+          "license": "BSD-2-Clause + AOM Patent License 1.0"
+        },
+        {
+          "name": "cairo",
+          "license": "MPL-1.1"
+        },
+        {
+          "name": "cgif",
+          "license": "MIT"
+        },
+        {
+          "name": "expat",
+          "license": "MIT"
+        },
+        {
+          "name": "fontconfig",
+          "license": "fontconfig License (BSD-like)"
+        },
+        {
+          "name": "freetype",
+          "license": "freetype License (BSD-like)"
+        },
+        {
+          "name": "fribidi",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "glib",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "harfbuzz",
+          "license": "MIT"
+        },
+        {
+          "name": "highway",
+          "license": "BSD-3-Clause"
+        },
+        {
+          "name": "lcms",
+          "license": "MIT"
+        },
+        {
+          "name": "libarchive",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libexif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libffi",
+          "license": "MIT"
+        },
+        {
+          "name": "libheif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libimagequant",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libnsgif",
+          "license": "MIT"
+        },
+        {
+          "name": "libpng",
+          "license": "libpng License"
+        },
+        {
+          "name": "librsvg",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libtiff",
+          "license": "libtiff License (BSD-like)"
+        },
+        {
+          "name": "libultrahdr",
+          "license": "MIT"
+        },
+        {
+          "name": "libvips",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libwebp",
+          "license": "BSD-3-Clause (New BSD)"
+        },
+        {
+          "name": "libxml2",
+          "license": "MIT"
+        },
+        {
+          "name": "mozjpeg",
+          "license": "zlib / IJG / BSD-3-Clause"
+        },
+        {
+          "name": "pango",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "pixman",
+          "license": "MIT"
+        },
+        {
+          "name": "proxy-libintl",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "zlib-ng",
+          "license": "zlib License"
+        }
+      ],
+      "sourceDirections": [
+        "https://github.com/lovell/sharp-libvips (build scripts producing the prebuilt binaries)",
+        "https://github.com/libvips/libvips (upstream libvips source)",
+        "Corresponding source for the exact binary versions is available from the sharp-libvips release artifacts per GPLv3 §6d network-distribution directions."
+      ],
+      "obligations": [
+        "notice",
+        "license-text",
+        "source-direction",
+        "relinking-notice"
+      ]
+    },
+    {
+      "packageKey": "@img/sharp-linux-x64@0.35.5",
+      "name": "@img/sharp-linux-x64",
+      "version": "0.35.5",
+      "licenseConcluded": "Apache-2.0 AND LGPL-3.0-or-later",
+      "family": "lgpl",
+      "overlay": true,
+      "nested": [
+        {
+          "name": "aom",
+          "license": "BSD-2-Clause + AOM Patent License 1.0"
+        },
+        {
+          "name": "cairo",
+          "license": "MPL-1.1"
+        },
+        {
+          "name": "cgif",
+          "license": "MIT"
+        },
+        {
+          "name": "expat",
+          "license": "MIT"
+        },
+        {
+          "name": "fontconfig",
+          "license": "fontconfig License (BSD-like)"
+        },
+        {
+          "name": "freetype",
+          "license": "freetype License (BSD-like)"
+        },
+        {
+          "name": "fribidi",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "glib",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "harfbuzz",
+          "license": "MIT"
+        },
+        {
+          "name": "highway",
+          "license": "BSD-3-Clause"
+        },
+        {
+          "name": "lcms",
+          "license": "MIT"
+        },
+        {
+          "name": "libarchive",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libexif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libffi",
+          "license": "MIT"
+        },
+        {
+          "name": "libheif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libimagequant",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libnsgif",
+          "license": "MIT"
+        },
+        {
+          "name": "libpng",
+          "license": "libpng License"
+        },
+        {
+          "name": "librsvg",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libtiff",
+          "license": "libtiff License (BSD-like)"
+        },
+        {
+          "name": "libultrahdr",
+          "license": "MIT"
+        },
+        {
+          "name": "libvips",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libwebp",
+          "license": "BSD-3-Clause (New BSD)"
+        },
+        {
+          "name": "libxml2",
+          "license": "MIT"
+        },
+        {
+          "name": "mozjpeg",
+          "license": "zlib / IJG / BSD-3-Clause"
+        },
+        {
+          "name": "pango",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "pixman",
+          "license": "MIT"
+        },
+        {
+          "name": "proxy-libintl",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "zlib-ng",
+          "license": "zlib License"
+        }
+      ],
+      "sourceDirections": [
+        "https://github.com/lovell/sharp-libvips (build scripts producing the prebuilt binaries)",
+        "https://github.com/libvips/libvips (upstream libvips source)",
+        "Corresponding source for the exact binary versions is available from the sharp-libvips release artifacts per GPLv3 §6d network-distribution directions."
+      ],
+      "obligations": [
+        "notice",
+        "license-text",
+        "source-direction",
+        "relinking-notice"
+      ]
+    },
+    {
+      "packageKey": "@img/sharp-linuxmusl-x64@0.35.5",
+      "name": "@img/sharp-linuxmusl-x64",
+      "version": "0.35.5",
+      "licenseConcluded": "Apache-2.0 AND LGPL-3.0-or-later",
+      "family": "lgpl",
+      "overlay": true,
+      "nested": [
+        {
+          "name": "aom",
+          "license": "BSD-2-Clause + AOM Patent License 1.0"
+        },
+        {
+          "name": "cairo",
+          "license": "MPL-1.1"
+        },
+        {
+          "name": "cgif",
+          "license": "MIT"
+        },
+        {
+          "name": "expat",
+          "license": "MIT"
+        },
+        {
+          "name": "fontconfig",
+          "license": "fontconfig License (BSD-like)"
+        },
+        {
+          "name": "freetype",
+          "license": "freetype License (BSD-like)"
+        },
+        {
+          "name": "fribidi",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "glib",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "harfbuzz",
+          "license": "MIT"
+        },
+        {
+          "name": "highway",
+          "license": "BSD-3-Clause"
+        },
+        {
+          "name": "lcms",
+          "license": "MIT"
+        },
+        {
+          "name": "libarchive",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libexif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libffi",
+          "license": "MIT"
+        },
+        {
+          "name": "libheif",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libimagequant",
+          "license": "BSD-2-Clause"
+        },
+        {
+          "name": "libnsgif",
+          "license": "MIT"
+        },
+        {
+          "name": "libpng",
+          "license": "libpng License"
+        },
+        {
+          "name": "librsvg",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libtiff",
+          "license": "libtiff License (BSD-like)"
+        },
+        {
+          "name": "libultrahdr",
+          "license": "MIT"
+        },
+        {
+          "name": "libvips",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "libwebp",
+          "license": "BSD-3-Clause (New BSD)"
+        },
+        {
+          "name": "libxml2",
+          "license": "MIT"
+        },
+        {
+          "name": "mozjpeg",
+          "license": "zlib / IJG / BSD-3-Clause"
+        },
+        {
+          "name": "pango",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "pixman",
+          "license": "MIT"
+        },
+        {
+          "name": "proxy-libintl",
+          "license": "LGPLv3"
+        },
+        {
+          "name": "zlib-ng",
+          "license": "zlib License"
+        }
+      ],
+      "sourceDirections": [
+        "https://github.com/lovell/sharp-libvips (build scripts producing the prebuilt binaries)",
+        "https://github.com/libvips/libvips (upstream libvips source)",
+        "Corresponding source for the exact binary versions is available from the sharp-libvips release artifacts per GPLv3 §6d network-distribution directions."
+      ],
+      "obligations": [
+        "notice",
+        "license-text",
+        "source-direction",
+        "relinking-notice"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/jetstream@3.4.0",
+      "name": "@nats-io/jetstream",
+      "version": "3.4.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/nats-io/nats.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/nats-core@3.4.0",
+      "name": "@nats-io/nats-core",
+      "version": "3.4.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/nats-io/nats.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/nkeys@2.0.3",
+      "name": "@nats-io/nkeys",
+      "version": "2.0.3",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/nats-io/nkeys.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/nuid@3.0.0",
+      "name": "@nats-io/nuid",
+      "version": "3.0.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://nats.io/nuid.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@nats-io/transport-node@3.4.0",
+      "name": "@nats-io/transport-node",
+      "version": "3.4.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://nats.io",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@opentelemetry/api@1.9.1",
+      "name": "@opentelemetry/api",
+      "version": "1.9.1",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/open-telemetry/opentelemetry-js/tree/main/api",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/aspromise@1.1.2",
+      "name": "@protobufjs/aspromise",
+      "version": "1.1.2",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/base64@1.1.2",
+      "name": "@protobufjs/base64",
+      "version": "1.1.2",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/codegen@2.0.5",
+      "name": "@protobufjs/codegen",
+      "version": "2.0.5",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/eventemitter@1.1.1",
+      "name": "@protobufjs/eventemitter",
+      "version": "1.1.1",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/fetch@1.1.1",
+      "name": "@protobufjs/fetch",
+      "version": "1.1.1",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/float@1.0.2",
+      "name": "@protobufjs/float",
+      "version": "1.0.2",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/path@1.1.2",
+      "name": "@protobufjs/path",
+      "version": "1.1.2",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/pool@1.1.0",
+      "name": "@protobufjs/pool",
+      "version": "1.1.0",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/dcodeIO/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@protobufjs/utf8@1.1.2",
+      "name": "@protobufjs/utf8",
+      "version": "1.1.2",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://github.com/protobufjs/protobuf.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@redis/bloom@6.3.0",
+      "name": "@redis/bloom",
+      "version": "6.3.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/redis/node-redis/tree/master/packages/bloom",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@redis/client@6.3.0",
+      "name": "@redis/client",
+      "version": "6.3.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/redis/node-redis/tree/master/packages/client",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@redis/json@6.3.0",
+      "name": "@redis/json",
+      "version": "6.3.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/redis/node-redis/tree/master/packages/json",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@redis/search@6.3.0",
+      "name": "@redis/search",
+      "version": "6.3.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/redis/node-redis/tree/master/packages/search",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@redis/time-series@6.3.0",
+      "name": "@redis/time-series",
+      "version": "6.3.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/redis/node-redis/tree/master/packages/time-series",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@standard-schema/spec@1.1.0",
+      "name": "@standard-schema/spec",
+      "version": "1.1.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2024 Colin McDonnell",
+      "upstreamUrl": "https://standardschema.dev",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@types/node@24.13.3",
+      "name": "@types/node",
+      "version": "24.13.3",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Microsoft Corporation.",
+      "upstreamUrl": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@vercel/oidc@3.2.0",
+      "name": "@vercel/oidc",
+      "version": "3.2.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://vercel.com",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "@workflow/serde@4.1.0",
+      "name": "@workflow/serde",
+      "version": "4.1.0",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/vercel/workflow",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "adm-zip@0.6.1",
+      "name": "adm-zip",
+      "version": "0.6.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2012 Another-D-Mention Software and other contributors",
+      "upstreamUrl": "https://github.com/cthackers/adm-zip",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "ai@7.0.144",
+      "name": "ai",
+      "version": "7.0.144",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright 2023 Vercel, Inc.",
+      "upstreamUrl": "https://ai-sdk.dev/docs",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "define-data-property@1.1.4",
+      "name": "define-data-property",
+      "version": "1.1.4",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2023 Jordan Harband",
+      "upstreamUrl": "https://github.com/ljharb/define-data-property#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "define-properties@1.2.1",
+      "name": "define-properties",
+      "version": "1.2.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (C) 2015 Jordan Harband",
+      "upstreamUrl": "git://github.com/ljharb/define-properties",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "detect-libc@2.1.2",
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "git://github.com/lovell/detect-libc",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "dotenv@18.0.8",
+      "name": "dotenv",
+      "version": "18.0.8",
+      "licenseDeclared": "BSD-2-Clause",
+      "licenseConcluded": "BSD-2-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2015, Scott Motte",
+      "upstreamUrl": "https://github.com/motdotla/dotenv#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "es-define-property@1.0.1",
+      "name": "es-define-property",
+      "version": "1.0.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2024 Jordan Harband",
+      "upstreamUrl": "https://github.com/ljharb/es-define-property#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "es-errors@1.3.0",
+      "name": "es-errors",
+      "version": "1.3.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2024 Jordan Harband",
+      "upstreamUrl": "https://github.com/ljharb/es-errors#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "escape-string-regexp@4.0.0",
+      "name": "escape-string-regexp",
+      "version": "4.0.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+      "upstreamUrl": "sindresorhus/escape-string-regexp",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "eventsource-parser@3.1.1",
+      "name": "eventsource-parser",
+      "version": "3.1.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2026 Espen Hovlandsdal <espen@hovlandsdal.com>",
+      "upstreamUrl": "https://github.com/rexxars/eventsource-parser#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "flatbuffers@25.9.23",
+      "name": "flatbuffers",
+      "version": "25.9.23",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://google.github.io/flatbuffers/",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "global-agent@4.1.3",
+      "name": "global-agent",
+      "version": "4.1.3",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2026, Gajus Kuizinas (https://gajus.com/)",
+      "upstreamUrl": "https://github.com/gajus/global-agent",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "globalthis@1.0.4",
+      "name": "globalthis",
+      "version": "1.0.4",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016 Jordan Harband",
+      "upstreamUrl": "git://github.com/ljharb/System.global",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "gopd@1.2.0",
+      "name": "gopd",
+      "version": "1.2.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2022 Jordan Harband",
+      "upstreamUrl": "https://github.com/ljharb/gopd#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "guid-typescript@1.0.9",
+      "name": "guid-typescript",
+      "version": "1.0.9",
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/NicolasDeveloper/guid-typescript",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "has-property-descriptors@1.0.2",
+      "name": "has-property-descriptors",
+      "version": "1.0.2",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2022 Inspect JS",
+      "upstreamUrl": "https://github.com/inspect-js/has-property-descriptors#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "json-schema@0.4.0",
+      "name": "json-schema",
+      "version": "0.4.0",
+      "licenseDeclared": "(AFL-2.1 OR BSD-3-Clause)",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": true,
+      "election": {
+        "from": "(AFL-2.1 OR BSD-3-Clause)",
+        "chosen": "BSD-3-Clause",
+        "reason": "dual (AFL-2.1 OR BSD-3-Clause) — BSD-3-Clause branch elected"
+      },
+      "copyright": "copyright of the Dojo Foundation. These",
+      "upstreamUrl": "http://github.com/kriszyp/json-schema",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "long@5.3.2",
+      "name": "long",
+      "version": "5.3.2",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by",
+      "upstreamUrl": "https://github.com/dcodeIO/long.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "matcher@4.0.0",
+      "name": "matcher",
+      "version": "4.0.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+      "upstreamUrl": "sindresorhus/matcher",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "object-keys@1.1.1",
+      "name": "object-keys",
+      "version": "1.1.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (C) 2013 Jordan Harband",
+      "upstreamUrl": "git://github.com/ljharb/object-keys",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "onnxruntime-common@1.30.0",
+      "name": "onnxruntime-common",
+      "version": "1.30.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/Microsoft/onnxruntime",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
+      "name": "onnxruntime-common",
+      "version": "1.31.0-dev.20260911-2a43ec07e",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/Microsoft/onnxruntime",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "onnxruntime-node@1.30.0",
+      "name": "onnxruntime-node",
+      "version": "1.30.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/Microsoft/onnxruntime",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "onnxruntime-web@1.31.0-dev.20260914-8d85527a0",
+      "name": "onnxruntime-web",
+      "version": "1.31.0-dev.20260914-8d85527a0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/Microsoft/onnxruntime",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-cloudflare@1.4.1",
+      "name": "pg-cloudflare",
+      "version": "1.4.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
+      "upstreamUrl": "git://github.com/brianc/node-postgres",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-connection-string@2.14.1",
+      "name": "pg-connection-string",
+      "version": "2.14.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2014 Iced Development",
+      "upstreamUrl": "https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-int8@1.0.1",
+      "name": "pg-int8",
+      "version": "1.0.1",
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright © 2017, Charmander <~@charmander.me>",
+      "upstreamUrl": "https://github.com/charmander/pg-int8",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-pool@3.14.0",
+      "name": "pg-pool",
+      "version": "3.14.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2017 Brian M. Carlson",
+      "upstreamUrl": "https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-protocol@1.16.1",
+      "name": "pg-protocol",
+      "version": "1.16.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
+      "upstreamUrl": "git://github.com/brianc/node-postgres",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg-types@2.2.0",
+      "name": "pg-types",
+      "version": "2.2.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/brianc/node-pg-types",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pg@8.23.1",
+      "name": "pg",
+      "version": "8.23.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
+      "upstreamUrl": "https://github.com/brianc/node-postgres",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "pgpass@1.0.5",
+      "name": "pgpass",
+      "version": "1.0.5",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/hoegaarden/pgpass",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "platform@1.3.6",
+      "name": "platform",
+      "version": "1.3.6",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright 2014-2020 Benjamin Tan",
+      "upstreamUrl": "bestiejs/platform.js",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-array@2.0.0",
+      "name": "postgres-array",
+      "version": "2.0.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-array",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-bytea@1.0.1",
+      "name": "postgres-bytea",
+      "version": "1.0.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-bytea",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-date@1.0.7",
+      "name": "postgres-date",
+      "version": "1.0.7",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-date",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "postgres-interval@1.2.0",
+      "name": "postgres-interval",
+      "version": "1.2.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
+      "upstreamUrl": "bendrucker/postgres-interval",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "protobufjs@7.6.6",
+      "name": "protobufjs",
+      "version": "7.6.6",
+      "licenseDeclared": "BSD-3-Clause",
+      "licenseConcluded": "BSD-3-Clause",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2016, Daniel Wirtz  All rights reserved.",
+      "upstreamUrl": "https://protobufjs.github.io/protobuf.js/",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "redis@6.3.0",
+      "name": "redis",
+      "version": "6.3.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "upstreamUrl": "https://github.com/redis/node-redis",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "reflect-metadata@0.2.2",
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by the copyright owner that is granting the License.",
+      "upstreamUrl": "http://rbuckton.github.io/reflect-metadata",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "semver@7.8.5",
+      "name": "semver",
+      "version": "7.8.5",
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Isaac Z. Schlueter and Contributors",
+      "upstreamUrl": "https://github.com/npm/node-semver",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "serialize-error@8.1.0",
+      "name": "serialize-error",
+      "version": "8.1.0",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
+      "upstreamUrl": "sindresorhus/serialize-error",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "sharp@0.35.5",
+      "name": "sharp",
+      "version": "0.35.5",
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright owner or entity authorized by the copyright",
+      "upstreamUrl": "https://sharp.pixelplumbing.com",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "split2@4.2.0",
+      "name": "split2",
+      "version": "4.2.0",
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2014-2018, Matteo Collina <hello@matteocollina.com>",
+      "upstreamUrl": "https://github.com/mcollina/split2",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "tweetnacl@1.0.3",
+      "name": "tweetnacl",
+      "version": "1.0.3",
+      "licenseDeclared": "Unlicense",
+      "licenseConcluded": "Unlicense",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "copyright laws, the author or authors",
+      "upstreamUrl": "https://tweetnacl.js.org",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "type-fest@0.20.2",
+      "name": "type-fest",
+      "version": "0.20.2",
+      "licenseDeclared": "(MIT OR CC0-1.0)",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": true,
+      "election": {
+        "from": "(MIT OR CC0-1.0)",
+        "chosen": "MIT",
+        "reason": "dual (MIT OR CC0-1.0) — MIT branch elected as the distribution license"
+      },
+      "copyright": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https:/sindresorhus.com)",
+      "upstreamUrl": "sindresorhus/type-fest",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "undici-types@7.18.2",
+      "name": "undici-types",
+      "version": "7.18.2",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Matteo Collina and Undici contributors",
+      "upstreamUrl": "https://undici.nodejs.org",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "undici@7.30.1",
+      "name": "undici",
+      "version": "7.30.1",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) Matteo Collina and Undici contributors",
+      "upstreamUrl": "https://undici.nodejs.org",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "xtend@4.0.2",
+      "name": "xtend",
+      "version": "4.0.2",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2012-2014 Raynos.",
+      "upstreamUrl": "https://github.com/Raynos/xtend",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    },
+    {
+      "packageKey": "zod@4.6.7",
+      "name": "zod",
+      "version": "4.6.7",
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "family": "permissive",
+      "overlay": false,
+      "copyright": "Copyright (c) 2025 Colin McDonnell",
+      "upstreamUrl": "https://zod.dev",
+      "obligations": [
+        "notice",
+        "license-text"
+      ]
+    }
+  ]
+}

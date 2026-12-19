@@ -17,6 +17,9 @@ export const localAddressMeta: EntityMeta = withColumnConstraints({
   display_field: "street",
   display_name: "${street} (${city})",
   columns: LOCAL_ADDRESS_LIST_COLUMNS,
+  // Recursive virtual-group placement (2026-12 contract wave): addresses
+  // live in the authored `address_management` operational group.
+  navigation: { group_path: ["address_management"] },
   table: {
     default_view: "table",
     default_sort: LOCAL_ADDRESS_DEFAULT_SORT,

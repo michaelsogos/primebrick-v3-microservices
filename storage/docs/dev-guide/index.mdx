@@ -1,0 +1,90 @@
+---
+title: Storage Service
+description: "Object storage microservice — namespaces, versioned objects, virus-scan quarantine pipeline, access tickets, and the S3-compatible SigV4 surface with write-never-read machine credentials."
+---
+
+# Storage Service
+
+`storage` is the platform object-storage microservice: binary payloads with
+governance. It owns the `storage` PG schema and serves both the platform's
+internal byte pipeline (ticketed upload/download for business modules) and
+an **S3-compatible machine surface** (`/s3/...`) for external M2M clients.
+
+- **Package:** `primebrick-storage`
+- **Service code:** `storage`
+- **Runtime:** Bun (`pnpm dev` → `dev-hot`; `bun dist/index.js` in production)
+- **Database:** `storage` schema — see entities below
+
+## Entities
+
+| Entity | Role |
+|--------|------|
+| `namespace` | Logical bucket — lifecycle + visibility + tenant pinning |
+| `object` / `object_version` | Key-addressed object and its immutable version chain (sha256 per version) |
+| `access_ticket` | Short-lived upload/download grant for the internal byte path |
+| `s3_credential` | M2M machine identity for the S3 surface — see security model below |
+| `multipart_upload` | Multipart session state (slice-deferred) |
+| `quarantine_case` / `scan_event` / `threat_intel_hash` | Antivirus scan pipeline: verdicts, cases, hash intel |
+| `object_grant` | Per-object ACL grants |
+| `public_asset` | Publicly exposed assets (unauthenticated read path) |
+| `notification_rule` | Event notification rules |
+| `config_entry` | The standard module config surface |
+
+## The S3-compatible surface and its credential security model
+
+External M2M clients talk SigV4 to `/svc/storage/s3/...` (path-style). The
+credential **is** the actor: pure machine identity, never an impersonated
+user, with a closed `storage.*` permission vocabulary attached to the row.
+
+**Secret lifecycle — the ratified security contract** (`shown once at
+creation, never retrievable via UI`; industry-unanimous AWS/MinIO/R2 shape):
+
+- the secret is generated server-side and returned **exactly once**, in the
+  issuance action response — recovery is rotation-only;
+- `secret_key_ciphertext` is a born-secured FLE column (`@FieldSecured`) AND
+  `@Column({ writeMode: "only" })` — the write-never-read lifecycle:
+  excluded from the SQL projection of every generic read path, so the value
+  never leaves PostgreSQL on list/get/stream/echoes, for anyone, regardless
+  of grants. The fieldsecurity census never offers a read/export permission
+  for it, and audit deltas carry only the fact-of-change (key present,
+  values never — not even ciphertext);
+- **the one consumer is the SigV4 verifier** — HMAC is shared-secret
+  physics: the server must re-read the plaintext key to recompute the
+  signature chain. This is vertical business logic of this service, not an
+  ARCH generic: the verifier reads the ciphertext through an explicit
+  code-authored `svc.find` projection and opens it service-side via
+  `openSecuredFieldForService` (`src/db/dal.ts` — the sanctioned bootstrap
+  file, custody `resolveDek` + `openFieldValue`). The plaintext never
+  leaves the process — it is the HMAC key, never a response value.
+
+See the dal dev-guide [writeMode lifecycle](../../../primebrick-dal-v3/docs/dev-guide/entities.mdx)
+for the ARCH primitive itself.
+
+## The internal byte path
+
+Business modules never touch the S3 surface: they ingest/serve bytes
+through the governed ticket pipeline (`bytepath` service) — L1/L2 gates,
+tenant authority, scan-before-clean promotion, metadata commit, physical
+staging. The same pipeline serves the S3 surface after SigV4
+authentication — never a raw passthrough.
+
+## HTTP surface
+
+Entity CRUD under `/api/v1/entities/<entity>/*` per platform convention,
+issuance/lifecycle actions under `/api/v1/actions/*`, the S3 protocol
+surface under `/s3/*`. See the API Catalog for the full operation list.
+
+## Canonical layout
+
+```
+src/
+  index.ts                  # createMicroservice boot
+  service-routes.ts         # ONE makeServiceRoutes declaration (routes + spec)
+  nav-declaration.ts        # /system/storage nav pages
+  controllers/http/         # entities + actions + s3 route tables (transport only)
+  db/                       # dal.ts gateway (+ openSecuredFieldForService seam)
+  domain/entities/          # @Entity classes + registry
+  services/                 # bytepath, s3surface, credentials, s3 verifier
+db-meta/                    # signed patches + keys.json + snapshots
+docs/dev-guide/             # this page
+```

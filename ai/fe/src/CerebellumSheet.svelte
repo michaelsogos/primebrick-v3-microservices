@@ -17,8 +17,8 @@
    * Writes ride `ctx.api` (ws-bound → /svc/ai/api/v1/entities/ai_cerebellum).
    */
   import type { ModuleSheetHost } from '@primebrick/ui';
-  import { modelVariantKey, type AiCerebellum, type AiModel, extJsonStringify } from '@primebrick/ui';
-  import { ComboSelect } from '@primebrick/ui';
+  import { type AiCerebellum, type AiModel, extJsonStringify } from '@primebrick/ui';
+  import { ComboSelect, useVocabField } from '@primebrick/ui';
   import { AiModelOption } from '@primebrick/ui';
   import { CerebellumRecommendationBadge } from '@primebrick/ui';
   import { Button } from '@primebrick/ui';
@@ -42,7 +42,6 @@
 
   let assistant_key = $state('');
   let model_id = $state('');
-  let dtype = $state('');
   let enable_thinking = $state(false);
   let temperature = $state<number | null>(null);
   let top_p = $state<number | null>(null);
@@ -69,28 +68,33 @@
     return models.filter((m) => (seen.has(m.model_id) ? false : (seen.add(m.model_id), true)));
   });
 
-  /** dtype variants available for the selected model. */
-  const dtypeOptions = $derived(
-    models.filter((m) => m.model_id === model_id && m.dtype).map((m) => m.dtype as string),
-  );
-
-  /** Variant identity stored in `ai_cerebellum.model_id` ("<model_id>#<dtype>"). */
-  const variantModelId = $derived(modelVariantKey({ model_id, dtype: dtype || null }));
-
-  // Default/reset dtype when the selected model changes.
-  $effect(() => {
-    const opts = dtypeOptions;
-    dtype = opts.length === 1 ? opts[0] : (opts.includes(dtype) ? dtype : '');
+  // The cascade is arch auto-wired (lane 8): the engine reads the
+  // `dtype` declaration from the ai_cerebellum meta (entity-backed
+  // options_source + depends_on model_id), derives the scoped options
+  // client-side from the cached ai_model rows and owns the governed
+  // semantics — disabled-until-pivot, reset-on-pivot-change,
+  // auto-select-single. Zero bespoke cascade logic in the sheet.
+  const dtypeField = useVocabField({
+    service: 'ai',
+    entity: 'ai_cerebellum',
+    column: 'dtype',
+    pivot: () => model_id,
   });
 
-  /** Existing row for the selected pair — non-null = edit mode. */
+  const storageDtype = $derived(dtypeField.value || null);
+
+  /** Existing row for the selected (assistant, model, dtype) triple — non-null = edit mode. */
   const existing = $derived(
-    rows.find((r) => r.assistant_key === assistant_key && r.model_id === variantModelId) ?? null,
+    rows.find((r) =>
+      r.assistant_key === assistant_key
+      && r.model_id === model_id
+      && (r.dtype ?? null) === storageDtype
+    ) ?? null,
   );
 
-  /** Selected model — its defaults are the values inherited when a field is NULL. */
+  /** Selected model variant — its defaults are the values inherited when a field is NULL. */
   const selectedModel = $derived(
-    models.find((m) => modelVariantKey(m) === variantModelId) ?? null,
+    models.find((m) => m.model_id === model_id && (m.dtype ?? null) === storageDtype) ?? null,
   );
 
   // Prepopulate when the selected pair matches an existing row (edit mode).
@@ -116,12 +120,12 @@
 
   async function save() {
     saving = true;
-    const storedName = assistants.find((a) => a.key === assistant_key)?.name
-      ?? `app.smart.${assistant_key}.ai.cerebellum_name`;
+    // `name` is server-owned — derived from assistant_key by the service
+    // hooks on every write. The sheet never computes or sends it.
     const entity = {
       assistant_key,
-      model_id: variantModelId,
-      name: existing?.name ?? storedName,
+      model_id,
+      dtype: storageDtype,
       enable_thinking,
       temperature,
       top_p,
@@ -208,7 +212,7 @@
           data-testid="ai-cerebellum-model"
         >
           {#snippet itemSnippet({ option })}
-            {@const rec = (rows ?? []).find((r) => r.assistant_key === assistant_key && r.model_id === modelVariantKey(option as AiModel))?.recommendation}
+            {@const rec = (rows ?? []).find((r) => r.assistant_key === assistant_key && r.model_id === (option as AiModel).model_id && (r.dtype ?? null) === ((option as AiModel).dtype ?? null))?.recommendation}
             <div class="flex min-w-0 flex-1 items-center gap-2">
               <div class="min-w-0 flex-1">
                 <AiModelOption model={option as AiModel} />
@@ -224,22 +228,24 @@
         </ComboSelect>
       </div>
 
-      {#if model_id && dtypeOptions.length > 0}
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-muted-foreground" for="cerebellum-dtype">
-            {t('ai.entities.ai_model.fields.dtype')}
-          </label>
-          <ComboSelect
-            id="cerebellum-dtype"
-            mode="single"
-            bind:value={dtype}
-            options={dtypeOptions}
-            placeholder={t('ai.entities.ai_model.fields.dtype')}
-            searchable={false}
-            data-testid="ai-cerebellum-dtype"
-          />
-        </div>
-      {/if}
+      <div class="space-y-1.5">
+        <label class="text-xs font-medium text-muted-foreground" for="cerebellum-dtype">
+          {t('ai.entities.ai_model.fields.dtype')}
+        </label>
+        <ComboSelect
+          id="cerebellum-dtype"
+          mode="single"
+          bind:value={dtypeField.value}
+          options={dtypeField.options}
+          valueField="value"
+          labelField="label"
+          disabled={dtypeField.disabled}
+          loading={dtypeField.loading}
+          placeholder={t('ai.entities.ai_model.fields.dtype')}
+          searchable={false}
+          data-testid="ai-cerebellum-dtype"
+        />
+      </div>
 
       <div class="grid grid-cols-2 gap-3">
         <SliderField size="sm" id="cerebellum-temperature" bind:value={temperature} label={t(`${fieldNs}.temperature`)} defaultValue={selectedModel?.temperature ?? CREATE_DEFAULTS.temperature} min={0} max={2} step={0.1} decimals={1} data-testid="ai-cerebellum-temperature" />
@@ -309,7 +315,7 @@
 
   {#snippet footer()}
     <SheetPanelFooter>
-      <Button variant="default" onclick={save} disabled={saving || !assistant_key || !model_id} data-testid="ai-cerebellum-save">
+      <Button variant="default" onclick={save} disabled={saving || !assistant_key || !model_id || (dtypeField.options.length > 0 && !dtypeField.value)} data-testid="ai-cerebellum-save">
         {t('app.common.save')}
       </Button>
     </SheetPanelFooter>

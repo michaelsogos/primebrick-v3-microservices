@@ -26,14 +26,12 @@ export const aiRouteHandler = makeServiceRoutes({
     title: "AI Catalog",
     version: detectPackageIdentity().version ?? "0.0.0",
     description:
-      "AI chat, conversation, feedback, telemetry, embedding, ai_model/ai_cerebellum entity catalog and docs knowledge-base search microservice",
+      "AI chat, conversations, ai_model/ai_cerebellum entity catalog and docs knowledge-base search microservice",
   },
   serverUrl: "http://localhost:3004",
   tags: [
     { name: "ai", description: "AI assistant endpoints" },
     { name: "conversations", description: "Conversation lifecycle" },
-    { name: "feedback", description: "Message feedback" },
-    { name: "telemetry", description: "Usage telemetry (admin)" },
     { name: "embeddings", description: "Docs knowledge-base embeddings" },
     { name: "ai_models", description: "AI model catalog entity" },
     { name: "ai_cerebellum", description: "Per-assistant tuning presets" },

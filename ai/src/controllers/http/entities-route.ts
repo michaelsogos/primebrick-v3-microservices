@@ -10,9 +10,9 @@
  *   /api/v1/entities/ai_model/meta|list|:uuid|restore|audit
  *   /api/v1/entities/ai_cerebellum/meta|list|:uuid|restore|audit
  *
- * Services are constructed lazily on first request — `getDal()` only
- * resolves after `getDal()` ran inside `createMicroservice`, while this
- * handler is composed at module import time.
+ * Services are constructed at module scope in the declaration array below —
+ * the DomainService constructor is I/O-free by doctrine, so resolution order
+ * with `getDal()` inside `createMicroservice` is not a concern.
  *
  * MFA step-up on delete is intentionally NOT wired yet — it requires the
  * governed `auth.mfa.consume` correlation pattern (plan item B9). Delete
@@ -41,6 +41,8 @@ import {
   AiCerebellumAuditQuerySchema,
 } from "../../modules/ai-cerebellum/dto.js";
 import { entityOnlyWriteBody } from "../../modules/shared/validation.js";
+import { ConversationsService } from "../../services/conversations.service.js";
+import { MessagesService } from "../../services/messages.service.js";
 
 const AiModelCreateWrite = entityOnlyWriteBody(AiModelCreateBodySchema);
 const AiModelUpdateWrite = entityOnlyWriteBody(AiModelUpdateBodySchema);
@@ -55,6 +57,11 @@ const writePerms = [Permission.AUTHENTICATED_ADMIN];
 export const aiEntityDecls: EntityRouteDecl[] = [
   {
     entityName: "ai_model",
+    // nav:false — user-ratified 2026-12-14, implemented Batch B 2026-12-17:
+    // the standard list/create pages die (leaf + routes → 404), the custom
+    // console at /system/ai/console is the only management surface. The
+    // entity API is unaffected — the console consumes all five operations.
+    nav: false,
     spec: { tag: "ai_models" },
     service: new AiModelsService() as unknown as EntityServiceLike,
     meta: aiModelMeta,
@@ -100,6 +107,37 @@ export const aiEntityDecls: EntityRouteDecl[] = [
       createBody: (b) => AiCerebellumCreateWrite.parse(b) as { entity: Record<string, unknown> },
       updateBody: (b) => AiCerebellumUpdateWrite.parse(b) as { entity: Record<string, unknown> },
       auditQuery: (q) => AiCerebellumAuditQuerySchema.parse(q),
+    },
+  },
+  // ── Ownership-scoped surfaces (ai-module-vertical-stream D1) ─────────
+  // The platform's first ONLY_MINE entities. The gate stays the
+  // AUTHENTICATED_USER sentinel verbatim — every user may use the
+  // assistant, and protection comes from the ownership binding ALONE,
+  // never from grants (a grant-gated personal surface would be the exact
+  // "authenticated is too broad" mistake dressed up). The escalation
+  // permissions (`ai.ai_conversation.read.all` etc.) open support/admin
+  // visibility; nothing else does. No writes are declared: creation is
+  // implicit in the chat wire, messages are pipeline-coupled, and the
+  // title rename UI never shipped — undeclared ops never register.
+  {
+    entityName: "ai_conversation",
+    nav: false,
+    spec: { tag: "conversations" },
+    service: new ConversationsService() as unknown as EntityServiceLike,
+    permissions: {
+      list: readPerms,
+      get: readPerms,
+      delete: readPerms,
+    },
+  },
+  {
+    entityName: "ai_message",
+    nav: false,
+    spec: { tag: "conversations" },
+    service: new MessagesService() as unknown as EntityServiceLike,
+    permissions: {
+      list: readPerms,
+      get: readPerms,
     },
   },
 ];

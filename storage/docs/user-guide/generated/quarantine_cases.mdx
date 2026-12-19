@@ -1,0 +1,127 @@
+---
+title: Quarantine
+description: List, search and manage all quarantine cases.
+entity: quarantine_case
+---
+
+List, search and manage all quarantine cases.
+
+Each row shows the File, the case type, the Status, the Reason, the Kept until, the Detected by.
+
+The page is visible with the `access.system.storage.quarantine_cases` grant.
+
+## Pages routes
+
+- `/system/storage/quarantine_cases` — List, search and manage all quarantine cases. *(this page)*
+- `/system/storage/quarantine_cases/create` — Create a new quarantine case.
+- `/system/storage/quarantine_cases/{uuid}` — View and edit an existing quarantine case.
+
+## What you can do here
+
+### How to create a new quarantine case
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **File**, **object version uuid**, **Status**, **Reason**, **Kept until**.
+3. Click **Save** — the new quarantine case is created.
+
+### How to edit a quarantine case
+1. Open the row actions menu on the quarantine case and click **Edit**.
+2. Update the fields — required: **File**, **object version uuid**, **Status**, **Reason**, **Kept until**.
+3. Click **Save** — the changes to the quarantine case are saved.
+
+### How to delete a quarantine case
+1. Open the row actions menu on the quarantine case and click **Delete**.
+2. Confirm the deletion in the dialog — the quarantine case is soft-deleted and can be restored.
+
+### How to restore a deleted quarantine case
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the quarantine case and click **Restore**.
+3. Confirm in the dialog — the quarantine case is active again.
+
+### How to view the change history of a quarantine case
+1. Open the row actions menu on the quarantine case and click **Audit history**.
+2. The version history of the quarantine case will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **File** | yes | yes | yes |  |
+| **case type** | yes | yes | yes |  |
+| **Status** | yes | yes | yes |  |
+| **Reason** | yes | yes | yes |  |
+| **Kept until** | yes | yes | yes |  |
+| **Detected by** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **object version uuid** | no | yes | yes |  |
+| **signature version** | no | yes | yes |  |
+| **object key** | no | yes | yes |  |
+| **namespace code** | no | yes | yes |  |
+| **sha256** | no | yes | yes |  |
+| **size bytes** | no | yes | yes |  |
+| **acknowledged by** | no | yes | yes |  |
+| **acknowledged at** | no | yes | yes |  |
+| **resolution notes** | no | yes | yes |  |
+| **notification requested at** | no | yes | yes |  |
+| **notification sent at** | no | yes | yes |  |
+| **notification error** | no | yes | yes |  |
+
+- The File column is shown by default and can be sorted and filtered.
+- The case type column is shown by default and can be sorted and filtered.
+- The Status column is shown by default and can be sorted and filtered.
+- The Reason column is shown by default and can be sorted and filtered.
+- The Kept until column is shown by default and can be sorted and filtered.
+- The Detected by column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The object version uuid column is hidden by default and can be sorted and filtered.
+- The signature version column is hidden by default and can be sorted and filtered.
+- The object key column is hidden by default and can be sorted and filtered.
+- The namespace code column is hidden by default and can be sorted and filtered.
+- The sha256 column is hidden by default and can be sorted and filtered.
+- The size bytes column is hidden by default and can be sorted and filtered.
+- The acknowledged by column is hidden by default and can be sorted and filtered.
+- The acknowledged at column is hidden by default and can be sorted and filtered.
+- The resolution notes column is hidden by default and can be sorted and filtered.
+- The notification requested at column is hidden by default and can be sorted and filtered.
+- The notification sent at column is hidden by default and can be sorted and filtered.
+- The notification error column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `storage.quarantine_case.create.single` | Creates a new quarantine case | no |
+| **update** | ENABLED | `storage.quarantine_case.update.single` | Opens the quarantine case for editing | no |
+| **delete** | ENABLED | `storage.quarantine_case.delete.single` | Marks the quarantine case as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `storage.quarantine_case.restore.single` | Brings a soft-deleted quarantine case back | no |
+| **purge** | DISABLED | — | Removes the quarantine case forever | no |
+| **audit history** | ENABLED | `storage.quarantine_case.read.audit` | Shows the change history of the quarantine case | no |
+
+- Creating a new quarantine case is available on this page — the create action opens the create form in the same tab and it requires the `storage.quarantine_case.create.single` permission.
+- Editing a quarantine case is available on this page — the row action opens the record in the same tab and it requires the `storage.quarantine_case.update.single` permission.
+- Soft-deleting a quarantine case is available on this page — marks the quarantine case as deleted but keeps it so it can be restored and it requires the `storage.quarantine_case.delete.single` permission.
+- Restoring a soft-deleted quarantine case is available on this page — brings a soft-deleted quarantine case back and it requires the `storage.quarantine_case.restore.single` permission.
+- Permanently deleting a quarantine case is not available on this page — no permission is declared for it on quarantine cases.
+- Viewing the change history of a quarantine case is available on this page — every quarantine case keeps a full version history and it requires the `storage.quarantine_case.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `storage.quarantine_case.delete.bulk` | Marks the selected quarantine cases as deleted | no |
+| **restore** | ENABLED | `storage.quarantine_case.restore.bulk` | Restores the selected quarantine cases | no |
+| **duplicate** | DISABLED | — | Duplicates the selected quarantine cases | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected quarantine cases is available on this page — marks the selected quarantine cases as deleted and it requires the `storage.quarantine_case.delete.bulk` permission.
+- Restoring the selected quarantine cases is available on this page — restores the selected quarantine cases and it requires the `storage.quarantine_case.restore.bulk` permission.
+- Duplicating the selected quarantine cases is not available on this page — no permission is declared for it on quarantine cases.
+- Exporting the list is not available on this page — no permission is declared for it on quarantine cases.
+
+## Doc references
+
+- [Quarantine Cases Create](/docs/user-guide/generated/quarantine_cases-create)
+- [Quarantine Cases Edit](/docs/user-guide/generated/quarantine_cases-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

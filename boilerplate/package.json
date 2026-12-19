@@ -11,7 +11,7 @@
   "scripts": {
     "predev": "pnpm check:standards && pnpm check:types",
     "version:auto": "node ../scripts/version-sync.mjs",
-    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm db:check && pnpm generate:docs",
+    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm db:check && pnpm generate:docs && pnpm generate:licenses",
     "dev": "node ../scripts/dev-hot.mjs",
     "db:migrate": "bun scripts/database-patch-apply.ts",
     "build": "tsc",
@@ -25,7 +25,8 @@
     "check:types": "tsc --noEmit",
     "db:check": "bun scripts/database-patch-check.ts",
     "db:meta:compare": "bun scripts/database-patch-compare.ts",
-    "deploy": "node ../scripts/deploy-service.mjs boilerplate"
+    "deploy": "node ../scripts/deploy-service.mjs boilerplate",
+    "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/boilerplate --artifact us-boilerplate-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out ."
   },
   "dependencies": {
     "@primebrick/dal-pg": "workspace:*",

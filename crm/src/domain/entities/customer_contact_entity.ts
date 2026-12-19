@@ -2,12 +2,14 @@ import type { UUID, IClonableEntity } from "@primebrick/dal-pg";
 import {
   Column,
   Entity,
+  FieldSecured,
   Key,
   AuditTrail,
   EntityBase,
   Auditable,
   Clonable,
   Deletable,
+  OwnershipEdge,
 } from "@primebrick/dal-pg";
 import { Cached } from "@primebrick/sdk";
 
@@ -24,7 +26,9 @@ export class CustomerContactEntity
   @Column({ pgType: "uuid" })
   uuid!: UUID;
 
-  /** FK → customers.uuid — the owning customer. */
+  /** FK → customers.uuid — the owning customer; the ownership edge
+   *  drags the row into the customer's erasure chain (piece 3.4). */
+  @OwnershipEdge("customer")
   @Column({ pgType: "uuid", nullable: false })
   customer_uuid!: string;
 
@@ -32,12 +36,19 @@ export class CustomerContactEntity
   @Column({ pgType: "uuid", nullable: false })
   type_uuid!: string;
 
+  /** The contact value — phone number / email of the person. Secured
+   *  hot: fragment search by number is a daily operator flow; personal_data
+   *  — the cleanest case in the model. */
+  @FieldSecured({ hot: true, personal_data: true })
   @Column({ nullable: false })
   value!: string;
 
   @Column({ pgType: "boolean", nullable: false, defaultSql: "false" })
   is_default!: boolean;
 
+  /** Free-text label ("cellulare mamma") — same trust class as the
+   *  value it describes; near-zero cost on a row already in perimeter. */
+  @FieldSecured({ hot: true, personal_data: true })
   @Column({ nullable: true })
   label?: string;
 }

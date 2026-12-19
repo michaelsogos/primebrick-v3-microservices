@@ -18,13 +18,9 @@ export const AiModelListQuerySchema = ListQueryBaseSchema.extend({
 export type AiModelListQuery = z.infer<typeof AiModelListQuerySchema>;
 
 const AiModelBaseSchema = z.object({
-  model_id: z
-    .string()
-    .min(1)
-    .max(100)
-    .transform((v) => v.split("#")[0]),
-  dtype: z.string().min(1).max(20).optional(),
-  engine_type: z.enum(["webllm", "onnx"]).default("webllm"),
+  model_id: z.string().min(1).max(100),
+  dtype: z.string().min(1).max(20),
+  engine_type: z.enum(["onnx"]).default("onnx"),
   name: z.string().min(1).max(100),
   label_key: z.string().min(1).max(200).optional(),
   description_key: z.string().min(1).max(200).optional(),
@@ -93,8 +89,8 @@ export type AiModelDetailRow = {
   working_set_source: string;
   working_set_detail?: Record<string, any>;
   is_compatible: boolean;
-  dtype?: string;
-  engine_type?: string;
+  dtype: string;
+  engine_type: string;
   execution_config?: Record<string, any>;
   created_at: Date;
   created_by: string;

@@ -12,7 +12,6 @@ import { ConfigEntryEntity } from "./config_entry_entity.js";
 import { DocsIngestLogEntity } from "./docs_ingest_log_entity.js";
 import { AiConversationEntity } from "./ai_conversation_entity.js";
 import { AiMessageEntity } from "./ai_message_entity.js";
-import { AiFeedbackEntity } from "./ai_feedback_entity.js";
 import { AiTelemetryEntity } from "./ai_telemetry_entity.js";
 
 export const ENTITY_REGISTRY = [
@@ -23,7 +22,6 @@ export const ENTITY_REGISTRY = [
   DocsIngestLogEntity,
   AiConversationEntity,
   AiMessageEntity,
-  AiFeedbackEntity,
   AiTelemetryEntity,
 ] as const;
 
@@ -35,7 +33,6 @@ export {
   DocsIngestLogEntity,
   AiConversationEntity,
   AiMessageEntity,
-  AiFeedbackEntity,
   AiTelemetryEntity,
 };
 export type { EntityClass };
