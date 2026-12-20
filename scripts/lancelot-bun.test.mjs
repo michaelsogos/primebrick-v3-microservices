@@ -161,10 +161,10 @@ const LIB_STRUCTURAL_CENSUS = {
   sdk: {
     // node:http createServer+types — the HTTP transport interface itself.
     // Bun.serve conversion = rewrite of the streaming/SSE/proxy machinery.
-    "http/http-server.ts": "node:http server — structural, anomaly A1 pending ratification",
+    "http/http-server.ts": "node:http server — structural, anomaly A1 RATIFIED permanent exception by user 2026-12-20",
     // AsyncLocalStorage — no replacement exists in ANY runtime standard
     // (even Deno uses node:async_hooks); session propagation dies without it.
-    "auth/session-context.ts": "AsyncLocalStorage — irreplaceable standard, anomaly A2 pending ratification",
+    "auth/session-context.ts": "AsyncLocalStorage — irreplaceable standard, anomaly A2 RATIFIED permanent exception by user 2026-12-20",
   },
   dal: {},
   core: {},
