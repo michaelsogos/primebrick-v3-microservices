@@ -16,7 +16,7 @@
  * surface (s3_credential precedent): this method is the ONLY birth a vault
  * entry can have outside boot-time migration.
  */
-import { DomainService, Filter, Project, field } from "@primebrick/dal-pg";
+import { DomainService, Filter, Project, Sort, field } from "@primebrick/dal-pg";
 import { NatsClient, peekVaultSecrets, VAULT_ROTATED_SUBJECT, logger } from "@primebrick/sdk";
 import { entityActor } from "../db/entity-repo.js";
 import { VaultEntryEntity } from "../domain/entities/vault_entry_entity.js";
@@ -49,6 +49,21 @@ export class VaultEntriesService extends DomainService<VaultEntryEntity & Record
       list: {
         meta: vaultEntryMeta,
         defaultSort: { key: "updated_at", dir: "desc" },
+        // The dict-shape browse (arch-object-storage S-VAULT, ratified shape
+        // arch-vault-kms:329 "una riga per key"): the DEFAULT list answers
+        // what the operator asks — which secrets exist and in what state —
+        // so it carries CURRENT revisions only. History never disappears:
+        // when the caller drills into one key (equality filter on `key`)
+        // the answer is the full immutable revision chain — the audit truth.
+        // extraFilters is the sanctioned seam: server-side injection through
+        // the DSL itself, never a client convention — every consumer of this
+        // list gets the dict shape by construction.
+        extraFilters: (q) => {
+          const conditions = (q.filters ?? []) as { field?: string; op?: string }[];
+          const drillsIntoKey = conditions.some((c) => c.field === "key" && (c.op === "=" || c.op === "IS"));
+          if (drillsIntoKey) return [];
+          return [Filter.fieldValue(field(VaultEntryEntity, "current"), "=", true)];
+        },
       },
     });
   }
@@ -98,11 +113,30 @@ export class VaultEntriesService extends DomainService<VaultEntryEntity & Record
       );
       const revision = Number(cur?.maxrev ?? 0) + 1;
       try {
-        await this.svcFor(VaultEntryEntity as never).create({
-          scope,
-          key: input.key,
-          revision,
-          ciphertext: sealed.ciphertext,
+        // One governed transaction (bytepath precedent): the current-flag
+        // maintenance rides the SAME commit as the rotation insert, so the
+        // dict invariant can never observe a half-written state. ORDER IS
+        // PHYSICS: siblings switch off BEFORE the new current row exists —
+        // the vault_entries_one_current_per_key partial unique index rejects
+        // the transient overlap the reverse order would create.
+        await this.svc.transaction(async (repo) => {
+          const siblings = await this.svcFor(VaultEntryEntity as never).query<{ uuid: string; version: number | bigint }>(null, {
+            filters: [
+              Filter.fieldValue(field(VaultEntryEntity, "scope"), "=", scope),
+              Filter.fieldValue(field(VaultEntryEntity, "key"), "=", input.key),
+              Filter.fieldValue(field(VaultEntryEntity, "current"), "=", true),
+            ],
+          } as never);
+          for (const s of siblings ?? []) {
+            await repo.update(VaultEntryEntity, { uuid: s.uuid, version: BigInt(s.version), current: false } as never, { actor: input.actor });
+          }
+          await repo.add(VaultEntryEntity, {
+            scope,
+            key: input.key,
+            revision,
+            ciphertext: sealed.ciphertext,
+            current: true,
+          } as never, { actor: input.actor });
         });
         // Post-commit convergence — metadata-only hint, never the value:
         // every service reloads through its own custody read path.
@@ -125,5 +159,34 @@ export class VaultEntriesService extends DomainService<VaultEntryEntity & Record
       }
     }
     throw new Error("unreachable — vault entry write retry loop");
+  }
+
+  /** The rotation-history chain of one key (arch-object-storage S-VAULT G3)
+   *  — the immutable append-only rows ARE the audit: every revision with
+   *  who/when, newest first. The projection is deliberately narrow and can
+   *  never carry material: ciphertext is writeMode:"only" (excluded from
+   *  SQL projections by construction) and no plaintext exists anywhere. */
+  async readHistory(input: {
+    key: string;
+    scope?: string;
+  }): Promise<{ uuid: unknown; scope: unknown; key: unknown; revision: unknown; current: unknown; created_by: unknown; created_at: unknown }[]> {
+    const scope = input.scope ?? "global";
+    const rows = await this.svcFor(VaultEntryEntity as never).query<Record<string, unknown>>(null, {
+      filters: [
+        Filter.fieldValue(field(VaultEntryEntity, "scope"), "=", scope),
+        Filter.fieldValue(field(VaultEntryEntity, "key"), "=", input.key),
+      ],
+      sorting: [Sort.by(field(VaultEntryEntity, "revision"), "DESC")],
+      limit: 200,
+    } as never);
+    return (rows ?? []).map((r) => ({
+      uuid: r.uuid,
+      scope: r.scope,
+      key: r.key,
+      revision: r.revision,
+      current: r.current,
+      created_by: r.created_by,
+      created_at: r.created_at,
+    }));
   }
 }

@@ -258,5 +258,11 @@ export const vaultEntryMeta: EntityMeta = withColumnConstraints({
     { key: "key", label_key: F_vault_entry("key"), type: "text", order: 20 },
     { key: "revision", label_key: F_vault_entry("revision"), type: "integer", order: 30 },
   ],
+  // The rotate/history row actions are NOT authored here — they synthesize
+  // from the backing routes' entity_op declarations (makeServiceRoutes is
+  // the source of truth: write_vault_entry carries op "rotate" — from a
+  // row's perspective write IS rotation — and vault_entry_history carries
+  // op "history"). The vault admin page orchestrates the ceremonies around
+  // them; the enforcement rejects authored CTAs with no backing route.
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, VaultEntryEntity);

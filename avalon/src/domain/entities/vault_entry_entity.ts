@@ -63,4 +63,14 @@ export class VaultEntryEntity
    *  only sanctioned escape, exactly as the semantic prescribes. */
   @Column({ nullable: false, writeMode: "only" })
   ciphertext!: string;
+
+  /** The dict-shape browse flag (arch-object-storage S-VAULT): exactly one
+   *  row per (scope, key) carries current=true — the max revision — and the
+   *  partial unique index `vault_entries_one_current_per_key` makes the
+   *  invariant physical. The write surface maintains it inside the rotation
+   *  transaction: siblings are switched off BEFORE the new revision insert,
+   *  never the reverse order (the index would reject the transient overlap).
+   *  History rows keep current=false forever — immutable audit, never noise. */
+  @Column({ pgType: "boolean", nullable: false, defaultSql: "false" })
+  current!: boolean;
 }
