@@ -32,7 +32,7 @@ const SAMPLE: Record<string, unknown> = {
 };
 
 async function main() {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
   const pool = new Pool({ connectionString: url, max: 2 });
   const failures: Array<{ code: string; language: string; error: string }> = [];
   let rendered = 0;

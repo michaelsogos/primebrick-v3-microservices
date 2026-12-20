@@ -17,7 +17,7 @@ import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
 export const OWNED_SCHEMAS = ["boilerplate"] as const;
 
 export async function initDal(): Promise<void> {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
 
   getDal({
     connectionString: url,

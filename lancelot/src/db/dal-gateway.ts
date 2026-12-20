@@ -46,8 +46,8 @@ const lazyCachePort: CachePort = {
   ping: () => getCachePort()?.ping() ?? Promise.resolve(false),
 };
 
-export function initDal(): void {
-  const { url } = assertDbEnv();
+export async function initDal(): Promise<void> {
+  const { url } = await assertDbEnv();
   getDal({
     connectionString: url,
     schemas: [...OWNED_SCHEMAS],

@@ -75,7 +75,7 @@ const ROUTE_GATE_OPT_OUTS: RouteGateOptOut[] = [
 // service may consume — any violation crashes before listen.
 // (assertDbEnv treats DATABASE_SCHEMA as a reserved violation — schema
 // identity lives in src/db/owned-schemas.ts, never in env.)
-assertDbEnv();
+await assertDbEnv();
 
 // Keyspace listener cleanup function (set during startup, called during shutdown)
 let stopKeyspaceListener: (() => Promise<void>) | null = null;
@@ -204,7 +204,7 @@ async function runStartupTasks(): Promise<void> {
   // Step -1 — DAL bootstrap BEFORE anything DB-touching (banner probe,
   // migrations, config loads). initDal() is once-only; getDal() fails fast
   // everywhere else.
-  initDal();
+  await initDal();
   await logPostgresBanner();
   // Step 0 — own-schema migrations BEFORE role mappings / auth config /
   // any other table read. Mode lives in public.config_entries.
