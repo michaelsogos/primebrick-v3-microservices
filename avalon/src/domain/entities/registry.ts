@@ -21,6 +21,8 @@ import { UserKeyEntity } from "./user_key_entity.js";
 import { PasskeyEnvelopeEntity } from "./passkey_envelope_entity.js";
 import { UserVaultEntryEntity } from "./user_vault_entry_entity.js";
 import { VaultConfigEntryEntity } from "./vault_config_entry_entity.js";
+import { RetentionPolicyEntity } from "./retention_policy_entity.js";
+import { QuotaPolicyEntity } from "./quota_policy_entity.js";
 
 export const ENTITY_REGISTRY = [
   ConfigEntryEntity,
@@ -40,6 +42,8 @@ export const ENTITY_REGISTRY = [
   PasskeyEnvelopeEntity,
   UserVaultEntryEntity,
   VaultConfigEntryEntity,
+  RetentionPolicyEntity,
+  QuotaPolicyEntity,
 ] as const;
 
 export {

@@ -23,6 +23,7 @@ import { AVALON_EVENTS } from "./events-declaration.js";
 import { AVALON_NAV } from "./nav-declaration.js";
 import { provisionPhysicalBuckets } from "./services/bucket-provisioning.js";
 import { getScanWritebackService } from "./services/scan-writeback.js";
+import { mountRetentionSweepJob } from "./services/retention-sweep-job.js";
 
 async function main(): Promise<void> {
 
@@ -131,6 +132,9 @@ async function main(): Promise<void> {
       // boots or the first publish would drop. Workqueue retention = exact
       // work-item semantics (the message evaporates on first ack).
       await NatsClient.ensureStream("AVSCAN", ["avscan.scan.>"], { retention: "workqueue" });
+      // S-QUOTA+RETENTION — the drive version-retention system job: durable
+      // callable + chancellor materialize (maintenance-plan machinery).
+      await mountRetentionSweepJob();
 
       // S4 writeback rework (2026-12-18) — the verdict writeback consumer:
       // avscan is a pure scanner (zero database), the scan_state transition

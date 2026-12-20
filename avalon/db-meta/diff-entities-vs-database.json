@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-20T16:37:58.538Z",
+  "generatedAt": "2026-12-20T17:36:35.268Z",
   "onlyInEntityTables": [
     "avalon.s3_credentials_pii",
     "avalon.crypto_keys"
@@ -125,6 +125,101 @@
         "public_assets_object_uuid_fkey",
         "public_assets_object_version_uuid_fkey"
       ],
+      "foreignKeyMismatches": []
+    },
+    "avalon.retention_policies": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [
+        {
+          "column": "version",
+          "entityComparable": "int4",
+          "databaseComparable": "int8",
+          "entityType": "int4",
+          "databaseType": "int8",
+          "entityTypname": "int4",
+          "databaseTypname": "int8"
+        },
+        {
+          "column": "shape",
+          "entityComparable": "varchar",
+          "databaseComparable": "text",
+          "entityType": "varchar(16)",
+          "databaseType": "text",
+          "entityTypname": "varchar(16)",
+          "databaseTypname": "text"
+        }
+      ],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [
+        {
+          "column": "created_by",
+          "entityDefault": "'system'",
+          "databaseDefault": null
+        },
+        {
+          "column": "updated_by",
+          "entityDefault": "'system'",
+          "databaseDefault": null
+        },
+        {
+          "column": "uuid",
+          "entityDefault": "uuidv7()",
+          "databaseDefault": null
+        }
+      ],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "retention_policies_live_object_uq",
+        "retention_policies_live_global_uq"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    },
+    "avalon.quota_policies": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [
+        {
+          "column": "version",
+          "entityComparable": "int4",
+          "databaseComparable": "int8",
+          "entityType": "int4",
+          "databaseType": "int8",
+          "entityTypname": "int4",
+          "databaseTypname": "int8"
+        }
+      ],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [
+        {
+          "column": "created_by",
+          "entityDefault": "'system'",
+          "databaseDefault": null
+        },
+        {
+          "column": "updated_by",
+          "entityDefault": "'system'",
+          "databaseDefault": null
+        },
+        {
+          "column": "uuid",
+          "entityDefault": "uuidv7()",
+          "databaseDefault": null
+        }
+      ],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "quota_policies_live_ns_uq",
+        "quota_policies_live_global_uq"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
       "foreignKeyMismatches": []
     }
   }
