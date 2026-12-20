@@ -101,6 +101,12 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     return Number.isFinite(n) ? n : fallback;
   }
 
+  /** Public read of the object-store config — the share-link serving path
+   *  resolves bytes through the same client config as the ticket path. */
+  async s3ConfigForSharing(): Promise<S3ClientConfig> {
+    return this.s3Config();
+  }
+
   private async s3Config(): Promise<S3ClientConfig> {
     // vault-first (arch-vault-kms M10): the credential family lives in
     // VaultStorage custody post-migration — zero-DB hot path replacing the
@@ -236,7 +242,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
   // --- upload pipeline ----------------------------------------------------------
 
   /** create_presigned_upload_url business logic — validates and mints. */
-  async initUpload(input: { namespace_uuid: string; key: string; mime: string; size_bytes: number }, actor: string, actorOrgUuid: string | null, ownerUserUuid: string | null = null): Promise<{ ticket: string; expires_at: Date }> {
+  async initUpload(input: { namespace_uuid: string; key: string; mime: string; size_bytes: number }, actor: string, actorOrgUuid: string | null, ownerUserUuid: string | null = null, actorTeamUuids: readonly string[] = []): Promise<{ ticket: string; expires_at: Date }> {
     if (!input.key || input.key.length === 0 || input.key.length > 1024 || input.key.includes("..")) {
       throw new BytepathError(422, "INVALID_OBJECT_KEY", "object key must be 1-1024 chars without path traversal");
     }
@@ -274,6 +280,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         key: input.key,
         userUuid,
         orgUuid: actorOrgUuid,
+        teamUuids: actorTeamUuids,
         existingObjectUuid: (existing as { uuid?: string } | null)?.uuid ?? null,
       }, actor);
       if (!pathRights.has("write")) {
@@ -553,7 +560,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
   // --- download pipeline --------------------------------------------------------
 
   /** create_presigned_download_url business logic — ACL + serving gate + mint. */
-  async initDownload(objectUuid: string, actor: string, actorOrgUuid: string | null, versionUuid?: string): Promise<{ ticket: string; expires_at: Date }> {
+  async initDownload(objectUuid: string, actor: string, actorOrgUuid: string | null, versionUuid?: string, actorTeamUuids: readonly string[] = []): Promise<{ ticket: string; expires_at: Date }> {
     const obj = await this.svc.find<Record<string, unknown>>(null, {
       filters: [Filter.fieldValue(field(ObjectEntity, "uuid"), "=", objectUuid)],
       throwIfNotFound: false,
@@ -582,6 +589,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         namespaceOwnerUserUuid: (nsOwner as { owner_user_uuid?: string | null } | null)?.owner_user_uuid ?? null,
         userUuid: downloadUserUuid,
         orgUuid: actorOrgUuid,
+        teamUuids: actorTeamUuids,
       }, actor);
       if (!rights.has("read")) {
         throw new BytepathError(404, "OBJECT_NOT_FOUND", "object not found");

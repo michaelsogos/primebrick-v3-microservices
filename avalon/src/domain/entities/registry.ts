@@ -9,6 +9,7 @@ import { NamespaceEntity } from "./namespace_entity.js";
 import { ObjectEntity } from "./object_entity.js";
 import { ObjectVersionEntity } from "./object_version_entity.js";
 import { ObjectGrantEntity } from "./object_grant_entity.js";
+import { ShareLinkEntity } from "./share_link_entity.js";
 import { AccessTicketEntity } from "./access_ticket_entity.js";
 import { ScanEventEntity } from "./scan_event_entity.js";
 import { QuarantineCaseEntity } from "./quarantine_case_entity.js";
@@ -44,6 +45,7 @@ export const ENTITY_REGISTRY = [
   VaultConfigEntryEntity,
   RetentionPolicyEntity,
   QuotaPolicyEntity,
+  ShareLinkEntity,
 ] as const;
 
 export {
@@ -60,4 +62,5 @@ export {
   S3CredentialEntity,
   MultipartUploadEntity,
   VaultEntryEntity,
+  ShareLinkEntity,
 };

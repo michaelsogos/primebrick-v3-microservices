@@ -35,6 +35,7 @@ import {
 } from "@primebrick/sdk";
 import { backendIdentityHeaders } from "./backend-identity.js";
 import { OrganizationsService } from "../auth/services/organizations.service.js";
+import { TeamMembershipResolutionService } from "../auth/services/team-membership-resolution.service.js";
 import { ServiceRegistryService, type ServiceRegistryEntry } from "../system/service-registry.service.js";
 
 // Round-robin counters (in-memory, per process, per service code)
@@ -297,9 +298,42 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
         logger.warn("org_uuid resolution failed — proxying without tenant key", { err, idp_org: req.user.idp_org });
       }
     }
+    if (!req.user.isSystem && req.user.id) {
+      try {
+        // team membership resolution — same doctrine as org_uuid: resolved
+        // once per hop (cached entity reads), serialized into the sealed
+        // headers, consumed downstream without cross-schema reads.
+        req.user.team_uuids = await new TeamMembershipResolutionService().resolveTeamUuids(req.user.id);
+      } catch (err) {
+        // resolution failure degrades to team-less — never breaks the hop, never silent
+        logger.warn("team_uuids resolution failed — proxying without team membership", { err, user: req.user.id });
+      }
+    }
     const cfg = await getAuthConfig();
     authHeaders = serializeAuthUserToHeaders(req.user, cfg);
   }
+
+  // Downstream teardown propagation (S-SHARE burn-semantics correctness):
+  // the upstream fetch outlives this handler's synchronous span by design,
+  // and a client disconnect surfacing BEFORE the upstream response headers
+  // would otherwise never be seen — the proxy would keep draining the
+  // upstream body into a dead socket and the serving layer's completion
+  // stamp would fire for bytes nobody received. The abort controller is
+  // armed BEFORE the upstream call so a teardown at any point — before
+  // the response, mid-stream, or while backpressure-stalled — cancels the
+  // upstream fetch and the US sees its socket die exactly as if the client
+  // had been connected to it directly.
+  // NB: the teardown signal MUST be the raw socket's close — never
+  // `req.on("close")`: in modern node the request-stream close fires when
+  // the body has been fully CONSUMED (every upload does exactly that while
+  // being buffered for signing), which would abort healthy in-flight
+  // upstreams. The socket close is the only unambiguous physical teardown.
+  let downstreamGone = false;
+  const upstreamAbort = new AbortController();
+  req.socket.on("close", () => {
+    downstreamGone = true;
+    upstreamAbort.abort();
+  });
 
   // Forward the request
   try {
@@ -309,6 +343,7 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
         ...buildProxyRequestHeaders(req),
         ...authHeaders,
       },
+      signal: upstreamAbort.signal,
     };
 
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -336,11 +371,21 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
     // chunk-per-chunk instead of buffering. The proxy stays dumb plumbing:
     // it never knows which routes stream, it adapts to the response truth.
     const upstreamContentType = response.headers.get("content-type") ?? "";
-    if (response.ok && upstreamContentType.startsWith("text/event-stream")) {
+    const upstreamDisposition = response.headers.get("content-disposition") ?? "";
+    // Attachment streaming (S-SHARE burn-semantics enabler + large-download
+    // memory posture): a download is a stream BY CONSTRUCTION exactly like
+    // SSE — buffering it whole would (a) memory-bomb the gateway on large
+    // files and (b) sever the completion signal chain the share-link burn
+    // semantics depend on: the client disconnect MUST propagate upstream as
+    // a cancellation, exactly the SSE teardown doctrine.
+    const isAttachment = upstreamDisposition.toLowerCase().startsWith("attachment");
+    if (response.ok && (upstreamContentType.startsWith("text/event-stream") || isAttachment)) {
       res.writeHead(response.status, {
         "Content-Type": upstreamContentType,
         "Cache-Control": response.headers.get("cache-control") ?? "no-cache, no-transform",
         "X-Accel-Buffering": "no",
+        ...(isAttachment && upstreamDisposition ? { "Content-Disposition": upstreamDisposition } : {}),
+        ...(isAttachment && response.headers.get("content-length") ? { "Content-Length": response.headers.get("content-length")! } : {}),
         ...(response.headers.get("x-conversation-uuid")
           ? { "X-Conversation-UUID": response.headers.get("x-conversation-uuid")! }
           : {}),
@@ -349,20 +394,24 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
         res.end();
         return;
       }
-      // Client disconnect must cancel the upstream stream — a disconnected
-      // user never keeps tokens burning. Cancelling the web stream reader is
-      // what propagates the teardown through undici to the US socket.
-      let clientGone = false;
-      req.on("close", () => {
-        clientGone = true;
-      });
+      // Client disconnect cancels the upstream stream through the shared
+      // abort controller armed before the fetch (see above) — the teardown
+      // propagates through undici to the US socket no matter when it fires.
       try {
         for await (const chunk of response.body) {
-          if (res.writableEnded || clientGone) break;
-          res.write(chunk);
-        }
-        if (clientGone) {
-          await response.body.cancel().catch(() => {});
+          if (res.writableEnded || downstreamGone) break;
+          // Backpressure honesty (S-SHARE): the pipe must throttle to the
+          // end-client's consumption — never read upstream eagerly. This is
+          // what makes the serving chain completion signal TRUE end-to-end:
+          // a stalled client stalls every hop upstream, so a completion
+          // stamp at the serving layer really means the bytes were consumed.
+          const canContinue = res.write(chunk);
+          if (!canContinue) {
+            await new Promise<void>((resolve) => {
+              res.once("drain", () => resolve());
+              req.socket.once("close", () => resolve());
+            });
+          }
         }
       } catch {
         // Upstream aborted or socket died mid-stream — the stream simply ends.
@@ -414,6 +463,12 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
     // proxy's only job. Node strips body bytes on HEAD responses itself.
     res.end(bodyBuf);
   } catch (err) {
+    // Downstream teardown is not an error — the client walked away, the
+    // upstream abort did its job, and there is nobody left to report to.
+    if (downstreamGone) {
+      if (!res.writableEnded) res.end();
+      return;
+    }
     // Network error — US is unreachable
     logger.error(`Failed to reach ${targetUrl}:`, { tags: ["proxy"],
       message: err instanceof Error ? err.message : String(err),

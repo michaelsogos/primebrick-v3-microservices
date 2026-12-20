@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T11:34:26.935Z",
+  "generatedAt": "2026-12-20T18:26:58.843Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -3063,6 +3063,19 @@
           "typeOid": 3802,
           "typcategory": "U",
           "formatType": "jsonb",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
+        },
+        "instance_id": {
+          "name": "instance_id",
+          "ordinalPosition": 32,
+          "dataType": "text",
+          "typname": "text",
+          "typeOid": 25,
+          "typcategory": "S",
+          "formatType": "text",
           "numericPrecision": null,
           "numericScale": null,
           "isNullable": true,

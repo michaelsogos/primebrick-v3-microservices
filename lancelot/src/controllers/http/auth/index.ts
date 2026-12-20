@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Auth router — aggregator for all authentication & user-management endpoints.
  *
  * This file used to be a 1600-line monolith mixing Casdoor OAuth, JWT decode,
@@ -26,6 +26,9 @@ import { authMfaRouter } from "./auth-mfa.router.js";
 import { authInvitationRouter } from "./auth-invitation.router.js";
 import { roleMappingsRouter } from "./role-mappings.router.js";
 import { configEntriesRouter } from "./config-entries.router.js";
+import { teamsRouter } from "./teams.router.js";
+import { shareGranteeRouter } from "./share-grantee.router.js";
+import { teamMembersRouter } from "./team-members.router.js";
 
 export function authRouter() {
   const router = Router();
@@ -56,6 +59,14 @@ export function authRouter() {
 
   // Role mappings CRUD (Casdoor-synced, non-best-effort).
   router.use(roleMappingsRouter());
+
+  // Team / team_member entity CRUD (pure-platform — no IdP sync).
+  router.use(teamsRouter());
+  router.use(teamMembersRouter());
+
+  // Sharing dialog grantee resolution (drive S-SHARE — legacy carrier, see
+  // the router header for the factory-chain auth impossibility evidence).
+  router.use(shareGranteeRouter());
 
   // Config entries CRUD (config_entries — Config Table standard).
   router.use(configEntriesRouter());

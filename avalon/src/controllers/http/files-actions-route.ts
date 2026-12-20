@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { Permission, type RpcRoute } from "@primebrick/sdk";
 import { filesBrowserService } from "../../services/files-browser.js";
+import { filesSharingService } from "../../services/files-sharing.js";
 
 const prefixSchema = z.string().max(1024).default("");
 const treeSchema = z.object({ prefix: prefixSchema });
@@ -21,13 +22,39 @@ const listSchema = z.object({
 });
 const createFolderSchema = z.object({ prefix: prefixSchema, name: z.string().min(1).max(255) });
 const uploadInitSchema = z.object({
-  prefix: prefixSchema,
-  name: z.string().min(1).max(255),
+  prefix: prefixSchema.optional().default(""),
+  name: z.string().min(1).max(255).optional().default(""),
   mime: z.string().min(1).max(255),
   size_bytes: z.preprocess((v) => (typeof v === "bigint" ? Number(v) : v), z.number().int().min(0)),
+  // object_uuid mode (S-SHARE): re-versioning a SHARED file aims the byte leg
+  // at the original object's namespace+key — the write right over the object
+  // is the whole gate. Absent it, the upload composes prefix+name inside the
+  // caller's personal namespace as always.
+  object_uuid: z.string().uuid().optional(),
 });
 const objectUuidSchema = z.object({ object_uuid: z.string().uuid() });
 const versionUuidSchema = z.object({ version_uuid: z.string().uuid() });
+const grantSchema = z.object({
+  object_uuid: z.string().uuid().optional(),
+  namespace_uuid: z.string().uuid().optional(),
+  prefix: z.string().max(1024).optional(),
+  grantee_type: z.enum(["user", "org", "team"]),
+  grantee_id: z.string().min(1).max(255),
+  rights: z.array(z.enum(["read", "write", "delete", "share"])).min(1).max(4),
+});
+const revokeGrantSchema = z.object({ grant_uuid: z.string().uuid() });
+const listGrantsSchema = z.object({
+  object_uuid: z.string().uuid().optional(),
+  namespace_uuid: z.string().uuid().optional(),
+  prefix: z.string().max(1024).optional(),
+});
+const shareLinkCreateSchema = z.object({
+  object_uuid: z.string().uuid(),
+  expires_at: z.string().min(8).max(64),
+  burn_after_read: z.boolean().default(false),
+  recipients: z.array(z.string().max(320)).max(50).optional(),
+});
+const shareLinkRevokeSchema = z.object({ link_uuid: z.string().uuid() });
 
 /** Resolve the caller's user uuid — the perimeter of every action. System
  *  callers rejected: a machine has no personal files space. */
@@ -124,7 +151,7 @@ export const filesActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof uploadInitSchema>;
-      return filesBrowserService.uploadInit(userUuid, ctx.user?.org_uuid ?? null, input, `user:${userUuid}`);
+      return filesBrowserService.uploadInit(userUuid, ctx.user?.org_uuid ?? null, input, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
     },
   },
   {
@@ -142,7 +169,7 @@ export const filesActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
-      return filesBrowserService.downloadInit(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`);
+      return filesBrowserService.downloadInit(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
     },
   },
   {
@@ -160,7 +187,7 @@ export const filesActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
-      return filesBrowserService.deleteObject(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`);
+      return filesBrowserService.deleteObject(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
     },
   },
   {
@@ -178,7 +205,7 @@ export const filesActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
-      return filesBrowserService.listVersions(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`);
+      return filesBrowserService.listVersions(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
     },
   },
   {
@@ -196,7 +223,153 @@ export const filesActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof versionUuidSchema>;
-      return filesBrowserService.downloadVersionInit(userUuid, ctx.user?.org_uuid ?? null, input.version_uuid, `user:${userUuid}`);
+      return filesBrowserService.downloadVersionInit(userUuid, ctx.user?.org_uuid ?? null, input.version_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_grant",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Grant rights on a file or folder to a user, org, or team",
+      description:
+        "The sharing write-path (S-SHARE): exactly one live row per target+grantee — re-granting replaces the rights atomically. Gated by the share right: the owner always can, anyone else only if explicitly authorized. Invisible targets answer 404 like everything else.",
+      tags: ["files"],
+    },
+    body: (raw) => grantSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof grantSchema>;
+      return filesSharingService.grant({
+        object_uuid: input.object_uuid,
+        namespace_uuid: input.namespace_uuid,
+        prefix: input.prefix,
+        grantee_type: input.grantee_type,
+        grantee_id: input.grantee_id,
+        rights: input.rights,
+        userUuid,
+        orgUuid: ctx.user?.org_uuid ?? null,
+        teamUuids: ctx.user?.team_uuids ?? [],
+      }, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_revoke",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Revoke a grant",
+      description: "Same share-right gate as granting. The access dies immediately — the resolution is live at access time.",
+      tags: ["files"],
+    },
+    body: (raw) => revokeGrantSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof revokeGrantSchema>;
+      return filesSharingService.revoke({ grant_uuid: input.grant_uuid, userUuid, orgUuid: ctx.user?.org_uuid ?? null, teamUuids: ctx.user?.team_uuids ?? [] }, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_grants",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "List the direct grants on a file or folder",
+      description: "The share dialog's read model — the rows exactly as they are, never derived.",
+      tags: ["files"],
+    },
+    body: (raw) => listGrantsSchema.parse(raw ?? {}),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof listGrantsSchema>;
+      return filesSharingService.listGrants({
+        object_uuid: input.object_uuid,
+        namespace_uuid: input.namespace_uuid,
+        prefix: input.prefix,
+        userUuid,
+        orgUuid: ctx.user?.org_uuid ?? null,
+        teamUuids: ctx.user?.team_uuids ?? [],
+      }, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_shared_with_me",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Everything shared with the caller — files and folders",
+      description:
+        "The discovery read-model (Condivisi con me): direct object grants plus the live content of prefix grants, materialized at read time — inheritance is never copied. Own content never appears.",
+      tags: ["files"],
+    },
+    body: (raw) => (raw ?? {}),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      return filesSharingService.sharedWithMe({ userUuid, orgUuid: ctx.user?.org_uuid ?? null, teamUuids: ctx.user?.team_uuids ?? [] }, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_share_link_create",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Mint an anonymous share link on a file",
+      description:
+        "The capability is a 256-bit token — only its sha256 hash persists. Free expiry date, opt-in burn-after-first-completed-download, optional Herald delivery to recipients. Gated by the share right.",
+      tags: ["files"],
+    },
+    body: (raw) => shareLinkCreateSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof shareLinkCreateSchema>;
+      return filesSharingService.createShareLink({
+        object_uuid: input.object_uuid,
+        expires_at: input.expires_at,
+        burn_after_read: input.burn_after_read,
+        recipients: input.recipients,
+        userUuid,
+        orgUuid: ctx.user?.org_uuid ?? null,
+        teamUuids: ctx.user?.team_uuids ?? [],
+      }, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_share_links",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "List the share links on a file",
+      description: "The creator's management surface — expiry, use counts, burn state. Gated by the share right.",
+      tags: ["files"],
+    },
+    body: (raw) => objectUuidSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof objectUuidSchema>;
+      return filesSharingService.listShareLinks({ object_uuid: input.object_uuid, userUuid, orgUuid: ctx.user?.org_uuid ?? null, teamUuids: ctx.user?.team_uuids ?? [] }, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_share_link_revoke",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Revoke a share link — it dies immediately",
+      description: "Semantica forte: revocation wins over natural expiry, always. Gated by the share right.",
+      tags: ["files"],
+    },
+    body: (raw) => shareLinkRevokeSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof shareLinkRevokeSchema>;
+      return filesSharingService.revokeShareLink({ link_uuid: input.link_uuid, userUuid, orgUuid: ctx.user?.org_uuid ?? null, teamUuids: ctx.user?.team_uuids ?? [] }, `user:${userUuid}`);
     },
   },
 ];
