@@ -34,6 +34,7 @@ import { ConfigEntryEntity } from "../domain/entities/config_entry_entity.js";
 import { ThreatIntelHashEntity } from "../domain/entities/threat_intel_hash_entity.js";
 import { s3PutObject, s3GetObject, s3DeleteObject, type S3ClientConfig } from "./seaweed-client.js";
 import { objectAclService, actorUserUuid } from "./object-acl.js";
+import { policiesService } from "./policies.js";
 
 export class BytepathError extends Error {
   /** Machine code surfaced in the RFC 7807 body — the http-server fallthrough
@@ -130,7 +131,10 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     await s3PutObject(cfg, physicalBucket, physicalKey, bytes, mime);
   }
 
-  /** Physical bytes delete — staging cleanup seam (multipart abort/complete). */
+  /** Physical bytes delete — staging cleanup seam (multipart abort/complete)
+   *  and the retention sweep's governed purge path (S-QUOTA+RETENTION). S3
+   *  delete is idempotent by contract: a missing key is a success, so a
+   *  crash between byte-delete and row-delete is safely retried. */
   async deletePhysicalBytes(physicalBucket: string, physicalKey: string): Promise<void> {
     const cfg = await this.s3Config();
     await s3DeleteObject(cfg, physicalBucket, physicalKey);
@@ -276,6 +280,25 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         throw new BytepathError(404, "NAMESPACE_NOT_FOUND", "namespace not found or not active");
       }
     }
+    // Quota hard gate (S-QUOTA, F4 ratifica: warnings configurable, the block
+    // never is): the ticket mint is the single chokepoint where bytes enter,
+    // so the cap check lives here and nowhere else. Resolution per D1=A:
+    // namespace override wins, personal disks fall to the global default,
+    // ownerless platform namespaces are never implicitly capped. Accounting
+    // is the live-query sum — never a counter.
+    {
+      const quota = await policiesService.resolveQuota(input.namespace_uuid, ns.owner_user_uuid ?? null, actor);
+      if (quota.cap_bytes != null) {
+        const usage = await policiesService.usageForNamespace(input.namespace_uuid, actor);
+        if (usage.used_bytes + input.size_bytes > quota.cap_bytes) {
+          throw new BytepathError(
+            507,
+            "QUOTA_EXCEEDED",
+            `the disk is full — ${usage.used_bytes + input.size_bytes} bytes would exceed the quota cap of ${quota.cap_bytes}; free space or ask the administrator for a larger cap`,
+          );
+        }
+      }
+    }
     // Tenant pinning (v1 semantics): the artifact invariant "object org_uuid must
     // exactly match namespace org_uuid" makes the namespace the tenant boundary.
     // Namespaces minted org-less through admin CRUD are pinned to the first
@@ -362,7 +385,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     // frame-side pinning never fires for SigV4 uploads). Org-less namespaces
     // pin to the first authenticated uploading tenant; a pinned namespace
     // never changes tenant.
-    const nsRow = await this.svcFor(NamespaceEntity as never).find<{ org_uuid: string | null; version: number }>([Project.field(field(NamespaceEntity, "org_uuid")), Project.field(field(NamespaceEntity, "version"))], {
+    const nsRow = await this.svcFor(NamespaceEntity as never).find<{ org_uuid: string | null; owner_user_uuid: string | null; version: number }>([Project.field(field(NamespaceEntity, "org_uuid")), Project.field(field(NamespaceEntity, "owner_user_uuid")), Project.field(field(NamespaceEntity, "version"))], {
       filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", namespaceUuid)],
       throwIfNotFound: false,
     });
@@ -377,6 +400,25 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       nsOrgUuid = callerOrgUuid;
     } else if (nsOrgUuid != null && callerOrgUuid != null && nsOrgUuid !== callerOrgUuid) {
       throw new BytepathError(403, "TENANT_MISMATCH", "namespace is pinned to a different organization");
+    }
+
+    // Quota — the AUTHORITATIVE gate (S-QUOTA+RETENTION). The init-time check
+    // trusts the DECLARED size; here the bytes are real, so underselling the
+    // declaration never bypasses the cap. Both upload surfaces (ticket frame
+    // and S3 machine path) funnel through this single pipeline — one
+    // enforcement point, never two.
+    {
+      const quota = await policiesService.resolveQuota(namespaceUuid, (nsRow?.owner_user_uuid as string | null) ?? null, actor);
+      if (quota.cap_bytes != null) {
+        const usage = await policiesService.usageForNamespace(namespaceUuid, actor);
+        if (usage.used_bytes + bytes.length > quota.cap_bytes) {
+          throw new BytepathError(
+            507,
+            "QUOTA_EXCEEDED",
+            `the disk is full — ${usage.used_bytes + bytes.length} bytes would exceed the quota cap of ${quota.cap_bytes}; free space or ask the administrator for a larger cap`,
+          );
+        }
+      }
     }
 
     // Metadata commit — object + version + scan events in ONE declared tx seam;

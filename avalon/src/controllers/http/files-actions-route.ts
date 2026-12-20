@@ -58,6 +58,23 @@ export const filesActionRoutes: RpcRoute[] = [
   },
   {
     method: "POST",
+    path: "/api/v1/actions/files_usage",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Disk usage and quota surface",
+      description:
+        "Exact live-query accounting of the caller's personal disk: used bytes with the live/history split (live file vs version history), the resolved cap, percent used, the warn level at the configurable 10/5/1 remaining-percent thresholds, and the effective retention echo.",
+      tags: ["files"],
+    },
+    body: (raw) => (raw ?? {}),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      return filesBrowserService.usage(userUuid, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
     path: "/api/v1/actions/files_list",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
