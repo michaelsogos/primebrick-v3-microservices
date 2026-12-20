@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-20T00:40:59.106Z",
+  "issued_at": "2026-12-20T01:07:16.378Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -49,7 +49,9 @@
     "20270106090000_vault_ceremony_translations": "34e1676e9c60daa5db65936a787fc33325342c63d244d0255c4a771bbedfc477",
     "20270107090000_files_personal_owner_columns": "eadb6a184cfcc00fb94a26894688e5ef08d09c76150d7f19f1419735bbaf436f",
     "20270107100000_seed_files_personal_nav_translation": "5bb92ed00e40b1844e38ce2664f2d4cfc27c8d928be0207219d4f889fd8b42e8",
-    "20270108090000_seed_files_explorer_translations": "6f9efb265ad4011054b0cd22e2e75faeba7a7ec19e1b2d83fabe828217b7fd99"
+    "20270108090000_seed_files_explorer_translations": "6f9efb265ad4011054b0cd22e2e75faeba7a7ec19e1b2d83fabe828217b7fd99",
+    "20270109090000_seed_nav_it_translations_completion": "ebcf2f027aadb63576567f76231cc5dde5c26de8803b18778646240b5f2bc64a",
+    "20270109100000_seed_settings_nav_label": "8aca41de831f3cea60df14eec8bc5ee8e2faea90f78208b36e015fdaadbdef4c"
   },
-  "signature": "R4pJtFiR/LfY2whz4JheioXCz7lFQQz9nsGxA0q1mcLaVHkQ+pNQQlj64PloN90OiH84VjkfA2nqpiYkfC5gAw=="
+  "signature": "LiBjAmHihYFrsGcW0hZR8lcllHp7kxYc98MDusTBvzdQlgMFIlhYtbFcmSPlhnXlr9UTjQEy+h/iecBrh7obDw=="
 }
