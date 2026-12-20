@@ -77,7 +77,7 @@ export async function openSecuredFieldForService(input: { subject: string; ciphe
 }
 
 export async function initDal(): Promise<void> {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
 
   // FLE custody wiring (CRM precedent): the port is constructed I/O-free
   // and injected into the dal config — the write path resolves per-record

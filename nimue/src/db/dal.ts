@@ -26,7 +26,7 @@ import { assertDbEnv, wireEntityEventEmission } from "@primebrick/sdk";
 export const OWNED_SCHEMAS = ["nimue"] as const;
 
 export async function initDal(): Promise<void> {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
 
   getDal({
     connectionString: url,

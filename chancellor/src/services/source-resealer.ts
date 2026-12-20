@@ -82,7 +82,7 @@ export async function resealPayloadSources(opts?: {
         report.errors.push({ subject, error: "generation peeked but frame is not an envelope" });
         continue;
       }
-      const wire = rewrapEnvelope(envelope, (g) => provider.keyForGeneration(g), current.key, current.generation);
+      const wire = await rewrapEnvelope(envelope, (g) => provider.keyForGeneration(g), current.key, current.generation);
       // Transport headers travel verbatim — they carry no secrets (the
       // sensitive ones are sealed inside); rollup re-stamped because the
       // republish IS the compaction directive for the new generation.

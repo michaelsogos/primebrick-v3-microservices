@@ -30,7 +30,7 @@ export const OWNED_SCHEMAS = ["crm"] as const;
 let meshStore: RedisMeshRootStore | null = null;
 
 export async function initDal(): Promise<void> {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
 
   // FLE custody wiring (piece 4 Q4.3 ratified): the port is constructed
   // I/O-free and injected into the dal config — the write path resolves

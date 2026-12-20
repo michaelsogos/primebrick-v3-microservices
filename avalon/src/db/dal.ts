@@ -49,7 +49,7 @@ export async function openSecuredFieldForService(input: { subject: string; ciphe
 }
 
 export async function initDal(): Promise<void> {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
 
   meshStore = new RedisMeshRootStore();
   custody = new MeshDekCustody(meshStore);
