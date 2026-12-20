@@ -22,6 +22,15 @@
  *    registry — zero re-applications, zero drift
  *  - dev-stack knows lancelot; the node BE is no longer the source of
  *    the service
+ *  - DOCTRINE EXTENSION (user ratified, chat 2026-12-20): the node purge
+ *    does not stop at lancelot/src — the platform libraries it stands on
+ *    (SDK / DAL / CORE production code) are sanitized too. "Passare a bun
+ *    significa togliersi dalle palle node per sempre" applies to the whole
+ *    runtime surface. Structural exceptions (if any survive ratification)
+ *    live in an explicit census inside the gate — never silent.
+ *  - Express is expelled ENTIRELY from lancelot in L1 (user ratified
+ *    option 2, total purity): zero express imports in src, zero
+ *    express/cors/cookie-parser in package.json runtime deps.
  *
  * Run: node --test scripts/lancelot-bun.test.mjs
  *   (host; infra up. Pre-birth RED is total and genuine — lancelot does
@@ -142,4 +151,83 @@ test("B9: dev-stack wiring knows lancelot as the service source", async () => {
 test("B10: lancelot typechecks inside us-v3 (import graph resolves)", async () => {
   const out = shq("cmd", ["/c", "cd /d D:\git\primebrick\primebrick-us-v3\lancelot && npx tsc --noEmit 2>&1 && echo TSC_OK"]);
   assert.ok(out.includes("TSC_OK"), `tsc --noEmit must be green on lancelot — got: ${out.slice(0, 300)}`);
+});
+
+// ── B11 — platform libraries node-purity (doctrine extension) ────────────
+// The census of STRUCTURAL exceptions — each entry is a ledgered anomaly
+// pending user ratification, never silence. When an entry is resolved the
+// file leaves the census; a new file entering it fails the gate loudly.
+const LIB_STRUCTURAL_CENSUS = {
+  sdk: {
+    // node:http createServer+types — the HTTP transport interface itself.
+    // Bun.serve conversion = rewrite of the streaming/SSE/proxy machinery.
+    "http/http-server.ts": "node:http server — structural, anomaly A1 pending ratification",
+    // AsyncLocalStorage — no replacement exists in ANY runtime standard
+    // (even Deno uses node:async_hooks); session propagation dies without it.
+    "auth/session-context.ts": "AsyncLocalStorage — irreplaceable standard, anomaly A2 pending ratification",
+  },
+  dal: {},
+  core: {},
+};
+
+test("B11: zero non-censused value imports of node builtins in SDK/DAL/CORE production src", async () => {
+  const roots = {
+    sdk: "D:/git/primebrick/primebrick-v3-sdk/src",
+    dal: "D:/git/primebrick/primebrick-v3-dal/src",
+    core: "D:/git/primebrick/primebrick-v3-core/src",
+  };
+  const offenders = [];
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const walk = (dir, out = []) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== "__tests__" && e.name !== "node_modules") walk(full, out); continue; }
+      if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts")) out.push(full);
+    }
+    return out;
+  };
+  const BARE = /^(fs|path|url|crypto|os|net|http|util|stream|module|child_process|events|buffer)$/;
+  for (const [lib, root] of Object.entries(roots)) {
+    for (const file of walk(root)) {
+      const rel = path.relative(root, file).split(String.fromCharCode(92)).join("/");
+      const content = fs.readFileSync(file, "utf8");
+      for (const m of content.matchAll(/import\s+(type\s+)?[^;]*?from\s*["']([^"']+)["']/g)) {
+        const mod = m[2];
+        const isNode = mod.startsWith("node:") || BARE.test(mod);
+        if (!isNode || m[1]) continue;
+        const exempt = LIB_STRUCTURAL_CENSUS[lib]?.[rel];
+        if (exempt && (mod === "node:http" || mod === "node:async_hooks")) continue;
+        offenders.push(`${lib}/${rel}: ${mod}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `non-censused node value imports in platform libs:\n${offenders.join("\n")}`);
+});
+
+// ── B12 — Express expelled from lancelot entirely ────────────────────────
+test("B12: zero express surface in lancelot (imports + package deps)", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const root = "D:/git/primebrick/primebrick-us-v3/lancelot";
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const depHits = Object.keys(deps).filter((d) => d === "express" || d === "cors" || d === "cookie-parser" || d === "@types/express" || d === "@types/cors" || d === "@types/cookie-parser" || d === "@modelcontextprotocol/express");
+  assert.deepEqual(depHits, [], `express-family deps survive in lancelot package.json: ${depHits.join(", ")}`);
+  const srcHits = [];
+  const walk = (dir, out = []) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== "node_modules" && e.name !== "__tests__") walk(full, out); continue; }
+      if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts")) out.push(full);
+    }
+    return out;
+  };
+  for (const file of walk(path.join(root, "src"))) {
+    const content = fs.readFileSync(file, "utf8");
+    if (/from\s*["'](express|cors|cookie-parser|@modelcontextprotocol\/express)["']/.test(content)) {
+      srcHits.push(path.relative(root, file).split(String.fromCharCode(92)).join("/"));
+    }
+  }
+  assert.deepEqual(srcHits, [], `express imports survive in lancelot src:\n${srcHits.join("\n")}`);
 });
