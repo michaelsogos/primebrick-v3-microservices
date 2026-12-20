@@ -24,7 +24,7 @@
 # Build (context = this directory):
 #   docker build --target dev -t primebrick-lancelot:dev primebrick-us-v3/lancelot
 # ═══════════════════════════════════════════════════════════════════════
-FROM oven/bun:1.1.0-alpine AS dev
+FROM oven/bun:1.4.2-alpine AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3001

@@ -4,7 +4,7 @@
 #   docker build -f primebrick-us-v3/kay/Dockerfile <primebrick>/temp/deploy-out/kay
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.1.0-alpine
+FROM oven/bun:1.4.2-alpine
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 CMD ["bun", "dist/index.js"]
 
-FROM oven/bun:1.1.0-alpine AS dev
+FROM oven/bun:1.4.2-alpine AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3005

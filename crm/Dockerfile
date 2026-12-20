@@ -4,7 +4,7 @@
 #   docker build -f primebrick-us-v3/crm/Dockerfile <primebrick>/temp/deploy-out/crm
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.1.0-alpine
+FROM oven/bun:1.4.2-alpine
 
 WORKDIR /app
 
@@ -40,7 +40,7 @@ CMD ["bun", "dist/index.js"]
 # as the live bind mount at runtime):
 #   docker build --target dev -t primebrick-crm:dev primebrick-us-v3/crm
 # ═══════════════════════════════════════════════════════════════════════
-FROM oven/bun:1.1.0-alpine AS dev
+FROM oven/bun:1.4.2-alpine AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3007

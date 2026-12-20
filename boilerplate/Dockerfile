@@ -4,7 +4,7 @@
 #   docker build -f primebrick-us-v3/boilerplate/Dockerfile <primebrick>/temp/deploy-out/boilerplate
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.1.0-alpine
+FROM oven/bun:1.4.2-alpine
 
 WORKDIR /app
 
@@ -36,7 +36,7 @@ CMD ["bun", "dist/index.js"]
 # this stage verbatim: the only edits the clone needs are the brick name in
 # the --cwd path and the port. `docker build --target dev` builds only here.
 # ═══════════════════════════════════════════════════════════════════════
-FROM oven/bun:1.1.0-alpine AS dev
+FROM oven/bun:1.4.2-alpine AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3020
