@@ -143,7 +143,7 @@ export const filesActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
-      return filesBrowserService.deleteObject(userUuid, input.object_uuid, `user:${userUuid}`);
+      return filesBrowserService.deleteObject(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`);
     },
   },
   {
@@ -161,7 +161,7 @@ export const filesActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
-      return filesBrowserService.listVersions(userUuid, input.object_uuid, `user:${userUuid}`);
+      return filesBrowserService.listVersions(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`);
     },
   },
   {

@@ -33,6 +33,7 @@ import { NamespaceEntity } from "../domain/entities/namespace_entity.js";
 import { ConfigEntryEntity } from "../domain/entities/config_entry_entity.js";
 import { ThreatIntelHashEntity } from "../domain/entities/threat_intel_hash_entity.js";
 import { s3PutObject, s3GetObject, s3DeleteObject, type S3ClientConfig } from "./seaweed-client.js";
+import { objectAclService, actorUserUuid } from "./object-acl.js";
 
 export class BytepathError extends Error {
   /** Machine code surfaced in the RFC 7807 body — the http-server fallthrough
@@ -239,7 +240,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     if (!Number.isFinite(input.size_bytes) || input.size_bytes < 0 || input.size_bytes > maxBytes) {
       throw new BytepathError(413, "UPLOAD_SIZE_EXCEEDS_CAP", `size_bytes exceeds max_upload_bytes (${maxBytes})`);
     }
-    const ns = await this.svcFor(NamespaceEntity as never).find<{ uuid: string; org_uuid: string | null; version: number }>(["uuid", "org_uuid", "version"].map((k) => Project.field(field(NamespaceEntity, k))), {
+    const ns = await this.svcFor(NamespaceEntity as never).find<{ uuid: string; org_uuid: string | null; version: number; owner_user_uuid: string | null }>(["uuid", "org_uuid", "version", "owner_user_uuid"].map((k) => Project.field(field(NamespaceEntity, k))), {
       filters: [
         Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", input.namespace_uuid),
         Filter.fieldValue(field(NamespaceEntity, "status"), "=", "active"),
@@ -247,6 +248,34 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       throwIfNotFound: false,
     });
     if (!ns) throw new BytepathError(404, "NAMESPACE_NOT_FOUND", "namespace not found or not active");
+    // ACL write-gate FIRST (S-GRANTS): writing at a key path requires the write
+    // right — namespace ownership (implicit ALL) or an additive grant union
+    // over ancestor prefixes plus, for a new-version write, the existing
+    // object's grants. Non-user actors are the orthogonal machine path
+    // (ratifica T3) and never user-shaped. The gate precedes EVERY mutation
+    // (tenant pinning included) and denial is existence-hiding: the
+    // unauthorized writer must learn nothing about the namespace.
+    const userUuid = actorUserUuid(actor);
+    if (userUuid) {
+      const existing = await this.svcFor(ObjectEntity as never).find<{ uuid: string }>([Project.field(field(ObjectEntity, "uuid"))], {
+        filters: [
+          Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", input.namespace_uuid),
+          Filter.fieldValue(field(ObjectEntity, "key"), "=", input.key),
+        ],
+        throwIfNotFound: false,
+      });
+      const pathRights = await objectAclService.resolvePathRights({
+        namespaceUuid: input.namespace_uuid,
+        namespaceOwnerUserUuid: ns.owner_user_uuid ?? null,
+        key: input.key,
+        userUuid,
+        orgUuid: actorOrgUuid,
+        existingObjectUuid: (existing as { uuid?: string } | null)?.uuid ?? null,
+      }, actor);
+      if (!pathRights.has("write")) {
+        throw new BytepathError(404, "NAMESPACE_NOT_FOUND", "namespace not found or not active");
+      }
+    }
     // Tenant pinning (v1 semantics): the artifact invariant "object org_uuid must
     // exactly match namespace org_uuid" makes the namespace the tenant boundary.
     // Namespaces minted org-less through admin CRUD are pinned to the first
@@ -488,10 +517,33 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       throwIfNotFound: false,
     });
     if (!obj) throw new BytepathError(404, "OBJECT_NOT_FOUND", "object not found");
-    // ACL v1: organization-visible rows are tenant-scoped — a row pinned to a
-    // different org is never served. Grant evaluation lands with the explorer slice.
-    if (obj.org_uuid != null && actorOrgUuid != null && obj.org_uuid !== actorOrgUuid) {
-      throw new BytepathError(403, "ACL_DENIED", "object belongs to a different organization");
+    // ACL read-gate (S-GRANTS — the visibility column is DEAD as an access
+    // mechanism, ratifiche utente 2026-12-20): serving requires the read
+    // right — object ownership or namespace ownership (implicit ALL) or the
+    // additive union of object grants + ancestor-prefix grants. Non-user
+    // actors are the orthogonal machine path (ratifica T3). Denial is
+    // existence-hiding: 404 exactly as a nonexistent object, never 403 — the
+    // probe must never learn the object exists. Cross-org grants do not exist
+    // in v1, so tenant separation is a consequence of the grant algebra, not
+    // a separate check.
+    const downloadUserUuid = actorUserUuid(actor);
+    if (downloadUserUuid) {
+      const nsOwner = await this.svcFor(NamespaceEntity as never).find<{ owner_user_uuid: string | null }>([Project.field(field(NamespaceEntity, "owner_user_uuid"))], {
+        filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", obj.namespace_uuid as string)],
+        throwIfNotFound: false,
+      });
+      const rights = await objectAclService.resolveObjectRights({
+        objectUuid,
+        objectKey: obj.key as string,
+        objectOwnerUserUuid: (obj.owner_user_uuid as string | null) ?? null,
+        namespaceUuid: obj.namespace_uuid as string,
+        namespaceOwnerUserUuid: (nsOwner as { owner_user_uuid?: string | null } | null)?.owner_user_uuid ?? null,
+        userUuid: downloadUserUuid,
+        orgUuid: actorOrgUuid,
+      }, actor);
+      if (!rights.has("read")) {
+        throw new BytepathError(404, "OBJECT_NOT_FOUND", "object not found");
+      }
     }
     // Version pinning (S-VERSIONING recovery): an explicit version_uuid serves
     // THAT historic version — verified to belong to the object, never a

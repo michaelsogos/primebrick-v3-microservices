@@ -36,7 +36,12 @@ export const bytepathActionRoutes: RpcRoute[] = [
     body: (raw) => uploadInitSchema.parse(raw),
     handler: async (ctx) => {
       const actor = ctx.user?.id ?? "system";
-      const r = await bytepathService.initUpload(ctx.body as z.infer<typeof uploadInitSchema>, actor, ctx.user?.org_uuid ?? null);
+      // Ownership pinning (S-GRANTS): a human caller owns what he drops — the
+      // object would otherwise be born ownerless, readable by NOBODY except
+      // through grants, including the person who created it. Machine/system
+      // callers pin NULL — a machine upload has no human owner.
+      const ownerUserUuid = ctx.user?.id && !ctx.user?.isSystem ? ctx.user.id : null;
+      const r = await bytepathService.initUpload(ctx.body as z.infer<typeof uploadInitSchema>, actor, ctx.user?.org_uuid ?? null, ownerUserUuid);
       return {
         upload_url: `/svc/avalon/api/v1/actions/upload_object?ticket=${r.ticket}`,
         ticket: r.ticket,

@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T10:35:15.536Z",
+  "generatedAt": "2026-12-20T16:37:58.343Z",
   "source": "entities",
   "tables": {
-    "storage.config_entries": {
+    "avalon.config_entries": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "config_entries",
       "entityClassName": "ConfigEntryEntity",
       "columns": {
@@ -204,9 +204,9 @@
         }
       ]
     },
-    "storage.namespaces": {
+    "avalon.namespaces": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "namespaces",
       "entityClassName": "NamespaceEntity",
       "isAuditable": true,
@@ -349,9 +349,20 @@
           "propertyKey": "org_uuid",
           "isNullable": true
         },
+        "owner_user_uuid": {
+          "name": "owner_user_uuid",
+          "ordinalPosition": 13,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "owner_user_uuid",
+          "isNullable": true
+        },
         "owning_module": {
           "name": "owning_module",
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "dataType": "varchar(80)",
           "typname": "varchar(80)",
           "isPrimaryKey": false,
@@ -362,7 +373,7 @@
         },
         "visibility": {
           "name": "visibility",
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "dataType": "varchar(32)",
           "typname": "varchar(32)",
           "isPrimaryKey": false,
@@ -374,7 +385,7 @@
         },
         "default_retention_days": {
           "name": "default_retention_days",
-          "ordinalPosition": 15,
+          "ordinalPosition": 16,
           "dataType": "int8",
           "typname": "int8",
           "isPrimaryKey": false,
@@ -385,7 +396,7 @@
         },
         "lifecycle_policy": {
           "name": "lifecycle_policy",
-          "ordinalPosition": 16,
+          "ordinalPosition": 17,
           "dataType": "jsonb",
           "typname": "jsonb",
           "isPrimaryKey": false,
@@ -397,7 +408,7 @@
         },
         "status": {
           "name": "status",
-          "ordinalPosition": 17,
+          "ordinalPosition": 18,
           "dataType": "varchar(32)",
           "typname": "varchar(32)",
           "isPrimaryKey": false,
@@ -420,9 +431,9 @@
         }
       ]
     },
-    "storage.objects": {
+    "avalon.objects": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "objects",
       "entityClassName": "ObjectEntity",
       "isAuditable": true,
@@ -669,9 +680,9 @@
         }
       }
     },
-    "storage.object_versions": {
+    "avalon.object_versions": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "object_versions",
       "entityClassName": "ObjectVersionEntity",
       "isAuditable": true,
@@ -906,9 +917,9 @@
         }
       }
     },
-    "storage.object_grants": {
+    "avalon.object_grants": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "object_grants",
       "entityClassName": "ObjectGrantEntity",
       "isAuditable": true,
@@ -1016,11 +1027,33 @@
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "object_uuid",
-          "isNullable": false
+          "isNullable": true
+        },
+        "namespace_uuid": {
+          "name": "namespace_uuid",
+          "ordinalPosition": 10,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "namespace_uuid",
+          "isNullable": true
+        },
+        "prefix": {
+          "name": "prefix",
+          "ordinalPosition": 11,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "prefix",
+          "isNullable": true
         },
         "grantee_type": {
           "name": "grantee_type",
-          "ordinalPosition": 10,
+          "ordinalPosition": 12,
           "dataType": "varchar(16)",
           "typname": "varchar(16)",
           "isPrimaryKey": false,
@@ -1031,7 +1064,7 @@
         },
         "grantee_id": {
           "name": "grantee_id",
-          "ordinalPosition": 11,
+          "ordinalPosition": 13,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -1042,7 +1075,7 @@
         },
         "grantee_org_uuid": {
           "name": "grantee_org_uuid",
-          "ordinalPosition": 12,
+          "ordinalPosition": 14,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -1053,7 +1086,7 @@
         },
         "rights": {
           "name": "rights",
-          "ordinalPosition": 13,
+          "ordinalPosition": 15,
           "dataType": "text[]",
           "typname": "text[]",
           "isPrimaryKey": false,
@@ -1064,9 +1097,9 @@
         }
       }
     },
-    "storage.access_tickets": {
+    "avalon.access_tickets": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "access_tickets",
       "entityClassName": "AccessTicketEntity",
       "columns": {
@@ -1230,9 +1263,20 @@
           "propertyKey": "upload_key",
           "isNullable": true
         },
+        "owner_user_uuid": {
+          "name": "owner_user_uuid",
+          "ordinalPosition": 15,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "owner_user_uuid",
+          "isNullable": true
+        },
         "max_uses": {
           "name": "max_uses",
-          "ordinalPosition": 15,
+          "ordinalPosition": 16,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -1243,7 +1287,7 @@
         },
         "use_count": {
           "name": "use_count",
-          "ordinalPosition": 16,
+          "ordinalPosition": 17,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -1255,7 +1299,7 @@
         },
         "expires_at": {
           "name": "expires_at",
-          "ordinalPosition": 17,
+          "ordinalPosition": 18,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1266,7 +1310,7 @@
         },
         "consumed_at": {
           "name": "consumed_at",
-          "ordinalPosition": 18,
+          "ordinalPosition": 19,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1277,9 +1321,9 @@
         }
       }
     },
-    "storage.scan_events": {
+    "avalon.scan_events": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "scan_events",
       "entityClassName": "ScanEventEntity",
       "columns": {
@@ -1446,9 +1490,9 @@
         }
       }
     },
-    "storage.quarantine_cases": {
+    "avalon.quarantine_cases": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "quarantine_cases",
       "entityClassName": "QuarantineCaseEntity",
       "isAuditable": true,
@@ -1626,9 +1670,53 @@
           "propertyKey": "signature_version",
           "isNullable": true
         },
+        "object_key": {
+          "name": "object_key",
+          "ordinalPosition": 16,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "object_key",
+          "isNullable": true
+        },
+        "namespace_code": {
+          "name": "namespace_code",
+          "ordinalPosition": 17,
+          "dataType": "varchar(80)",
+          "typname": "varchar(80)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "namespace_code",
+          "isNullable": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "ordinalPosition": 18,
+          "dataType": "char(64)",
+          "typname": "char(64)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "sha256",
+          "isNullable": true
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "ordinalPosition": 19,
+          "dataType": "int8",
+          "typname": "int8",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "size_bytes",
+          "isNullable": true
+        },
         "retention_until": {
           "name": "retention_until",
-          "ordinalPosition": 16,
+          "ordinalPosition": 20,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1639,7 +1727,7 @@
         },
         "acknowledged_by": {
           "name": "acknowledged_by",
-          "ordinalPosition": 17,
+          "ordinalPosition": 21,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -1650,7 +1738,7 @@
         },
         "acknowledged_at": {
           "name": "acknowledged_at",
-          "ordinalPosition": 18,
+          "ordinalPosition": 22,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1661,7 +1749,7 @@
         },
         "resolution_notes": {
           "name": "resolution_notes",
-          "ordinalPosition": 19,
+          "ordinalPosition": 23,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -1672,7 +1760,7 @@
         },
         "notification_requested_at": {
           "name": "notification_requested_at",
-          "ordinalPosition": 20,
+          "ordinalPosition": 24,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1683,7 +1771,7 @@
         },
         "notification_sent_at": {
           "name": "notification_sent_at",
-          "ordinalPosition": 21,
+          "ordinalPosition": 25,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -1694,7 +1782,7 @@
         },
         "notification_error": {
           "name": "notification_error",
-          "ordinalPosition": 22,
+          "ordinalPosition": 26,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -1705,9 +1793,9 @@
         }
       }
     },
-    "storage.public_assets": {
+    "avalon.public_assets": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "public_assets",
       "entityClassName": "PublicAssetEntity",
       "isAuditable": true,
@@ -1909,9 +1997,9 @@
         }
       }
     },
-    "storage.notification_rules": {
+    "avalon.notification_rules": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "notification_rules",
       "entityClassName": "NotificationRuleEntity",
       "isAuditable": true,
@@ -2113,9 +2201,9 @@
         }
       }
     },
-    "storage.s3_credentials": {
+    "avalon.s3_credentials": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "s3_credentials",
       "entityClassName": "S3CredentialEntity",
       "isAuditable": true,
@@ -2339,9 +2427,9 @@
         }
       }
     },
-    "storage.s3_credentials_pii": {
+    "avalon.s3_credentials_pii": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "s3_credentials_pii",
       "artifact": "fle_ext",
       "columns": {
@@ -2363,9 +2451,9 @@
         }
       }
     },
-    "storage.multipart_uploads": {
+    "avalon.multipart_uploads": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "multipart_uploads",
       "entityClassName": "MultipartUploadEntity",
       "isAuditable": true,
@@ -2556,9 +2644,9 @@
         }
       }
     },
-    "storage.vault_entries": {
+    "avalon.vault_entries": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "vault_entries",
       "entityClassName": "VaultEntryEntity",
       "isAuditable": true,
@@ -2700,6 +2788,18 @@
           "isPostgresIdentity": false,
           "propertyKey": "ciphertext",
           "isNullable": false
+        },
+        "current": {
+          "name": "current",
+          "ordinalPosition": 13,
+          "dataType": "boolean",
+          "typname": "boolean",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "current",
+          "isNullable": false,
+          "defaultSql": "false"
         }
       },
       "indexes": [
@@ -2716,9 +2816,743 @@
         }
       ]
     },
-    "storage.sequences": {
+    "vault.user_keys": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "vault",
+      "name": "user_keys",
+      "entityClassName": "UserKeyEntity",
+      "isAuditable": true,
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "user_uuid": {
+          "name": "user_uuid",
+          "ordinalPosition": 9,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "user_uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "owner_username": {
+          "name": "owner_username",
+          "ordinalPosition": 10,
+          "dataType": "varchar(255)",
+          "typname": "varchar(255)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "owner_username",
+          "isNullable": false
+        },
+        "argon2_salt": {
+          "name": "argon2_salt",
+          "ordinalPosition": 11,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "argon2_salt",
+          "isNullable": false
+        },
+        "argon2_params": {
+          "name": "argon2_params",
+          "ordinalPosition": 12,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "argon2_params",
+          "isNullable": false
+        },
+        "password_envelope": {
+          "name": "password_envelope",
+          "ordinalPosition": 13,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "password_envelope",
+          "isNullable": false
+        },
+        "rsa_pubkey": {
+          "name": "rsa_pubkey",
+          "ordinalPosition": 14,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "rsa_pubkey",
+          "isNullable": false
+        },
+        "rsa_privkey_envelope": {
+          "name": "rsa_privkey_envelope",
+          "ordinalPosition": 15,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "rsa_privkey_envelope",
+          "isNullable": false
+        },
+        "key_version": {
+          "name": "key_version",
+          "ordinalPosition": 16,
+          "dataType": "integer",
+          "typname": "integer",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "key_version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "status": {
+          "name": "status",
+          "ordinalPosition": 17,
+          "dataType": "varchar(32)",
+          "typname": "varchar(32)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "status",
+          "isNullable": false,
+          "defaultSql": "'active'"
+        }
+      },
+      "indexes": [
+        {
+          "name": "user_keys_user_uuid_uq",
+          "columns": [
+            "user_uuid"
+          ],
+          "using": "btree",
+          "isUnique": true,
+          "where": "deleted_at IS NULL"
+        }
+      ]
+    },
+    "vault.passkey_envelopes": {
+      "kind": "table",
+      "schema": "vault",
+      "name": "passkey_envelopes",
+      "entityClassName": "PasskeyEnvelopeEntity",
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "user_uuid": {
+          "name": "user_uuid",
+          "ordinalPosition": 9,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "user_uuid",
+          "isNullable": false
+        },
+        "credential_id": {
+          "name": "credential_id",
+          "ordinalPosition": 10,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "credential_id",
+          "isNullable": false
+        },
+        "envelope": {
+          "name": "envelope",
+          "ordinalPosition": 11,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "envelope",
+          "isNullable": false
+        },
+        "label": {
+          "name": "label",
+          "ordinalPosition": 12,
+          "dataType": "varchar(120)",
+          "typname": "varchar(120)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label",
+          "isNullable": true
+        }
+      }
+    },
+    "vault.entries": {
+      "kind": "table",
+      "schema": "vault",
+      "name": "entries",
+      "entityClassName": "UserVaultEntryEntity",
+      "isAuditable": true,
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "owner_user_uuid": {
+          "name": "owner_user_uuid",
+          "ordinalPosition": 9,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "owner_user_uuid",
+          "isNullable": false
+        },
+        "scope": {
+          "name": "scope",
+          "ordinalPosition": 10,
+          "dataType": "varchar(16)",
+          "typname": "varchar(16)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "scope",
+          "isNullable": false,
+          "defaultSql": "'personal'"
+        },
+        "entry_type": {
+          "name": "entry_type",
+          "ordinalPosition": 11,
+          "dataType": "varchar(32)",
+          "typname": "varchar(32)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "entry_type",
+          "isNullable": false
+        },
+        "ciphertext": {
+          "name": "ciphertext",
+          "ordinalPosition": 12,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "ciphertext",
+          "isNullable": false
+        },
+        "cek_envelope": {
+          "name": "cek_envelope",
+          "ordinalPosition": 13,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "cek_envelope",
+          "isNullable": false
+        },
+        "entry_revision": {
+          "name": "entry_revision",
+          "ordinalPosition": 14,
+          "dataType": "integer",
+          "typname": "integer",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "entry_revision",
+          "isNullable": false,
+          "defaultSql": "1"
+        }
+      }
+    },
+    "vault.config_entries": {
+      "kind": "table",
+      "schema": "vault",
+      "name": "config_entries",
+      "entityClassName": "VaultConfigEntryEntity",
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "key": {
+          "name": "key",
+          "ordinalPosition": 9,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "key",
+          "isNullable": false
+        },
+        "value": {
+          "name": "value",
+          "ordinalPosition": 10,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "value",
+          "isNullable": true
+        },
+        "type": {
+          "name": "type",
+          "ordinalPosition": 11,
+          "dataType": "varchar(50)",
+          "typname": "varchar(50)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "type",
+          "isNullable": false
+        },
+        "type_config": {
+          "name": "type_config",
+          "ordinalPosition": 12,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "type_config",
+          "isNullable": true
+        },
+        "label_key": {
+          "name": "label_key",
+          "ordinalPosition": 13,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "label_key",
+          "isNullable": true
+        },
+        "description_key": {
+          "name": "description_key",
+          "ordinalPosition": 14,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "description_key",
+          "isNullable": true
+        },
+        "reserved": {
+          "name": "reserved",
+          "ordinalPosition": 15,
+          "dataType": "boolean",
+          "typname": "boolean",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "reserved",
+          "isNullable": false
+        },
+        "group_key": {
+          "name": "group_key",
+          "ordinalPosition": 16,
+          "dataType": "varchar(100)",
+          "typname": "varchar(100)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "group_key",
+          "isNullable": true
+        }
+      },
+      "indexes": [
+        {
+          "name": "config_entries_key_uq",
+          "columns": [
+            "key"
+          ],
+          "using": "btree",
+          "isUnique": true,
+          "where": "deleted_at IS NULL"
+        }
+      ]
+    },
+    "avalon.sequences": {
+      "kind": "table",
+      "schema": "avalon",
       "name": "sequences",
       "entityClassName": "SequenceEntity",
       "isAuditable": true,
@@ -3050,9 +3884,9 @@
         }
       ]
     },
-    "storage.sequence_counters": {
+    "avalon.sequence_counters": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "sequence_counters",
       "entityClassName": "SequenceCounterEntity",
       "columns": {
@@ -3221,9 +4055,9 @@
         }
       ]
     },
-    "storage.crypto_keys": {
+    "avalon.crypto_keys": {
       "kind": "table",
-      "schema": "storage",
+      "schema": "avalon",
       "name": "crypto_keys",
       "artifact": "fle_crypto_keys",
       "columns": {
