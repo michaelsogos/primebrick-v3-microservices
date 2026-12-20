@@ -20,7 +20,6 @@ import { systemRouter } from "../controllers/http/system.router.js";
 import { translationsRouter } from "../controllers/http/translations.router.js";
 import { authRouter } from "../controllers/http/auth/index.js";
 import { proxyRouter } from "../controllers/http/proxy.router.js";
-import { collaborationRouter } from "../controllers/http/collaboration.router.js";
 
 export function mountModules(app: Express): void {
   app.use(organizationsRouter());
@@ -31,6 +30,6 @@ export function mountModules(app: Express): void {
   app.use(authRouter());
   // Generic microservice proxy (/svc/:serviceCode/* → microservice /api/*).
   app.use(proxyRouter());
-  // Collaboration (presence + entity-changed awareness for shared entities).
-  app.use(collaborationRouter());
+  // Collaboration is factory-mounted in index.ts since the carrier inversion
+  // (Express expulsion) — never re-add it here: the path would shadow itself.
 }

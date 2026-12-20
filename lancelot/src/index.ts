@@ -38,6 +38,7 @@ import { authPublicRoutes } from "./controllers/http/auth/auth-public.routes.js"
 import { authCredentialedRoutes } from "./controllers/http/auth/auth-credentialed.routes.js";
 import { oauthPublicRoutes } from "./controllers/http/mcp/oauth-public.routes.js";
 import { refreshSecurityRateLimitConfig, getSecurityRateLimitShared } from "./modules/auth/security-rate-limit-config.js";
+import { collaborationRoutes } from "./controllers/http/collaboration.routes.js";
 import { readBackendVersion } from "./modules/system/health.service.js";
 import { shutdownTelemetry, flushLogsSync, mountPartitionMaintenanceJob, mountSequenceReviveJob, snapshotCallables } from "@primebrick/sdk";
 import { makePartitionMaintenanceJob, makeSequenceReviveJob } from "@primebrick/dal-pg";
@@ -65,7 +66,6 @@ const ROUTE_GATE_OPT_OUTS: RouteGateOptOut[] = [
   { match: "/api/v1/system/db-migration*", reason: "migration admin — authed surface, Phase 2 wiring" },
   { match: "/api/v1/system/translations*", reason: "authed translations reads — Phase 2 wiring (public variant already factory-migrated in S2)" },
   { match: "/api/v1/entities/translation*", reason: "translation entity CRUD — authed surface, Phase 2 wiring" },
-  { match: "/api/v1/entities/:entity/:uuid/presence*", reason: "presence surface — authed, Phase 2 wiring" },
   // ─── Platform proxies — internal class, Phase 2 wiring ───────────────────
   { match: "/svc/*", reason: "service proxy wildcard — internal class, Phase 2 wiring" },
   { match: "/api/v1/ai/*", reason: "ai proxy wildcard — internal class, Phase 2 wiring" },
@@ -94,6 +94,7 @@ const factoryRouteHandler = composeRouteHandlers(
   makeRpcRouter(authPublicRoutes),
   makeRpcRouter(oauthPublicRoutes),
   makeRpcRouter(authCredentialedRoutes),
+  makeRpcRouter(collaborationRoutes),
 );
 // Use ext-json body parser instead of native express.json() to preserve
 // BigInt precision in request bodies (e.g. config values for bigint type).
