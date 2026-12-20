@@ -32,6 +32,7 @@
     "generated/credential_secret",
     "generated/vault_entries",
     "generated/vault_entries-create",
-    "generated/vault_entries-edit"
+    "generated/vault_entries-edit",
+    "generated/personal"
   ]
 }

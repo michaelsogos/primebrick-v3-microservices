@@ -39,6 +39,7 @@ export const namespaceMeta: EntityMeta = withColumnConstraints({
     { key: "org_uuid", label_key: F_namespace("org_uuid"), type: "uuid", order: 50 },
     { key: "lifecycle_policy", label_key: F_namespace("lifecycle_policy"), type: "text", format: "json", order: 60 },
   ],
+  navigation: { group_path: ["storage"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, NamespaceEntity);
 
@@ -57,6 +58,7 @@ export const objectMeta: EntityMeta = withColumnConstraints({
     { key: "entity_table", label_key: F_object("entity_table"), type: "text", order: 40 },
     { key: "metadata", label_key: F_object("metadata"), type: "text", format: "json", order: 50 },
   ],
+  navigation: { group_path: ["storage"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, ObjectEntity);
 
@@ -76,6 +78,7 @@ export const objectVersionMeta: EntityMeta = withColumnConstraints({
     { key: "mime", label_key: F_object_version("mime"), type: "text", order: 50 },
     { key: "scan_state", label_key: F_object_version("scan_state"), type: "text", order: 60 },
   ],
+  navigation: { group_path: ["diagnostics"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, ObjectVersionEntity);
 
@@ -93,6 +96,7 @@ export const objectGrantMeta: EntityMeta = withColumnConstraints({
     { key: "grantee_id", label_key: F_object_grant("grantee_id"), type: "text", order: 30 },
     { key: "rights", label_key: F_object_grant("rights"), type: "array", order: 40 },
   ],
+  navigation: { group_path: ["diagnostics"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, ObjectGrantEntity);
 
@@ -111,6 +115,7 @@ export const accessTicketMeta: EntityMeta = withColumnConstraints({
     { key: "expires_at", label_key: F_access_ticket("expires_at"), type: "datetime", order: 40 },
     { key: "consumed_at", label_key: F_access_ticket("consumed_at"), type: "datetime", order: 50 },
   ],
+  navigation: { group_path: ["diagnostics"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, AccessTicketEntity);
 
@@ -128,6 +133,7 @@ export const scanEventMeta: EntityMeta = withColumnConstraints({
     { key: "result", label_key: F_scan_event("result"), type: "text", order: 30 },
     { key: "engine", label_key: F_scan_event("engine"), type: "text", order: 40 },
   ],
+  navigation: { group_path: ["diagnostics"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, ScanEventEntity);
 
@@ -147,6 +153,7 @@ export const quarantineCaseMeta: EntityMeta = withColumnConstraints({
     { key: "retention_until", label_key: F_quarantine_case("retention_until"), type: "datetime", order: 40 },
     { key: "engine", label_key: F_quarantine_case("engine"), type: "text", order: 50 },
   ],
+  navigation: { group_path: ["storage"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, QuarantineCaseEntity);
 
@@ -165,6 +172,7 @@ export const publicAssetMeta: EntityMeta = withColumnConstraints({
     { key: "published_at", label_key: F_public_asset("published_at"), type: "datetime", order: 40 },
     { key: "withdrawn_at", label_key: F_public_asset("withdrawn_at"), type: "datetime", order: 50 },
   ],
+  navigation: { group_path: ["storage"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, PublicAssetEntity);
 
@@ -186,6 +194,7 @@ export const notificationRuleMeta: EntityMeta = withColumnConstraints({
     { key: "namespace_uuid", label_key: F_notification_rule("namespace_uuid"), type: "uuid", order: 70 },
     { key: "label", label_key: F_notification_rule("label"), type: "text", order: 80 },
   ],
+  navigation: { group_path: ["settings"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, NotificationRuleEntity);
 
@@ -218,6 +227,7 @@ export const s3CredentialMeta: EntityMeta = withColumnConstraints({
     { key: "expires_at", label_key: F_s3_credential("expires_at"), type: "datetime", order: 40 },
     { key: "last_used_at", label_key: F_s3_credential("last_used_at"), type: "datetime", order: 50 },
   ],
+  navigation: { group_path: ["settings"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, S3CredentialEntity);
 
@@ -236,6 +246,7 @@ export const multipartUploadMeta: EntityMeta = withColumnConstraints({
     { key: "state", label_key: F_multipart_upload("state"), type: "text", order: 40 },
     { key: "expires_at", label_key: F_multipart_upload("expires_at"), type: "datetime", order: 50 },
   ],
+  navigation: { group_path: ["diagnostics"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, MultipartUploadEntity);
 
@@ -264,5 +275,6 @@ export const vaultEntryMeta: EntityMeta = withColumnConstraints({
   // row's perspective write IS rotation — and vault_entry_history carries
   // op "history"). The vault admin page orchestrates the ceremonies around
   // them; the enforcement rejects authored CTAs with no backing route.
+  navigation: { group_path: ["settings"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, VaultEntryEntity);

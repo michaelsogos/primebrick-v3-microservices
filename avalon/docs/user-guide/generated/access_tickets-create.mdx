@@ -6,12 +6,12 @@ entity: access_ticket
 
 Create a new access ticket.
 
-The page is visible with the `access.system.avalon.access_tickets.create` grant.
+The page is visible with the `access.avalon.create` grant.
 
 ## Pages routes
 
-- `/system/avalon/access_tickets` — List, search and manage all access tickets.
-- `/system/avalon/access_tickets/create` — Create a new access ticket. *(this page)*
+- `/avalon/access_tickets` — List, search and manage all access tickets.
+- `/avalon/access_tickets/create` — Create a new access ticket. *(this page)*
 
 ## What you can do here
 
@@ -34,6 +34,7 @@ The page is visible with the `access.system.avalon.access_tickets.create` grant.
 | **object uuid** | optional | — |
 | **object version uuid** | optional | — |
 | **upload key** | optional | — |
+| **owner user uuid** | optional | — |
 
 - The **Operation** field is a required field that allows up to 16 characters and requires at least 5 characters.
 - The **Uses** field is a required field.
@@ -45,6 +46,7 @@ The page is visible with the `access.system.avalon.access_tickets.create` grant.
 - The **object uuid** field is an optional field.
 - The **object version uuid** field is an optional field.
 - The **upload key** field is an optional field.
+- The **owner user uuid** field is an optional field.
 
 ## Actions
 

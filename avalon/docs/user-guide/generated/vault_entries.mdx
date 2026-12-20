@@ -8,13 +8,13 @@ List, search and manage all vault entries.
 
 Each row shows the Scope, the Key, the Revision.
 
-The page is visible with the `access.system.avalon.vault_entries` grant.
+The page is visible with the `access.avalon.vault_entries` grant.
 
 ## Pages routes
 
-- `/system/avalon/vault_entries` — List, search and manage all vault entries. *(this page)*
-- `/system/avalon/vault_entries/create` — Create a new vault entry.
-- `/system/avalon/vault_entries/{uuid}` — View and edit an existing vault entry.
+- `/avalon/vault_entries` — List, search and manage all vault entries. *(this page)*
+- `/avalon/vault_entries/create` — Create a new vault entry.
+- `/avalon/vault_entries/{uuid}` — View and edit an existing vault entry.
 
 ## What you can do here
 
@@ -41,12 +41,14 @@ The page is visible with the `access.system.avalon.vault_entries` grant.
 | **Revision** | yes | yes | yes |  |
 | **UUID** | no | yes | yes |  |
 | **Secret value** | no | yes | yes |  |
+| **current** | no | yes | yes |  |
 
 - The Scope column is shown by default and can be sorted and filtered.
 - The Key column is shown by default and can be sorted and filtered.
 - The Revision column is shown by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
 - The Secret value column is hidden by default and can be sorted and filtered.
+- The current column is hidden by default and can be sorted and filtered.
 
 ## Actions
 

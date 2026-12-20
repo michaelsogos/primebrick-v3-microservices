@@ -8,13 +8,13 @@ List, search and manage all namespaces.
 
 Each row shows the Code, the Name, the Visibility, the Status, the Organization, the lifecycle policy.
 
-The page is visible with the `access.system.avalon.namespaces` grant.
+The page is visible with the `access.avalon.namespaces` grant.
 
 ## Pages routes
 
-- `/system/avalon/namespaces` — List, search and manage all namespaces. *(this page)*
-- `/system/avalon/namespaces/create` — Create a new namespace.
-- `/system/avalon/namespaces/{uuid}` — View and edit an existing namespace.
+- `/avalon/namespaces` — List, search and manage all namespaces. *(this page)*
+- `/avalon/namespaces/create` — Create a new namespace.
+- `/avalon/namespaces/{uuid}` — View and edit an existing namespace.
 
 ## What you can do here
 
@@ -53,6 +53,7 @@ The page is visible with the `access.system.avalon.namespaces` grant.
 | **lifecycle policy** | yes | yes | yes |  |
 | **UUID** | no | yes | yes |  |
 | **description** | no | yes | yes |  |
+| **owner user uuid** | no | yes | yes |  |
 | **owning module** | no | yes | yes |  |
 | **default retention days** | no | yes | yes |  |
 
@@ -64,6 +65,7 @@ The page is visible with the `access.system.avalon.namespaces` grant.
 - The lifecycle policy column is shown by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
 - The description column is hidden by default and can be sorted and filtered.
+- The owner user uuid column is hidden by default and can be sorted and filtered.
 - The owning module column is hidden by default and can be sorted and filtered.
 - The default retention days column is hidden by default and can be sorted and filtered.
 

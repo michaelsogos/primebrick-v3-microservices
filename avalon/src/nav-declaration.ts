@@ -87,16 +87,45 @@ const VAULT_DETAIL_FORM: FormPageDecl = {
 export const AVALON_NAV: ModuleNavDeclaration = {
   route_prefixes: ["/avalon"],
   access: "access.avalon",
+  // Sensible-groups taxonomy (user-ratified 2026-12-20, verbatim correction:
+  // "impostazioni già è previsto per tutti i brick" — config surfaces ride
+  // the STRUCTURAL settings group, never an authored one). Three authored
+  // operational groups; every entity leaf is placed by its meta group_path
+  // (derivation precedence 2), the carriers here contribute ONLY cosmetics
+  // (label_key/icon/order/default) on the leaves they match by href. Ungov-
+  // erned machine entities carry no cosmetics and derive straight into
+  // diagnostics. s3_credentials/notification_rules/vault_entries have NO
+  // carriers: their placement is the structural settings group, which can
+  // never be authored — their canonical derived keys are seeded instead.
   nav: [
-    { id: "objects", label_key: "avalon.nav.objects", href: objectsPaths.list, icon: "file-box", order: 10, default: true },
-    { id: "namespaces", label_key: "avalon.nav.namespaces", href: namespacesPaths.list, icon: "hard-drive", order: 20 },
-    { id: "quarantine_cases", label_key: "avalon.nav.quarantine_cases", href: quarantinePaths.list, icon: "shield-exclamation-point", order: 30 },
-    { id: "public_assets", label_key: "avalon.nav.public_assets", href: assetsPaths.list, icon: "globe", order: 40 },
-    { id: "notification_rules", label_key: "avalon.nav.notification_rules", href: rulesPaths.list, icon: "bell", order: 50 },
-    { id: "s3_credentials", label_key: "avalon.nav.s3_credentials", href: credentialsPaths.list, icon: "key-round", order: 60 },
-    { id: "vault_entries", label_key: "avalon.nav.vault_entries", href: vaultPaths.list, icon: "lock-keyhole", order: 70 },
-    { id: "vault_personal", label_key: "avalon.nav.vault_personal", href: "/avalon/vault/personal", icon: "key-round", order: 80 },
-    { id: "files_personal", label_key: "avalon.nav.files_personal", href: "/avalon/files/personal", icon: "folder-open", order: 90 },
+    {
+      kind: "group",
+      id: "personal_area",
+      label_key: "avalon.nav.groups.personal_area",
+      icon: "user-round",
+      order: 10,
+      children: [
+        { id: "files_personal", label_key: "avalon.nav.files_personal", href: "/avalon/files/personal", icon: "folder-open", order: 10, default: true },
+        { id: "vault_personal", label_key: "avalon.nav.vault_personal", href: "/avalon/vault/personal", icon: "key-round", order: 20 },
+      ],
+    },
+    {
+      kind: "group",
+      id: "storage",
+      label_key: "avalon.nav.groups.storage",
+      icon: "hard-drive",
+      order: 20,
+      children: [
+        { id: "objects", label_key: "avalon.nav.objects", href: objectsPaths.list, icon: "file-box", order: 10 },
+        { id: "namespaces", label_key: "avalon.nav.namespaces", href: namespacesPaths.list, icon: "hard-drive", order: 20 },
+        { id: "quarantine_cases", label_key: "avalon.nav.quarantine_cases", href: quarantinePaths.list, icon: "shield-exclamation-point", order: 30 },
+        { id: "public_assets", label_key: "avalon.nav.public_assets", href: assetsPaths.list, icon: "globe", order: 40 },
+      ],
+    },
+    // Filled entirely by the derivation (meta group_path on the machine
+    // entities) — the crm empty-group precedent: structure authored here,
+    // content owned by the entities themselves.
+    { kind: "group", id: "diagnostics", label_key: "avalon.nav.groups.diagnostics", icon: "stethoscope", order: 30, children: [] },
   ],
   routes: [
     { route: objectsPaths.list, kind: "list", entity: "object", label_key: "avalon.nav.objects" },
