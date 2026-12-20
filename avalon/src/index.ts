@@ -40,7 +40,8 @@ async function main(): Promise<void> {
       { key: "seaweedfs_access_key", required: true },
       { key: "seaweedfs_secret_key", required: true },
     ],
-    serviceDisplayName: "Storage Service",
+    serviceDisplayName: "Avalon",
+    labelKey: "avalon.module.name",
     serviceDescription:
       "Primebrick integrated object storage — S3-compatible, scan-gated, tenant-aligned (arch-object-storage T3)",
     icon: "package",
