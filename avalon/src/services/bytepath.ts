@@ -64,12 +64,13 @@ type TicketRow = {
   object_uuid: string | null;
   object_version_uuid: string | null;
   upload_key: string | null;
+  owner_user_uuid: string | null;
   max_uses: number;
   use_count: number;
   expires_at: Date;
 };
 
-const TICKET_FIELDS = (["uuid", "version", "operation", "namespace_uuid", "object_uuid", "object_version_uuid", "upload_key", "max_uses", "use_count", "expires_at"] as const).map(
+const TICKET_FIELDS = (["uuid", "version", "operation", "namespace_uuid", "object_uuid", "object_version_uuid", "upload_key", "owner_user_uuid", "max_uses", "use_count", "expires_at"] as const).map(
   (k) => Project.field(field(AccessTicketEntity, k)),
 );
 
@@ -143,6 +144,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     object_uuid?: string | null;
     object_version_uuid?: string | null;
     upload_key?: string | null;
+    owner_user_uuid?: string | null;
     actor: string;
     ttlKey: string;
     ttlFallbackSec: number;
@@ -159,6 +161,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         object_uuid: opts.object_uuid ?? null,
         object_version_uuid: opts.object_version_uuid ?? null,
         upload_key: opts.upload_key ?? null,
+        owner_user_uuid: opts.owner_user_uuid ?? null,
         max_uses: 1,
         use_count: 0,
         expires_at: expires,
@@ -228,7 +231,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
   // --- upload pipeline ----------------------------------------------------------
 
   /** create_presigned_upload_url business logic — validates and mints. */
-  async initUpload(input: { namespace_uuid: string; key: string; mime: string; size_bytes: number }, actor: string, actorOrgUuid: string | null): Promise<{ ticket: string; expires_at: Date }> {
+  async initUpload(input: { namespace_uuid: string; key: string; mime: string; size_bytes: number }, actor: string, actorOrgUuid: string | null, ownerUserUuid: string | null = null): Promise<{ ticket: string; expires_at: Date }> {
     if (!input.key || input.key.length === 0 || input.key.length > 1024 || input.key.includes("..")) {
       throw new BytepathError(422, "INVALID_OBJECT_KEY", "object key must be 1-1024 chars without path traversal");
     }
@@ -263,6 +266,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       operation: "upload",
       namespace_uuid: input.namespace_uuid,
       upload_key: input.key,
+      owner_user_uuid: ownerUserUuid,
       actor,
       ttlKey: "upload_ticket_ttl_seconds",
       ttlFallbackSec: 900,
@@ -276,7 +280,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     if (!ticket || !ticket.upload_key || !ticket.namespace_uuid) {
       throw new BytepathError(403, "TICKET_INVALID", "upload ticket is unknown, expired, exhausted, or wrong-operation");
     }
-    return this.ingestBytes(ticket.namespace_uuid, ticket.upload_key, bytes, callerOrgUuid, "ticket:bytepath");
+    return this.ingestBytes(ticket.namespace_uuid, ticket.upload_key, bytes, callerOrgUuid, "ticket:bytepath", ticket.owner_user_uuid ?? null);
   }
 
   /** The ticket-independent ingest core (S4.4 extraction): L1/L2 sync gates →
@@ -284,7 +288,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
    *  → physical bytes staging+promotion. Both the ticket frame (browser uploads)
    *  and the S3 surface (SigV4 machine uploads) funnel through the SAME gates —
    *  one pipeline, never two. */
-  async ingestBytes(namespaceUuid: string, uploadKey: string, bytes: Buffer, callerOrgUuid: string | null, actor: string): Promise<{ object_uuid: string; version_uuid: string; scan_state: string }> {
+  async ingestBytes(namespaceUuid: string, uploadKey: string, bytes: Buffer, callerOrgUuid: string | null, actor: string, ownerUserUuid: string | null = null): Promise<{ object_uuid: string; version_uuid: string; scan_state: string }> {
     const maxBytes = await this.configInt("max_upload_bytes", 64 * 1024 * 1024);
     if (bytes.length > maxBytes) {
       throw new BytepathError(413, "UPLOAD_SIZE_EXCEEDS_CAP", `body exceeds max_upload_bytes (${maxBytes})`);
@@ -352,6 +356,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         key: uploadKey,
         visibility: "private",
         org_uuid: nsOrgUuid ?? callerOrgUuid,
+        owner_user_uuid: ownerUserUuid,
         metadata: {},
       }, { actor: actor })) as { uuid: string; version: bigint };
       const objectUuid = obj.uuid;

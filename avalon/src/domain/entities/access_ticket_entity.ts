@@ -30,6 +30,9 @@ export class AccessTicketEntity extends Deletable(Auditable(EntityBase)) impleme
   @Column({ nullable: true })
   upload_key?: string;
 
+  @Column({ pgType: "uuid", nullable: true })
+  owner_user_uuid?: UUID;
+
   @Column({ pgType: "int4", nullable: false })
   max_uses!: number;
 

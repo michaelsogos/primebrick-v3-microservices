@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-19T22:20:03.582Z",
+  "issued_at": "2026-12-20T00:11:33.733Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -44,7 +44,11 @@
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b",
-    "20270104090000_seed_public_assets_base_url": "3876249507735c2f9c24ef085151e7f3ca6ef40cf609ef1388d1df205ce9b8a0"
+    "20270104090000_seed_public_assets_base_url": "3876249507735c2f9c24ef085151e7f3ca6ef40cf609ef1388d1df205ce9b8a0",
+    "20270105090000_vault_entries_current_flag": "2fb1f0ed0e82528b823e8a665ca19daeca81366550b0aefafd8a8c4ec55c3030",
+    "20270106090000_vault_ceremony_translations": "34e1676e9c60daa5db65936a787fc33325342c63d244d0255c4a771bbedfc477",
+    "20270107090000_files_personal_owner_columns": "eadb6a184cfcc00fb94a26894688e5ef08d09c76150d7f19f1419735bbaf436f",
+    "20270107100000_seed_files_personal_nav_translation": "5bb92ed00e40b1844e38ce2664f2d4cfc27c8d928be0207219d4f889fd8b42e8"
   },
-  "signature": "ZS8P/Ne1sGBfbnec8O3xUVUgGQy+pgf0ByuKB9mSC2yaFK/OeufVGuoOYn/Sq4bzdhTMtk4H2OGO/RY6XCVhBw=="
+  "signature": "bsWSmSqlUo9mm/itnSc9yuNtR6PhK2KSIsqE9sORX9QiB5epELC4PsL596fNR3D+82eHtWeL/hP970Z1+yQbCA=="
 }

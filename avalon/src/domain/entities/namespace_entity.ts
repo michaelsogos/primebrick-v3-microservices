@@ -25,6 +25,9 @@ export class NamespaceEntity extends Deletable(Auditable(EntityBase)) implements
   @Column({ pgType: "uuid", nullable: true })
   org_uuid?: UUID;
 
+  @Column({ pgType: "uuid", nullable: true })
+  owner_user_uuid?: UUID;
+
   @Column({ length: 80, nullable: true })
   owning_module?: string;
 

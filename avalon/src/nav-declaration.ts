@@ -96,6 +96,7 @@ export const AVALON_NAV: ModuleNavDeclaration = {
     { id: "s3_credentials", label_key: "avalon.nav.s3_credentials", href: credentialsPaths.list, icon: "key-round", order: 60 },
     { id: "vault_entries", label_key: "avalon.nav.vault_entries", href: vaultPaths.list, icon: "lock-keyhole", order: 70 },
     { id: "vault_personal", label_key: "avalon.nav.vault_personal", href: "/avalon/vault/personal", icon: "key-round", order: 80 },
+    { id: "files_personal", label_key: "avalon.nav.files_personal", href: "/avalon/files/personal", icon: "folder-open", order: 90 },
   ],
   routes: [
     { route: objectsPaths.list, kind: "list", entity: "object", label_key: "avalon.nav.objects" },
@@ -134,6 +135,11 @@ export const AVALON_NAV: ModuleNavDeclaration = {
     // operative vault_entries above (platform machine secrets — object-storage
     // lane perimeter; the two worlds never mix, INTERLOCK binding).
     { route: "/avalon/vault/personal", kind: "page", label_key: "avalon.nav.vault_personal", component_url: "/svc/avalon/api/v1/module-assets/vault-pages.js", component_format: "esm-mount" },
+    // The personal files explorer (feature-drive-file-explorer lane) — the FIRST
+    // kind:"explorer" host-rendered archetype consumer: zero component_url, zero
+    // fe parts in avalon (the ratified dream). The host renders tree+listing from
+    // primebrick-v3-ui components; avalon serves only the files_* RPC contract.
+    { route: "/avalon/files/personal", kind: "explorer", label_key: "avalon.nav.files_personal", page_props: { explorer: { scope: "personal" } } },
   ],
   sheets: [
     {
