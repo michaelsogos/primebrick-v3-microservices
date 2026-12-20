@@ -4,7 +4,7 @@
 #   docker build -f primebrick-us-v3/herald/Dockerfile <primebrick>/temp/deploy-out/herald
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.1.0-alpine
+FROM oven/bun:1.4.2-alpine
 
 WORKDIR /app
 
@@ -41,7 +41,7 @@ CMD ["bun", "dist/index.js"]
 # as the live bind mount at runtime):
 #   docker build --target dev -t primebrick-herald:dev primebrick-us-v3/herald
 # ═══════════════════════════════════════════════════════════════════════
-FROM oven/bun:1.1.0-alpine AS dev
+FROM oven/bun:1.4.2-alpine AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3008
