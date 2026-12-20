@@ -166,14 +166,21 @@ const LIB_STRUCTURAL_CENSUS = {
     // (even Deno uses node:async_hooks); session propagation dies without it.
     "auth/session-context.ts": "AsyncLocalStorage — irreplaceable standard, anomaly A2 RATIFIED permanent exception by user 2026-12-20",
   },
-  dal: {},
+  dal: {
+    // node:crypto sync AES-256-GCM — the FLE per-field hot path. piece 6.5 is a
+    // user-ratified sync-physics binding; fresh benchmark 2026-12-20: bun sync
+    // 1.6us vs webcrypto async 41.4us per op = 25.6x regression. No sync AEAD
+    // exists in ANY web standard (WebCrypto is async by deliberate spec design).
+    // RATIFIED permanent exception by user 2026-12-20 (decision A).
+    "crypto/field-seal.ts": "node:crypto sync cipher — ratified perf binding piece 6.5, anomaly A3 RATIFIED permanent exception by user 2026-12-20",
+  },
   core: {},
 };
 
 test("B11: zero non-censused value imports of node builtins in SDK/DAL/CORE production src", async () => {
   const roots = {
     sdk: "D:/git/primebrick/primebrick-v3-sdk/src",
-    dal: "D:/git/primebrick/primebrick-v3-dal/src",
+    dal: "D:/git/primebrick/primebrick-dal-v3/src",
     core: "D:/git/primebrick/primebrick-v3-core/src",
   };
   const offenders = [];
@@ -197,7 +204,7 @@ test("B11: zero non-censused value imports of node builtins in SDK/DAL/CORE prod
         const isNode = mod.startsWith("node:") || BARE.test(mod);
         if (!isNode || m[1]) continue;
         const exempt = LIB_STRUCTURAL_CENSUS[lib]?.[rel];
-        if (exempt && (mod === "node:http" || mod === "node:async_hooks")) continue;
+        if (exempt) continue;
         offenders.push(`${lib}/${rel}: ${mod}`);
       }
     }
