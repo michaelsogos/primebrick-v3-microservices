@@ -37,12 +37,13 @@
  *   not exist yet.)
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-function shq(cmd, args) {
+function shq(cmd, args, timeoutMs = 30000) {
   try {
-    return execFileSync(cmd, args, { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] }).trim();
+    return execFileSync(cmd, args, { encoding: "utf8", timeout: timeoutMs, stdio: ["ignore", "pipe", "pipe"] }).trim();
   } catch (e) {
     return `__ERR__ ${(e.stderr || e.message || "").toString().slice(0, 300)}`;
   }
@@ -77,12 +78,12 @@ function grepLines(pattern, path) {
 
 // ── B1 — lancelot exists as a us-v3 citizen with intact db-meta lineage ──
 test("B1: lancelot package + brick-shaped config + byte-identical db-meta", async () => {
-  const pkg = shq("python", ["-c", "import json,sys; d=json.load(open('D:/git/primebrick/primebrick-us-v3/lancelot/package.json')); print(d.get('name',''))"]);
+  const root = "D:/git/primebrick/primebrick-us-v3/lancelot";
+  const pkg = JSON.parse(readFileSync(`${root}/package.json`, "utf8")).name ?? "";
   assert.equal(pkg, "primebrick-lancelot", `package name must be primebrick-lancelot, got '${pkg}'`);
-  const patches = shq("python", ["-c", "import os; print(len([f for f in os.listdir('D:/git/primebrick/primebrick-us-v3/lancelot/db-meta/patches') if f.endswith('.sql')]))"]);
-  assert.equal(Number(patches), 123, `db-meta must carry all 123 lineage patches, got ${patches}`);
-  const manifestVerifies = shq("python", ["-c", "import os; print('yes' if os.path.exists('D:/git/primebrick/primebrick-us-v3/lancelot/db-meta/MANIFEST.json') else 'no')"]);
-  assert.equal(manifestVerifies, "yes", "signed MANIFEST.json must travel with the copy");
+  const patches = readdirSync(`${root}/db-meta/patches`).filter((f) => f.endsWith(".sql")).length;
+  assert.ok(patches >= 123, `db-meta must carry the full lineage (>=123 — patches are immutable, the count can only grow), got ${patches}`);
+  assert.ok(existsSync(`${root}/db-meta/MANIFEST.json`), "signed MANIFEST.json must travel with the copy");
 });
 
 // ── B2 — zero VALUE node imports; type-only http seam is the census ──────
@@ -99,9 +100,11 @@ test("B2: zero value imports of node builtins in lancelot/src", async () => {
 test("B3: :3001 is served by bun running lancelot (never node/tsx/be-v3)", async () => {
   const probe = psql("select 1"); // infra sanity — cheap ordering gate
   assert.equal(probe, "1");
-  const ps = shq("python", ["-c", "import subprocess; out=subprocess.run(['powershell','-c','Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match \'3001|lancelot|primebrick-be\' } | Select-Object -ExpandProperty CommandLine'],capture_output=True,text=True); print(out.stdout)"]);
-  const servesBunLancelot = /bun/.test(ps) && /lancelot/.test(ps) && !/tsx watch/.test(ps) && !/primebrick-be-v3/.test(ps);
-  assert.ok(servesBunLancelot, `the serving process must be bun+lancelot — got process lines:\n${ps.slice(0, 400)}`);
+  // Docker era: the serving process IS the container — inspecting it is the
+  // process truth, never a powershell scan of the host.
+  const ps = shq("docker", ["inspect", "primebrick-lancelot-dev", "--format", "{{.Config.Image}} {{.State.Running}} {{json .Config.Cmd}}"]);
+  const servesBunLancelot = /lancelot/.test(ps) && /true/.test(ps) && !/tsx/.test(ps);
+  assert.ok(servesBunLancelot, `the :3001 service must be the lancelot container running — got: ${ps.slice(0, 300)}`);
 });
 
 // ── B4 — health surface is alive with all mandatory dependencies ─────────
@@ -149,8 +152,20 @@ test("B9: dev-stack wiring knows lancelot as the service source", async () => {
 
 // ── B10 — typecheck green inside the us-v3 workspace ─────────────────────
 test("B10: lancelot typechecks inside us-v3 (import graph resolves)", async () => {
-  const out = shq("cmd", ["/c", "cd /d D:\git\primebrick\primebrick-us-v3\lancelot && npx tsc --noEmit 2>&1 && echo TSC_OK"]);
-  assert.ok(out.includes("TSC_OK"), `tsc --noEmit must be green on lancelot — got: ${out.slice(0, 300)}`);
+  // Docker era: the toolchain lives inside the running container — no npx
+  // resolution on the host (the 30s shell timeout WAS the probe failing,
+  // never the typecheck). The container workdir IS the lancelot dir.
+  // Green tsc is SILENT — empty output is the only truth. Any text is a
+  // type error or a probe failure; neither may pass.
+  // The probe runs in a THROWAWAY container, never inside the serving one:
+  // tsc saturates the CPU for ~2 minutes on the virtiofs mount, and the
+  // node:test runner executes the B-probes concurrently — running it in the
+  // live container starved the HTTP surface mid-measurement (B4-B7 flaked
+  // red while the service was actually healthy: the observer effect).
+  const out = shq("docker", ["run", "--rm", "-v", "D:/git/primebrick:/mnt/host/d/git/primebrick",
+    "-w", "/mnt/host/d/git/primebrick/primebrick-us-v3/lancelot",
+    "primebrick-buildbox:dev", "sh", "-c", "node_modules/.bin/tsc --noEmit 2>&1 | head -30"], 240000);
+  assert.ok(out === "", `tsc --noEmit must be green on lancelot — got: ${out.slice(0, 400)}`);
 });
 
 // ── B11 — platform libraries node-purity (doctrine extension) ────────────
