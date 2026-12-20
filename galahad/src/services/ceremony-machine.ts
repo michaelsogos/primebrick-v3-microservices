@@ -1,14 +1,18 @@
 /**
  * Anchor ceremony state machine — the human custody ritual made precise.
  *
- * Contract source: feature-field-security-fle.md piece 11 fork(a) ratificata:
+ * Contract source: feature-field-security-fle.md piece 11 fork(a) ratificata,
+ * ordering RE-RATIFIED by the user 2026-12-20 (arch-vault-kms.md V5):
  * - the master passphrase is generated once, Shamir-split K-of-N, distributed
  *   by email — each recipient gets their full share plus a SHORT separate
  *   confirmation code (random token, NOT the share: it can be pasted or
  *   dictated without ever exposing custody material).
  * - only the code FINGERPRINT lives in PG — never the code, never the share.
- * - VL1 (operator engagement ack) precedes VL2 (delivery proofs); K VL2
- *   confirmations are the commit threshold.
+ * - ORDER-AGNOSTIC ceremony: VL2 delivery proofs and the VL1 operator ack
+ *   are valid in ANY order during the live ceremony — the passphrase copy
+ *   is the LAST gesture by UX design (clipboard discipline: nothing
+ *   overwrites it afterwards). The commit fires ONLY when BOTH conditions
+ *   hold: K VL2 confirmations AND the VL1 ack — never at threshold alone.
  * - commit ordering invariant: anchor-before-distribution — the anchor row
  *   is written BEFORE the committed event publishes.
  * - the anchor is the root key wrapped WITH THE PASSPHRASE in PG (piece 1:
@@ -262,28 +266,55 @@ export class CeremonyMachine {
     return passphrase;
   }
 
-  /** VL1 — operator engagement acknowledgment (copy-button-forced capture). */
-  async ackVl1(): Promise<void> {
+  /** VL1 — operator engagement acknowledgment (copy-button-forced capture).
+   *  The copy is the LAST gesture of the re-ratified flow: when the delivery
+   *  threshold is already met, THIS ack is what fires the commit. Idempotent
+   *  within the live ceremony — a double-fired copy can never error the
+   *  operator out of a completed capture. */
+  async ackVl1(): Promise<{ committed: boolean }> {
     const pending = await this.syncFromVolatile();
-    if (this.state !== "initiated") {
-      throw new CeremonyStateError("VL1 ack is only valid while a ceremony awaits engagement");
+    if (pending === null) {
+      throw new CeremonyStateError("no ceremony is in flight — there is nothing to acknowledge");
     }
-    this.state = "vl1_acked";
-    if (pending !== null) {
+    if (this.state === "initiated") {
+      this.state = "vl1_acked";
       await this.persistProgress(pending);
     }
+    // the double gate (re-ratified 2026-12-20): commit ONLY when BOTH the
+    // threshold AND the copy-ack happened — evaluated at both events, never
+    // at threshold alone.
+    if (this.confirmedShares.size >= pending.threshold) {
+      await this.commit(pending.passphrase, pending.ceremony_id);
+      return { committed: true };
+    }
+    return { committed: false };
+  }
+
+  /** The passphrase reveal — served from the volatile pending while the
+   *  ceremony is live, never after commit (the scrub is the ratified
+   *  zero-material invariant). The wire path of the re-ratified ordering:
+   *  the copy surface is the LAST step, potentially days after initiation
+   *  in a fresh session — the multi-day VL2 window makes initiation-time
+   *  disclosure unworkable. Same trust domain as the volatile store itself:
+   *  zero new exposure at-rest. */
+  async revealPassphrase(): Promise<string> {
+    const pending = await this.syncFromVolatile();
+    if (pending === null) {
+      throw new CeremonyStateError("no ceremony is in flight — there is nothing to reveal");
+    }
+    return pending.passphrase;
   }
 
   /** VL2 — delivery proof: the recipient pastes/dictates their confirmation
    *  code. Verified against the stored fingerprint — the cleartext code is
-   *  never in the system to compare against. K confirmations commit. */
+   *  never in the system to compare against. Valid in ANY live pre-commit
+   *  phase (re-ratified ordering 2026-12-20: email proofs and the copy-ack
+   *  are order-agnostic); the commit is double-gated — K confirmations AND
+   *  the VL1 ack, never threshold alone. */
   async confirmVl2(shareIndex: number, code: string): Promise<{ committed: boolean }> {
     const pending = await this.syncFromVolatile();
-    if (this.state !== "vl1_acked") {
-      throw new CeremonyStateError("VL2 proofs are only valid during a live ceremony after the VL1 engagement ack — the flow is guided");
-    }
-    if (pending === null) {
-      throw new CeremonyStateError("pending ceremony state lost — abort and restart (abort-harmless by design)");
+    if (this.state === "idle" || pending === null) {
+      throw new CeremonyStateError("no ceremony is in flight — there is nothing to confirm");
     }
     const recipient = pending.recipients.find((r) => r.index === shareIndex);
     if (!recipient) {
@@ -303,13 +334,15 @@ export class CeremonyMachine {
       });
       await this.persistProgress(pending);
     }
-    // K confirmations = commit threshold (piece 11 ratified arithmetic).
+    // The double gate (re-ratified 2026-12-20): threshold alone NEVER
+    // commits — the copy-ack is mandatory, so a ceremony whose proofs all
+    // landed stays open until the operator captures the passphrase.
     // The committed truth is THIS ceremony's commit, never the platform
     // anchor state — after genesis the anchor is sealed forever, so an
     // anchorSealed() derivation lies for every rotation (M9 bug captured
     // by the rotation spec: the dialog jumped to completion at the FIRST
     // confirmation while nothing had committed).
-    if (this.confirmedShares.size >= pending.threshold) {
+    if (this.confirmedShares.size >= pending.threshold && this.state === "vl1_acked") {
       await this.commit(pending.passphrase, pending.ceremony_id);
       return { committed: true };
     }

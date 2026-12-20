@@ -131,9 +131,12 @@ export const kmsActionRoutes: RpcRoute[] = [
     handler: async (ctx) => {
       try {
         const { recipients } = ctx.body as CeremonyInitiateBody;
-        // K=2 of N — the ratified M2 ceremony arithmetic (piece 11)
-        const passphrase = await getKmsRuntime().ceremony.initiate({ recipients, threshold: 2 });
-        return { initiated: true, passphrase };
+        // K=2 of N — the ratified M2 ceremony arithmetic (piece 11).
+        // The passphrase NEVER crosses this wire (re-ratified ordering
+        // 2026-12-20): the reveal endpoint serves it at the copy step —
+        // the LAST gesture of the ceremony, potentially days later.
+        await getKmsRuntime().ceremony.initiate({ recipients, threshold: 2 });
+        return { initiated: true };
       } catch (err) {
         rethrowMapped(err);
       }
@@ -194,13 +197,15 @@ export const kmsActionRoutes: RpcRoute[] = [
         // committed rotation root never existed. NEVER in PG, NEVER in logs.
         const rootMaterial = randomBytes(32);
         const nextGeneration = generation + 1;
-        const passphrase = await runtime.ceremony.initiate({
+        await runtime.ceremony.initiate({
           recipients,
           threshold: 2,
           kind: "rotation",
           rotation: { generation: nextGeneration, root_material_b64: rootMaterial.toString("base64") },
         });
-        return { initiated: true, passphrase, generation: nextGeneration };
+        // no passphrase on this wire either — the reveal endpoint owns the
+        // exactly-once disclosure channel.
+        return { initiated: true, generation: nextGeneration };
       } catch (err) {
         rethrowMapped(err);
       }
@@ -214,13 +219,33 @@ export const kmsActionRoutes: RpcRoute[] = [
     openapi: {
       summary: "VL1 — operator engagement acknowledgment",
       description:
-        "Confirms the operator captured the passphrase (copy-button-forced capture in the UI). Gates the VL2 proof phase — the flow is guided, never skippable.",
+        "Confirms the operator captured the passphrase (copy-button-forced capture in the UI). The LAST gesture of the re-ratified flow (2026-12-20): when the delivery threshold is already met, THIS ack fires the commit — the ceremony is double-gated, never threshold-alone.",
       tags: ["kms"],
     },
     handler: async () => {
       try {
-        await getKmsRuntime().ceremony.ackVl1();
-        return { acknowledged: true };
+        const outcome = await getKmsRuntime().ceremony.ackVl1();
+        return { acknowledged: true, committed: outcome.committed };
+      } catch (err) {
+        rethrowMapped(err);
+      }
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/kms-ceremony-passphrase",
+    auth: "user",
+    permissions: [Permission.GALAHAD_INITIALIZE, Permission.GALAHAD_ROTATE],
+    openapi: {
+      summary: "Reveal the pending ceremony passphrase",
+      description:
+        "Serves the master passphrase from the volatile pending store while the ceremony is live — the wire path of the re-ratified ordering (2026-12-20): the copy surface is the LAST step of the guided flow, potentially days after initiation in a fresh session. Post-commit the volatile is scrubbed and the reveal refuses — the exactly-once disclosure invariant is physical.",
+      tags: ["kms"],
+    },
+    handler: async () => {
+      try {
+        const passphrase = await getKmsRuntime().ceremony.revealPassphrase();
+        return { passphrase };
       } catch (err) {
         rethrowMapped(err);
       }
@@ -274,7 +299,7 @@ export const kmsActionRoutes: RpcRoute[] = [
     openapi: {
       summary: "Abort the pending ceremony",
       description:
-        "Abort-harmless by design (piece 11 ratified): pre-commit nothing is committed, the volatile pending is scrubbed, the ceremony can restart cleanly. The recovery path for a ceremony interrupted before the VL1 capture — the passphrase is never re-shown by design, so an interrupted capture means restart, and restart requires abort first.",
+        "Abort-harmless by design (piece 11 ratified): pre-commit nothing is committed, the volatile pending is scrubbed, the ceremony can restart cleanly. The explicit discard path — note that closing the dialog is NEVER a loss since the reveal endpoint re-serves the passphrase: abort is for starting over with fresh custodians, never for recovering a closed window.",
       tags: ["kms"],
     },
     handler: async () => {
