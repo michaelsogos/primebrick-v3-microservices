@@ -27,6 +27,7 @@ const uploadInitSchema = z.object({
   size_bytes: z.preprocess((v) => (typeof v === "bigint" ? Number(v) : v), z.number().int().min(0)),
 });
 const objectUuidSchema = z.object({ object_uuid: z.string().uuid() });
+const versionUuidSchema = z.object({ version_uuid: z.string().uuid() });
 
 /** Resolve the caller's user uuid — the perimeter of every action. System
  *  callers rejected: a machine has no personal files space. */
@@ -143,6 +144,42 @@ export const filesActionRoutes: RpcRoute[] = [
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
       return filesBrowserService.deleteObject(userUuid, input.object_uuid, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_versions",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "List the version chain of an owned object",
+      description:
+        "The recovery read-model of the ratified versioning semantics (replace + keep history): every non-deleted version of the object, newest-first — seq, size, sha256, scan state. Owner-scoped: cross-user probing is indistinguishable from non-existence.",
+      tags: ["files"],
+    },
+    body: (raw) => objectUuidSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof objectUuidSchema>;
+      return filesBrowserService.listVersions(userUuid, input.object_uuid, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_download_version",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Mint a download ticket for a historic version",
+      description:
+        "The recovery capability: serves exactly the requested version of an owned object — the ticket pins object_version_uuid, so a later re-upload can never swap what the ticket serves. The scan-clean fail-closed gate applies to historic bytes identically.",
+      tags: ["files"],
+    },
+    body: (raw) => versionUuidSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof versionUuidSchema>;
+      return filesBrowserService.downloadVersionInit(userUuid, ctx.user?.org_uuid ?? null, input.version_uuid, `user:${userUuid}`);
     },
   },
 ];

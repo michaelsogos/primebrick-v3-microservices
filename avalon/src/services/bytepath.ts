@@ -23,7 +23,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { runWithSession, NatsClient, logger, peekVaultSecrets } from "@primebrick/sdk";
-import { DomainService, field, Filter, Project } from "@primebrick/dal-pg";
+import { DomainService, field, Filter, Project, Sort } from "@primebrick/dal-pg";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import { ObjectEntity } from "../domain/entities/object_entity.js";
 import { ObjectVersionEntity } from "../domain/entities/object_version_entity.js";
@@ -309,17 +309,21 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     const scanState = l3Enabled ? "pending" : "clean";
     const mime = "application/octet-stream";
 
-    // Duplicate key guard — versioning arrives with the explorer slice.
-    const dup = await this.svc.find<{ uuid?: string }>(null, {
+    // Versioning — user-ratified semantics 2026-12-20 ("Sostituisci +
+    // conserva storia", feature-drive-file-explorer S-VERSIONING): a live
+    // object with the same key NEVER rejects the upload — the new bytes
+    // become the next version_seq of the SAME object through the identical
+    // scan-gated pipeline, and the current-version pointer flips atomically
+    // in the commit tx below. Soft-deleted rows are invisible to this lookup
+    // (default EXCLUDED scope): re-upload-after-delete births a fresh object
+    // with its own chain — the dead chain's history stays with the dead row.
+    const dup = await this.svc.find<{ uuid?: string; version?: bigint }>(null, {
       filters: [
         Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", namespaceUuid),
         Filter.fieldValue(field(ObjectEntity, "key"), "=", uploadKey),
       ],
       throwIfNotFound: false,
     });
-    if (dup) {
-      throw new BytepathError(409, "OBJECT_KEY_CONFLICT", "an object with this key already exists in the namespace (versioning lands with the explorer slice)");
-    }
 
     // Tenant authority: the namespace row owns org_uuid (artifact invariant);
     // the byte-leg caller context is only a fallback for org-less namespaces.
@@ -349,18 +353,46 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     // Metadata commit — object + version + scan events in ONE declared tx seam;
     // repo ops carry the actor explicitly (the sanctioned seam contract).
     const committed = await this.svc.transaction(async (repo) => {
-      // columns verbatim from object_entity.ts — mime is a VERSION column,
-      // visibility uses the artifact default 'private' (contract ACL vocabulary).
-      const obj = (await repo.add(ObjectEntity, {
-        namespace_uuid: namespaceUuid,
-        key: uploadKey,
-        visibility: "private",
-        org_uuid: nsOrgUuid ?? callerOrgUuid,
-        owner_user_uuid: ownerUserUuid,
-        metadata: {},
-      }, { actor: actor })) as { uuid: string; version: bigint };
-      const objectUuid = obj.uuid;
-      const versionSeq = 1;
+      // The versioning fork: creation births the object row at seq 1;
+      // re-upload reuses the SAME object row and extends its chain. Either
+      // way exactly one version row + one atomic pointer flip — never two.
+      let objectUuid: string;
+      let objectRowVersion: bigint;
+      let versionSeq: number;
+      if (dup?.uuid) {
+        objectUuid = dup.uuid as string;
+        objectRowVersion = BigInt(dup.version as bigint);
+        // next seq is monotonic over ALL versions of the chain — deleted ones
+        // included: a purged historic version must never see its seq reused,
+        // or "history" would resurrect ambiguous rows. The object_versions
+        // (object_uuid, version_seq) unique index is the construction-level
+        // net underneath: a racing twin re-upload fails honestly, never corrupts.
+        const lastVersion = (await repo.find(
+          ObjectVersionEntity,
+          [Project.field(field(ObjectVersionEntity, "version_seq"))],
+          {
+            filters: [Filter.fieldValue(field(ObjectVersionEntity, "object_uuid"), "=", objectUuid)],
+            sorting: [Sort.by(field(ObjectVersionEntity, "version_seq"), "DESC")],
+            throwIfNotFound: false,
+            deletedRecords: "INCLUDED",
+          } as never,
+        )) as { version_seq?: bigint } | null;
+        versionSeq = Number(lastVersion?.version_seq ?? 0n) + 1;
+      } else {
+        // columns verbatim from object_entity.ts — mime is a VERSION column,
+        // visibility uses the artifact default 'private' (contract ACL vocabulary).
+        const obj = (await repo.add(ObjectEntity, {
+          namespace_uuid: namespaceUuid,
+          key: uploadKey,
+          visibility: "private",
+          org_uuid: nsOrgUuid ?? callerOrgUuid,
+          owner_user_uuid: ownerUserUuid,
+          metadata: {},
+        }, { actor: actor })) as { uuid: string; version: bigint };
+        objectUuid = obj.uuid;
+        objectRowVersion = obj.version;
+        versionSeq = 1;
+      }
       const physicalKey = `ns/${namespaceUuid}/obj/${objectUuid}/v/${versionSeq}/${digest}`;
       // columns verbatim from object_version_entity.ts — mime is required here,
       // scanned_at (never scan_completed_at), scan_detail jsonb, internal engine stamp.
@@ -378,7 +410,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         scanned_at: scanState === "clean" ? new Date() : null,
       }, { actor: actor })) as { uuid: string };
       const versionUuid = ver.uuid;
-      await repo.update(ObjectEntity, { uuid: objectUuid, version: obj.version, current_version_uuid: versionUuid }, { actor: actor });
+      await repo.update(ObjectEntity, { uuid: objectUuid, version: objectRowVersion, current_version_uuid: versionUuid }, { actor: actor });
       // scan_events artifact vocabulary verbatim (storage-schema.sql:139-140):
       // layer l1_hash_reputation/l2_structural_validation, result clean/infected/error/rejected,
       // engine required (internal gates stamp the service engine), detail jsonb object.
@@ -450,7 +482,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
   // --- download pipeline --------------------------------------------------------
 
   /** create_presigned_download_url business logic — ACL + serving gate + mint. */
-  async initDownload(objectUuid: string, actor: string, actorOrgUuid: string | null): Promise<{ ticket: string; expires_at: Date }> {
+  async initDownload(objectUuid: string, actor: string, actorOrgUuid: string | null, versionUuid?: string): Promise<{ ticket: string; expires_at: Date }> {
     const obj = await this.svc.find<Record<string, unknown>>(null, {
       filters: [Filter.fieldValue(field(ObjectEntity, "uuid"), "=", objectUuid)],
       throwIfNotFound: false,
@@ -461,10 +493,24 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     if (obj.org_uuid != null && actorOrgUuid != null && obj.org_uuid !== actorOrgUuid) {
       throw new BytepathError(403, "ACL_DENIED", "object belongs to a different organization");
     }
-    const currentVersionUuid = obj.current_version_uuid as string | null;
-    if (!currentVersionUuid) throw new BytepathError(404, "VERSION_NOT_FOUND", "object has no current version");
+    // Version pinning (S-VERSIONING recovery): an explicit version_uuid serves
+    // THAT historic version — verified to belong to the object, never a
+    // cross-object guess; absent, the current pointer wins as always. The
+    // ticket pins object_version_uuid either way, so a later re-upload can
+    // never silently swap what an already-minted ticket will serve.
+    let servedVersionUuid: string;
+    if (versionUuid !== undefined) {
+      servedVersionUuid = versionUuid;
+    } else {
+      const currentVersionUuid = obj.current_version_uuid as string | null;
+      if (!currentVersionUuid) throw new BytepathError(404, "VERSION_NOT_FOUND", "object has no current version");
+      servedVersionUuid = currentVersionUuid;
+    }
     const ver = await this.svcFor(ObjectVersionEntity as never).find<Record<string, unknown>>(null, {
-      filters: [Filter.fieldValue(field(ObjectVersionEntity, "uuid"), "=", currentVersionUuid)],
+      filters: [
+        Filter.fieldValue(field(ObjectVersionEntity, "uuid"), "=", servedVersionUuid),
+        Filter.fieldValue(field(ObjectVersionEntity, "object_uuid"), "=", objectUuid),
+      ],
       throwIfNotFound: false,
     });
     if (!ver) throw new BytepathError(404, "VERSION_NOT_FOUND", "object version not found");
@@ -475,7 +521,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       operation: "download",
       namespace_uuid: obj.namespace_uuid as string,
       object_uuid: objectUuid,
-      object_version_uuid: currentVersionUuid,
+      object_version_uuid: servedVersionUuid,
       actor,
       ttlKey: "download_ticket_ttl_seconds",
       ttlFallbackSec: 300,
