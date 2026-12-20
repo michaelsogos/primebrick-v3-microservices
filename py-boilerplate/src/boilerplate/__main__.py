@@ -65,7 +65,7 @@ async def main() -> None:
         auth_config_port=lambda: BoilerplateAuthConfigPort(),
         health_check_port=lambda: HealthCheckAdapter(),
         route_handler=build_route_handler(),
-        internal_provenance="off",
+        internal_provenance="enforce",
         endpoints={},
         # Module nav self-declaration — persisted in service_registry.endpoints.nav
         # via service.register; the sdk derives the entity leaves/routes from the
