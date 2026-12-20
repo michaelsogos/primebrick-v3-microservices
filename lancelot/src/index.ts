@@ -4,7 +4,7 @@ import "./observability/logging-init.js"; // must stay first import — async co
 import cors from "cors";
 import express, { type Response } from "express";
 import cookieParser from "cookie-parser";
-import { extJsonMiddleware, extJsonBodyParser, extJsonParse, Permission, NatsClient, subscribeSharedConfig, logModuleStartup, logServiceStartup, resolveHttpBindHost, makeRpcRouter, composeRouteHandlers } from "@primebrick/sdk";
+import { extJsonMiddleware, extJsonBodyParser, extJsonParse, Permission, NatsClient, subscribeSharedConfig, logModuleStartup, logServiceStartup, resolveHttpBindHost, makeRpcRouter, composeRouteHandlers, createHttpServer } from "@primebrick/sdk";
 import type { NatsConnection } from "@nats-io/transport-node";
 import { mountModules } from "./modules/index.js";
 import CasdoorSDK from "casdoor-nodejs-sdk";
@@ -34,7 +34,6 @@ import { StaleDetectionJob } from "./controllers/nats-sub/stale-detection-job.js
 import { ModuleDiscoveryService } from "./modules/system/module-discovery.service.js";
 import { serviceEventsBus } from "./modules/proxy/service-events-bus.js";
 import { initBackendTelemetry, getTelemetryShared } from "./observability/telemetry.js";
-import { mountFactoryRoutes } from "./http/sdk-route-adapter.js";
 import { authPublicRoutes } from "./controllers/http/auth/auth-public.routes.js";
 import { authCredentialedRoutes } from "./controllers/http/auth/auth-credentialed.routes.js";
 import { oauthPublicRoutes } from "./controllers/http/mcp/oauth-public.routes.js";
@@ -87,16 +86,15 @@ const app = express();
 // not an env override.
 const port = 3011; // TEMP dev-loop parallel port — cutover restores 3001 (ledgered R.26)
 
-app.use(cors({ origin: true }));
-
-// SDK factory-route adapter (S2 migration — security-auth-bruteforce-hardening):
-// mounted AFTER cors, BEFORE extJsonBodyParser — the factory chain reads the raw
-// body itself; non-matching requests pass through untouched to the legacy surface.
-{
-  const s2Routes = [...authPublicRoutes, ...oauthPublicRoutes, ...authCredentialedRoutes];
-  const handler = composeRouteHandlers(makeRpcRouter(authPublicRoutes), makeRpcRouter(oauthPublicRoutes), makeRpcRouter(authCredentialedRoutes));
-  mountFactoryRoutes(app, handler, s2Routes);
-}
+// SDK factory route chain (S2 migration + arch inversion): the ONE governed
+// surface — served by the SDK carrier FIRST in the composition below, never
+// through Express. The legacy surface keeps the Express carrier as a shrinking
+// fallback until the last router is converted (Express expulsion slice).
+const factoryRouteHandler = composeRouteHandlers(
+  makeRpcRouter(authPublicRoutes),
+  makeRpcRouter(oauthPublicRoutes),
+  makeRpcRouter(authCredentialedRoutes),
+);
 // Use ext-json body parser instead of native express.json() to preserve
 // BigInt precision in request bodies (e.g. config values for bigint type).
 // ext-json is a superset of JSON: standard JSON is parsed correctly, and
@@ -157,9 +155,40 @@ enforceRouteGate(app, { optOuts: ROUTE_GATE_OPT_OUTS });
 // Bind host comes from the same platform policy as the US services
 // (resolveHttpBindHost): 127.0.0.1 in dev, 0.0.0.0 under NODE_ENV=production.
 // config_entries can't feed it — the bind must precede DB-dependent startup.
-const server = app.listen(port, resolveHttpBindHost(), () => {
-  logServiceStartup(`http://localhost:${port}`);
+// ── Carrier inversion (arch adoption slice — user directive "usa più possibile
+// la arch"): the SDK createHttpServer is the host of EVERYTHING — health,
+// OpenTelemetry spans, and the internal-provenance gate in the BE-edge mode
+// ("verify-if-present": unsigned browser traffic passes to its own auth chain,
+// signed internal hops are verified, cleartext identity injection is rejected
+// by construction). The composition order preserves the pre-inversion byte
+// behavior: cors reflection first, the governed factory surface next, the
+// legacy Express carrier last — a shrinking fallback that dies when the final
+// router conversion lands.
+const corsMiddleware = cors({ origin: true });
+const server = await createHttpServer({
+  port,
+  serviceName: "primebrick-lancelot",
+  serviceVersion: BACKEND_VERSION,
+  serviceUrl: `http://localhost:${port}`,
+  internalProvenance: "verify-if-present",
+  routeHandler: async (req, res, url) => {
+    // cors reflection — invoked as a bare middleware outside Express; preflight
+    // answers are terminated by the middleware itself (204 end).
+    await new Promise<void>((resolve) => {
+      corsMiddleware(req as never, res as never, () => resolve());
+    });
+    if (res.writableEnded) return true;
+    // The governed factory surface — exact-match routes only; anything
+    // unmatched falls through to the legacy carrier.
+    if (await factoryRouteHandler(req, res, url)) return true;
+    // Legacy Express fallback — the shrinking census of unconverted routers.
+    // Express terminates every request it receives (its own 404/error chain),
+    // so this is always the terminal handler.
+    app(req as never, res as never);
+    return true;
+  },
 });
+logServiceStartup(`http://localhost:${port}`);
 server.timeout = 300_000;
 
 // Background startup tasks — MUST NOT prevent the server from starting.
