@@ -45,9 +45,29 @@ BOILERPLATE_NAV = {
             "icon": "package",
             "default": True,
         },
+        {
+            # The custom-page leaf — the teaching example of a module-owned
+            # remote page (W3.3): a vanilla ESM chunk served by the brick
+            # itself through module-assets, mounted by the launcher's
+            # RemotePageMount. snake_case everywhere (avalon canon).
+            "id": "rpc_demo",
+            "label_key": "boilerplate.nav.rpc_demo",
+            "href": "/system/boilerplate/rpc_demo",
+            "icon": "zap",
+            "order": 20,
+        },
     ],
-    # NO authored routes — list + create routes are derived standard surfaces
-    # like every other entity. The custom-page authored route arrives with
-    # the module-assets wave (plan §13.76 W3.3) as the teaching example.
-    "routes": [],
+    # list + create routes are derived standard surfaces like every other
+    # entity. The ONE authored route is the custom page (W3.3): kind "page"
+    # with the esm-mount component_url the launcher fetches through the
+    # /svc gateway — mirror of avalon's vault/personal declaration.
+    "routes": [
+        {
+            "route": "/system/boilerplate/rpc_demo",
+            "kind": "page",
+            "label_key": "boilerplate.nav.rpc_demo",
+            "component_url": "/svc/boilerplate/api/v1/module-assets/boilerplate-pages.js",
+            "component_format": "esm-mount",
+        },
+    ],
 }

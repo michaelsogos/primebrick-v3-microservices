@@ -1,0 +1,62 @@
+---
+title: Edit Quarantine case
+description: View and edit an existing quarantine case.
+entity: quarantine_case
+---
+
+View and edit an existing quarantine case.
+
+The page is visible with the `access.avalon.quarantine_cases` grant.
+
+## Pages routes
+
+- `/avalon/quarantine_cases` — List, search and manage all quarantine cases.
+- `/avalon/quarantine_cases/create` — Create a new quarantine case.
+- `/avalon/quarantine_cases/{uuid}` — View and edit an existing quarantine case. *(this page)*
+
+## What you can do here
+
+### How to edit a quarantine case
+1. On the **Quarantine Cases** list page, open the row actions menu on the quarantine case you want to edit and click **Edit**.
+2. Update the fields below — required: **File**, **object version uuid**, **Status**, **Reason**, **Kept until**.
+3. Click **Save** — the changes to the quarantine case are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the quarantine case while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **File** | required | — |
+| **object version uuid** | required | — |
+| **Status** | required | max 32 |
+| **Reason** | required | max 255; min 5 |
+| **Detected by** | optional | max 80 |
+| **Kept until** | required | — |
+| **resolution notes** | optional | — |
+
+- The **File** field is a required field.
+- The **object version uuid** field is a required field.
+- The **Status** field is a required field that allows up to 32 characters.
+- The **Reason** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Detected by** field is an optional field that allows up to 80 characters.
+- The **Kept until** field is a required field.
+- The **resolution notes** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `avalon.quarantine_case.update.single` | Validates the form and saves changes to the quarantine case | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the quarantine case and it requires the `avalon.quarantine_case.update.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Quarantine Cases](/docs/user-guide/generated/quarantine_cases)
+- [Quarantine Cases Create](/docs/user-guide/generated/quarantine_cases-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

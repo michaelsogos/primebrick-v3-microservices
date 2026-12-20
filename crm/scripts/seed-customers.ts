@@ -12,7 +12,7 @@ import { CustomerEntity } from "../src/domain/entities/customer_entity.js";
 import { CustomerAccountEntity } from "../src/domain/entities/customer_account_entity.js";
 import { CustomerContactEntity } from "../src/domain/entities/customer_contact_entity.js";
 
-const { url } = assertDbEnv();
+const { url } = await assertDbEnv();
 
 const firstNames = [
   "Mario",

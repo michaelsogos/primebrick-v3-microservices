@@ -1,0 +1,58 @@
+---
+title: Edit Vault entry
+description: View and edit an existing vault entry.
+entity: vault_entry
+---
+
+View and edit an existing vault entry.
+
+The page is visible with the `access.avalon.vault_entries` grant.
+
+## Pages routes
+
+- `/avalon/vault_entries` — List, search and manage all vault entries.
+- `/avalon/vault_entries/create` — Create a new vault entry.
+- `/avalon/vault_entries/{uuid}` — View and edit an existing vault entry. *(this page)*
+
+## What you can do here
+
+### How to edit a vault entry
+1. On the **Vault Entries** list page, open the row actions menu on the vault entry you want to edit and click **Edit**.
+2. Update the fields below — required: **Scope**, **Key**, **Revision**, **Created by**, **Created at**.
+3. Click **Save** — the changes to the vault entry are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the vault entry while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Scope** | required | max 100 |
+| **Key** | required | max 200; min 5 |
+| **Revision** | required | — |
+| **Created by** | required | offers the actors that wrote records of this entity; only declared values can be selected |
+| **Created at** | required | — |
+
+- The **Scope** field is a required field that allows up to 100 characters.
+- The **Key** field is a required field that allows up to 200 characters and requires at least 5 characters.
+- The **Revision** field is a required field.
+- The **Created by** field is a required field — offers the actors that wrote records of this entity; only declared values can be selected.
+- The **Created at** field is a required field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | — | Validates the form and saves changes to the vault entry | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the vault entry.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Vault Entries](/docs/user-guide/generated/vault_entries)
+- [Vault Entries Create](/docs/user-guide/generated/vault_entries-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

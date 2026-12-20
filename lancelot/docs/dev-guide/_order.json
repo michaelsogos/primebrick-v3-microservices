@@ -1,0 +1,21 @@
+{
+  "pages": [
+    "overview",
+    "architecture",
+    "api-conventions",
+    "entity-metadata",
+    "entity-crud-pipeline",
+    "entities-crud",
+    "module-navigation",
+    "service-registry",
+    "mcp",
+    "oauth-dcr",
+    "proxy",
+    "secrets-engine",
+    "translations",
+    "authentication",
+    "rbac",
+    "environment-configuration",
+    "collaboration"
+  ]
+}

@@ -1,0 +1,68 @@
+---
+title: Clients List
+description: List, search and manage all clients.
+entity: client_registry
+---
+
+List, search and manage all clients.
+
+The page is visible with the `access.system.settings.clients` grant.
+
+## Pages routes
+
+- `/system/settings/clients` — List, search and manage all clients. *(this page)*
+- `/system/settings/clients/{uuid}` — View and edit an existing client registry.
+- `/system/settings/clients/create` — Create a new client registry.
+
+## What you can do here
+
+### How to create a new client
+1. Click **New** in the toolbar.
+2. Fill in the form — required fields are marked.
+3. Click **Save** — the new client is created.
+
+### How to edit a client
+1. Open the row actions menu on the client and click **Edit**.
+2. Update the fields — required: **ua prefix**.
+3. Click **Save** — the changes to the client are saved.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `client_registry.create.single` | Creates a new client | no |
+| **update** | ENABLED | `client_registry.update.single` | Opens the client for editing | no |
+| **delete** | DISABLED | `client_registry.delete.single` | Marks the client as deleted but keeps it so it can be restored | no |
+| **restore** | DISABLED | `client_registry.restore.single` | Brings a soft-deleted client back | no |
+| **purge** | DISABLED | — | Removes the client forever | no |
+| **audit history** | DISABLED | `client_registry.read.audit` | Shows the change history of the client | no |
+
+- Creating a new client is available on this page — the create action opens the create form in the same tab and it requires the `client_registry.create.single` permission.
+- Editing a client is available on this page — the row action opens the record in the same tab and it requires the `client_registry.update.single` permission.
+- Soft-deleting a client is not available on this page — if enabled, it would require the `client_registry.delete.single` permission.
+- Restoring a soft-deleted client is not available on this page — if enabled, it would require the `client_registry.restore.single` permission.
+- Permanently deleting a client is not available on this page — no permission is declared for it on clients.
+- Viewing the change history of a client is not available on this page — if enabled, it would require the `client_registry.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | `client_registry.delete.bulk` | Marks the selected clients as deleted | no |
+| **restore** | DISABLED | `client_registry.restore.bulk` | Restores the selected clients | no |
+| **duplicate** | DISABLED | `client_registry.duplicate.bulk` | Duplicates the selected clients | no |
+| **export** | DISABLED | `client_registry.export` | Exports the list | no |
+
+- Soft-deleting the selected clients is not available on this page — if enabled, it would require the `client_registry.delete.bulk` permission.
+- Restoring the selected clients is not available on this page — if enabled, it would require the `client_registry.restore.bulk` permission.
+- Duplicating the selected clients is not available on this page — if enabled, it would require the `client_registry.duplicate.bulk` permission.
+- Exporting the list is not available on this page — if enabled, it would require the `client_registry.export` permission.
+
+## Doc references
+
+- [Clients Create](/docs/user-guide/generated/clients-create)
+- [Clients Edit](/docs/user-guide/generated/clients-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

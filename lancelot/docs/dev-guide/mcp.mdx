@@ -1,0 +1,127 @@
+---
+title: MCP Gateway
+description: "The Model Context Protocol surface — the /mcp JSON-RPC endpoint, the generic entity tool catalog, OAuth 2.1 for MCP clients, and the system/mcp call-and-catalog contract used by the AI tool loop."
+---
+
+# MCP gateway
+
+The `mcp` module exposes Primebrick's domain operations to AI clients over
+the **Model Context Protocol**. It has two distinct surfaces:
+
+| Surface | Consumer | Purpose |
+|---|---|---|
+| `POST /mcp` | External AI clients (Claude, ChatGPT, Cursor, VS Code) | Full MCP server — JSON-RPC 2.0, OAuth 2.1 Bearer auth |
+| `GET /api/v1/system/mcp/tools` + `POST /api/v1/system/mcp/call` | The Primebrick Frontend | Lightweight tool catalog + single-call execution for the in-app assistant |
+
+Both surfaces expose the **same tool catalog** — one registry in
+`modules/mcp/tools/` — so an operation exists identically for external
+agents and for the internal chat loop.
+
+## The tool catalog
+
+Eleven generic tools work across every registered entity — they dispatch
+through `entity-registry`/`dispatch`, so a newly installed module's entities
+become tool-addressable with zero tool-code changes:
+
+`list_entities`, `get_entity_meta`, `list_records`, `get_record`,
+`create_record`, `update_record`, `delete_record`, `restore_record`,
+`get_audit`, `bulk_delete_records`, `list_services`.
+
+Each tool declaration carries a `read_only` flag — the caller uses it to
+decide whether a call needs user confirmation.
+
+## The caller-driven loop (internal assistant)
+
+The AI microservice is **inference-only** — it never calls application
+tools. The Frontend owns the agentic loop:
+
+1. `GET /api/v1/system/mcp/tools` → OpenAI-style tool definitions (+ `read_only`).
+2. FE passes `tools[]` to `POST /api/v1/ai/chat`.
+3. LLM requests a tool → AI emits `client-tool-call` and stops.
+4. FE executes `POST /api/v1/system/mcp/call` — read-only tools immediately,
+   write tools behind a user confirmation.
+5. FE resubmits `/api/v1/ai/chat` with `history` + `tool_results` — repeat
+   until `finish` (FE bounds the loop at 8 steps).
+
+`mcp-call.service` executes each call inside the same entity service
+machinery the HTTP routes use — permissions, validation and audit are
+identical to a UI action.
+
+## OAuth 2.1 for external MCP clients
+
+`/mcp` implements the 2025-06-18 MCP authorization profile:
+
+- **RFC 9728** — protected-resource metadata
+  (`/.well-known/oauth-protected-resource`)
+- **RFC 8414** — authorization-server metadata
+  (`/.well-known/oauth-authorization-server`)
+- **RFC 7591** — dynamic client registration (`/mcp/oauth/register`)
+- Authorization Code + PKCE at `/mcp/oauth/authorize` and
+  `/mcp/oauth/token` → Bearer tokens verified by `token-verifier` per request
+
+Registered OAuth clients are persisted in `mcp_oauth_clients` through
+`oauth-client.service`.
+
+### Transactional authorization boundary
+
+The BE is the OAuth authorization-server facade even though Casdoor is the
+upstream identity provider. It therefore owns a short-lived server-side
+transaction for every authorization request:
+
+1. `GET /mcp/oauth/authorize` requires `response_type=code`, a registered
+   exact-match `redirect_uri`, and a valid PKCE `code_challenge` with
+   `code_challenge_method=S256`. PKCE is mandatory, never optional.
+2. The BE stores a random 10-minute transaction in Redis containing the
+   client id, exact client redirect URI, client state, scope and challenge.
+   The transaction uses two independent secrets: `transaction_id` for the
+   consent UI continuation and `casdoor_state` for the upstream Casdoor
+   authorization request. Neither is client-controlled JSON.
+3. The user is redirected to `/mcp/consent` with only `transaction_id`,
+   the client display name and the requested scope. Redirect URI, client
+   state and PKCE material never enter the consent URL.
+4. Consent is a server-side authenticated act:
+   `POST /api/v1/auth/mcp-oauth-consent` with
+   `{ transaction_id, decision }`. The endpoint requires an authenticated
+   Primebrick user. Approval records the consenting user identity in the
+   transaction; denial consumes it and returns the RFC 6749
+   `access_denied` redirect. A `consent_approved` query flag is never
+   proof of consent.
+5. After approval the consent UI continues through
+   `GET /mcp/oauth/authorize?transaction_id=...`. Only then does the BE
+   redirect to Casdoor, using the secret server-side `casdoor_state`.
+6. `/mcp/oauth/callback` accepts only an existing unused `casdoor_state`
+   and consumes that state atomically. Foreign, malformed, expired or
+   replayed state is rejected with a controlled OAuth 4xx — it is never
+   decoded as a redirect instruction. For a valid callback, the BE stores
+   only the SHA-256 hash of the authorization code and redirects the code to
+   the registered client redirect URI recorded in the transaction.
+7. `POST /mcp/oauth/token` requires `code`, the same exact
+   `redirect_uri`, and `code_verifier`. The code index is consumed
+   atomically before redemption, making the code single-use even when a
+   validation or upstream exchange fails. The BE verifies client identity,
+   redirect URI and `S256(code_verifier) == code_challenge` before calling
+   Casdoor. After the upstream exchange, the access-token subject must match
+   the user who approved consent; otherwise the token is not returned.
+
+Redis is mandatory security state for this flow. If the transaction store
+is unavailable the flow fails closed; there is no stateless or in-memory
+fallback.
+
+### End-user login experience (verified 2026-12-10 on the live stack)
+
+The consent screen is a Primebrick page: if the browser has no BE session, an
+embedded login form appears inside the consent page first. After the user
+approves, the browser continues to Casdoor, where a **second login** is
+required unless a Casdoor SSO session cookie is already alive in that browser.
+The two sessions are independent by design (BE session cookie vs Casdoor SSO
+cookie) — the double login on first consent is the expected UX, not a bug.
+Once the Casdoor login completes, the browser lands on the client
+`redirect_uri` with `code` and the client original `state` unchanged. A
+forged or expired `transaction_id` never leaves the consent page: approval
+fails server-side with `MCP_OAUTH_TRANSACTION_INVALID` and no Casdoor redirect
+happens.
+
+## Discovery
+
+`tools/openapi-discovery` lets MCP clients introspect available API
+surfaces, so an agent can learn the platform without a hardcoded map.

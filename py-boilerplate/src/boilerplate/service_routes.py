@@ -13,6 +13,8 @@ from primebrick_sdk.rpc_router import ValidationError
 from primebrick_sdk.service_routes import make_service_routes
 
 from .dal import OWNED_SCHEMAS
+from .module_assets import MODULE_ASSETS_ROUTES
+from .rpc_demo import RPC_DEMO_ROUTES
 from .services.test_items import make_test_items_service
 from .test_actions import TEST_ACTION_ROUTES
 from .test_item_meta import TEST_ITEM_META
@@ -76,7 +78,9 @@ def build_route_handler():
         "tags": [
             {"name": "test_items", "description": "Example entity — replace with your domain entities"},
             {"name": "test", "description": "Example RPC actions — replace with your domain actions"},
+            {"name": "rpc-demo", "description": "Custom-page demo channel — the RPC surface fe/boilerplate-pages.js invokes"},
+            {"name": "module-assets", "description": "Module frontend assets (remote page chunks)"},
         ],
         "entities": BOILERPLATE_ENTITY_DECLS,
-        "rpc": [TEST_ACTION_ROUTES],
+        "rpc": [TEST_ACTION_ROUTES, RPC_DEMO_ROUTES, MODULE_ASSETS_ROUTES],
     })

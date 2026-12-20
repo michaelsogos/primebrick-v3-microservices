@@ -1,0 +1,25 @@
+{
+  "captured_at": "2026-12-10T10:08:58.367Z",
+  "endpoints": {
+    "welcome_verify_garbage": {
+      "status": 422,
+      "body": "{\"type\":\"/errors/verification-failed\",\"title\":\"Verification failed\",\"status\":422,\"detail\":\"The invitation link could not be verified\",\"instance\":\"/api/v1/auth/welcome/verify\",\"internal_code\":\"WELCOME_VERIFICATION_FAILED\",\"severity\":\"MEDIUM\"}"
+    },
+    "welcome_send_otp_garbage": {
+      "status": 422,
+      "body": "{\"type\":\"/errors/verification-failed\",\"title\":\"Verification failed\",\"status\":422,\"detail\":\"The verification code could not be sent\",\"instance\":\"/api/v1/auth/welcome/send-otp\",\"internal_code\":\"WELCOME_OTP_SEND_FAILED\",\"severity\":\"MEDIUM\"}"
+    },
+    "welcome_verify_otp_garbage": {
+      "status": 422,
+      "body": "{\"type\":\"/errors/verification-failed\",\"title\":\"Verification failed\",\"status\":422,\"detail\":\"The verification code could not be verified\",\"instance\":\"/api/v1/auth/welcome/verify-otp\",\"internal_code\":\"WELCOME_OTP_VERIFICATION_FAILED\",\"severity\":\"MEDIUM\"}"
+    },
+    "welcome_complete_garbage": {
+      "status": 422,
+      "body": "{\"type\":\"/errors/verification-failed\",\"title\":\"Verification failed\",\"status\":422,\"detail\":\"The setup could not be completed\",\"instance\":\"/api/v1/auth/welcome/complete\",\"internal_code\":\"WELCOME_COMPLETION_FAILED\",\"severity\":\"MEDIUM\"}"
+    },
+    "login_alert_garbage": {
+      "status": 200,
+      "body": "{\"success\":true}"
+    }
+  }
+}

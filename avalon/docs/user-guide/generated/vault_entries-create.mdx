@@ -1,0 +1,53 @@
+---
+title: Create Vault entry
+description: Create a new vault entry.
+entity: vault_entry
+---
+
+Create a new vault entry.
+
+Its standard actions open inside a side sheet instead of navigating away from the current page.
+
+The page is visible with the `access.avalon.create` grant.
+
+## Pages routes
+
+- `/avalon/vault_entries` — List, search and manage all vault entries.
+- `/avalon/vault_entries/create` — Create a new vault entry. *(this page)*
+- `/avalon/vault_entries/{uuid}` — View and edit an existing vault entry.
+
+## What you can do here
+
+### How to create a new vault entry
+1. On the **Vault Entries** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Scope**, **Key**, **Secret value**.
+3. Click **Save** — the new vault entry is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Scope** | required | max 100 |
+| **Key** | required | max 200; min 5 |
+| **Secret value** | required | — |
+
+- The **Scope** field is a required field that allows up to 100 characters.
+- The **Key** field is a required field that allows up to 200 characters and requires at least 5 characters.
+- The **Secret value** field is a required field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | — | Validates the form and creates the vault entry | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the vault entry.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Vault Entries](/docs/user-guide/generated/vault_entries)
+- [Vault Entries Edit](/docs/user-guide/generated/vault_entries-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

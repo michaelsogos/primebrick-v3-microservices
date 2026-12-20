@@ -1,0 +1,58 @@
+{
+  "rules": {
+    "dal-access": {
+      "allowPaths": [
+        "db/dal.ts",
+        "index.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    },
+    "panel-footer-chrome": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-toolbar-tools": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-start": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-cta": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "ext-json": {
+      "allowPaths": [
+        "adapters/health-check-adapter.ts",
+        "services/docs-loader.ts",
+        "services/embedding-provider.ts"
+      ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts",
+        "services/conversations.service.ts",
+        "services/docs-index-status.ts",
+        "services/docs-kb.service.ts",
+        "services/docs-search-store.ts"
+      ]
+    }
+  },
+  "i18n_namespaces": [
+    "app",
+    "nimue"
+  ],
+  "i18n_key_ref_exempt": [
+    "0002_seed_config.sql"
+  ]
+}

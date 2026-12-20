@@ -30,7 +30,6 @@ const AVSCAN_DIR = resolve(US_V3, 'avscan');
 const WAKER_DIR = resolve(US_V3, 'waker');
 const REBUILD = process.argv.includes('--rebuild');
 
-const NETWORK = 'primebrick-infra-net';
 const CLAMAV_VOLUME = 'primebrick-clamav-db';
 const AVSCAN_IMAGE = 'primebrick-avscan:dev';
 const AVSCAN_CONTAINER = 'primebrick-avscan';
@@ -71,15 +70,6 @@ if (REBUILD || !imageExists(WAKER_IMAGE) || !existsSync(resolve(WAKER_DIR, 'dist
 // them there. Container-env injection keeps the worker PG-free by
 // construction; the storage service's vault copies are its own runtime
 // resolution, never the worker's business.
-const S3_CONFIG = resolve(US_V3, '..', 'primebrick-be-v3', 'infra', 'seaweedfs-conf', 's3-config.json');
-function seaweedCreds() {
-  if (!existsSync(S3_CONFIG)) throw new Error(`seaweed s3-config.json missing at ${S3_CONFIG} — the dev infra truth is absent`);
-  const conf = JSON.parse(readFileSync(S3_CONFIG, 'utf8'));
-  const cred = conf?.identities?.[0]?.credentials?.[0];
-  if (!cred?.accessKey || !cred?.secretKey) throw new Error('s3-config.json carries no usable credential pair');
-  return cred;
-}
-
 if (REBUILD || !imageExists(AVSCAN_IMAGE) || !existsSync(resolve(AVSCAN_DIR, 'dist', 'index.js'))) {
   run('bun', ['build', 'src/index.ts', '--outdir', 'dist', '--target', 'bun'], { cwd: AVSCAN_DIR, shell: process.platform === 'win32' });
   run('docker', ['build', '-t', AVSCAN_IMAGE, AVSCAN_DIR]);
@@ -92,55 +82,26 @@ if (!probe('docker', ['volume', 'inspect', CLAMAV_VOLUME])) {
   run('docker', ['volume', 'create', CLAMAV_VOLUME]);
 }
 
-// ── 4. avscan container — CREATED, NEVER STARTED ──────────────────────────
-if (REBUILD && containerExists(AVSCAN_CONTAINER)) {
-  run('docker', ['rm', '-f', AVSCAN_CONTAINER]);
+// ── 4. scan-substrate containers — lifecycle delegated to compose ──────────
+// User directive 2026-12-19: "prime-avscan come lo è seaweed è prime-infra".
+// The waker+avscan service definitions live in the canonical infra compose
+// file (primebrick-be-v3/infra/docker-compose.postgres.yml) so an infra
+// restart resurrects them by construction. This script NEVER raw-creates the
+// containers anymore: it asks compose to reconcile exactly these two
+// services. compose up starts avscan once — it drains any JetStream scan
+// backlog (the crash-recovery case) and self-exits into the stopped state
+// the waker can start. Ephemeral lifecycle unchanged (arch-object-storage
+// :985): waker-start / idle-self-shutdown, never daemon-revived.
+const COMPOSE_FILE = resolve(US_V3, '..', 'primebrick-be-v3', 'infra', 'docker-compose.postgres.yml');
+const composeProbe = probe('docker', ['compose', '-f', COMPOSE_FILE, 'config', '--quiet']);
+if (composeProbe === null) {
+  // compose config --quiet exits non-zero on ANY error and prints nothing on
+  // success — probe() returns null both when docker-compose is missing AND
+  // when the file is invalid; either way the honest move is to surface it.
+  console.error(`compose file invalid or docker-compose missing: ${COMPOSE_FILE}`);
+  process.exit(1);
 }
-if (!containerExists(AVSCAN_CONTAINER)) {
-  run('docker', [
-    'create',
-    '--name', AVSCAN_CONTAINER,
-    '--network', NETWORK,
-    '--restart', 'no', // ephemeral BY DESIGN — lifecycle is waker-start / idle-self-shutdown, never daemon restart
-    '-e', 'AVSCAN_DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
-    '-e', 'AVSCAN_NATS_URL=nats://nats:4222',
-    '-e', 'AVSCAN_SEAWEEDFS_S3_ENDPOINT=http://seaweedfs:8333',
-    // writeback rework (2026-12-18): the scanner is PG-free — seaweed
-    // credentials arrive env-injected, read from the seaweed server's own
-    // config (the one true source — never a database copy).
-    '-e', `AVSCAN_SEAWEEDFS_ACCESS_KEY=${seaweedCreds().accessKey}`,
-    '-e', `AVSCAN_SEAWEEDFS_SECRET_KEY=${seaweedCreds().secretKey}`,
-    '-v', `${CLAMAV_VOLUME}:/var/lib/clamav`,
-    AVSCAN_IMAGE,
-  ]);
-  console.log(`container ${AVSCAN_CONTAINER} created STOPPED — the waker owns its lifecycle`);
-} else {
-  console.log(`container ${AVSCAN_CONTAINER} exists — left untouched (running or stopped, not provisioning's business)`);
-}
-
-// ── 5. waker container — always-on substrate ──────────────────────────────
-if (containerRunning(WAKER_CONTAINER)) {
-  console.log(`container ${WAKER_CONTAINER} already running`);
-} else {
-  if (containerExists(WAKER_CONTAINER)) {
-    if (REBUILD) {
-      run('docker', ['rm', '-f', WAKER_CONTAINER]);
-    } else {
-      run('docker', ['start', WAKER_CONTAINER]);
-      console.log(`container ${WAKER_CONTAINER} started`);
-      process.exit(0);
-    }
-  }
-  run('docker', [
-    'run', '-d',
-    '--name', WAKER_CONTAINER,
-    '--network', NETWORK,
-    '--restart', 'unless-stopped', // substrate infra — same doctrine as postgres/nats containers
-    '-e', 'WAKER_NATS_URL=nats://nats:4222',
-    '-v', '/var/run/docker.sock:/var/run/docker.sock',
-    WAKER_IMAGE,
-  ]);
-  console.log(`container ${WAKER_CONTAINER} running — wake listener active`);
-}
+run('docker', ['compose', '-f', COMPOSE_FILE, 'up', '-d', 'waker', 'avscan']);
+console.log('scan-substrate services reconciled via compose (prime-infra group)');
 
 console.log('provision-avscan: done');

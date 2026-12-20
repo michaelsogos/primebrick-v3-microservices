@@ -6,7 +6,7 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
 const deployScript = readFileSync(join(root, "scripts", "deploy-service.mjs"), "utf8");
 const workflow = readFileSync(join(root, ".github", "workflows", "build-docker.yml"), "utf8");
-const services = ["ai", "boilerplate", "crm", "emailsender", "chancellor", "webhook"];
+const services = ["ai", "boilerplate", "crm", "emailsender", "chancellor", "kay"];
 
 test("deploy context construction cannot carry a poisonous legacy .dockerignore", () => {
   assert.match(deployScript, /rmSync\(join\(outDir, ["']\.dockerignore["']\)/);
@@ -23,7 +23,7 @@ test("deploy context construction cannot carry a poisonous legacy .dockerignore"
 });
 
 test("docker release CI builds from the pnpm deploy artifact, not the source directory", () => {
-  assert.match(workflow, /matrix:[\s\S]*service: \[ai, boilerplate, crm, emailsender, chancellor, webhook\]/);
+  assert.match(workflow, /matrix:[\s\S]*service: \[ai, boilerplate, crm, emailsender, chancellor, kay\]/);
   assert.match(workflow, /primebrick-workspace\/pnpm-workspace\.yaml/);
   assert.match(workflow, /Verify release invariant[\s\S]{0,200}?working-directory: primebrick-us-v3/);
   assert.match(workflow, /node primebrick-us-v3\/scripts\/deploy-service\.mjs \$\{\{ matrix\.service \}\}/);

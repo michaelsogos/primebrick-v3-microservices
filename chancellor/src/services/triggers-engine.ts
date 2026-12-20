@@ -46,6 +46,8 @@ import {
   serializeAuthUserToHeaders,
   getAuthConfig,
   callNats,
+  msgHeader,
+  INSTANCE_PIN_HEADER,
   type PayloadMap,
   type PayloadMapContext,
   type AuthUser,
@@ -266,6 +268,13 @@ async function dispatch(
     target: trigger.target_subject,
     payload: mapped,
     schedule_subject: trigger.schedule_spec ? triggerScheduleSubject(trigger) : undefined,
+    // Instance pin (arch-dynamic-port-fabric S2): the pin enters with the
+    // triggering event — same header grammar as the HTTP plane — and
+    // travels INSIDE the envelope across every lane (it is transport
+    // routing metadata, never user identity, so no lane filters it).
+    // The due-forwarder is the single enforcement point: it rewrites
+    // the final subject when present. Absent pin = production semantics.
+    pin: msg?.headers ? (msgHeader(msg.headers, INSTANCE_PIN_HEADER) ?? undefined) : undefined,
   };
 
   if (trigger.schedule_spec) {

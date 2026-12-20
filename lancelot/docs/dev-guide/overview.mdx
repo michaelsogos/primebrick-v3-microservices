@@ -1,0 +1,248 @@
+---
+title: Overview
+description: "Primebrick Backend — the core API server, database, and authentication hub for Primebrick v3."
+---
+
+# Primebrick Backend
+
+The Primebrick Backend (`primebrick-api`) is the central API server for
+Primebrick v3. It exposes the REST API consumed by the frontend, manages
+the PostgreSQL database, integrates with Casdoor for identity and
+authentication, and acts as the service registry for microservices
+connected via NATS.
+
+## Responsibilities
+
+| Area | What it does |
+|------|-------------|
+| **REST API** | Express-based HTTP server on port 3001 serving all Primebrick endpoints |
+| **Database** | PostgreSQL with a patch-based migration system (`db:migrate`) |
+| **Authentication** | Casdoor IDP integration, JWT/OIDC verification, API keys, passkeys |
+| **RBAC** | Wildcard-based permission system with role mappings and admin bypass |
+| **Service registry** | Subscribes to microservice lifecycle events over NATS |
+| **MCP Server** | Model Context Protocol server for AI agent integration |
+| **Organizations** | Multi-tenant organization management with user invitations |
+
+## Architecture
+
+<Mermaid chart={`flowchart LR
+  subgraph Clients
+    FE["Frontend (React)"]
+    AI["AI Agents"]
+  end
+
+  subgraph BE["Backend (primebrick-api)"]
+    API["Express HTTP Server"]
+    AUTH["Auth Module"]
+    RBAC["RBAC Middleware"]
+    DB["Database Layer"]
+    MCP["MCP Server"]
+  end
+
+  subgraph External
+    CASDOOR["Casdoor IDP"]
+    PG["PostgreSQL"]
+    NATS["NATS"]
+    US["Microservices"]
+  end
+
+  FE -->|REST API| API
+  AI -->|MCP| MCP
+  API --> AUTH
+  AUTH -->|OIDC/JWT| CASDOOR
+  API --> RBAC
+  API --> DB
+  DB --> PG
+  API -.->|service registry| NATS
+  NATS -.-> US
+`} />
+
+## Modules
+
+| Module | Description |
+|--------|-------------|
+| **auth** | Casdoor integration, JWT/OIDC verification, user profiles, passkeys, organizations, role mappings, password policy |
+| **mcp** | Model Context Protocol server exposing Primebrick tools to AI agents |
+| **proxy** | Reverse proxy to registered microservices via NATS |
+| **system** | System configuration, module registry, health checks, version info |
+
+## Authentication flow
+
+The backend integrates with [Casdoor](https://casdoor.org/) as the identity
+provider (IDP). The authentication flow is:
+
+1. The frontend redirects to Casdoor for login (OIDC authorization code flow)
+2. Casdoor returns a JWT access token
+3. The frontend sends the JWT in the `Authorization: Bearer` header
+4. The backend's auth middleware verifies the JWT against Casdoor's JWKS
+5. The RBAC middleware checks the user's permissions against the required
+   route permission using wildcard pattern matching
+
+## RBAC permission system
+
+Permissions follow the pattern `module.action.granularity`:
+
+- `organization.read.all` — list all organizations
+- `organization.read.single` — read a single organization
+- `organization.create.bulk` — bulk create organizations
+- `organization.*` — wildcard matching all organization permissions
+- `*` — admin bypass (matches everything)
+
+Role mappings are stored in the `role_mappings` table and linked to Casdoor
+roles. Users with `is_admin = true` bypass all permission checks.
+
+## Database
+
+The backend uses PostgreSQL with a patch-based migration system:
+
+- **`pnpm run db:meta:compare`** — generates snapshots and patch files when
+  entity models drift from the database schema
+- **`pnpm run db:migrate`** — applies pending `.sql` patch files in order,
+  using SHA-256 checksums to skip already-applied patches
+
+## Commands
+
+| Action | Command |
+|--------|---------|
+| Install | `pnpm install` |
+| Dev API | `pnpm run dev` (port 3001) |
+| Build | `pnpm run build` |
+| DB schema compare | `pnpm run db:meta:compare` |
+| Apply DB patches | `pnpm run db:migrate` |
+| Postgres up | `docker compose -f infra/docker-compose.postgres.yml up -d` |
+| Postgres down | `docker compose -f infra/docker-compose.postgres.yml down` |
+
+## Quick start
+
+### 1. Start Postgres and apply migrations
+
+```bash
+docker compose -f infra/docker-compose.postgres.yml up -d
+pnpm install
+pnpm run db:migrate          # applies pending .sql patches in order
+```
+
+### 2. Configure Casdoor
+
+The BE reads its IDP configuration from the `config_entries` table at
+startup. The minimum rows required are the Casdoor endpoint, organization,
+builtin client credentials, and the OIDC issuer URL. See
+[Authentication](./authentication) for the full config schema.
+
+If you just want to explore the API without Casdoor, the `/api/v1/health`
+endpoint is public and returns DB + IDP reachability:
+
+```bash
+curl http://localhost:3001/api/v1/health
+```
+
+```json
+{
+  "ok": true,
+  "service": "primebrick-api",
+  "version": "0.0.0",
+  "db": { "ok": true },
+  "idp": { "ok": true, "type": "Casdoor", "version": "v1.x.x" }
+}
+```
+
+### 3. Start the API
+
+```bash
+pnpm run dev
+# API listening on http://localhost:3001
+```
+
+### 4. Authenticate and call a protected endpoint
+
+Every endpoint under `/api/v1/*` (except `/health` and the OpenAPI docs router)
+requires a Bearer JWT issued by Casdoor. The login endpoint exchanges
+credentials for an access token and sets `access_token` / `refresh_token`
+cookies.
+
+```bash
+# Login (Casdoor password grant) — cookies are set on the response
+curl -i -X POST http://localhost:3001/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"<user>","password":"<your-password>"}'
+# Set-Cookie: access_token=eyJhbGciOi...; Path=/; HttpOnly
+# Set-Cookie: refresh_token=...; Path=/; HttpOnly
+
+# Call a protected endpoint with the access token
+curl http://localhost:3001/api/v1/entities/organization/list \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+### 5. Browse the OpenAPI spec
+
+The OpenAPI JSON is served publicly (no auth) so clients can introspect the API
+during integration:
+
+```bash
+curl http://localhost:3001/api/v1/openapi.json
+curl http://localhost:3001/api/v1/openapi/aggregated.json
+```
+
+The aggregated router (`/api/v1/openapi/aggregated.json`) merges the backend
+spec with specs from microservices registered via NATS.
+
+### 6. Error responses (RFC 7807)
+
+Every error response is a JSON Problem Details object (RFC 7807) with a stable
+`internal_code` and a `severity` field the frontend uses to pick the toast
+style. Validation errors include a `ZodError`-shaped `issues` array.
+
+```bash
+# Missing Bearer token → 401
+curl -i http://localhost:3001/api/v1/entities/organization/list
+```
+
+```json
+{
+  "type": "/errors/unauthorized",
+  "title": "Unauthorized",
+  "status": 401,
+  "detail": "Missing or invalid Authorization header",
+  "instance": "/api/v1/entities/organization/list",
+  "internal_code": "UNAUTHORIZED",
+  "severity": "MEDIUM"
+}
+```
+
+```bash
+# Insufficient permissions → 403 with the missing permissions in extra.issues
+curl -i http://localhost:3001/api/v1/entities/organization/list \
+  -H "Authorization: Bearer <token-of-a-guest-user>"
+```
+
+```json
+{
+  "type": "/errors/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "detail": "Insufficient permissions to perform this action",
+  "instance": "/api/v1/entities/organization/list",
+  "internal_code": "RBAC_PERMISSION_DENIED",
+  "severity": "MEDIUM",
+  "extra": {
+    "issues": [{
+      "kind": "missing_any_of_permissions",
+      "required": ["organization.read.all"],
+      "missing": ["organization.read.all"],
+      "mode": "any",
+      "user_roles": ["guest"]
+    }]
+  }
+}
+```
+
+See [Architecture](./architecture) for the request-flow diagram and the HTTP
+layer internals, [Authentication](./authentication) for the full auth flow, and
+[RBAC](./rbac) for the permission system.
+
+## Next steps
+
+- [Architecture](./architecture) — module structure, request flow, and the HTTP layer internals.
+- [Authentication](./authentication) — Casdoor OIDC, JWT verification, passkeys, and the welcome flow.
+- [RBAC](./rbac) — the wildcard permission system, `rbacHandler`, and role mappings.
+- [Collaboration](./collaboration) — optimistic locking, audit trail, and clone.

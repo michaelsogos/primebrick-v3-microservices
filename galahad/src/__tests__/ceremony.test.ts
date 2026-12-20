@@ -87,28 +87,76 @@ describe("anchor ceremony — state machine exact, custody invariants enforced",
     }
   });
 
-  it("state machine ordering: VL2 before VL1 ack is a state error — the flow is guided, never freeform", async () => {
+  it("re-ratified ordering (2026-12-20): VL2 proofs are valid BEFORE the copy-ack — but threshold alone NEVER commits", async () => {
+    const { ports, outbox, pgRows } = fixture();
+    const machine = new CeremonyMachine(ports);
+    await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+    // emails-first order: both proofs land while the operator has not copied yet
+    const first = await machine.confirmVl2(1, outbox[0].code);
+    expect(first.committed).toBe(false);
+    const second = await machine.confirmVl2(2, outbox[1].code);
+    expect(second.committed).toBe(false);
+    // threshold met, no ack — NOTHING committed: the copy is mandatory
+    expect(pgRows.some((r) => r._kind === "anchor")).toBe(false);
+    // the ack is the commit trigger — the LAST gesture seals the ceremony
+    const ack = await machine.ackVl1();
+    expect(ack.committed).toBe(true);
+    expect(pgRows.some((r) => r._kind === "anchor")).toBe(true);
+  });
+
+  it("post-commit the reveal refuses — the exactly-once disclosure invariant is physical", async () => {
     const { ports, outbox } = fixture();
     const machine = new CeremonyMachine(ports);
     await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
-    await expect(machine.confirmVl2(1, outbox[0].code)).rejects.toThrow(CeremonyStateError);
+    // while live the reveal serves — the copy surface can mount days later
+    const revealed = await machine.revealPassphrase();
+    expect(typeof revealed).toBe("string");
+    expect(revealed.length).toBeGreaterThan(0);
+    await machine.confirmVl2(1, outbox[0].code);
+    await machine.confirmVl2(2, outbox[1].code);
+    await machine.ackVl1();
+    // post-commit the volatile is scrubbed — the passphrase can never re-cross the wire
+    await expect(machine.revealPassphrase()).rejects.toThrow(CeremonyStateError);
   });
 
-  it("full happy path: initiate → VL1 ack → 2×VL2 confirm → commit writes anchor + distributes", async () => {
-    const { ports, pgRows, outbox, events } = fixture();
+  it("a stray VL2 proof with no ceremony in flight is a state error — the flow is guided, never freeform", async () => {
+    const { ports, outbox } = fixture();
     const machine = new CeremonyMachine(ports);
     await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
-    await machine.ackVl1();
     await machine.confirmVl2(1, outbox[0].code);
-    // one below threshold — no commit yet
-    expect(pgRows.some((r) => r._kind === "anchor")).toBe(false);
     await machine.confirmVl2(2, outbox[1].code);
-    // K=2 threshold reached — anchor committed, distribution happened after
-    const anchor = pgRows.find((r) => r._kind === "anchor");
-    expect(anchor).toBeTruthy();
-    expect(events).toContain("galahad.anchor_committed");
-    // ordering invariant verifiable: the anchor row exists in the same
-    // machine state that then published — distribution never precedes anchor.
+    await machine.ackVl1();
+    // committed — the ceremony is over; further proofs are state errors
+    await expect(machine.confirmVl2(3, outbox[2].code)).rejects.toThrow(CeremonyStateError);
+  });
+
+  it("full happy path either order: ack-then-proofs AND proofs-then-ack both commit exactly at the second condition", async () => {
+    // order A — the copy first (still valid: order-agnostic means BOTH work)
+    {
+      const { ports, pgRows, outbox, events } = fixture();
+      const machine = new CeremonyMachine(ports);
+      await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+      await machine.ackVl1();
+      await machine.confirmVl2(1, outbox[0].code);
+      expect(pgRows.some((r) => r._kind === "anchor")).toBe(false);
+      const second = await machine.confirmVl2(2, outbox[1].code);
+      // threshold met AND ack done — the commit fires at the second proof
+      expect(second.committed).toBe(true);
+      expect(pgRows.find((r) => r._kind === "anchor")).toBeTruthy();
+      expect(events).toContain("galahad.anchor_committed");
+    }
+    // order B — the copy last (the re-ratified UX order)
+    {
+      const { ports, pgRows, outbox } = fixture();
+      const machine = new CeremonyMachine(ports);
+      await machine.initiate({ recipients: RECIPIENTS, threshold: 2 });
+      await machine.confirmVl2(1, outbox[0].code);
+      await machine.confirmVl2(2, outbox[1].code);
+      expect(pgRows.some((r) => r._kind === "anchor")).toBe(false);
+      const ack = await machine.ackVl1();
+      expect(ack.committed).toBe(true);
+      expect(pgRows.find((r) => r._kind === "anchor")).toBeTruthy();
+    }
   });
 
   it("wrong VL2 code is rejected — fingerprint verification, never a stored-code compare", async () => {
@@ -176,8 +224,10 @@ describe("M8 — restart-safe pending state + dashboard observation (multi-day V
     await first.confirmVl2(1, outbox[0].code);
     // the service restarts here — RAM is gone, Redis (the volatile store) is not.
     const restarted = new CeremonyMachine(ports);
-    // VL1 must not be re-asked: the reconstruction carries the phase.
-    await expect(restarted.ackVl1()).rejects.toThrow(CeremonyStateError);
+    // the reconstruction carries the phase: a re-ack is an idempotent no-op,
+    // never an error — the capture survives restarts exactly like the proofs.
+    const reAck = await restarted.ackVl1();
+    expect(reAck.committed).toBe(false);
     // the confirmation already given is still counted — the second one commits.
     await restarted.confirmVl2(2, outbox[1].code);
     expect(pgRows.some((r) => r._kind === "anchor")).toBe(true);

@@ -15,7 +15,7 @@ import { assertDbEnv } from "@primebrick/sdk";
 export const OWNED_SCHEMAS = ["chancellor"] as const;
 
 export async function initDal(): Promise<void> {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
 
   getDal({
     connectionString: url,

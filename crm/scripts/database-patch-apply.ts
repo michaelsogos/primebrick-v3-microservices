@@ -13,7 +13,7 @@ import { OWNED_SCHEMAS } from "../src/db/dal.js";
 const PATCHES_DIR = join(process.cwd(), "db-meta", "patches");
 
 async function main() {
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
   const schema = OWNED_SCHEMAS[0];
 
   const pool = new Pool({ connectionString: url, max: 4 });

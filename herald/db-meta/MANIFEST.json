@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-2",
-  "issued_at": "2026-12-18T18:49:42.381Z",
+  "issued_at": "2026-12-20T12:18:37.040Z",
   "patches": {
     "0001_herald_schema": "accb36a7ae3205509321da568d933a3b296a2db7229d43f66bd5912e5ca80604",
     "0002_seed_config": "410d8ef95ab3e96f3ccbbdb9e6bfcd62e0a8fe71ad66eb3eabc75a3955f3a73d",
@@ -35,6 +35,9 @@
     "20261218120000_user_locked_multilang_titles": "5477ad3fea9dd19984a034fef06b15fd3d3485f478e662f76f03f4299b0768a1",
     "20261218130000_partition_maintenance_callable_i18n": "6a7e463145a409d628ac29ab9b1b9bc33922c276d9da2d28370ca779aac02062",
     "20261218193000_seed_quarantine_notification_templates": "155834fea9fbf4f3c06f2ff82b4d283c55aa726fc4d3d055fde5aeedfff001e8",
+    "20261219121000_config_container_shaped": "56ffd0b27dc56bc1a2937da1b8fa200035f561653a993e152f2ccbaae06705ee",
+    "20261219154500_config_redis_container": "0d177890f355d4f7d4a31818c428a2867d65d4652093b5c259a42c22a94222c9",
+    "20261219190000_quarantine_rules_events_avalon": "b0845a1c243f9aba5bd89ce2fce957eccdd962bbaba8274b13cb93ec6e2323c5",
     "20261229130000_i18n_herald_settings_sequences": "587abd32ff7c97259abc1f2f52443408d1fed46cf746a256c173b2634054d854",
     "20261230100000_i18n_purge_deleted_translations": "5ac2fea40a367ae6702aa619495f2eeb7b6141af48c38f02fac5959aaf5b082b",
     "20261231240000_i18n_sequence_form_contract": "e7dd03c21a2b44100f21445c9431f48ca2f49ec4cd5671442536395aea2023d0",
@@ -46,7 +49,10 @@
     "20270102100000_sender_log_request_id": "c6ef5ad3b972c97f1ee28f9801951816426d6a11aa286176348acea12cf45bc1",
     "20270102110000_seed_transactional_communication_default_language": "1a5ea61ac972388cf9597c5d1e489b784e65d4b71912ee051f80a3d85f121bf2",
     "20270102120000_seed_support_email": "937d5dc0b32b4fd8d04ff6c85fc369fb56344865d4e617e1f530f8dc52e841a4",
-    "20270102130000_seed_kms_ceremony_share_template": "bc491a23ea7bbf1adfc324ff23f18edbe2f04d3a07ab950325a0d4bb8435d4de"
+    "20270102130000_seed_kms_ceremony_share_template": "bc491a23ea7bbf1adfc324ff23f18edbe2f04d3a07ab950325a0d4bb8435d4de",
+    "20270104100000_sassets_avalon_base_url_and_template_migration": "d36062ef341df42bd765006d234b632ac034bcc9a72fa05d67b9cf13fd4a745b",
+    "20270104110000_sassets_sections_migration": "7b718744237a0c4bf62427a5ca98eb91cacb791112b417414935a7a3d1054477",
+    "20270109100000_kms_share_family_chrome": "7e3e4b67ad976e4b92132820fe499c4916c5f09049454ad029772f17f70bf566"
   },
-  "signature": "//roCJ3YsI07TFld/hySWM5MJXJgjsozWMIl4GE8xfhSxO0SkdaHwBoBfPz37/lKU7jK31S7jgAry9K9DSZUDQ=="
+  "signature": "lJrNCehh4uBq/huTlnSsIEUVTldgx8BLd1Z6WTnthJw+A1i8heky0UBNysQsT+8SpkeEWDw0rf/f9gAqSrVbDQ=="
 }

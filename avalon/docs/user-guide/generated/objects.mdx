@@ -1,0 +1,117 @@
+---
+title: Files
+description: List, search and manage all files.
+entity: object
+---
+
+List, search and manage all files.
+
+Each row shows the Path, the Namespace, the Visibility, the Linked record type, the metadata.
+
+The page is visible with the `access.avalon.objects` grant.
+
+## Pages routes
+
+- `/avalon/objects` — List, search and manage all files. *(this page)*
+- `/avalon/objects/create` — Create a new object.
+- `/avalon/objects/{uuid}` — View and edit an existing object.
+
+## What you can do here
+
+### How to create a new file
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Path**, **Namespace**, **Visibility**.
+3. Click **Save** — the new file is created.
+
+### How to edit a file
+1. Open the row actions menu on the file and click **Edit**.
+2. Update the fields — required: **Path**, **Namespace**, **Visibility**.
+3. Click **Save** — the changes to the file are saved.
+
+### How to delete a file
+1. Open the row actions menu on the file and click **Delete**.
+2. Confirm the deletion in the dialog — the file is soft-deleted and can be restored.
+
+### How to restore a deleted file
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the file and click **Restore**.
+3. Confirm in the dialog — the file is active again.
+
+### How to view the change history of a file
+1. Open the row actions menu on the file and click **Audit history**.
+2. The version history of the file will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Path** | yes | yes | yes |  |
+| **Namespace** | yes | yes | yes |  |
+| **Visibility** | yes | yes | yes |  |
+| **Linked record type** | yes | yes | yes |  |
+| **metadata** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **owner user uuid** | no | yes | yes |  |
+| **org uuid** | no | yes | yes |  |
+| **owning module** | no | yes | yes |  |
+| **current version uuid** | no | yes | yes |  |
+| **retention until** | no | yes | yes |  |
+| **retention mode** | no | yes | yes |  |
+| **legal hold** | no | yes | yes |  |
+| **entity uuid** | no | yes | yes |  |
+
+- The Path column is shown by default and can be sorted and filtered.
+- The Namespace column is shown by default and can be sorted and filtered.
+- The Visibility column is shown by default and can be sorted and filtered.
+- The Linked record type column is shown by default and can be sorted and filtered.
+- The metadata column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The owner user uuid column is hidden by default and can be sorted and filtered.
+- The org uuid column is hidden by default and can be sorted and filtered.
+- The owning module column is hidden by default and can be sorted and filtered.
+- The current version uuid column is hidden by default and can be sorted and filtered.
+- The retention until column is hidden by default and can be sorted and filtered.
+- The retention mode column is hidden by default and can be sorted and filtered.
+- The legal hold column is hidden by default and can be sorted and filtered.
+- The entity uuid column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `avalon.object.create.single` | Creates a new file | no |
+| **update** | ENABLED | `avalon.object.update.single` | Opens the file for editing | no |
+| **delete** | ENABLED | `avalon.object.delete.single` | Marks the file as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `avalon.object.restore.single` | Brings a soft-deleted file back | no |
+| **purge** | DISABLED | — | Removes the file forever | no |
+| **audit history** | ENABLED | `avalon.object.read.audit` | Shows the change history of the file | no |
+
+- Creating a new file is available on this page — the create action opens the create form in the same tab and it requires the `avalon.object.create.single` permission.
+- Editing a file is available on this page — the row action opens the record in the same tab and it requires the `avalon.object.update.single` permission.
+- Soft-deleting a file is available on this page — marks the file as deleted but keeps it so it can be restored and it requires the `avalon.object.delete.single` permission.
+- Restoring a soft-deleted file is available on this page — brings a soft-deleted file back and it requires the `avalon.object.restore.single` permission.
+- Permanently deleting a file is not available on this page — no permission is declared for it on files.
+- Viewing the change history of a file is available on this page — every file keeps a full version history and it requires the `avalon.object.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `avalon.object.delete.bulk` | Marks the selected files as deleted | no |
+| **restore** | ENABLED | `avalon.object.restore.bulk` | Restores the selected files | no |
+| **duplicate** | DISABLED | — | Duplicates the selected files | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected files is available on this page — marks the selected files as deleted and it requires the `avalon.object.delete.bulk` permission.
+- Restoring the selected files is available on this page — restores the selected files and it requires the `avalon.object.restore.bulk` permission.
+- Duplicating the selected files is not available on this page — no permission is declared for it on files.
+- Exporting the list is not available on this page — no permission is declared for it on files.
+
+## Doc references
+
+- [Objects Create](/docs/user-guide/generated/objects-create)
+- [Objects Edit](/docs/user-guide/generated/objects-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

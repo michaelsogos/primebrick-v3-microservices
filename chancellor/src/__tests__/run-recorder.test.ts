@@ -60,7 +60,7 @@ async function start() {
   return h.handler;
 }
 
-const meta = { subject: "jobs.result.ai.partition-maintenance", info: { redeliveryCount: 0 } };
+const meta = { subject: "jobs.result.nimue.partition-maintenance", info: { redeliveryCount: 0 } };
 
 describe("run-recorder — own-lane direct runs (schedule_subject only)", () => {
   it("records a bigint-typed executed result — the REAL wire shape", async () => {

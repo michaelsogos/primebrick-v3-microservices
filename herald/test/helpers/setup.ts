@@ -30,7 +30,7 @@ let dalInitialized = false;
  */
 export function initTestDal(): void {
   if (dalInitialized) return;
-  const { url } = assertDbEnv();
+  const { url } = await assertDbEnv();
 
   const config: DalConfig = {
     connectionString: url,

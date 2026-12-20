@@ -20,7 +20,7 @@
  * callable will then deny it — that IS the governance).
  */
 
-import { NatsClient, forwardAuthHeaders, forwardedActor, dueLaneVerify, applyPayloadInjectors, serializeAuthUserToHeaders, getAuthConfig, getSdkCachePort, callNats, JOB_RUN_ID_HEADER, JOB_TRIGGER_ID_HEADER, JOB_SCHEDULE_SUBJECT_HEADER, JOB_SCHEDULE_HEADERS, type AuthUser, logger } from "@primebrick/sdk";
+import { NatsClient, forwardAuthHeaders, forwardedActor, dueLaneVerify, applyPayloadInjectors, serializeAuthUserToHeaders, getAuthConfig, getSdkCachePort, callNats, pinSubjectFor, INSTANCE_PIN_RE, JOB_RUN_ID_HEADER, JOB_TRIGGER_ID_HEADER, JOB_SCHEDULE_SUBJECT_HEADER, JOB_SCHEDULE_HEADERS, type AuthUser, logger } from "@primebrick/sdk";
 import { trampolineTriggerUuid } from "../domain/entities/job_trigger_entity.js";
 import { JobRunsService } from "../modules/jobs/jobs.service.js";
 import { JOBS_STREAM } from "./run-recorder.js";
@@ -40,6 +40,16 @@ export interface JobForwardEnvelope {
   payload: unknown;
   /** Rule's schedule subject — links job_runs → job_schedules. */
   schedule_subject?: string;
+  /**
+   * Instance pin (arch-dynamic-port-fabric S2) — propagated verbatim from
+   * the triggering event's `x-pb-instance-pin` header. When present the
+   * forwarder republishes onto `pin.<pin>.<target>` instead of the plain
+   * target: delivery is forced to exactly one replica, and a pin matching
+   * no live instance is an HONEST LOSS — never a silent reroute, because
+   * a test answered by the wrong replica is a false green. Unpinned
+   * envelopes keep production semantics untouched.
+   */
+  pin?: string;
 }
 
 function isEnvelope(v: unknown): v is JobForwardEnvelope {
@@ -277,13 +287,31 @@ async function forward(
     ...(runUuid ? { [JOB_RUN_ID_HEADER]: runUuid } : {}),
     ...(triggerUuid ? { [JOB_TRIGGER_ID_HEADER]: triggerUuid } : {}),
   };
+  // Instance-pin enforcement (S2) — the single rewrite point. A pinned
+  // envelope republishes onto the shadow subject `pin.<pin>.<target>`;
+  // only the replica carrying that instance id subscribes it (S1 shadow
+  // subscriptions), so a bogus pin honestly dies subscriber-less — the
+  // run row stays `dispatched` as the truthful audit of the loss. The
+  // pin grammar is the instance-identity grammar itself; anything else
+  // can never match a live replica by construction — refuse it loudly
+  // rather than emitting a malformed subject.
+  let finalTarget = envelope.target;
+  if (envelope.pin !== undefined) {
+    if (!INSTANCE_PIN_RE.test(envelope.pin)) {
+      await failRun(runUuid, `pin "${envelope.pin}" violates the instance-identity grammar — dispatch refused`);
+      logger.warn(`due-forwarder: invalid pin "${envelope.pin}" — dispatch refused`, { tags: ["jobs"] });
+      return;
+    }
+    finalTarget = pinSubjectFor(envelope.target, envelope.pin);
+    logger.debug(`due-forwarder: pinned dispatch to ${finalTarget}`, { tags: ["jobs"] });
+  }
   let dispatchError: string | undefined;
   try {
-    await NatsClient.publishEphemeralLossy(envelope.target, payload, outHeaders);
+    await NatsClient.publishEphemeralLossy(finalTarget, payload, outHeaders);
   } catch (err) {
     dispatchError = err instanceof Error ? err.message : String(err);
     await failRun(runUuid, dispatchError);
-    logger.warn(`due-forwarder: publish to ${envelope.target} failed (${dispatchError})`, { tags: ["jobs"] });
+    logger.warn(`due-forwarder: publish to ${finalTarget} failed (${dispatchError})`, { tags: ["jobs"] });
   }
   // A one-shot consumed its single fire regardless of the dispatch
   // outcome — the declaration self-purged, the mirror flips `fired`

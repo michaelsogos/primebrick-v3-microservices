@@ -1,0 +1,79 @@
+---
+title: "Navigation Map"
+description: "Frontend route map with entity associations — auto-generated from BE module navigation metadata"
+source: guide
+repo: "backend"
+---
+
+# Navigation Map
+
+<!-- AUTO-GENERATED:navigation-map — DO NOT EDIT MANUALLY. Run pnpm generate:docs to regenerate. -->
+
+This document maps every application route to its owning module and its
+associated entity (when declared). The AI assistant uses this to answer
+"where do I find X?" questions and to emit navigation events.
+
+Only **BE-owned** (static `MODULE_NAV`) routes appear here — service-owned
+modules (job, crm, emailsender, …) declare their nav in
+`service_registry.endpoints.nav` at registration; resolve them at runtime
+via the access-filtered `GET /api/v1/modules` discovery payload
+(`ModuleInfo.routes`). Every module route lives under its
+primary namespace `/{part_of}/{code}` — collapsed to `/{code}` when the
+module IS its own root level (e.g. crm → `/crm`) — or under an extra
+root membership `/{other-root}/{code}` (e.g. crm → `/system/crm/pipeline`).
+
+| Route | Module | Kind | Entity |
+|-------|--------|------|--------|
+| `/system/settings/profile` | settings | page | — |
+| `/system/settings/credentials` | settings | page | — |
+| `/system/settings/organizations` | settings | list | organization |
+| `/system/settings/organizations/[uuid]` | settings | detail | organization |
+| `/system/settings/organizations/create` | settings | create | organization |
+| `/system/settings/users` | settings | list | user_profile |
+| `/system/settings/users/[uuid]` | settings | detail | user_profile |
+| `/system/settings/users/create` | settings | create | user_profile |
+| `/system/settings/roles` | settings | list | role_mapping |
+| `/system/settings/roles/[uuid]` | settings | detail | role_mapping |
+| `/system/settings/roles/create` | settings | create | role_mapping |
+| `/system/settings/configurations` | settings | list | config_entry |
+| `/system/settings/configurations/create` | settings | create | config_entry |
+| `/system/settings/modules` | settings | list | service_registry |
+| `/system/settings/modules/[code]` | settings | detail | service_registry |
+| `/system/settings/clients` | settings | list | client_registry |
+| `/system/settings/clients/[uuid]` | settings | detail | client_registry |
+| `/system/settings/clients/create` | settings | create | client_registry |
+| `/system/settings/translations` | settings | page | — |
+| `/system/settings/migrations` | settings | page | — |
+| `/system/settings/templates` | settings | page | — |
+
+## Routes grouped by entity
+
+### client_registry
+- `/system/settings/clients`
+- `/system/settings/clients/[uuid]`
+- `/system/settings/clients/create`
+
+### config_entry
+- `/system/settings/configurations`
+- `/system/settings/configurations/create`
+
+### organization
+- `/system/settings/organizations`
+- `/system/settings/organizations/[uuid]`
+- `/system/settings/organizations/create`
+
+### role_mapping
+- `/system/settings/roles`
+- `/system/settings/roles/[uuid]`
+- `/system/settings/roles/create`
+
+### service_registry
+- `/system/settings/modules`
+- `/system/settings/modules/[code]`
+
+### user_profile
+- `/system/settings/users`
+- `/system/settings/users/[uuid]`
+- `/system/settings/users/create`
+
+<!-- END -->

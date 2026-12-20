@@ -58,8 +58,20 @@ async function main(): Promise<void> {
       pool: () => getDal().getPool(),
       patchesDir: join(process.cwd(), "db-meta", "patches"),
       entityRegistry: [...ENTITY_REGISTRY],
+      // Trust is a property of the TARGET DATABASE, never of the process
+      // shape: the docker-dev container is production-shaped by construction
+      // (NODE_ENV=production — the sdk binds 0.0.0.0 on it, deliberately
+      // without opt-in) yet migrates the shared DEV database whose patches
+      // are dev-signed. The dev-stack docker entry declares the dev posture
+      // explicitly via PRIMEBRICK_MIGRATION_TRUST=dev; absence keeps the
+      // safe release-only default under production. Boot-construction env —
+      // same class as DATABASE_URL, unreadable from config_entries by
+      // construction (trust is needed before the db can be read at all).
+      // (reference pattern: chancellor, fleet-wide in the docker-dev wave)
       allowedTrust:
-        process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
+        process.env.NODE_ENV === "production" && process.env.PRIMEBRICK_MIGRATION_TRUST !== "dev"
+          ? ["release"]
+          : ["dev", "release"],
     },
 
     // Shared system job — the SDK mounts `herald.partition_maintenance`

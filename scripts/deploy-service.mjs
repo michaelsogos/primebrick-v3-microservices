@@ -4,7 +4,7 @@
  * microservice via `pnpm deploy`.
  *
  * Usage:
- *   node scripts/deploy-service.mjs <service-dir-name>   # e.g. webhook
+ *   node scripts/deploy-service.mjs <service-dir-name>   # e.g. kay
  *
  * What it does:
  *   1. Builds the service (`pnpm --filter <pkg> run build` — full prebuild
@@ -48,6 +48,45 @@ const DEPLOY_CONTEXT_ENTRIES = [
 ];
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+// ─── Container self-forwarding (arch-dynamic-port-fabric R.20, user decision
+// opzione 1) — the prebuild chain boots the brick (db:check) and brick config
+// rows are container-shaped by design: infra coordinates like nats_url carry
+// the docker-network DNS names that do not resolve on the host. The only
+// correct place to run a prod build is INSIDE the infra network. When this
+// script starts on the host it re-executes itself inside primebrick-buildbox
+// with the workspace tree bind-mounted at its byte-identical virtiofs path
+// (the dev-stack pattern) — same command, same output paths, zero host
+// requirements beyond docker. BUILDBOX_HOST=1 forces the legacy host run
+// (breaker-glass only — expect db:check to fail on container-shaped rows).
+if (!existsSync("/.dockerenv") && process.env.BUILDBOX_HOST !== "1") {
+  const treeRoot = dirname(repoRoot); // the primebrick/ dir holding every repo
+  const posix = treeRoot.replace(/\\/g, "/");
+  const drive = posix.match(/^([A-Za-z]):(.*)/);
+  const virtiofsRoot = drive ? `/mnt/host/${drive[1].toLowerCase()}${drive[2]}` : posix;
+  const virtioRepo = `${virtiofsRoot}/${repoRoot.split(/[\\/]/).pop()}`;
+  const args = [
+    "run", "--rm",
+    "--network", process.env.BUILDBOX_NETWORK ?? "primebrick-infra-net",
+    "-v", `${treeRoot}:${virtiofsRoot}:rw`,
+    "-w", virtioRepo,
+    // the .npmrc store-dir carries the host-native path shape — inside the
+    // container the same bytes live at the virtiofs mirror. pnpm honors
+    // npm_config_* env over rc files.
+    "-e", `npm_config_store_dir=${virtiofsRoot}/.pnpm-store`,
+    // db:check boots the brick and the brick's .env carries the HOST-shaped
+    // loopback DATABASE_URL — inside the infra network the correct coordinate
+    // is the postgres container. DATABASE_URL is one of the two sanctioned
+    // env-sourced settings; the real env wins over dotenv by construction.
+    "-e", "DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick",
+    "primebrick-buildbox:dev",
+    "node", "scripts/deploy-service.mjs", service,
+  ];
+  console.log(`$ docker ${args.join(" ")}`);
+  const r = spawnSync("docker", args, { stdio: "inherit" });
+  process.exit(r.status ?? 1);
+}
+
 const serviceDir = join(repoRoot, service);
 const pkgPath = join(serviceDir, "package.json");
 if (!existsSync(pkgPath)) {

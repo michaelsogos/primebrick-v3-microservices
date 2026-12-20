@@ -11,6 +11,7 @@ import { OWNED_SCHEMAS } from "../../db/dal.js";
 import { heraldEntityDecls } from "./entities-route.js";
 import { configEntryRoutes } from "./config-route.js";
 import { moduleAssetsRoutes } from "./module-assets-route.js";
+import { renderPreviewRoutes } from "./render-preview-route.js";
 
 export const compositeRouteHandler = makeServiceRoutes({
   schemas: OWNED_SCHEMAS,
@@ -26,5 +27,5 @@ export const compositeRouteHandler = makeServiceRoutes({
     { name: "module-assets", description: "Module-owned remote FE assets" },
   ],
   entities: heraldEntityDecls,
-  rpc: [configEntryRoutes, moduleAssetsRoutes],
+  rpc: [configEntryRoutes, moduleAssetsRoutes, renderPreviewRoutes],
 });
