@@ -84,7 +84,7 @@ const app = express();
 // Closed-set env contract (assertDbEnv above): only DATABASE_URL may
 // be consumed — the API port is a fixed product constant,
 // not an env override.
-const port = 3011; // TEMP dev-loop parallel port — cutover restores 3001 (ledgered R.26)
+const port = 3001; // fixed product constant — the platform gateway port
 
 // SDK factory route chain (S2 migration + arch inversion): the ONE governed
 // surface — served by the SDK carrier FIRST in the composition below, never
