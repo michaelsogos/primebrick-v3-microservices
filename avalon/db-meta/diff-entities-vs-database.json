@@ -1,14 +1,13 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-17T10:35:15.758Z",
+  "generatedAt": "2026-12-20T16:37:58.538Z",
   "onlyInEntityTables": [
-    "storage.s3_credentials_pii",
-    "storage.vault_entries",
-    "storage.crypto_keys"
+    "avalon.s3_credentials_pii",
+    "avalon.crypto_keys"
   ],
   "onlyInDatabaseTables": [],
   "tables": {
-    "storage.object_versions": {
+    "avalon.object_versions": {
       "onlyInEntityColumns": [],
       "onlyInDatabaseColumns": [],
       "likelyRenames": [],
@@ -38,7 +37,7 @@
       ],
       "foreignKeyMismatches": []
     },
-    "storage.access_tickets": {
+    "avalon.access_tickets": {
       "onlyInEntityColumns": [],
       "onlyInDatabaseColumns": [],
       "likelyRenames": [],
@@ -69,7 +68,37 @@
       ],
       "foreignKeyMismatches": []
     },
-    "storage.public_assets": {
+    "avalon.quarantine_cases": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [
+        {
+          "column": "sha256",
+          "entityComparable": "raw:char(64)",
+          "databaseComparable": "char",
+          "entityType": "char(64)",
+          "databaseType": "bpchar",
+          "entityTypname": "char(64)",
+          "databaseTypname": "bpchar"
+        }
+      ],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "quarantine_cases_status_idx",
+        "quarantine_cases_version_live_uq"
+      ],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [
+        "quarantine_cases_object_uuid_fkey",
+        "quarantine_cases_object_version_uuid_fkey"
+      ],
+      "foreignKeyMismatches": []
+    },
+    "avalon.public_assets": {
       "onlyInEntityColumns": [],
       "onlyInDatabaseColumns": [],
       "likelyRenames": [],

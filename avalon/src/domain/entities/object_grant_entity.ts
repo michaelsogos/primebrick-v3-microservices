@@ -12,9 +12,20 @@ export class ObjectGrantEntity extends Deletable(Auditable(EntityBase)) implemen
   @Column({ pgType: "uuid" })
   uuid!: UUID;
 
-  @Column({ pgType: "uuid", nullable: false })
-  object_uuid!: UUID;
+  // Target algebra (S-GRANTS, ratifiche utente 2026-12-20): exactly one of
+  // object_uuid (a single file) or (namespace_uuid, prefix) — a virtual folder.
+  // The XOR is enforced by the object_grants_target_xor_chk constraint.
+  @Column({ pgType: "uuid", nullable: true })
+  object_uuid?: UUID;
 
+  @Column({ pgType: "uuid", nullable: true })
+  namespace_uuid?: UUID;
+
+  @Column({ nullable: true })
+  prefix?: string;
+
+  // grantee_type vocabulary: user / org / team — NEVER role (RBAC and ACL are
+  // orthogonal pure). 'team' resolves when the orgs lane ships membership.
   @Column({ length: 16, nullable: false })
   grantee_type!: string;
 
