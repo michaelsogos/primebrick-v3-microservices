@@ -32,6 +32,37 @@ export function proxyRouter(): Router {
     proxyRequest,
   );
 
+  // Capability traffic class (S-SHARE, ratifica F3): the ticket/token-gated
+  // byte endpoints are self-authenticating exactly like SigV4 — the 256-bit
+  // capability IS the authentication, minted only after ACL/share checks and
+  // verified fail-closed service-side (unknown/expired/revoked/consumed all
+  // collapse to the service's own refusal, never data). The session wall in
+  // front of them would kill the ratified anonymous share download by
+  // construction — the exact doctrine the S3 class already carries.
+  // Exact-path census, no wildcards: a new capability endpoint becomes
+  // anonymous-reachable only by deliberately extending this list.
+  const CAPABILITY_PATHS = [
+    "/svc/avalon/api/v1/actions/download_object",
+    "/svc/avalon/api/v1/actions/upload_object",
+    "/svc/avalon/api/v1/actions/share_download",
+  ];
+  for (const capPath of CAPABILITY_PATHS) {
+    router.all(
+      capPath,
+      (req, _res, next) => {
+        // exact-path census entries carry no :serviceCode param shape — the
+        // service is literally in the censused path, inject it for the
+        // proxy's registry resolution (req.url stays intact for forwarding).
+        (req as unknown as { params: Record<string, string> }).params = {
+          ...(req as unknown as { params: Record<string, string> }).params,
+          serviceCode: capPath.split("/")[2],
+        };
+        next();
+      },
+      proxyRequest,
+    );
+  }
+
   // All /svc/:serviceCode/* routes require authentication.
   // The microservice enforces specific permissions (e.g., EMAILSENDER_PROVIDERS_CREATE).
   router.all(

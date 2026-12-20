@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-20T17:36:48.640Z",
+  "issued_at": "2026-12-20T19:13:28.894Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -41,6 +41,7 @@
     "20261219182000_translations_namespace_avalon": "039568b8165af3004432cac0042b7b7fc5f3c059e600c587c594ceb338e937d5",
     "20261219231500_seed_vault_personal_nav_translation": "b2054a154ee8aa0e7f1e06b731173472a4c84d18e265fb75ec02bc6154bcc42e",
     "20261220100000_seed_vault_lock_timeout": "02c243002e3ed25c7509c931735f43730ae89c78aea3d31a64f37d8dd95db4bc",
+    "20261220183639_create_avalon_share_links": "a06b18840628dbf59648bcacb0d85a0b5055ef95ffbe1b3f00d95e5f899a7f53",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b",
@@ -56,7 +57,9 @@
     "20270110100000_seed_settings_sequences_label": "4fc9b58cb25d542535660c2e24554ceb768ace5d5afa9b2e91702c626a8dc43c",
     "20270110120000_seed_module_name_translation": "f8c6591bb1c165f5432d2e2d22ab016c3877d661e97d2193a412f001b2b7dbbe",
     "20270120090000_object_grants_prefix_inheritance": "bb77b54ec35c26eb53bbb60335d56abae2752530dd77dcf907031c498bf4acf7",
-    "20270120100000_quota_retention_policies": "e745966b484a8d8e4f61089140f047a412b0f11b2d4e95af8dd53d7b30d89cc6"
+    "20270120100000_quota_retention_policies": "e745966b484a8d8e4f61089140f047a412b0f11b2d4e95af8dd53d7b30d89cc6",
+    "20270120110000_seed_share_translations": "5e54d414d76960ef62b9a6490f52129014ed30eb43a05e7284a6be6ccc842bce",
+    "20270120120000_object_grants_grantee_team_vocabulary": "192d1a9218c0585313d5742c625e730a47113c6398042bf0058c9fc921e882ab"
   },
-  "signature": "HNeTcV85Jd4WRLwk4qkHg1DzQzLIy/nHRO/B6tBQJy5XOmea/y1tPz5lJtk2HTMNfE1WRMGsgJQZB+87uZ+BDg=="
+  "signature": "rPZ2tMvvL6EwTKErxP0ebH/04pnypP54Xp6nk1JOMuBPOvX7ZTqezK91V2abMMDIAM9DyPihD5E3o+jj7FzXDQ=="
 }

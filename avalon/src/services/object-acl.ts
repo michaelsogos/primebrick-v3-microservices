@@ -15,8 +15,8 @@
  *    (namespace_uuid, prefix) covers every object whose key lives under it,
  *    resolved AT ACCESS TIME against the live key (never copied): the
  *    effective rights are object grants + ancestor-prefix grants, unioned
- *  - 'team' grantee rows are writable today but resolve to nothing until the
- *    orgs lane ships team membership (documented ratifica)
+ *  - 'team' grantee rows resolve through the caller-supplied team membership
+ *    (S-SHARE: the BE resolves team_uuids at proxy time — header doctrine)
  *
  * This resolver never decides transport outcomes — it computes rights. The
  * enforcement call sites (bytepath, files-browser) turn absence into the
@@ -53,11 +53,14 @@ type GrantRow = {
   rights: string[];
 };
 
-/** Does this grant row name the user — directly, or through his org?
- *  'team' rows resolve when the orgs lane ships membership (ratified). */
-function grantMatchesUser(row: GrantRow, userUuid: string, orgUuid: string | null): boolean {
+/** Does this grant row name the user — directly, through his org, or through
+ *  one of his teams? Team membership rides the AuthUser header doctrine:
+ *  resolved by the BE at proxy time, consumed here without cross-schema reads
+ *  (S-SHARE ratifica Q6=B — teams really work). */
+function grantMatchesUser(row: GrantRow, userUuid: string, orgUuid: string | null, teamUuids: readonly string[]): boolean {
   if (row.grantee_type === "user") return row.grantee_id === userUuid;
   if (row.grantee_type === "org") return orgUuid != null && row.grantee_id === orgUuid;
+  if (row.grantee_type === "team") return teamUuids.includes(row.grantee_id);
   return false;
 }
 
@@ -99,7 +102,9 @@ export class ObjectAclService extends DomainService<ObjectGrantEntity & Record<s
     namespaceOwnerUserUuid: string | null;
     userUuid: string;
     orgUuid: string | null;
+    teamUuids?: readonly string[];
   }, actor: string): Promise<Set<AclRight>> {
+    const teamUuids = input.teamUuids ?? [];
     const rights = new Set<AclRight>();
     // owner-ALL — the object owner and the namespace owner both carry the
     // four rights implicitly, never through rows
@@ -113,13 +118,13 @@ export class ObjectAclService extends DomainService<ObjectGrantEntity & Record<s
       this.grantsForNamespace(input.namespaceUuid, actor),
     ]);
     for (const row of objectGrants) {
-      if (!grantMatchesUser(row, input.userUuid, input.orgUuid)) continue;
+      if (!grantMatchesUser(row, input.userUuid, input.orgUuid, teamUuids)) continue;
       for (const r of row.rights ?? []) if ((ACL_RIGHTS as readonly string[]).includes(r)) rights.add(r as AclRight);
     }
     for (const row of prefixGrants) {
       if (row.object_uuid != null) continue; // object-shaped rows never carry a namespace target
       if (row.prefix == null || !ancestors.has(row.prefix)) continue;
-      if (!grantMatchesUser(row, input.userUuid, input.orgUuid)) continue;
+      if (!grantMatchesUser(row, input.userUuid, input.orgUuid, teamUuids)) continue;
       for (const r of row.rights ?? []) if ((ACL_RIGHTS as readonly string[]).includes(r)) rights.add(r as AclRight);
     }
     return rights;
@@ -136,8 +141,10 @@ export class ObjectAclService extends DomainService<ObjectGrantEntity & Record<s
     key: string;
     userUuid: string;
     orgUuid: string | null;
+    teamUuids?: readonly string[];
     existingObjectUuid?: string | null;
   }, actor: string): Promise<Set<AclRight>> {
+    const teamUuids = input.teamUuids ?? [];
     const rights = new Set<AclRight>();
     if (input.namespaceOwnerUserUuid === input.userUuid) {
       for (const r of ACL_RIGHTS) rights.add(r);
@@ -147,13 +154,13 @@ export class ObjectAclService extends DomainService<ObjectGrantEntity & Record<s
     const prefixGrants = await this.grantsForNamespace(input.namespaceUuid, actor);
     for (const row of prefixGrants) {
       if (row.object_uuid != null || row.prefix == null || !ancestors.has(row.prefix)) continue;
-      if (!grantMatchesUser(row, input.userUuid, input.orgUuid)) continue;
+      if (!grantMatchesUser(row, input.userUuid, input.orgUuid, teamUuids)) continue;
       for (const r of row.rights ?? []) if ((ACL_RIGHTS as readonly string[]).includes(r)) rights.add(r as AclRight);
     }
     if (input.existingObjectUuid) {
       const objectGrants = await this.grantsForObject(input.existingObjectUuid, actor);
       for (const row of objectGrants) {
-        if (!grantMatchesUser(row, input.userUuid, input.orgUuid)) continue;
+        if (!grantMatchesUser(row, input.userUuid, input.orgUuid, teamUuids)) continue;
         for (const r of row.rights ?? []) if ((ACL_RIGHTS as readonly string[]).includes(r)) rights.add(r as AclRight);
       }
     }

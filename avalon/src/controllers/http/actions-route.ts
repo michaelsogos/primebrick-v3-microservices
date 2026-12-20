@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { RpcRoute } from "@primebrick/sdk";
 import { Permission, logger } from "@primebrick/sdk";
 import { bytepathService, BytepathError } from "../../services/bytepath.js";
+import { filesSharingService } from "../../services/files-sharing.js";
 
 const uploadInitSchema = z.object({
   namespace_uuid: z.string().uuid(),
@@ -41,7 +42,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
       // through grants, including the person who created it. Machine/system
       // callers pin NULL — a machine upload has no human owner.
       const ownerUserUuid = ctx.user?.id && !ctx.user?.isSystem ? ctx.user.id : null;
-      const r = await bytepathService.initUpload(ctx.body as z.infer<typeof uploadInitSchema>, actor, ctx.user?.org_uuid ?? null, ownerUserUuid);
+      const r = await bytepathService.initUpload(ctx.body as z.infer<typeof uploadInitSchema>, actor, ctx.user?.org_uuid ?? null, ownerUserUuid, ctx.user?.team_uuids ?? []);
       return {
         upload_url: `/svc/avalon/api/v1/actions/upload_object?ticket=${r.ticket}`,
         ticket: r.ticket,
@@ -91,7 +92,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
       const actor = ctx.user?.id ?? "system";
       const orgUuid = ctx.user?.org_uuid ?? null;
       const input = ctx.body as z.infer<typeof downloadInitSchema>;
-      const r = await bytepathService.initDownload(input.object_uuid, actor, orgUuid);
+      const r = await bytepathService.initDownload(input.object_uuid, actor, orgUuid, undefined, ctx.user?.team_uuids ?? []);
       return {
         download_url: `/svc/avalon/api/v1/actions/download_object?ticket=${r.ticket}`,
         ticket: r.ticket,
@@ -122,6 +123,67 @@ export const bytepathActionRoutes: RpcRoute[] = [
         "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(r.key.split("/").pop() ?? "download")}`,
       });
       ctx.res.end(r.bytes);
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/actions/share_download",
+    auth: "public",
+    traffic: { ip_only: true },
+    openapi: {
+      summary: "Anonymous share-link download — the token IS the capability",
+      description:
+        "The authorized anonymous perimeter (F3 ratifica): no account, no cookie — possession of the 256-bit token is the whole authority. Every refusal is the same 404 shape (unknown/expired/revoked/consumed indistinguishable). The scan-clean serving gate applies fail-closed. Bytes stream in chunks with backpressure so the burn-after-first-read stamp counts ONLY a completed delivery — an interrupted transfer never burns the link.",
+      tags: ["avalon-sharing"],
+    },
+    handler: async (ctx) => {
+      const token = ctx.query.get("token") ?? "";
+      if (!token) {
+        throw new BytepathError(404, "SHARE_LINK_INVALID", "share link is unknown, expired, revoked, or consumed");
+      }
+      const r = await filesSharingService.performShareDownload(token);
+      ctx.res.writeHead(200, {
+        "Content-Type": r.mime,
+        "Content-Length": r.bytes.length,
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(r.name)}`,
+      });
+      // chunked delivery with backpressure: completion is a transport fact.
+      // The completion stamp (use_count, burn consumed_at) fires ONLY when
+      // every byte has been handed off — a client abort surfacing as a
+      // mid-loop 'close' skips the count entirely (ratifica Q3=A).
+      const CHUNK = 64 * 1024;
+      let completed = true;
+      try {
+        for (let off = 0; off < r.bytes.length; off += CHUNK) {
+          if (ctx.res.writableEnded || ctx.res.destroyed) { completed = false; break; }
+          const slice = r.bytes.subarray(off, Math.min(off + CHUNK, r.bytes.length));
+          const canContinue = ctx.res.write(slice);
+          if (!canContinue) {
+            await new Promise<void>((resolve, reject) => {
+              const onDrain = () => { cleanup(); resolve(); };
+              const onClose = () => { cleanup(); reject(new Error("client-closed")); };
+              const cleanup = () => {
+                ctx.res.off("drain", onDrain);
+                ctx.res.off("close", onClose);
+              };
+              ctx.res.once("drain", onDrain);
+              ctx.res.once("close", onClose);
+            }).catch(() => { completed = false; });
+            if (!completed) break;
+          }
+        }
+      } catch {
+        completed = false;
+      }
+      if (!ctx.res.writableEnded && !ctx.res.destroyed) {
+        ctx.res.end();
+      } else {
+        completed = false;
+      }
+      if (completed) {
+        // fire-and-forget — the stamp must never hold the response hostage
+        filesSharingService.recordShareDownloadCompletion(r.link_uuid).catch(() => {});
+      }
     },
   },
 ];

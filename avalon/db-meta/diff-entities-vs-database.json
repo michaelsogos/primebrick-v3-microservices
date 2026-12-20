@@ -1,8 +1,9 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-20T17:36:35.268Z",
+  "generatedAt": "2026-12-20T18:36:39.628Z",
   "onlyInEntityTables": [
     "avalon.s3_credentials_pii",
+    "avalon.share_links",
     "avalon.crypto_keys"
   ],
   "onlyInDatabaseTables": [],

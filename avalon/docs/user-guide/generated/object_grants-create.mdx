@@ -17,23 +17,27 @@ The page is visible with the `access.avalon.create` grant.
 
 ### How to create a new access grant
 1. On the **Object Grants** list page, click **New** in the toolbar.
-2. Fill in the fields below — required: **File**, **Grantee type**, **Grantee**, **Rights**.
+2. Fill in the fields below — required: **Grantee type**, **Grantee**, **Rights**.
 3. Click **Save** — the new access grant is created.
 
 ## Fields
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| **File** | required | — |
+| **File** | optional | — |
 | **Grantee type** | required | max 16 |
 | **Grantee** | required | max 255; min 5 |
 | **Rights** | required | — |
+| **namespace uuid** | optional | — |
+| **prefix** | optional | — |
 | **grantee org uuid** | optional | — |
 
-- The **File** field is a required field.
+- The **File** field is an optional field.
 - The **Grantee type** field is a required field that allows up to 16 characters.
 - The **Grantee** field is a required field that allows up to 255 characters and requires at least 5 characters.
 - The **Rights** field is a required field.
+- The **namespace uuid** field is an optional field.
+- The **prefix** field is an optional field.
 - The **grantee org uuid** field is an optional field.
 
 ## Actions

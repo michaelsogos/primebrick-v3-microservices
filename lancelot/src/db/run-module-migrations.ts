@@ -35,8 +35,14 @@ export async function runModuleMigrations(): Promise<ModuleMigrationState> {
       pool: getPool(),
       schema: OWNED_SCHEMAS[0],
       patchesDir: `${process.cwd()}/db-meta/patches`,
+      // Same escape-hatch doctrine as the microservices (avalon et al.):
+      // production-shaped dev containers carry PRIMEBRICK_MIGRATION_TRUST=dev
+      // in dev-stack — dev-signed manifests are accepted only outside true
+      // production.
       allowedTrust:
-        process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
+        process.env.NODE_ENV === "production" && process.env.PRIMEBRICK_MIGRATION_TRUST !== "dev"
+          ? ["release"]
+          : ["dev", "release"],
       actor: `be-boot:${process.pid}`,
       logger,
     });

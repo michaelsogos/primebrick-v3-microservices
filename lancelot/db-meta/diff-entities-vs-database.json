@@ -1,24 +1,10 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-19T11:34:27.047Z",
-  "onlyInEntityTables": [],
+  "generatedAt": "2026-12-20T18:26:59.128Z",
+  "onlyInEntityTables": [
+    "public.teams",
+    "public.team_members"
+  ],
   "onlyInDatabaseTables": [],
-  "tables": {
-    "public.service_registry": {
-      "onlyInEntityColumns": [
-        "instance_id"
-      ],
-      "onlyInDatabaseColumns": [],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [],
-      "defaultMismatches": [],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [],
-      "foreignKeyMismatches": []
-    }
-  }
+  "tables": {}
 }
