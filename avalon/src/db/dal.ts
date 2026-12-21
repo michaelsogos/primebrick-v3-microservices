@@ -6,7 +6,7 @@
  * — deliberately not env-configurable.
  */
 import { getDal, openFieldValue } from "@primebrick/dal-pg";
-import { assertDbEnv, wireEntityEventEmission, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, getRedisClient, logger, wireRotationSweep } from "@primebrick/sdk";
+import { assertDbEnv, wireEntityEventEmission, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, maxAnchorGenerationPg, getRedisClient, logger, wireRotationSweep } from "@primebrick/sdk";
 
 /**
  * Owned PG schemas — [0] = the primary/owned schema. The single source
@@ -78,6 +78,12 @@ export async function syncAvalonMesh(): Promise<void> {
   try {
     const outcome = await syncMeshFromInfra(meshStore, {
       redisGet: async (key) => redis.get(key),
+      redisSetNx: async (key, value) => (await redis.set(key, value, { NX: true })) !== null,
+      maxAnchorGeneration: () =>
+        maxAnchorGenerationPg(async (sql, params) => {
+          const r = await getDal().getPool().query(sql, params);
+          return { rows: r.rows as unknown[] };
+        }),
       anchorExists: () =>
         anchorExistsPg(async (sql, params) => {
           const r = await getDal().getPool().query(sql, params);
