@@ -3,8 +3,9 @@
  * ratified ALL-A 2026-12-08). End-user contract under test:
  *
  *   transient / job_fault / platform_crypto
- *     → AUTO-restore when the target service re-registers (its boot announces
- *       on `service.gateway_online`): the suspension columns clear and the
+ *     → AUTO-restore when the target service re-registers (the
+ *       `service.register` broadcast tap — R.50: no beacon involved): the
+ *       suspension columns clear and the
  *       trigger re-arms. Safe by construction — suspended is system-owned,
  *       the system only ever undoes its own action. For crypto the re-arm
  *       IS curative (re-declaring re-seals with the current generation).

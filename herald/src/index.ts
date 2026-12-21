@@ -144,8 +144,8 @@ async function main(): Promise<void> {
       await reconcileProductDefaultRules();
       // Rule-trigger rearm sweep — the data-driven twin of the SDK's
       // system-job retry cadence: re-converges every live rule's trigger
-      // onto the jobs control plane at boot, on a 30s interval, and on
-      // gateway_online. Mandatory after an engine re-genesis (the
+      // onto the jobs control plane at boot and on a 30s interval.
+      // Mandatory after an engine re-genesis (the
       // job→chancellor migration): without it, rules whose triggers were
       // never re-armed would silently stop firing.
       installRuleRearmSweep();

@@ -16,7 +16,7 @@ import { aiConfig } from "../config/ai-config.js";
 export type DocsIngestTrigger =
   | "startup"
   | "register"
-  | "gateway_online"
+  | "interval"
   | "manual"
   | "dev_script";
 

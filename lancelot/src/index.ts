@@ -379,9 +379,8 @@ async function startServiceLifecycle(): Promise<void> {
     // lifecycle). Migration self-heals plaintext into custody at every boot.
     const { bootConfigVault } = await import("./modules/secrets/config-vault.js");
     await bootConfigVault();
-    // Identity FIRST: the lifecycle subscriber publishes service.gateway_online
-    // and internal routes serve shield-verified calls — every NATS publish
-    // must already carry the BE's User-Agent identity.
+    // Identity FIRST: internal routes serve shield-verified calls — every
+    // NATS publish must already carry the BE's User-Agent identity.
     await enrollBackendIdentity();
     // Entity-event emission: governed svc writes publish
     // `events.api.<entity>.<uuid>` onto ENTITY_EVENTS from here on —
