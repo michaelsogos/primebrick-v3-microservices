@@ -1,5 +1,5 @@
 import Handlebars from "handlebars";
-import { logger, runWithSession, NatsClient } from "@primebrick/sdk";
+import { logger, runWithSession, NatsClient, ValidationError } from "@primebrick/sdk";
 import { BrevoClient, type BrevoEmailRequest } from "../providers/brevo.js";
 import type { SendEmailRequest, SendEmailResponse } from "../controllers/nats-sub/types.js";
 import { ProviderEntity, EmailTemplateEntity, EmailTemplateSectionEntity, SenderLogEntity, ConfigEntryEntity } from "../domain/entities/registry.js";
@@ -62,8 +62,64 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
    * domain-native dedupe backstop: a redelivered fire conflicts on insert
    * and is absorbed as already-queued (the first copy owns the execution).
    */
+  /** Config entry read — the herald config_entries table is the ARCH store;
+   *  absent key means default-applies (never an error: the guard must be
+   *  fail-safe, and fail-safe here means RESTRICT). */
+  private async readConfigValue(key: string): Promise<string | undefined> {
+    try {
+      const row = await this.svcFor(ConfigEntryEntity).find<ConfigEntryEntity>(null, {
+        filters: [Filter.fieldValue(field(ConfigEntryEntity, "key"), "=", key)],
+      });
+      return (row as unknown as { value?: string })?.value;
+    } catch (err) {
+      if (err instanceof NotFoundError) return undefined;
+      throw err;
+    }
+  }
+
+  /**
+   * Outbound domain policy — user directive 2026-12-21, post-Brevo-incident:
+   * test/development mail must never again reach a real provider with
+   * fabricated recipients. Protection by CONSTRUCTION, never by luck (the
+   * dead API key that saved the sender reputation was luck). The guard is
+   * config-driven, useful in production exactly as in dev:
+   *   outbound_restrict_to_whitelist — bool, DEFAULT TRUE (absent = restricted;
+   *     fail-safe is always the stricter posture)
+   *   outbound_domain_whitelist — comma-separated domains, DEFAULT
+   *     "primebrick.dev"; with restrict=false the gate is open ("tana libera
+   *     tutti" — the ratified escape hatch).
+   * Violations throw BEFORE acceptance: no row, no provider contact, a loud
+   * error in the caller's face. (Ledgered future refinement: an audit row in
+   * status "blocked" — today the throw IS the audit surface.)
+   */
+  private async enforceOutboundDomainPolicy(request: SendEmailRequest): Promise<void> {
+    const restrictRaw = await this.readConfigValue("outbound_restrict_to_whitelist");
+    const restrict = restrictRaw === undefined ? true : restrictRaw.trim().toLowerCase() !== "false";
+    if (!restrict) return;
+    const whitelistRaw = await this.readConfigValue("outbound_domain_whitelist");
+    const whitelist = (whitelistRaw ?? "primebrick.dev")
+      .split(",")
+      .map((d) => d.trim().toLowerCase())
+      .filter((d) => d.length > 0);
+    const offenders: string[] = [];
+    for (const addr of [...request.to, ...(request.cc ?? []), ...(request.bcc ?? [])]) {
+      const domain = addr.split("@")[1]?.toLowerCase() ?? "";
+      if (!whitelist.includes(domain)) offenders.push(addr);
+    }
+    if (offenders.length > 0) {
+      throw new ValidationError(
+        `outbound domain policy violation — recipient(s) outside the whitelist (${whitelist.join(",")}): ${offenders.join(",")}. ` +
+          `Set herald config outbound_restrict_to_whitelist=false to open the gate, or extend outbound_domain_whitelist. The send was NEVER accepted.`,
+        "HERALD_OUTBOUND_DOMAIN_POLICY",
+      );
+    }
+  }
+
   async acceptSend(request: SendEmailRequest, actorId?: string): Promise<SendEmailResponse> {
     return runWithSession(actorSession(actorId ?? "system:herald"), async () => {
+      // the outbound domain policy fires FIRST — before acceptance, before
+      // any provider contact: a blocked send never enters the system.
+      await this.enforceOutboundDomainPolicy(request);
       // Provider resolution at accept time — cheap indexed read, and a
       // missing provider fails the fire visibly (transient: admin may
       // configure it, redelivery then succeeds).
