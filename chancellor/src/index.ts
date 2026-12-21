@@ -8,6 +8,7 @@ import {
   pgServerBanner,
   NatsClient,
   setProcessInterval,
+  MESH_RETENTION_CAP_SECS,
 } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
 import { initDal, getDal, OWNED_SCHEMAS } from "./db/dal.js";
@@ -165,13 +166,19 @@ async function main(): Promise<void> {
       // rollup-compacted one-per-trigger) the scheduler dereferences at fire
       // time; outside the stream they would evaporate and the fire would
       // carry nothing.
+      // Retention honesty (WP-C): the JOBS stream carries the cap bound —
+      // schedule declarations are re-armed by the periodic reconcile when
+      // they expire (rescue proven live in the WP-C spec), payload sources
+      // are refreshed by the 12h reseal cycle; transient lanes simply die.
+      // The cap doubles as the key-history window: ciphertext and the
+      // generations that sealed it expire together.
       await NatsClient.ensureStream(JOBS_STREAM, [
         "jobs.schedule.>",
         "jobs.due.>",
         "jobs.result.>",
         "jobs.cancel.>",
         "jobs.payload.>",
-      ], { allowMsgSchedules: true, syncSubjects: true });
+      ], { allowMsgSchedules: true, syncSubjects: true, maxAgeSecs: MESH_RETENTION_CAP_SECS });
 
       await registerSystemTriggerRoutes();
       await startRunRecorder();
