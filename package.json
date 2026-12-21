@@ -1,0 +1,6 @@
+{
+	"devDependencies": {
+		"sharp": "0.35.6",
+		"lucide-static": "1.91.0"
+	}
+}
