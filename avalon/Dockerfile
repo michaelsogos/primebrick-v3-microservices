@@ -4,7 +4,7 @@
 #   docker build -f primebrick-us-v3/boilerplate/Dockerfile <primebrick>/temp/deploy-out/boilerplate
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.4.2-alpine@sha256:d888c0ae6c86d7866ff10c5aafdd9077b36aee6455b33dd270fb93c0dd5cef6f
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 CMD ["bun", "dist/index.js"]
 
-FROM oven/bun:1.4.2-alpine@sha256:d888c0ae6c86d7866ff10c5aafdd9077b36aee6455b33dd270fb93c0dd5cef6f AS dev
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3009
