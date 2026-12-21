@@ -35,6 +35,52 @@ import {
 /** A row in `sending` older than this is a crashed dispatch — re-dispatch. */
 const STALE_SENDING_MS = 10 * 60 * 1000;
 
+/**
+ * Uniform secret-variable redaction (user directive 2026-12-21 — T1):
+ * any template variable declared `secret: true` in the template's variables
+ * metadata has its VALUE replaced with the [redacted] marker in every
+ * persisted copy — the interpolated body AND the request payload — at
+ * terminal states. The email actually sent is never touched: redaction
+ * happens only on the persistence path, after dispatch. Declared-per-template,
+ * zero hardcoded names — one rule for every template present and future.
+ * The 8-char floor avoids degenerate replacements destroying audit content.
+ */
+const REDACTED = "[redacted]";
+function redactSecretValue(content: string | null, secretValues: string[]): string | null {
+  if (content === null || content === undefined) return content;
+  let out = content;
+  for (const value of secretValues) {
+    if (typeof value === "string" && value.length >= 8) {
+      out = out.split(value).join(REDACTED);
+    }
+  }
+  return out;
+}
+function secretValuesOf(variablesDecl: unknown, renderVariables: Record<string, unknown> | undefined): string[] {
+  if (!variablesDecl || typeof variablesDecl !== "object" || !renderVariables) return [];
+  const values: string[] = [];
+  for (const [name, decl] of Object.entries(variablesDecl as Record<string, unknown>)) {
+    if (decl && typeof decl === "object" && (decl as { secret?: unknown }).secret === true) {
+      const v = renderVariables[name];
+      if (typeof v === "string") values.push(v);
+    }
+  }
+  return values;
+}
+function redactPayloadSecrets<T>(payload: T, secretValues: string[]): T {
+  if (secretValues.length === 0 || !payload || typeof payload !== "object") return payload;
+  const clone = JSON.parse(JSON.stringify(payload)) as Record<string, unknown>;
+  if (clone.variables && typeof clone.variables === "object") {
+    const variables = { ...(clone.variables as Record<string, unknown>) };
+    for (const [k, v] of Object.entries(variables)) {
+      if (typeof v === "string" && v.length >= 8 && secretValues.includes(v)) variables[k] = REDACTED;
+    }
+    clone.variables = variables;
+  }
+  return clone as T;
+}
+
+
 export class EmailService extends DomainService<SenderLogEntity & Record<string, unknown>> {
   private brevoClient: BrevoClient | null = null;
 
@@ -166,6 +212,9 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
       const request = row.request_payload as unknown as SendEmailRequest;
       let renderedHtml: string | null = null;
       let renderedText: string | null = null;
+      let redactedHtml: string | null = null;
+      let redactedText: string | null = null;
+      let redactedPayload: unknown = null;
       let templateUuid: string | null = null;
       try {
         const config = await this.resolveProvider();
@@ -204,6 +253,13 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
         }
         renderedHtml = htmlContent;
         renderedText = textContent;
+        // terminal-persistence redaction — computed HERE so both the sent and
+        // the failed write paths inherit it; the provider-facing content is
+        // never touched (dispatch already used the true values above).
+        const secretVals = secretValuesOf((template as { variables?: unknown }).variables, renderVariables);
+        redactedHtml = redactSecretValue(htmlContent, secretVals);
+        redactedText = redactSecretValue(textContent, secretVals);
+        redactedPayload = redactPayloadSecrets(request, secretVals);
 
         const brevoRequest: BrevoEmailRequest = {
           to: request.to.map((email) => ({ email })),
@@ -221,7 +277,8 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
           provider_message_id: brevoResponse.messageId,
           template_uuid: templateUuid,
           senders: { from: config.from_email },
-          interpolated_sent_message: htmlContent || textContent,
+          interpolated_sent_message: redactedHtml || redactedText,
+          request_payload: redactedPayload ?? undefined,
           sent_at: new Date(),
           status_changed_at: new Date(),
         });
@@ -234,7 +291,8 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
         await this.svc.update(rowUuid, {
           status: "failed",
           template_uuid: templateUuid,
-          interpolated_sent_message: renderedHtml || renderedText,
+          interpolated_sent_message: redactedHtml || redactedText || renderedHtml || renderedText,
+          request_payload: redactedPayload ?? undefined,
           error_message: error instanceof Error ? error.message : "Unknown error",
           status_changed_at: new Date(),
         }).catch((logError) => logger.error("Error updating failed email row", { tags: ["email-service"], error: logError }));
