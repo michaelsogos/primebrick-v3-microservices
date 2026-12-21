@@ -88,6 +88,27 @@ export async function assertEmitSubject(body: Record<string, unknown>): Promise<
  * the shape contract's domain) or the target is uncensused
  * (`assertCallableTarget` owns that rejection).
  */
+/**
+ * Creator lane constraint (WP-C, B5 ratified): a machine creator can never
+ * assign a human fire lane. `author`/`originator` capture a human identity
+ * at dispatch time, so assigning them requires a resolvable human creator —
+ * the entity write-path actor. System actors (the materialize lane, the
+ * budget/restore machinery) may only assign `system` lanes. The constraint
+ * binds the ACT OF ASSIGNING the lane: maintenance writes that don't carry
+ * `run_as` (suspension restore, lifecycle edits on human-created rows)
+ * stay free — the machine never impersonates, but it does maintain.
+ */
+export function assertCreatorLaneConstraint(body: Record<string, unknown>): void {
+  if (!("run_as" in body)) return;
+  const runAs = body["run_as"];
+  if (runAs === "author" || runAs === "originator") {
+    throw new ValidationError(
+      `run_as "${runAs}" requires a resolvable human creator — machine actors can only assign run_as "system"; ` +
+        `a machine must never create a job that fires carrying a human identity`,
+    );
+  }
+}
+
 export async function assertLaneCoherence(
   body: Record<string, unknown>,
   loadExisting?: () => Promise<Record<string, unknown> | undefined>,
@@ -346,6 +367,10 @@ export class JobTriggersService extends DomainService<TriggerT> {
             await assertEmitSubject(body);
             await assertLaneCoherence(body);
             await assertPayloadMapConformance(body);
+          } else {
+            // WP-C creator lane constraint — the machine doors (materialize,
+            // svc writes) may only assign system fire lanes, never human ones.
+            assertCreatorLaneConstraint(body);
           }
           await assertTriggerShape(body, true, undefined, { allowSystemColumns: isSystemActor(ctx.actor) });
           return body;
@@ -361,6 +386,12 @@ export class JobTriggersService extends DomainService<TriggerT> {
             await assertEmitSubject(body);
             await assertLaneCoherence(body, loadExisting);
             await assertPayloadMapConformance(body, loadExisting);
+          } else {
+            // WP-C creator lane constraint — lane re-assignment to a human
+            // lane by a machine is creation-of-impersonation, semantically
+            // identical to machine creation. Writes not carrying run_as
+            // pass through untouched (maintenance stays free).
+            assertCreatorLaneConstraint(body);
           }
           await assertTriggerShape(body, false, loadExisting, { allowSystemColumns: isSystemActor(ctx.actor) });
           // Edit-restore (identity_config — ratified D11-A): the failure
