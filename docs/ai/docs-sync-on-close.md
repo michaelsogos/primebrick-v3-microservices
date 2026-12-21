@@ -84,7 +84,7 @@ First group changed paths by their top-level sub-folder:
 - `changed services` = unique top-level dirs of changed files that are
   microservices.
 - `shared changes` = changed files NOT under a microservice sub-folder
-  (`docs/`, `.devin/`, `scripts/`, `docker-templates/`, `AGENTS.md`, root
+  (`docs/`, `.devin/`, `scripts/`, `AGENTS.md`, root
   files).
 
 Then, for EACH changed service, check whether any changed file is
@@ -106,7 +106,6 @@ Shared/repo-level user-facing files (NOT under a service):
 
 | Path pattern | Doc topic |
 |--------------|-----------|
-| `docker-templates/*` | Cross-service deployment |
 | `scripts/*` (if it changes service scaffolding) | New service template |
 | `.devin/rules/api-path-conventions.md` | API conventions (shared page) |
 
@@ -134,7 +133,6 @@ plus any shared page touched by shared changes):
 | Changed topic | Page |
 |---------------|------|
 | Any per-service user-facing file | `<service>/docs/dev-guide/index.mdx` |
-| `docker-templates/*` | `docs/dev-guide/architecture.mdx` (deployment section) |
 | `.devin/rules/api-path-conventions.md` | `docs/dev-guide/conventions.mdx` |
 | `scripts/*` scaffolding | `docs/dev-guide/overview.mdx` (or `architecture.mdx`) |
 

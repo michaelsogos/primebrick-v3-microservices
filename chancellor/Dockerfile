@@ -4,7 +4,7 @@
 #   docker build -f primebrick-us-v3/chancellor/Dockerfile <primebrick>/temp/deploy-out/chancellor
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.4.2-alpine
+FROM oven/bun:1.4.2-alpine@sha256:d888c0ae6c86d7866ff10c5aafdd9077b36aee6455b33dd270fb93c0dd5cef6f
 
 WORKDIR /app
 
@@ -46,7 +46,7 @@ CMD ["bun", "dist/index.js"]
 # as the live bind mount at runtime):
 #   docker build --target dev -t primebrick-chancellor:dev primebrick-us-v3/chancellor
 # ═══════════════════════════════════════════════════════════════════════
-FROM oven/bun:1.4.2-alpine AS dev
+FROM oven/bun:1.4.2-alpine@sha256:d888c0ae6c86d7866ff10c5aafdd9077b36aee6455b33dd270fb93c0dd5cef6f AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3006
