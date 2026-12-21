@@ -25,6 +25,7 @@ const h = vi.hoisted(() => {
   return {
     cache,
     publish: vi.fn(async (_subject?: unknown, _payload?: unknown, _headers?: unknown) => {}),
+    publishLossy: vi.fn(async (_subject?: unknown, _payload?: unknown, _headers?: unknown) => {}),
     jetstreamSubscribe: vi.fn(async (_opts?: unknown) => {}),
     callNats: vi.fn(async (_subject?: unknown, _data?: unknown) => null as unknown),
     addRun: vi.fn(async (_entity?: unknown, _body?: unknown, _opts?: unknown) => ({ uuid: "run-uuid-1" })),
@@ -37,6 +38,7 @@ const h = vi.hoisted(() => {
     reset() {
       this.cache.clear();
       this.publish.mockClear();
+      this.publishLossy.mockClear();
       this.jetstreamSubscribe.mockClear();
       this.callNats.mockReset();
       this.callNats.mockResolvedValue(null);
@@ -57,7 +59,7 @@ vi.mock("@primebrick/sdk", async (importOriginal) => {
     Object.fromEntries(Object.entries(headers ?? {}).filter(([k]) => k.startsWith("x-user-")));
   return {
     ...real,
-    NatsClient: { publish: h.publish, publishEphemeralLossy: h.publish, jetstreamSubscribe: h.jetstreamSubscribe },
+    NatsClient: { publish: h.publish, publishEphemeralLossy: h.publishLossy, jetstreamSubscribe: h.jetstreamSubscribe },
     callNats: h.callNats,
     getSdkCachePort: () => ({
       get: async (key: string) => (h.cache.has(key) ? h.cache.get(key) : null),
@@ -358,5 +360,64 @@ describe("due-forwarder — envelope handling", () => {
     await handler(envelope({ target: "no.dot.here!!" }), userMsg("actor-7"));
     expect(h.publish).not.toHaveBeenCalled();
     expect(h.callNats).not.toHaveBeenCalled();
+  });
+});
+
+describe("due-forwarder — WP-D durable last mile", () => {
+  // An error whose constructor carries the probe-verified name the client
+  // surfaces when no stream captures the publish subject.
+  class UncapturedSubjectError extends Error {
+    constructor(m: string) { super(m); this.name = "UncapturedSubjectError"; }
+  }
+  const uncapturedThrow = () => {
+    const err = new UncapturedSubjectError("no JetStream stream captures the subject");
+    return err;
+  };
+  const lossyPublished = () =>
+    h.publishLossy.mock.calls.map((c) => ({ subject: c[0] as string }));
+
+  it("unpinned dispatch rides the DURABLE publish primitive — never the lossy one", async () => {
+    const handler = await handlerFor("system");
+    await handler(envelope(), emptyMsg());
+    expect(h.publish).toHaveBeenCalled();
+    expect(h.publishLossy).not.toHaveBeenCalled();
+  });
+
+  it("pinned dispatch keeps the governed lossy exception — durable publish never fires", async () => {
+    const handler = await handlerFor("system");
+    await handler(envelope({ pin: "herald-abc123" }), emptyMsg());
+    expect(h.publishLossy).toHaveBeenCalled();
+    expect(h.publish).not.toHaveBeenCalled();
+    expect(lossyPublished()[0].subject).toContain("pin.herald-abc123.");
+  });
+
+  it("uncaptured target (UncapturedSubjectError) → run failed with the truthful cause, handler resolves (envelope consumed)", async () => {
+    const handler = await handlerFor("system");
+    // failRun reads the row back before patching — the mock resolves reads
+    // through the stubbed findAll, so the row must exist there.
+    h.findRuns.mockResolvedValue([{ uuid: "run-uuid-1", version: 1n }] as never);
+    h.publish.mockRejectedValueOnce(uncapturedThrow());
+
+    await handler(envelope(), emptyMsg());
+
+    // failRun patches the recorded row — the update carries the real cause,
+    // never the raw transport noise alone.
+    expect(h.updateRun).toHaveBeenCalled();
+    const patch = h.updateRun.mock.calls
+      .flatMap((c) => c.slice(1) as Record<string, unknown>[])
+      .find((b) => b?.status === "failed");
+    expect(patch).toBeTruthy();
+    expect(String(patch?.error_detail ?? '')).toMatch(/not captured by any JetStream stream/);
+    expect(String(patch?.error_detail ?? '')).toMatch(/emailsender\.send/);
+  });
+
+  it("transient publish failure → rethrown so the consumer naks into redelivery", async () => {
+    const handler = await handlerFor("system");
+    h.publish.mockRejectedValueOnce(new Error("nats timeout"));
+
+    await expect(handler(envelope(), emptyMsg())).rejects.toThrow(/nats timeout/);
+    // No failure patch — the redelivery IS the answer, the run row stays
+    // dispatched as the truthful audit of the in-flight attempt.
+    expect(h.updateRun).not.toHaveBeenCalled();
   });
 });
