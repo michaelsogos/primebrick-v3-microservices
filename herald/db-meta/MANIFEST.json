@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-21T12:52:40.260Z",
+  "issued_at": "2026-12-21T13:56:32.500Z",
   "patches": {
     "0001_herald_schema": "accb36a7ae3205509321da568d933a3b296a2db7229d43f66bd5912e5ca80604",
     "0002_seed_config": "410d8ef95ab3e96f3ccbbdb9e6bfcd62e0a8fe71ad66eb3eabc75a3955f3a73d",
@@ -54,7 +54,8 @@
     "20270104110000_sassets_sections_migration": "7b718744237a0c4bf62427a5ca98eb91cacb791112b417414935a7a3d1054477",
     "20270109100000_kms_share_family_chrome": "7e3e4b67ad976e4b92132820fe499c4916c5f09049454ad029772f17f70bf566",
     "20270120100000_seed_drive_share_link_template": "c6bc1ab2bf633c680c64bc6a72ca221dbfbddd63618a96a743f7ef599ba0ac67",
-    "20270121100000_secret_variable_declarations": "64d2c5f1d2ccce14dba8af68b4bb924e9a3a55bda3f2ae1a053e2769213a7a8a"
+    "20270121100000_secret_variable_declarations": "64d2c5f1d2ccce14dba8af68b4bb924e9a3a55bda3f2ae1a053e2769213a7a8a",
+    "20270121140000_outbound_guard_config_translations": "d96acd05b8d9fcedc99a37b82637b12c2195741e3c0d3198f56099047aa5edaa"
   },
-  "signature": "il93yl4EQ2rryp5d58ahlekIKA/dMMlUpEngdgBwC8ISBXIqEVzn/d93tElmXIzTuUfCpRsZJCW+pCHenNMqAg=="
+  "signature": "jtQpok3/hi3H2SUTiNv+ppDhlckNByus2NvEz7hSGwTiHdVEL73Wl2R4Mu2u/PZ+eux+nwgNeZjNHRDV/Hs2Aw=="
 }
