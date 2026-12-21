@@ -106,7 +106,16 @@ any service's due lane — that's the point of triggers.
   SDK transport middleware publishes `jobs.result.<svc>.<name>` for every
   correlated handler (`x-job-run-id` / `x-job-schedule-subject` headers);
   a `dispatched` run that never gets a result is flipped to `lost` by the
-  sweeper.
+  sweeper. The forwarder's last mile is a **durable JetStream publish**
+  (server-confirmed): a fire whose target no stream can ever capture
+  (e.g. a request/reply route — uncapturable by design) is impossible by
+  construction and the run is failed **at dispatch time** with the true
+  cause (`DISPATCH_ERROR` + the uncaptured-target detail), never left
+  silent. `lost` therefore means what it should: the work WAS delivered
+  (or deliverable) but the result never came back — consumer crashed
+  mid-processing, result correlation broken. Pinned test dispatches
+  (`pin.<pin>.<target>`) stay lossy deliberately — a pin matching no live
+  replica must die subscriber-less, never reroute.
 - `config_entries` — mandatory per-service config (cadence, ports, shield refs).
   `reconcile_interval_ms` (default `300000`, `0` disables) drives the
   periodic mirror-vs-NATS reconcile; the boot-time pass always runs.

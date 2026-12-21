@@ -305,13 +305,46 @@ async function forward(
     finalTarget = pinSubjectFor(envelope.target, envelope.pin);
     logger.debug(`due-forwarder: pinned dispatch to ${finalTarget}`, { tags: ["jobs"] });
   }
+  // WP-D — the last mile is JetStream-durable by construction: the delivery
+  // is confirmed server-side via PubAck, so a target that is down holds no
+  // loss risk (the captured message waits in its service workqueue), and a
+  // target NO stream captures is an impossible delivery that fails loudly
+  // HERE — at dispatch time, with the true cause — instead of evaporating
+  // into a `dispatched` row that ages to `lost` hours later. Two governed
+  // shapes:
+  //   permanent — the uncaptured-target throw (probe-verified: the client
+  //     surfaces it as `JetStreamNotEnabled`): redelivery can never help,
+  //     so the run is failed immediately with the truthful cause and the
+  //     envelope is consumed.
+  //   transient/ambiguous — anything else (timeout included: the ack wait
+  //     may expire on a message that DID land): rethrown so the durable
+  //     consumer naks and redelivers. Duplicate execution on the retry is
+  //     absorbed by the mesh-wide contract — consumers are idempotent by
+  //     doctrine (at-least-once is the platform delivery semantic).
+  // Pinned dispatches are the one governed lossy exception: `pin.*` shadow
+  // subjects are never stream-captured BY DESIGN (S2 test machinery), and
+  // their honest-loss semantics — a pin matching no live replica dies
+  // subscriber-less, never reroutes — is exactly what a durable publish
+  // would defeat. They keep the lossy primitive deliberately.
   let dispatchError: string | undefined;
   try {
-    await NatsClient.publishEphemeralLossy(finalTarget, payload, outHeaders);
+    if (envelope.pin !== undefined) {
+      await NatsClient.publishEphemeralLossy(finalTarget, payload, outHeaders);
+    } else {
+      await NatsClient.publish(finalTarget, payload, outHeaders);
+    }
   } catch (err) {
-    dispatchError = err instanceof Error ? err.message : String(err);
-    await failRun(runUuid, dispatchError);
-    logger.warn(`due-forwarder: publish to ${finalTarget} failed (${dispatchError})`, { tags: ["jobs"] });
+    const errName = err instanceof Error ? err.name : "";
+    if (errName === "UncapturedSubjectError" || (err instanceof Error && err.constructor?.name === "JetStreamNotEnabled")) {
+      dispatchError =
+        `target "${finalTarget}" is not captured by any JetStream stream — the delivery is impossible ` +
+        `by construction (a job target must be a durable work callable; request/reply routes can never ` +
+        `carry scheduled fires). Raw transport error: ${err instanceof Error ? err.message : String(err)}`;
+      await failRun(runUuid, dispatchError);
+      logger.warn(`due-forwarder: undeliverable dispatch to ${finalTarget} — run failed with the true cause`, { tags: ["jobs"] });
+    } else {
+      throw err;
+    }
   }
   // A one-shot consumed its single fire regardless of the dispatch
   // outcome — the declaration self-purged, the mirror flips `fired`
