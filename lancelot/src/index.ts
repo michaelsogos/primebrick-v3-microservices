@@ -90,11 +90,18 @@ const port = 3001; // fixed product constant — the platform gateway port
 // surface — served by the SDK carrier FIRST in the composition below, never
 // through Express. The legacy surface keeps the Express carrier as a shrinking
 // fallback until the last router is converted (Express expulsion slice).
+// Edge auth wiring: lancelot IS the authenticating edge (STANDALONE shape),
+// so the factory chain receives the domain auth ports — auth:"user" routes
+// verify the browser session directly (bearer or access_token cookie).
+// Lazy getter: initAuthPorts() runs in the post-listen boot tasks, after
+// this composition is built. Microservices never wire this — they stay
+// gateway-resolved behind the signed internal transport.
+const edgeAuthDeps = { authPorts: () => getAuthPorts() ?? undefined };
 const factoryRouteHandler = composeRouteHandlers(
-  makeRpcRouter(authPublicRoutes),
-  makeRpcRouter(oauthPublicRoutes),
-  makeRpcRouter(authCredentialedRoutes),
-  makeRpcRouter(collaborationRoutes),
+  makeRpcRouter(authPublicRoutes, edgeAuthDeps),
+  makeRpcRouter(oauthPublicRoutes, edgeAuthDeps),
+  makeRpcRouter(authCredentialedRoutes, edgeAuthDeps),
+  makeRpcRouter(collaborationRoutes, edgeAuthDeps),
 );
 // Use ext-json body parser instead of native express.json() to preserve
 // BigInt precision in request bodies (e.g. config values for bigint type).
