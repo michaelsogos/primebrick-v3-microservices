@@ -119,6 +119,14 @@ try {
       // publish the new version under the same key. Templates never change:
       // the asset_key is the stable contract, the bytes are the versioned truth.
       await publicAssetsService.withdrawAsset({ asset_uuid: existing.rows[0].asset_uuid }, publisherUuid);
+      // withdraw alone never frees the path: public_assets_path_live_uq indexes
+      // WHERE deleted_at IS NULL. The index design anticipates reuse after
+      // soft-delete; history survives in the soft-deleted row and the immutable
+      // object chain. Without this the republish throws 23505 (D4/D5 lesson).
+      await pool.query(
+        `update avalon.public_assets set deleted_at = now(), deleted_by = $2 where uuid = $1`,
+        [existing.rows[0].asset_uuid, ACTOR + ":update-rotate"],
+      );
       const r = await bytepathService.ingestBytes(namespace_uuid, assetKey, bytes, org_uuid, ACTOR);
       await publicAssetsService.publishAsset({ object_uuid: r.object_uuid, asset_key: assetKey }, publisherUuid);
       updated++;
