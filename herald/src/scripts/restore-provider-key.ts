@@ -27,29 +27,43 @@ const dal = getDal() as never as {
 };
 
 // version fetch for optimistic locking — plain metadata read, no secret
-const version = await (dal as never as { withClient: (fn: (c: { query: (s: string, p?: unknown[]) => Promise<{ rows: { version: number }[] }> }) => Promise<number>) => Promise<number> }).withClient(async (c) => {
-  const r = await c.query("SELECT version FROM herald.providers WHERE uuid=$1", [PROVIDER_UUID]);
-  if (r.rows.length === 0) throw new Error("provider row not found");
-  return r.rows[0].version;
-});
+const existing = await (dal as never as { withClient: (fn: (c: { query: (s: string, p?: unknown[]) => Promise<{ rows: { version: number, uuid: string }[] }> }) => Promise<{ version: number, uuid: string } | null>) => Promise<unknown> }).withClient(async (c) => {
+  const r = await c.query("SELECT uuid, version FROM herald.providers WHERE provider='brevo' AND deleted_at IS NULL LIMIT 1", []);
+  return r.rows[0] ?? null;
+}) as { version: number, uuid: string } | null;
 
+let providerUuid = existing?.uuid ?? PROVIDER_UUID;
 await dal.transaction(async (tx) => {
   const repo = tx as never as {
     update: (e: never, updates: Record<string, unknown>, opts: Record<string, unknown>) => Promise<unknown>,
+    add: (e: never, entity: Record<string, unknown>, opts: Record<string, unknown>) => Promise<{ uuid: string }>,
   };
-  await repo.update(ProviderEntity as never, { uuid: PROVIDER_UUID, api_key: plaintext, version }, {
-    actor: "system:restore-provider-key",
-    matchBy: "uuid",
-  });
+  if (existing) {
+    await repo.update(ProviderEntity as never, { uuid: existing.uuid, api_key: plaintext, version: existing.version }, {
+      actor: "system:restore-provider-key",
+      matchBy: "uuid",
+    });
+  } else {
+    // row physically gone (ratchet-spec incident 2026-12-21) — recreate through
+    // the same governed add path: sealing identical, fresh subject/DEK.
+    const added = await repo.add(ProviderEntity as never, {
+      provider: "brevo",
+      api_key: plaintext,
+      api_endpoint: "https://api.brevo.com/v3",
+      from_email: "tests@primebrick.dev",
+      from_name: "Primebrick Dev",
+    }, { actor: "system:restore-provider-key" });
+    providerUuid = added.uuid;
+  }
 });
 
 // verification round-trip: re-read the sealed ciphertext raw, open it through
 // the sanctioned server-side port, compare IN MEMORY — output is boolean-only
 const sealedRow = await (dal as never as { withClient: (fn: (c: { query: (s: string, p?: unknown[]) => Promise<{ rows: { api_key: string }[] }> }) => Promise<string>) => Promise<string> }).withClient(async (c) => {
-  const r = await c.query("SELECT api_key FROM herald.providers_pii WHERE entity_uuid=$1", [PROVIDER_UUID]);
+  const r = await c.query("SELECT api_key FROM herald.providers_pii WHERE entity_uuid=$1", [providerUuid]);
   return r.rows[0]?.api_key ?? "";
 });
 if (!sealedRow.startsWith("enc:v1:")) throw new Error("RESTORE-FAILED: value is not FLE-sealed");
-const opened = await openSecuredFieldForService({ subject: PROVIDER_UUID, ciphertext: sealedRow });
+const opened = await openSecuredFieldForService({ subject: providerUuid, ciphertext: sealedRow });
 console.log(`RESTORE-RESULT sealed=yes roundtrip=${opened === plaintext ? "MATCH" : "MISMATCH"} len=${plaintext.length}`);
 process.exit(0);
