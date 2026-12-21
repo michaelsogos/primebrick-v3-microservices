@@ -74,10 +74,10 @@ async def audit_item(uuid, page, limit):
     return await asyncio.to_thread(_entity_service().audit, uuid, page, limit)
 
 
-def make_test_items_service():
-    """The entity-router-facing service — a plain dict of async functions
-    plus the capability facets, the exact shape the conformance fixtures
-    measure. I/O-free by construction: nothing here touches the dal.
+class TestItemsService:
+    """The entity-router-facing service — a typed object satisfying the
+    EntityServiceLike protocol (W-TYPES.1), never a dict of functions.
+    I/O-free by construction: nothing here touches the dal.
 
     Capability honesty: `audit_actors`/`check_exists`/bulk/duplicate are
     NOT exposed — the router's capability-derived registration simply
@@ -86,17 +86,34 @@ def make_test_items_service():
     `auditable` is True — test_item carries audit columns (collaboration
     enabled in the served meta); there is no trail table, and the audit
     read answers the honest empty page."""
-    return {
-        # persistence facet — mirror of the TS DomainService `tableName` getter:
-        # the nav derivation builds leaf paths from it (structural recognition,
-        # never import-based). Pure declaration fact, I/O-free by construction.
-        "table_name": TEST_ITEM_DECL.table,
-        "list": list_items,
-        "get": get_item,
-        "create": create_item,
-        "update": update_item,
-        "delete": delete_item,
-        "restore": restore_item,
-        "audit": audit_item,
-        "auditable": True,
-    }
+
+    # persistence facet — mirror of the TS DomainService `tableName` getter:
+    # the nav derivation builds leaf paths from it (structural recognition,
+    # never import-based). Pure declaration fact, I/O-free by construction.
+    table_name = TEST_ITEM_DECL.table
+    auditable = True
+
+    async def list(self, query):
+        return await list_items(query)
+
+    async def get(self, uuid):
+        return await get_item(uuid)
+
+    async def create(self, entity):
+        return await create_item(entity)
+
+    async def update(self, uuid, entity):
+        return await update_item(uuid, entity)
+
+    async def delete(self, uuid, version, reasons=None):
+        return await delete_item(uuid, version, reasons)
+
+    async def restore(self, uuid, version, reasons=None):
+        return await restore_item(uuid, version, reasons)
+
+    async def audit(self, uuid, page, limit):
+        return await audit_item(uuid, page, limit)
+
+
+def make_test_items_service():
+    return TestItemsService()
