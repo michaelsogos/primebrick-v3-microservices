@@ -10,7 +10,7 @@ import {
   RedisMeshRootStore,
   MeshDekCustody,
   syncMeshFromInfra,
-  anchorExistsPg,
+  anchorExistsPg, maxAnchorGenerationPg,
   getRedisClient,
   wireRotationSweep,
 } from "@primebrick/sdk";
@@ -64,6 +64,12 @@ export async function syncCrmMesh(): Promise<void> {
   try {
     const outcome = await syncMeshFromInfra(meshStore, {
       redisGet: async (key) => redis.get(key),
+      redisSetNx: async (key, value) => (await redis.set(key, value, { NX: true })) !== null,
+      maxAnchorGeneration: () =>
+        maxAnchorGenerationPg(async (sql, params) => {
+          const r = await getDal().getPool().query(sql, params);
+          return { rows: r.rows as unknown[] };
+        }),
       anchorExists: () =>
         anchorExistsPg(async (sql, params) => {
           // standards-exempt: getPool — mesh anchorExistsPg execute port: infra seam mirroring the migration-engine sanctioned pattern
