@@ -33,14 +33,14 @@
 import "dotenv/config";
 import { extJsonStringify, extJsonParse } from "@primebrick/sdk";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { randomHex, sha256Hex } from "./web-crypto-testkit.js";
 import { Pool } from "pg";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
 
 const BASE_URL = "http://localhost:3001";
 const RUN = Date.now().toString(36);
 const PROBE_USERNAME = `probe_r18_${RUN}`;
-const PROBE_PASSWORD = `R18!${randomBytes(12).toString("hex")}`;
+const PROBE_PASSWORD = `R18!${randomHex(12)}`;
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -50,7 +50,7 @@ let redisClient: { sendCommand: (args: string[]) => Promise<unknown> } | null = 
 let idp: { endpoint: string; clientId: string; clientSecret: string; org: string } | null = null;
 let probeUserCreated = false;
 
-const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+const sha256 = sha256Hex;
 
 /**
  * uuidv7 generator for fixtures — the DAL entity guard rejects non-v7 uuids
@@ -59,8 +59,8 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
  */
 function uuidv7(): string {
   const ts = Date.now().toString(16).padStart(12, "0").slice(-12);
-  const r = randomBytes(10).toString("hex"); // 20 hex chars
-  const variant = "89ab"[randomBytes(1)[0]! % 4]!;
+  const r = randomHex(10); // 20 hex chars
+  const variant = "89ab"[randomHex(1).charCodeAt(0) % 4]!;
   const hex32 = ts + "7" + r.slice(0, 3) + variant + r.slice(4, 19);
   return `${hex32.slice(0, 8)}-${hex32.slice(8, 12)}-${hex32.slice(12, 16)}-${hex32.slice(16, 20)}-${hex32.slice(20, 32)}`;
 }
@@ -76,7 +76,7 @@ interface FixtureInvitation {
 const fixtures: FixtureInvitation[] = [];
 
 function makeToken(label: string): string {
-  return `r18spec-${label}-${RUN}-${randomBytes(8).toString("hex")}`;
+  return `r18spec-${label}-${RUN}-${randomHex(8)}`;
 }
 
 async function insertInvitation(opts: {
@@ -88,6 +88,9 @@ async function insertInvitation(opts: {
   const token = makeToken(opts.label);
   const uuid = uuidv7();
   const user_profile_uuid = uuidv7();
+  // sha256 is async web-crypto now — resolve before the params array, never fake-sync.
+  const token_hash = await sha256(token);
+  const otp_hash = opts.withOtp ? await sha256(opts.withOtp.code) : null;
   await pool.query(
     `INSERT INTO public.user_invitations
        (uuid, user_profile_uuid, token_hash, status, email, expires_at,
@@ -97,11 +100,11 @@ async function insertInvitation(opts: {
     [
       uuid,
       user_profile_uuid,
-      sha256(token),
+      token_hash,
       opts.status,
       `${opts.label}-${RUN}@spec.local`,
       opts.expires_at,
-      opts.withOtp ? sha256(opts.withOtp.code) : null,
+      otp_hash,
       opts.withOtp
         ? new Date(Date.now() + (opts.withOtp.expired ? -1 : 1) * 5 * 60_000)
         : null,

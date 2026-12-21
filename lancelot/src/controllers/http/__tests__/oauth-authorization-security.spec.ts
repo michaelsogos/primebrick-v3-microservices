@@ -30,7 +30,7 @@
 
 import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { randomBytes, createHash } from "node:crypto";
+import { randomHex, randomBase64url, sha256Base64url, stringToBase64url } from "./web-crypto-testkit.js";
 import { Pool } from "pg";
 import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
@@ -38,7 +38,7 @@ import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js
 const BASE_URL = "http://localhost:3001";
 const RUN = Date.now().toString(36);
 const PROBE_USERNAME = `probe_oauthsec_${RUN}`;
-const PROBE_PASSWORD = `OAuthSec!${randomBytes(12).toString("hex")}`;
+const PROBE_PASSWORD = `OAuthSec!${randomHex(12)}`;
 const ATTACKER_REDIRECT = "https://attacker-forged-state.example/cb";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -166,13 +166,13 @@ async function manualFetch(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { ...init, redirect: "manual" });
 }
 
-function pkcePair(): { verifier: string; challenge: string } {
-  const verifier = randomBytes(32).toString("base64url");
-  return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
+async function pkcePair(): Promise<{ verifier: string; challenge: string }> {
+  const verifier = randomBase64url(32);
+  return { verifier, challenge: await sha256Base64url(verifier) };
 }
 
 function encodedState(input: { client_state: string; client_redirect_uri: string; mcp_client_id: string }): string {
-  return Buffer.from(extJsonStringify(input)).toString("base64url");
+  return stringToBase64url(extJsonStringify(input));
 }
 
 async function registerDcrClient(redirectUri: string, label: string): Promise<DcrClient> {
@@ -346,7 +346,7 @@ describe("oauth authorization security — attacker-crafted state and PKCE", () 
       return;
     }
     expect(attackerClient).toBeTruthy();
-    const pkce = pkcePair();
+    const pkce = await pkcePair();
     const res = await manualFetch(
       `${BASE_URL}/mcp/oauth/authorize?` +
         new URLSearchParams({
@@ -388,7 +388,7 @@ describe("oauth authorization security — attacker-crafted state and PKCE", () 
     }
     expect(attackerClient).toBeTruthy();
 
-    const attackerPkce = pkcePair();
+    const attackerPkce = await pkcePair();
     const forgedState = encodedState({
       client_state: `attacker-${RUN}`,
       client_redirect_uri: ATTACKER_REDIRECT,
@@ -429,8 +429,8 @@ describe("oauth authorization security — attacker-crafted state and PKCE", () 
     }
     expect(attackerClient).toBeTruthy();
 
-    const correct = pkcePair();
-    const wrongVerifier = randomBytes(32).toString("base64url");
+    const correct = await pkcePair();
+    const wrongVerifier = randomBase64url(32);
     const state = encodedState({
       client_state: `wrong-verifier-${RUN}`,
       client_redirect_uri: ATTACKER_REDIRECT,
@@ -475,7 +475,7 @@ describe("oauth authorization security — attacker-crafted state and PKCE", () 
     const spuriousVerifierExchange = await exchangeAuthorizationCode(
       attackerClient!,
       spuriousLogin.code!,
-      randomBytes(32).toString("base64url"),
+      randomBase64url(32),
     );
 
     console.warn(

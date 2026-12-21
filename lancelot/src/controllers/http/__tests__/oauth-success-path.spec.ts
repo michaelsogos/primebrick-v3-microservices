@@ -27,7 +27,7 @@
 
 import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { randomBytes, createHash, randomUUID } from "node:crypto";
+import { randomHex, randomBase64url, sha256Base64url, base64urlToString } from "./web-crypto-testkit.js";
 import { Pool } from "pg";
 import { extJsonStringify, extJsonParse } from "@primebrick/sdk";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
@@ -35,7 +35,7 @@ import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js
 const BASE_URL = "http://localhost:3001";
 const RUN = Date.now().toString(36);
 const PROBE_USERNAME = `probe_r16_${RUN}`;
-const PROBE_PASSWORD = `R16!${randomBytes(12).toString("hex")}`;
+const PROBE_PASSWORD = `R16!${randomHex(12)}`;
 const CLIENT_REDIRECT = "https://spec-r16-client.example/cb";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -164,11 +164,13 @@ function locationOf(res: Response): string {
 function decodeJwtPayload(token: string): Record<string, unknown> {
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("not a 3-part JWT");
-  return extJsonParse(Buffer.from(parts[1], "base64url").toString("utf8")) as Record<string, unknown>;
+  return extJsonParse(base64urlToString(parts[1]!)) as Record<string, unknown>;
 }
 
-const pkceVerifier = randomBytes(32).toString("base64url");
-const pkceChallenge = createHash("sha256").update(pkceVerifier).digest("base64url");
+const pkceVerifier = randomBase64url(32);
+// web-crypto subtle is async in every runtime — top-level await in the ESM
+// spec module is the honest shape, never a fake-sync hash.
+const pkceChallenge = await sha256Base64url(pkceVerifier);
 
 describe("row 16 — oauth token success-path live proof", () => {
   beforeAll(async () => {
