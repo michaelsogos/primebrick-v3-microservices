@@ -102,10 +102,12 @@ async function main(): Promise<void> {
           .catch((err) => logger.error("failed", { tags: ["docs-reconcile"], error: err instanceof Error ? err.message : err }));
       }
 
-      // Docs-pack lifecycle ingestion: pull packs on service.register
-      // (docs_pack capability), drop repo docs on unregister, and pull the
-      // BE pack once at startup (the BE never registers via NATS).
-      await startDocsPackSubscriber(aiConfig("be_base_url") ?? "http://localhost:3001");
+      // Docs-pack lifecycle ingestion (R.52): pull-on-change — bricks
+      // declare their pack's content hash inside every registration frame,
+      // the backend announces its own on service.docs_pack_announce; the
+      // hash gate pulls only on change or first sight. Steady state is
+      // zero pulls; undeclared packs are never queried.
+      await startDocsPackSubscriber();
 
     },
   });

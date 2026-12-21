@@ -34,8 +34,6 @@ export interface PulledPack {
   error?: string;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 type DocsIngestLogT = DocsIngestLogEntity & Record<string, unknown>;
 
 /** DocsPackReindexService — owns the pull→ingest→log pipeline and the
@@ -82,43 +80,35 @@ export class DocsPackReindexService extends DomainService<DocsIngestLogT> {
   }
 
 /**
- * Retry-bounded pack pull + ingest. The gateway_online → pull race loses
- * when the peer's boot is still completing (provenance keys not yet
- * distributed, routes not yet mounted): the pull fires too early → failure → without a retry the
- * pack (and its KB corpus) would stay stale until the next lifecycle event.
+ * Single-attempt pack pull + ingest (R.52). The retry train is extinct:
+ * the hash gate only closes on success, so a failed pull is retried by the
+ * next announcement frame within one cadence — repetition IS the retry,
+ * and failure-blind trains of six requests are no longer conceivable.
+ * A boot race resolves itself in at most one 30s cadence; documentation
+ * ingestion has no tighter requirement.
  */
   async pullAndIngest(
     baseUrl: string,
     serviceCode: string,
     trigger: DocsIngestTrigger = "register",
   ): Promise<ReindexResult> {
-    const MAX_ATTEMPTS = 6;
-    for (let attempt = 1; ; attempt++) {
-      try {
-        const payload = await fetchDocsPack(baseUrl);
-        const stats = await ingestDocsPack(payload);
-        logger.info(
-          `Ingested the documentation pack of service ${serviceCode} — ${stats.chunks_embedded} chunks embedded, ${stats.chunks_skipped} unchanged, ${stats.chunks_deleted} removed (${stats.docs_loaded} docs, repo "${payload.manifest.repo}")`,
-          { tags: ["docs-pack"] },
-        );
-        await this.logDocsIngest(serviceCode, payload.manifest.repo, trigger, stats, undefined);
-        return { service: serviceCode, repo: payload.manifest.repo, ok: true, stats };
-      } catch (err) {
-        if (attempt >= MAX_ATTEMPTS) {
-          const message = err instanceof Error ? err.message : String(err);
-          logger.error(
-            `Failed to pull or ingest the documentation pack of service ${serviceCode} at ${baseUrl} after ${MAX_ATTEMPTS} attempts`,
-            { tags: ["docs-pack"], error: message },
-          );
-          await this.logDocsIngest(serviceCode, undefined, trigger, undefined, message);
-          return { service: serviceCode, ok: false, error: message };
-        }
-        logger.warn(
-          `docs-pack pull of ${serviceCode} failed (attempt ${attempt}/${MAX_ATTEMPTS}) — retrying in ${attempt * 5}s`,
-          { tags: ["docs-pack"], error: err instanceof Error ? err.message : err },
-        );
-        await sleep(attempt * 5000);
-      }
+    try {
+      const payload = await fetchDocsPack(baseUrl);
+      const stats = await ingestDocsPack(payload);
+      logger.info(
+        `Ingested the documentation pack of service ${serviceCode} — ${stats.chunks_embedded} chunks embedded, ${stats.chunks_skipped} unchanged, ${stats.chunks_deleted} removed (${stats.docs_loaded} docs, repo "${payload.manifest.repo}")`,
+        { tags: ["docs-pack"] },
+      );
+      await this.logDocsIngest(serviceCode, payload.manifest.repo, trigger, stats, undefined);
+      return { service: serviceCode, repo: payload.manifest.repo, ok: true, stats };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.warn(
+        `docs-pack pull of ${serviceCode} failed — the next hash announcement retries (rendezvous by repetition)`,
+        { tags: ["docs-pack"], error: message },
+      );
+      await this.logDocsIngest(serviceCode, undefined, trigger, undefined, message);
+      return { service: serviceCode, ok: false, error: message };
     }
   }
 

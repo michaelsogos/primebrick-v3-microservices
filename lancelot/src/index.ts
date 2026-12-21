@@ -415,6 +415,11 @@ async function startServiceLifecycle(): Promise<void> {
     // this row is the ONLY path chancellor's catalog can ever learn the
     // api callables from (cold census + negative-lookup re-fetch).
     await enrollServiceRegistryIdentity();
+    // Docs-pack hash announcer (R.52): the BE never publishes
+    // service.register, so its pack hash rides this dedicated subject —
+    // the AI pulls on change only, never on a timer.
+    const { startDocsPackAnnounce } = await import("./modules/docs-pack/docs-pack-announce.js");
+    await startDocsPackAnnounce();
     staleJob.start();
   } catch (err) {
     logger.warn(
