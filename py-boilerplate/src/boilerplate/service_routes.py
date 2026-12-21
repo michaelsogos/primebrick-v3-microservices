@@ -10,7 +10,16 @@ machinery); test-actions-route.ts carries the example RPC surface.
 """
 
 from primebrick_sdk.rpc_router import ValidationError
-from primebrick_sdk.service_routes import make_service_routes
+from primebrick_sdk.service_routes import (
+    EntityPermissions,
+    EntityRouteDecl,
+    EntitySchemas,
+    EntitySpec,
+    ServiceInfo,
+    ServiceRoutesInput,
+    ServiceTag,
+    make_service_routes,
+)
 
 from .dal import OWNED_SCHEMAS
 from .module_assets import MODULE_ASSETS_ROUTES
@@ -36,51 +45,56 @@ def entity_body(raw):
     return {"entity": body["entity"]}
 
 
+# The declaration surface is TYPED (W-TYPES.1): entities are EntityRouteDecl
+# constructions — statically checked by mypy, enforced at construction.
+# Never a raw dict: a malformed declaration dies at the constructor.
 BOILERPLATE_ENTITY_DECLS = [
-    {
-        "entity_name": "test_item",
-        "spec": {"tag": "test_items", "label": "test item"},
-        "service": make_test_items_service(),
-        "meta": TEST_ITEM_META,
+    EntityRouteDecl(
+        entity_name="test_item",
+        spec=EntitySpec(tag="test_items", label="test item"),
+        service=make_test_items_service(),
+        meta=TEST_ITEM_META,
         # schemas keys are snake_case — the python router vocabulary
         # (the TS reference spells them createBody/updateBody; the python
         # wire output is the measured language-neutral contract either way)
-        "schemas": {"create_body": entity_body, "update_body": entity_body},
+        schemas=EntitySchemas(create_body=entity_body, update_body=entity_body),
         # per-action sentinel lists exactly like the TS reference. Pilot
         # scope honesty: bulk ops stay UNDECLARED — the service does not
         # expose them yet, so the routes simply do not exist (never a
         # registered route without a backing implementation). They grow
         # with the library planes; audit is declared and answers the
         # honest empty page (no trail table in the canonical family).
-        "permissions": {
-            "meta": READ_PERMS,
-            "list": READ_PERMS,
-            "get": READ_PERMS,
-            "create": WRITE_PERMS,
-            "update": WRITE_PERMS,
-            "delete": WRITE_PERMS,
-            "restore": WRITE_PERMS,
-            "audit": WRITE_PERMS,
-        },
-    }
+        permissions=EntityPermissions(
+            meta=READ_PERMS,
+            list=READ_PERMS,
+            get=READ_PERMS,
+            create=WRITE_PERMS,
+            update=WRITE_PERMS,
+            delete=WRITE_PERMS,
+            restore=WRITE_PERMS,
+            audit=WRITE_PERMS,
+        ),
+    )
 ]
 
 
 def build_route_handler():
-    return make_service_routes({
-        "schemas": OWNED_SCHEMAS,
-        "info": {
-            "title": "Boilerplate Catalog",
-            "version": "0.1.0",
-            "description": "Microservice boilerplate — test_item entity CRUD (rename on clone)",
-        },
-        "server_url": "http://localhost:3020",
-        "tags": [
-            {"name": "test_items", "description": "Example entity — replace with your domain entities"},
-            {"name": "test", "description": "Example RPC actions — replace with your domain actions"},
-            {"name": "rpc-demo", "description": "Custom-page demo channel — the RPC surface fe/boilerplate-pages.js invokes"},
-            {"name": "module-assets", "description": "Module frontend assets (remote page chunks)"},
-        ],
-        "entities": BOILERPLATE_ENTITY_DECLS,
-        "rpc": [TEST_ACTION_ROUTES, RPC_DEMO_ROUTES, MODULE_ASSETS_ROUTES],
-    })
+    return make_service_routes(
+        ServiceRoutesInput(
+            schemas=OWNED_SCHEMAS,
+            info=ServiceInfo(
+                title="Boilerplate Catalog",
+                version="0.1.0",
+                description="Microservice boilerplate — test_item entity CRUD (rename on clone)",
+            ),
+            server_url="http://localhost:3020",
+            tags=[
+                ServiceTag(name="test_items", description="Example entity — replace with your domain entities"),
+                ServiceTag(name="test", description="Example RPC actions — replace with your domain actions"),
+                ServiceTag(name="rpc-demo", description="Custom-page demo channel — the RPC surface fe/boilerplate-pages.js invokes"),
+                ServiceTag(name="module-assets", description="Module frontend assets (remote page chunks)"),
+            ],
+            entities=BOILERPLATE_ENTITY_DECLS,
+            rpc=[TEST_ACTION_ROUTES, RPC_DEMO_ROUTES, MODULE_ASSETS_ROUTES],
+        )
+    )
