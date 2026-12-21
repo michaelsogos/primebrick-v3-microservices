@@ -101,9 +101,14 @@ await initDal();
 await syncHeraldMesh();
 const svc = new EmailService();
 
-console.log(`send-all-templates-e2e run ${RUN} — ${ORDER.length} templates, sequential, EN-only`);
+// parsimony filter (user directive: manual launches only, never spam) —
+// `bun send-all-templates-e2e.ts otp_verification user_locked` sends only those.
+const only = process.argv.slice(2).filter((a) => ORDER.includes(a));
+const SELECTED = only.length ? ORDER.filter((c) => only.includes(c)) : ORDER;
+
+console.log(`send-all-templates-e2e run ${RUN} — ${SELECTED.length}/${ORDER.length} templates, sequential, EN-only`);
 const results: Array<{ code: string; ok: boolean; detail: string }> = [];
-for (const code of ORDER) {
+for (const code of SELECTED) {
   const to = [`tests+${code.replaceAll("_", "-")}@primebrick.dev`];
   try {
     const res = await svc.sendEmail({

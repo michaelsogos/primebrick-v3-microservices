@@ -30,7 +30,7 @@ const MATRIX = {
 const SEVERITY = {
   destructive: { stops: ["#fb7185", "#dc2626", "#fb7185"], fallback: "#dc2626" },
   warning: { stops: ["#fde047", "#eab308", "#fde047"], fallback: "#eab308" },
-  primary: { stops: ["#7dd3fc", "#6366f1", "#7dd3fc"], fallback: "#6366f1" },
+  primary: { stops: ["#0ea5e9", "#6366f1", "#0ea5e9"], fallback: "#6366f1" },
   success: { stops: ["#34d399", "#059669"], fallback: "#059669" },
 };
 
@@ -86,6 +86,30 @@ for (const icon of neededIcons) {
   check(`asset email/v1/${icon}.png active in plane`, row === "1", `count=${row}`);
 }
 
+
+// 3.4 gradient strips as rasterized PNGs (D4): every band row carries the strip
+// image of its severity — CSS gradients are dead code in Outlook's Word engine,
+// the PNG is the only universal rendering. Fallback solid bgcolor stays behind it.
+for (const [code, spec] of Object.entries(MATRIX)) {
+  const rowsSql = sql(`select language_iso||'|'||coalesce(content_mjml,'') from herald.email_templates where code='${code}' and deleted_at is null order by language_iso`);
+  for (const line of rowsSql.split("\n").filter(Boolean)) {
+    const sep = line.indexOf("|");
+    const lang = line.slice(0, sep);
+    const mjml = line.slice(sep + 1);
+    const stripRef = `email/v1/band-${spec.severity}.png`;
+    check(`${code}/${lang}: gradient strip img`, mjml.includes(stripRef), "strip missing — CSS-only band");
+    const imgRe = new RegExp(`<img[^>]*band-${spec.severity}\.png[^>]*width="550"[^>]*height="6"`);
+    check(`${code}/${lang}: strip geometry 550x6`, imgRe.test(mjml.replace(/width="550" height="6"/, 'width="550" height="6"')), "wrong strip geometry");
+  }
+}
+// the 4 strip assets live in the plane
+for (const sev of ["destructive", "warning", "primary", "success"]) {
+  const assetRow = sql(`select pa.status from avalon.public_assets pa where pa.asset_key='email/v1/band-${sev}.png' and pa.status='active'`);
+  check(`asset email/v1/band-${sev}.png active in plane`, assetRow === "active", "not active");
+}
+// head config: primary stops are the brand logo-light gradient (sky-500→indigo-500)
+const headRow2 = sql("select value from herald.config_entries where key='email_html_head' and deleted_at is null limit 1");
+check("head: primary stops brand-corrected", headRow2.includes("#0ea5e9") && headRow2.includes("pb-band-primary"), "stops not corrected");
 
 // 3.5 copy contract (user verbatim 2026-12-21): key phrases bold + secondary text in body style
 const COPY_ASSERTIONS = [

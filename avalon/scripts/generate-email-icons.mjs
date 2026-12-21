@@ -56,6 +56,29 @@ for (const [assetName, [lucideName, hex]] of Object.entries(ICONS)) {
   done++;
   console.log(`generated ${assetName}.png (${png.length} bytes)`);
 }
+// severity band strips (D4) — CSS linear-gradient is dead code in Outlook's
+// Word engine; the rasterized strip is the only universal rendering. 1100x12
+// canvas displayed at 550x6 (retina 2x). Exact dialog/pan stops; primary uses
+// the brand logo-light gradient sky-500/indigo-500, never the dialog accent.
+const STRIPS = {
+  "band-destructive": ["#fb7185", "#dc2626", "#fb7185"],
+  "band-warning": ["#fde047", "#eab308", "#fde047"],
+  "band-primary": ["#0ea5e9", "#6366f1", "#0ea5e9"],
+  "band-success": ["#34d399", "#059669", null],
+};
+for (const [name, [c0, c1, c2]] of Object.entries(STRIPS)) {
+  const stops = c2
+    ? `<stop offset="0" stop-color="${c0}"/><stop offset="0.5" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/>`
+    : `<stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/>`;
+  const stripSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="12"><defs><linearGradient id="g" x1="0" y1="0" x2="1100" y2="0" gradientUnits="userSpaceOnUse">${stops}</linearGradient></defs><rect width="1100" height="12" fill="url(#g)"/></svg>`;
+  const stripPng = await sharp(Buffer.from(stripSvg), { density: 384 })
+    .resize(1100, 12, { kernel: "nearest" })
+    .png({ compressionLevel: 9, palette: false })
+    .toBuffer();
+  writeFileSync(join(outDir, `${name}.png`), stripPng);
+  console.log(`generated ${name}.png (${stripPng.length} bytes)`);
+}
+
 // logo-mail.png — re-rendered from the canonical brand master (fe-v3 vector,
 // light-background variant). 3x density over the 140px display width = 420px
 // raster — crisp on retina, clean downscale elsewhere. Replaces the legacy
