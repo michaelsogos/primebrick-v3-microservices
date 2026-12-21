@@ -134,9 +134,9 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
    *   outbound_domain_whitelist — comma-separated domains, DEFAULT
    *     "primebrick.dev"; with restrict=false the gate is open ("tana libera
    *     tutti" — the ratified escape hatch).
-   * Violations throw BEFORE acceptance: no row, no provider contact, a loud
-   * error in the caller's face. (Ledgered future refinement: an audit row in
-   * status "blocked" — today the throw IS the audit surface.)
+   * Violations throw BEFORE acceptance: no provider contact, a loud error in
+   * the caller's face — AND a terminal "blocked" audit row in sender_log
+   * (T3b): the block is audit-visible without entering the dispatch lane.
    */
   private async enforceOutboundDomainPolicy(request: SendEmailRequest): Promise<void> {
     const restrictRaw = await this.readConfigValue("outbound_restrict_to_whitelist");
@@ -163,13 +163,41 @@ export class EmailService extends DomainService<SenderLogEntity & Record<string,
 
   async acceptSend(request: SendEmailRequest, actorId?: string): Promise<SendEmailResponse> {
     return runWithSession(actorSession(actorId ?? "system:herald"), async () => {
-      // the outbound domain policy fires FIRST — before acceptance, before
-      // any provider contact: a blocked send never enters the system.
-      await this.enforceOutboundDomainPolicy(request);
-      // Provider resolution at accept time — cheap indexed read, and a
-      // missing provider fails the fire visibly (transient: admin may
-      // configure it, redelivery then succeeds).
+      // Provider resolution ahead of the guard — cheap indexed read, and the
+      // audit row needs the provider uuid (NOT NULL) even for a blocked send.
       const config = await this.resolveProvider();
+      // the outbound domain policy fires FIRST — before acceptance, before
+      // any provider contact: a blocked send never enters the dispatch lane.
+      // But it DOES enter the audit surface (T3b): an auditor must see the
+      // attempt — recipients, payload, reason — in a terminal "blocked" row.
+      try {
+        await this.enforceOutboundDomainPolicy(request);
+      } catch (guardError) {
+        try {
+          // custody holds inside the audit row too: the payload is redacted
+          // by template declaration exactly like the dispatch terminal writes —
+          // a blocked ceremony send must not persist the share either.
+          const template = await this.resolveTemplate(request).catch(() => null);
+          const secretVals = template
+            ? secretValuesOf((template as { variables?: unknown }).variables, request.variables as Record<string, unknown> | undefined)
+            : [];
+          const auditedPayload = redactPayloadSecrets(request, secretVals) as unknown as Record<string, unknown>;
+          await this.svc.create({
+            entity_uuid: request.entity_uuid ?? null,
+            type: "email",
+            provider_uuid: config.uuid,
+            status: "blocked",
+            request_id: request.request_id,
+            request_payload: auditedPayload,
+            error_message: String((guardError as Error)?.message ?? guardError),
+            senders: {},
+            recipients: { to: request.to, cc: request.cc, bcc: request.bcc },
+          });
+        } catch (auditError) {
+          logger.warn(`blocked-send audit row write failed — the guard throw still stands: ${(auditError as Error)?.message}`, { tags: ["email-service"] });
+        }
+        throw guardError;
+      }
       try {
         const row = await this.svc.create({
           entity_uuid: request.entity_uuid ?? null,
