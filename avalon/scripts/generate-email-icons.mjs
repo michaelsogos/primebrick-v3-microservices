@@ -26,8 +26,8 @@ const ICONS = {
   "user-green": ["user", "#059669"],
   "fingerprint-yellow": ["fingerprint", "#eab308"],
   "file-lock-yellow": ["file-lock", "#eab308"],
-  "shield-check-indigo": ["shield-check", "#6366f1"],
-  "share-2-indigo": ["share-2", "#6366f1"],
+  "shield-check-sky": ["shield-check", "#0ea5e9"],
+  "share-2-sky": ["share-2", "#0ea5e9"],
 };
 
 const iconsDir = join(repoRoot, "node_modules", "lucide-static", "icons");
@@ -64,7 +64,7 @@ const STRIPS = {
   "band-destructive": ["#fb7185", "#dc2626", "#fb7185"],
   "band-warning": ["#fde047", "#eab308", "#fde047"],
   "band-primary": ["#0ea5e9", "#6366f1", "#0ea5e9"],
-  "band-success": ["#34d399", "#059669", null],
+  "band-success": ["#34d399", "#059669", "#34d399"],
 };
 for (const [name, [c0, c1, c2]] of Object.entries(STRIPS)) {
   const stops = c2
