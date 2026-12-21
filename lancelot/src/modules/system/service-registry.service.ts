@@ -55,6 +55,38 @@ export interface ServiceRegistryEntry {
   deleted_at?: Date | null;
 }
 
+/**
+ * Bounded retry on optimistic-concurrency conflicts (ERR01) — arch-dynamic-
+ * port-fabric R.51. Post-R.48 every brick fires `service.register` AND
+ * `service.heartbeat` in the same 30s tick, so both frames arrive nearly
+ * simultaneously and the two read-then-write sequences race on the same row:
+ * the loser fails with ERR01 (~2% of production attempts, self-healing at the
+ * next tick but pure log noise). Retrying with a fresh re-read is the
+ * canonical optimistic-concurrency pattern and the only fix that is correct
+ * cross-process: lancelot may run replicas behind the `primebrick-api` queue
+ * group, where in-process serialization cannot coordinate. The writes are
+ * convergent projections (overlapping fields carry same-brick-same-moment
+ * values), so the outcome is order-independent. Immediate retry is correct
+ * because ERR01 means the conflicting winner has already COMMITTED — the
+ * fresh re-read observes the final version of that conflict. Bounded: on the
+ * last attempt the error propagates — a persistent conflict is a real anomaly
+ * and must stay visible, never swallowed. ERR03 (row vanished) is never
+ * retried: re-writing a deleted row is pointless by construction.
+ */
+const VERSION_CONFLICT_MAX_ATTEMPTS = 5;
+
+async function withVersionConflictRetry<T>(op: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await op();
+    } catch (err) {
+      if ((err as { code?: string })?.code !== "ERR01" || attempt >= VERSION_CONFLICT_MAX_ATTEMPTS) {
+        throw err;
+      }
+    }
+  }
+}
+
 /** Write-side shape: `last_health_check_at` also accepts the `DAL_NOW`
  *  sentinel (DB-clock stamp) — read rows always carry a real `Date`. */
 export type ServiceRegistryEntryWrite = Omit<ServiceRegistryEntry, "last_health_check_at"> & {
@@ -227,32 +259,36 @@ export class ServiceRegistryService {
   }
 
   async updateByCode(code: string, row: Partial<ServiceRegistryEntryWrite>): Promise<void> {
-    const existing = await this.findByCode(code);
-    if (!existing) return;
-    // `code` is not a @Unique/@Key column — the DAL write selector must
-    // uniquely identify the row, so the update matches by uuid PK (same
-    // pattern as updateByCodeAndBaseUrl). `code` is pinned AFTER the row
-    // spread — identity is path-derived and can never be overridden by
-    // payload content (defense in depth).
-    await getDal().update(
-      ServiceRegistryEntity,
-      { ...row, code, uuid: existing.uuid, version: existing.version } as any,
-      { actor: "system" },
-    );
+    await withVersionConflictRetry(async () => {
+      const existing = await this.findByCode(code);
+      if (!existing) return;
+      // `code` is not a @Unique/@Key column — the DAL write selector must
+      // uniquely identify the row, so the update matches by uuid PK (same
+      // pattern as updateByCodeAndBaseUrl). `code` is pinned AFTER the row
+      // spread — identity is path-derived and can never be overridden by
+      // payload content (defense in depth).
+      await getDal().update(
+        ServiceRegistryEntity,
+        { ...row, code, uuid: existing.uuid, version: existing.version } as any,
+        { actor: "system" },
+      );
+    });
   }
 
   async updateByCodeAndBaseUrl(code: string, baseUrl: string, row: Partial<ServiceRegistryEntryWrite>): Promise<void> {
-    // DAL update matches by a single column. Find the row first to get its
-    // UUID, then update by UUID — composite key lookup without raw SQL.
-    const existing = await this.findByCodeAndBaseUrl(code, baseUrl);
-    if (!existing || !existing.uuid) {
-      throw new Error(`Service registry row not found for code=${code}, base_url=${baseUrl}`);
-    }
-    await getDal().update(
-      ServiceRegistryEntity,
-      { ...row, uuid: existing.uuid, version: existing.version } as any,
-      { actor: "system" },
-    );
+    await withVersionConflictRetry(async () => {
+      // DAL update matches by a single column. Find the row first to get its
+      // UUID, then update by UUID — composite key lookup without raw SQL.
+      const existing = await this.findByCodeAndBaseUrl(code, baseUrl);
+      if (!existing || !existing.uuid) {
+        throw new Error(`Service registry row not found for code=${code}, base_url=${baseUrl}`);
+      }
+      await getDal().update(
+        ServiceRegistryEntity,
+        { ...row, uuid: existing.uuid, version: existing.version } as any,
+        { actor: "system" },
+      );
+    });
   }
 
   /** Soft-deleted row lookup — for the register-restore path. */
