@@ -147,9 +147,17 @@ to zero by design, not by marketing.
 
 - **BYOK / external key import** — ratified as design (import ceremony,
   external KMS adapters behind the provider port), not yet implemented.
-- **Total-loss recovery ceremony** — the physical path exists (custodian
-  shares reconstruct the passphrase, the passphrase opens the anchor); the
-  guided recovery action is not yet in the API surface.
+- **Total-loss recovery** — IMPLEMENTED as the operator rite (2026-12-21):
+  `scripts/kms-unseal.e2e.test.mjs` IS the vault-opening tool — the operator
+  supplies custody material (`KMS_PASSPHRASE` or `KMS_SHARES` env, the wire
+  shares exactly as the ceremony emails carry them), the spec drives
+  `galahad/src/scripts/unseal-cli.ts` inside the galahad container (alive
+  even when the service cannot boot — the circular trap of total volatile
+  loss: galahad's own vault secrets are ciphertext), the anchor opens with
+  intrinsic AEAD verification, the window is republished to the rendezvous,
+  bricks are restarted and their health surfaces are measured green. A wrong
+  passphrase fails loud and publishes nothing. The guided in-API recovery
+  action remains future work — the rite is the sanctioned path today.
 - **External KMS adapters** (OpenBao/Vault-API-compatible first) — future
   work behind the provider abstraction; the internal service is the
   default implementation.
