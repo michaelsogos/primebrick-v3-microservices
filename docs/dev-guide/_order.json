@@ -4,6 +4,7 @@
     "architecture",
     "conventions",
     "adding-a-service",
+    "docker-images",
     "kms",
     "job-failure-budget",
     "email-authoring"
