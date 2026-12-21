@@ -27,14 +27,14 @@ everything enforced.
 
 | Layer | Doctrinal pin | Notes |
 |---|---|---|
-| Runtime image | `oven/bun:1.4.2-alpine` | **always with digest** (below) |
-| Image digest | `sha256:d888c0ae6c86d7866ff10c5aafdd9077b36aee6455b33dd270fb93c0dd5cef6f` | multi-arch manifest — a mutable tag without digest is a floating pin in disguise |
-| Runtime version | bun **1.4.2** | exact — never a range, never `latest` |
-| OS | Alpine Linux **3.22.5** | inherited from the runtime image; frozen transitively by the digest pin |
+| Runtime image | `oven/bun:1.5.0-alpine` | **always with digest** (below) |
+| Image digest | `sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645` | multi-arch manifest — a mutable tag without digest is a floating pin in disguise |
+| Runtime version | bun **1.5.0** | exact — never a range, never `latest` |
+| OS | Alpine Linux **3.24.4** | inherited from the runtime image; frozen transitively by the digest pin |
 | OS deps (dev stage) | `git`, `openssh-client`, `ca-certificates` | via `apk add --no-cache` |
 
-Measured versions inside the doctrinal build (2026-12-21): git **2.49.1**,
-OpenSSH **10.0p2** (OpenSSL 3.5.7), ca-certificates (Mozilla bundle).
+Measured versions inside the doctrinal build (re-measured on the 1.5.0 base, 2026-12-21): git **2.54.1**,
+OpenSSH **10.3p1** (OpenSSL 3.5.9), ca-certificates (Mozilla bundle).
 
 ### Why apk versions are documented but not exact-pinned
 
@@ -71,7 +71,7 @@ for prod builds and test runs is inside the infra network.
 | Layer | Doctrinal pin |
 |---|---|
 | Base | `node:24-bookworm-slim` (Debian 12) |
-| Runtime parity | bun copied from `oven/bun:1.4.2@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895` — **same version** as the fleet but the DEBIAN build: the alpine/musl binary does not execute on this glibc base (measured 2026-12-21: `exec: no such file or directory`). A build machine on a different runtime measures a different truth |
+| Runtime parity | bun copied from `oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8` — **same version** as the fleet but the DEBIAN build: the alpine/musl binary does not execute on this glibc base (measured 2026-12-21: `exec: no such file or directory`). A build machine on a different runtime measures a different truth |
 | Package manager | pnpm **9.15.9** via corepack |
 | OS deps | `git openssh-client ca-certificates` (apt) |
 

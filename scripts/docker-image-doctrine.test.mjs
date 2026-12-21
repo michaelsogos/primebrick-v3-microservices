@@ -38,8 +38,8 @@ const WS = resolve(US_V3, '..');
 // THE doctrinal pins — mirrored verbatim in docs/dev-guide/docker-images.mdx.
 // One upgrade procedure edits: this block, the doc, the Dockerfiles. The
 // spec enforces the three never drift apart.
-const RUNTIME_IMAGE = 'oven/bun:1.4.2-alpine';
-const RUNTIME_DIGEST = 'sha256:d888c0ae6c86d7866ff10c5aafdd9077b36aee6455b33dd270fb93c0dd5cef6f';
+const RUNTIME_IMAGE = 'oven/bun:1.5.0-alpine';
+const RUNTIME_DIGEST = 'sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645';
 const RUNTIME_PIN = `${RUNTIME_IMAGE}@${RUNTIME_DIGEST}`;
 
 // Mechanical census — never a hand-written list: a new service enters the
@@ -90,7 +90,7 @@ test('D2 — zero legacy or floating runtime pins anywhere in the platform', () 
   assert.deepEqual(offenders, [], `floating/legacy pins:\n${offenders.join('\n')}`);
 });
 
-const BUILDBOX_BUN_PIN = 'oven/bun:1.4.2@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895';
+const BUILDBOX_BUN_PIN = 'oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8';
 
 test('D3 — buildbox toolchain carries the same bun runtime as the fleet', () => {
   const bb = readFileSync(resolve(WS, 'primebrick-workspace', 'scripts', 'buildbox.Dockerfile'), 'utf8');
@@ -124,6 +124,31 @@ test('D5 — the boilerplate is the ONLY structural template (no competing dupli
   );
   const boiler = dockerfileOf('boilerplate');
   assert.ok(boiler.includes(RUNTIME_PIN), 'boilerplate must carry the doctrinal pin — clones inherit it verbatim');
+});
+
+test('D7 — live: running dev containers report the doctrinal bun version', async () => {
+  const { execFileSync } = await import('node:child_process');
+  // The version derives from the pin, never hand-written — the next upgrade
+  // edits ONE place. Containers censused from the SAME mechanical service
+  // census as D1: fleet bricks only — website (vite/node) and vault/nats/
+  // redis (infra) carry no bun by design and are not the fleet.
+  const doctrinalVersion = RUNTIME_IMAGE.replace('oven/bun:', '').replace(/-alpine$/, '');
+  const fleetContainers = SERVICES.map(s => `primebrick-${s}-dev`);
+  fleetContainers.push('primebrick-galahad'); // legacy container naming (no -dev suffix), censused in dev-stack
+  let running;
+  try {
+    running = execFileSync('docker', ['ps', '--format', '{{.Names}}'], { encoding: 'utf8' }).split('\n').map(n => n.trim());
+  } catch { return; } // no docker here — static contract still enforced
+  const names = fleetContainers.filter(c => running.includes(c));
+  if (names.length === 0) return;
+  const drift = [];
+  for (const n of names) {
+    try {
+      const v = execFileSync('docker', ['exec', n, 'bun', '--version'], { encoding: 'utf8', timeout: 15000 }).trim();
+      if (v !== doctrinalVersion) drift.push(n + ': ' + v);
+    } catch { drift.push(n + ': probe failed'); }
+  }
+  assert.deepEqual(drift, [], 'containers off-doctrine: ' + drift.join('; '));
 });
 
 test('D6 — infra custom images carry explicit version pins (never implicit latest)', () => {
