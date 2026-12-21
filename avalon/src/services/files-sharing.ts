@@ -286,11 +286,12 @@ export class FilesSharingService extends DomainService<ObjectGrantEntity & Recor
         this.svcFor(ObjectEntity as never).query<Record<string, unknown>>(null, {
           filters: [Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", g.namespace_uuid!)],
         }),
-      )) as unknown as Array<{ uuid: string; key: string; deleted_at: unknown; owner_user_uuid: string | null }>;
+      )) as unknown as Array<{ uuid: string; key: string; deleted_at: unknown; owner_user_uuid: string | null; metadata: { folder_marker?: boolean } | null }>;
       for (const obj of objects ?? []) {
         if (obj.deleted_at != null) continue;
         if (!(obj.key as string).startsWith(g.prefix!)) continue;
         if ((obj.key as string).endsWith("/")) continue; // folder markers are not files
+        if (obj.metadata?.folder_marker === true) continue; // the `.folder` marker object is the virtual-folder machinery — never a shareable file
         if (seenObjects.has(obj.uuid)) continue;
         seenObjects.add(obj.uuid);
         items.push({
