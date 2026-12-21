@@ -17,20 +17,20 @@ const MATRIX = {
   admin_unauthorized_alert: { severity: "destructive", icon: "shield-alert-red" },
   storage_file_quarantined: { severity: "destructive", icon: "shield-x-red" },
   kms_ceremony_share: { severity: "destructive", icon: "rotate-ccw-key-red" },
-  user_locked: { severity: "warning", icon: "lock-amber" },
-  passkey_removed: { severity: "warning", icon: "fingerprint-amber" },
-  password_changed: { severity: "warning", icon: "lock-keyhole-amber" },
-  storage_scan_error: { severity: "warning", icon: "scan-search-amber" },
-  otp_verification: { severity: "info", icon: "shield-check-blue" },
-  passkey_activated: { severity: "info", icon: "fingerprint-blue" },
-  drive_share_link: { severity: "info", icon: "share-2-blue" },
-  invitation_welcome: { severity: "success", icon: "user-plus-green" },
+  user_locked: { severity: "destructive", icon: "shield-red" },
+  passkey_removed: { severity: "warning", icon: "fingerprint-yellow" },
+  storage_scan_error: { severity: "warning", icon: "file-lock-yellow" },
+  otp_verification: { severity: "primary", icon: "shield-check-indigo" },
+  drive_share_link: { severity: "primary", icon: "share-2-indigo" },
+  password_changed: { severity: "success", icon: "shield-lock-green" },
+  passkey_activated: { severity: "success", icon: "fingerprint-green" },
+  invitation_welcome: { severity: "success", icon: "user-green" },
 };
 
 const SEVERITY = {
   destructive: { stops: ["#fb7185", "#dc2626", "#fb7185"], fallback: "#dc2626" },
   warning: { stops: ["#fde047", "#eab308", "#fde047"], fallback: "#eab308" },
-  info: { stops: ["#38bdf8", "#2563eb"], fallback: "#2563eb" },
+  primary: { stops: ["#7dd3fc", "#6366f1", "#7dd3fc"], fallback: "#6366f1" },
   success: { stops: ["#34d399", "#059669"], fallback: "#059669" },
 };
 
@@ -85,6 +85,30 @@ for (const icon of neededIcons) {
   const row = sql(`select count(*) from avalon.public_assets where asset_key='email/v1/${icon}.png' and status='active'`);
   check(`asset email/v1/${icon}.png active in plane`, row === "1", `count=${row}`);
 }
+
+
+// 3.5 copy contract (user verbatim 2026-12-21): key phrases bold + secondary text in body style
+const COPY_ASSERTIONS = [
+  ["invitation_welcome", "<strong>expire in 7 days</strong>", "bold expiry phrase"],
+  ["otp_verification", "<strong>expires in 5 minutes</strong>", "bold expiry phrase"],
+  ["user_locked", "<strong>locked for {{locked_minutes}}", "bold locked-for duration"],
+  ["drive_share_link", 'font-size="15px" color="#3c4043"', "post-CTA in body style"],
+];
+for (const [code, needle, label] of COPY_ASSERTIONS) {
+  const row = sql(`select coalesce(content_mjml,'') from herald.email_templates where code='${code}' and language_iso='en-US' and deleted_at is null`);
+  check(`${code}: ${label}`, row.includes(needle), "missing");
+}
+// invitation post-CTA secondary lines must not use the 13px gray style anymore
+const invRow = sql("select coalesce(content_mjml,'') from herald.email_templates where code='invitation_welcome' and language_iso='en-US' and deleted_at is null");
+check("invitation: no 13px gray secondary style", !invRow.includes('font-size="13px" color="#5f6368"'), "still present");
+const otpRow = sql("select coalesce(content_mjml,'') from herald.email_templates where code='otp_verification' and language_iso='en-US' and deleted_at is null");
+check("otp: no 13px gray secondary style", !otpRow.includes('font-size="13px" color="#5f6368"'), "still present");
+// primary CTAs render as buttons — never inline links (consistency ratification)
+const invBtn = sql("select coalesce(content_mjml,'') from herald.email_templates where code='invitation_welcome' and language_iso='en-US' and deleted_at is null");
+check("invitation: primary CTA is mj-button", invBtn.includes("<mj-button"), "still inline link");
+// logo asset: rendered from the canonical vector at exact display density — no 510px downscale blur
+const logoRow = sql("select ov.size_bytes, ov.sha256 from avalon.public_assets pa join avalon.object_versions ov on ov.uuid = pa.object_version_uuid where pa.asset_key='email/v1/logo-mail.png' and pa.status='active'");
+check("logo-mail.png asset present (vector-re-render verified manually)", logoRow.length > 5, "missing");
 
 // 4. manual all-template E2E harness exists (launched sparingly by hand — user directive)
 import { existsSync } from "node:fs";

@@ -33,7 +33,7 @@ const MOCKS: Record<string, Record<string, unknown>> = {
   },
   invitation_welcome: {
     display_name: "Mario Rossi",
-    welcome_link: "https://app.primebrick.dev/welcome/mock-e2e-token",
+    welcome_link: "https://app.primebrick.dev/welcome#token=mock-e2e-token",
   },
   kms_ceremony_share: {
     share: `MOCKSHARE${RUN}notrealcustodymaterial0000`,

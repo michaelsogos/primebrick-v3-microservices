@@ -21,14 +21,13 @@ const outDir = process.argv[2] ? resolve(process.argv[2]) : join(repoRoot, "temp
 const ICONS = {
   "shield-alert-red": ["shield-alert", "#dc2626"],
   "shield-x-red": ["shield-x", "#dc2626"],
-  "lock-amber": ["lock", "#d97706"],
-  "fingerprint-amber": ["fingerprint", "#d97706"],
-  "lock-keyhole-amber": ["lock-keyhole", "#d97706"],
-  "scan-search-amber": ["scan-search", "#d97706"],
-  "shield-check-blue": ["shield-check", "#2563eb"],
-  "fingerprint-blue": ["fingerprint", "#2563eb"],
-  "share-2-blue": ["share-2", "#2563eb"],
-  "user-plus-green": ["user-plus", "#059669"],
+  "shield-lock-green": ["shield-lock", "#059669"],
+  "fingerprint-green": ["fingerprint", "#059669"],
+  "user-green": ["user", "#059669"],
+  "fingerprint-yellow": ["fingerprint", "#eab308"],
+  "file-lock-yellow": ["file-lock", "#eab308"],
+  "shield-check-indigo": ["shield-check", "#6366f1"],
+  "share-2-indigo": ["share-2", "#6366f1"],
 };
 
 const iconsDir = join(repoRoot, "node_modules", "lucide-static", "icons");
@@ -57,4 +56,17 @@ for (const [assetName, [lucideName, hex]] of Object.entries(ICONS)) {
   done++;
   console.log(`generated ${assetName}.png (${png.length} bytes)`);
 }
+// logo-mail.png — re-rendered from the canonical brand master (fe-v3 vector,
+// light-background variant). 3x density over the 140px display width = 420px
+// raster — crisp on retina, clean downscale elsewhere. Replaces the legacy
+// 510x96 downscale-blurry PNG derived from the astro placeholder artwork.
+const logoSvgPath = resolve(repoRoot, "..", "primebrick-fe-v3", "static", "logo-full-light.svg");
+const logoSvg = readFileSync(logoSvgPath, "utf8");
+const logoPng = await sharp(Buffer.from(logoSvg), { density: 384 })
+  .resize(420, null, { kernel: "lanczos3" })
+  .png({ compressionLevel: 9, palette: false })
+  .toBuffer();
+writeFileSync(join(outDir, "logo-mail.png"), logoPng);
+console.log(`generated logo-mail.png (${logoPng.length} bytes)`);
 console.log(`done — ${done} icons in ${outDir}`);
+
