@@ -71,26 +71,66 @@ try {
   if (!admin.rows[0]) throw new Error("platform admin user missing — dev seed absent?");
   const publisherUuid = admin.rows[0].uuid;
 
+  // --withdraw=key1,key2 — operational retirement of superseded asset keys.
+  // Withdraw is the admin kill-switch: rows survive with status 'withdrawn',
+  // history never erasure. Only keys with an active asset are touched.
+  const withdrawArg = process.argv.find((a) => a.startsWith("--withdraw="));
+  if (withdrawArg) {
+    const keys = withdrawArg.slice("--withdraw=".length).split(",").filter(Boolean);
+    let withdrawn = 0;
+    for (const key of keys) {
+      const row = await pool.query(
+        `select uuid from avalon.public_assets where asset_key = $1 and status = 'active'`,
+        [key],
+      );
+      if (!row.rows[0]) {
+        console.log(`skip withdraw ${key} — no active asset`);
+        continue;
+      }
+      await publicAssetsService.withdrawAsset({ asset_uuid: row.rows[0].uuid }, publisherUuid);
+      withdrawn++;
+      console.log(`withdrawn ${key}`);
+    }
+    console.log(`done — ${withdrawn} withdrawn`);
+    await getDal().close();
+    process.exit(0);
+  }
+
+  const { createHash } = await import("node:crypto");
   const files = readdirSync(iconsDir).filter((f) => f.endsWith(".png"));
-  let published = 0, skipped = 0;
+  let published = 0, skipped = 0, updated = 0;
   for (const file of files.sort()) {
     const assetKey = `email/v1/${file}`;
+    const bytes = readFileSync(`${iconsDir}/${file}`);
+    const localSha = createHash("sha256").update(bytes).digest("hex");
     const existing = await pool.query(
-      `select count(*)::int as n from avalon.public_assets where asset_key = $1 and status = 'active'`,
+      `select pa.uuid as asset_uuid, ov.sha256 from avalon.public_assets pa
+       join avalon.object_versions ov on ov.uuid = pa.object_version_uuid
+       where pa.asset_key = $1 and pa.status = 'active'`,
       [assetKey],
     );
-    if (existing.rows[0].n > 0) {
+    if (existing.rows[0] && existing.rows[0].sha256 === localSha) {
       skipped++;
-      console.log(`skip ${assetKey} — already active in plane`);
+      console.log(`skip ${assetKey} — already active, bytes identical`);
       continue;
     }
-    const bytes = readFileSync(`${iconsDir}/${file}`);
+    if (existing.rows[0]) {
+      // bytes changed (e.g. logo re-render) — withdraw the stale asset, then
+      // publish the new version under the same key. Templates never change:
+      // the asset_key is the stable contract, the bytes are the versioned truth.
+      await publicAssetsService.withdrawAsset({ asset_uuid: existing.rows[0].asset_uuid }, publisherUuid);
+      const r = await bytepathService.ingestBytes(namespace_uuid, assetKey, bytes, org_uuid, ACTOR);
+      await publicAssetsService.publishAsset({ object_uuid: r.object_uuid, asset_key: assetKey }, publisherUuid);
+      updated++;
+      console.log(`updated ${assetKey} (${bytes.length} bytes, object ${r.object_uuid})`);
+      continue;
+    }
     const r = await bytepathService.ingestBytes(namespace_uuid, assetKey, bytes, org_uuid, ACTOR);
     await publicAssetsService.publishAsset({ object_uuid: r.object_uuid, asset_key: assetKey }, publisherUuid);
     published++;
     console.log(`published ${assetKey} (${bytes.length} bytes, object ${r.object_uuid})`);
   }
-  console.log(`done — ${published} published, ${skipped} skipped`);
+  console.log(`done — ${published} published, ${updated} updated, ${skipped} skipped`);
 } finally {
   await getDal().close();
 }
