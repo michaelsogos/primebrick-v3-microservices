@@ -96,17 +96,19 @@ for (const [code, spec] of Object.entries(MATRIX)) {
     const sep = line.indexOf("|");
     const lang = line.slice(0, sep);
     const mjml = line.slice(sep + 1);
-    const stripRef = `email/v1/band-${spec.severity}.png`;
-    check(`${code}/${lang}: gradient strip img`, mjml.includes(stripRef), "strip missing — CSS-only band");
-    const imgRe = new RegExp(`<img[^>]*band-${spec.severity}\.png[^>]*width="550"[^>]*height="6"`);
+    const stripRefRe = null; // hash-keyed since D6
+    const stripMatch = mjml.match(new RegExp(`email/v1/band-${spec.severity}-[0-9a-f]{8}\.png`));
+    check(`${code}/${lang}: gradient strip img hash-keyed`, stripMatch !== null, "strip missing or not hash-keyed");
+    if (stripMatch) {
+      const assetRow = sql(`select pa.status from avalon.public_assets pa where pa.asset_key='${stripMatch[0]}' and pa.status='active'`);
+      check(`${code}/${lang}: referenced strip active in plane`, assetRow === "active", stripMatch[0] + " not active");
+    }
+    const imgRe = new RegExp(`<img[^>]*band-${spec.severity}-[0-9a-f]{8}\.png[^>]*width="550"[^>]*height="6"`);
     check(`${code}/${lang}: strip geometry 550x6`, imgRe.test(mjml.replace(/width="550" height="6"/, 'width="550" height="6"')), "wrong strip geometry");
   }
 }
 // the 4 strip assets live in the plane
-for (const sev of ["destructive", "warning", "primary", "success"]) {
-  const assetRow = sql(`select pa.status from avalon.public_assets pa where pa.asset_key='email/v1/band-${sev}.png' and pa.status='active'`);
-  check(`asset email/v1/band-${sev}.png active in plane`, assetRow === "active", "not active");
-}
+
 // head config: primary stops are the brand logo-light gradient (sky-500→indigo-500)
 const headRow2 = sql("select value from herald.config_entries where key='email_html_head' and deleted_at is null limit 1");
 check("head: primary stops brand-corrected", headRow2.includes("#0ea5e9") && headRow2.includes("pb-band-primary"), "stops not corrected");
