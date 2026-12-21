@@ -16,9 +16,8 @@
  * (partition-maintenance-job.ts): the SAME triple retry posture —
  *   1. one attempt at boot;
  *   2. a 30s process interval — the engine may be down at boot and
- *      recover later;
- *   3. a re-arm on the `service.gateway_online` broadcast (ecosystem
- *      restart — the moment services re-register).
+ *      recover later (R.50: the gateway_online beacon is extinct —
+ *      convergence is rendezvous-by-repetition alone).
  *
  * Convergence is safe by construction: `declareSystemJobs` is delta-only
  * — a converged trigger answers `:unchanged`, so a steady-state pass is
@@ -27,7 +26,7 @@
  * Per-rule failures log loud and never abort the pass; a control-plane
  * outage surfaces as warn lines until the engine answers again.
  */
-import { logger, NatsClient, SERVICE_SUBJECTS, setProcessInterval } from "@primebrick/sdk";
+import { logger, setProcessInterval } from "@primebrick/sdk";
 import { NotificationRulesService } from "./rules.service.js";
 import { armRule } from "./arming.js";
 
@@ -79,5 +78,4 @@ export function installRuleRearmSweep(): void {
   setProcessInterval("herald-rules-rearm-retry", REARM_RETRY_MS, () => {
     void rearmAllRules("interval");
   });
-  void NatsClient.subscribe(SERVICE_SUBJECTS.GATEWAY_ONLINE, () => rearmAllRules("gateway_online"));
 }

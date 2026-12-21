@@ -2,7 +2,7 @@
  * `nimue.docs_ingest_log` — append-only log of docs-pack ingest runs.
  *
  * One row per `pullAndIngest` execution, across every trigger source
- * (`startup` | `register` | `gateway_online` | `manual` | `dev_script`).
+ * (`startup` | `register` | `interval` | `manual` | `dev_script`).
  * Powers the admin "perché, da chi, quando" ingestion history on the
  * docs-index page.
  *

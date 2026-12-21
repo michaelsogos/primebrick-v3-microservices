@@ -13,6 +13,7 @@ import {
   NatsClient,
   DOCS_PACK_CAPABILITY,
   SERVICE_SUBJECTS,
+  setProcessInterval,
   type ServiceRegisterPayload,
   type ServiceUnregisterPayload,
 } from "@primebrick/sdk";
@@ -41,12 +42,13 @@ export async function startDocsPackSubscriber(beBaseUrl: string): Promise<void> 
   });
 
   // The BE never publishes service.register (it IS the registry) — its
-  // pack is pulled at startup and re-pulled on every gateway_online
-  // broadcast (BE restart → self-healing re-ingest, hashes make it cheap).
-  await NatsClient.subscribe(SERVICE_SUBJECTS.GATEWAY_ONLINE, async () => {
-    void reindexer.pullAndIngest(beBaseUrl, "backend", "gateway_online");
-  });
+  // pack is pulled at startup and re-pulled on the 30s repetition cadence
+  // (R.50: the gateway_online beacon is extinct — convergence is
+  // rendezvous-by-repetition, and hashes make a converged pull cheap).
   void reindexer.pullAndIngest(beBaseUrl, "backend", "startup");
+  setProcessInterval("nimue-be-pack-repull", 30_000, () => {
+    void reindexer.pullAndIngest(beBaseUrl, "backend", "interval");
+  });
 
   logger.info("Subscribed to service lifecycle events for documentation packs", { tags: ["docs-pack"] });
 }

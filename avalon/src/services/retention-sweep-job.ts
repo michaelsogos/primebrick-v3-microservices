@@ -23,7 +23,7 @@
  * answers. The schedule row is user-owned after seeding: the admin governs
  * WHEN, the code owns the contract.
  */
-import { runWithSession, NatsClient, logger, makeNatsRoutes, serviceLaneVerify, declareSystemJobs, setProcessInterval, SERVICE_SUBJECTS } from "@primebrick/sdk";
+import { runWithSession, logger, makeNatsRoutes, serviceLaneVerify, declareSystemJobs, setProcessInterval } from "@primebrick/sdk";
 import { DomainService, Filter, Project, Sort, field } from "@primebrick/dal-pg";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import { ObjectEntity } from "../domain/entities/object_entity.js";
@@ -218,5 +218,4 @@ export async function mountRetentionSweepJob(): Promise<void> {
   setProcessInterval("avalon-retention-materialize-retry", ARM_RETRY_MS, () => {
     void tryDeclare("interval");
   });
-  await NatsClient.subscribe(SERVICE_SUBJECTS.GATEWAY_ONLINE, () => tryDeclare("gateway_online"));
 }

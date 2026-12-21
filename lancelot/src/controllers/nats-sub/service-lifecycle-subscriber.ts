@@ -172,10 +172,9 @@ export class ServiceLifecycleSubscriber {
     );
     logger.done("Subscribed to service.register, service.heartbeat, service.unregister, service.stale", { tags: ["nats"] });
 
-    // Announce the gateway is (back) online: every service already up
-    // re-sends service.register, so a BE restart visibly re-ingests
-    // identity/endpoints/capabilities and re-discovers OpenAPI — no polling.
-    await NatsClient.publishEphemeralLossy(SERVICE_SUBJECTS.GATEWAY_ONLINE, { at: new Date().toISOString() });
+    // No gateway_online beacon (R.50 — user-ratified extinction): bricks
+    // re-register on the 30s heartbeat cadence by themselves, so a gateway
+    // restart converges within one interval — no announcement needed.
 
     // Discover entities for services that are already online at startup.
     // This handles the case where the BE restarts while microservices are running.
