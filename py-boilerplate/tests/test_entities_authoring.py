@@ -1,0 +1,150 @@
+"""Entities-authoring migration spec — the brick declares entities as
+DECORATED CLASSES, never hand-written EntityDecl inventories.
+
+This is the doctrinal pin of the DX-parity repair: the boilerplate is the
+clone-source every external brick author copies, so its declaration form IS
+the taught developer experience. The TS reference declares entity classes
+through decorators; python declares them through `@entity` + `column()` +
+mixins — one decorated class, the canonical EntityDecl DERIVED at
+class-definition time.
+
+Migration purity criterion: the derived decl must be byte-identical in every
+fact to the hand-written inventory it replaces — column order, pg types,
+lengths, nullability, uniqueness, defaults, domain composition. Behavior is
+frozen; only the declaration form changes.
+"""
+
+import inspect
+import unittest
+
+from primebrick_dal.entity import EntityDecl
+
+
+class TestAuthoringForm(unittest.TestCase):
+    """The declaration form itself — the doctrinal pin."""
+
+    def test_entities_module_has_no_handwritten_decl_constructor(self):
+        """entities.py never calls EntityDecl(...) directly — the decl is
+        derived from the decorated class, always."""
+        import boilerplate.entities as mod
+        src = inspect.getsource(mod)
+        self.assertNotIn(
+            "EntityDecl(",
+            src,
+            "entities.py still hand-writes an EntityDecl inventory — the forbidden form",
+        )
+
+    def test_entities_are_decorated_classes(self):
+        from boilerplate.entities import ConfigEntryEntity, TestItemEntity
+        for cls in (TestItemEntity, ConfigEntryEntity):
+            self.assertTrue(inspect.isclass(cls), f"{cls} is not a class")
+            self.assertTrue(
+                hasattr(cls, "__entity_decl__"),
+                f"{cls.__name__} carries no derived __entity_decl__ — the @entity decorator is missing",
+            )
+            self.assertIsInstance(cls.__entity_decl__, EntityDecl)
+
+
+class TestDerivedDeclByteParity(unittest.TestCase):
+    """The derived decl reproduces the manual inventory fact-for-fact — the
+    migration is a pure refactoring, behavior frozen byte-level."""
+
+    def _cols(self, decl):
+        return list(decl.columns)
+
+    def test_test_item_column_order_and_facts(self):
+        from boilerplate.entities import TestItemEntity
+        decl = TestItemEntity.__entity_decl__
+        self.assertEqual(decl.entity_class, "TestItemEntity")
+        self.assertEqual(decl.table, "test_items")
+        self.assertEqual(decl.schema, "boilerplate")
+        self.assertEqual(
+            [c.name for c in self._cols(decl)],
+            ["created_at", "created_by", "updated_at", "updated_by", "version",
+             "deleted_at", "deleted_by", "uuid", "name", "note", "enabled"],
+        )
+        by = {c.name: c for c in self._cols(decl)}
+        # audit pins — stamped by the write path, never domain input
+        self.assertEqual(by["created_at"].pg_type, "timestamptz")
+        self.assertEqual(by["created_at"].audit, "created_at")
+        self.assertFalse(by["created_at"].nullable)
+        self.assertEqual(by["version"].pg_type, "int4")
+        self.assertEqual(by["version"].audit, "version")
+        # deletable — nullable by construction
+        self.assertEqual(by["deleted_at"].deletable, "deleted_at")
+        self.assertTrue(by["deleted_at"].nullable)
+        # the key — uuid-keyed, no surrogate id
+        self.assertEqual(by["uuid"].pg_type, "uuid")
+        self.assertTrue(by["uuid"].key)
+        self.assertFalse(by["uuid"].nullable)
+        # domain facts
+        self.assertEqual(by["name"].pg_type, "varchar")
+        self.assertEqual(by["name"].length, 120)
+        self.assertTrue(by["name"].unique)
+        self.assertFalse(by["name"].nullable)
+        self.assertEqual(by["note"].pg_type, "text")
+        self.assertTrue(by["note"].nullable)
+        self.assertEqual(by["enabled"].pg_type, "boolean")
+        self.assertFalse(by["enabled"].nullable)
+        self.assertEqual(by["enabled"].default_sql, "true")
+
+    def test_test_item_domain_composition(self):
+        from boilerplate.entities import TestItemEntity
+        decl = TestItemEntity.__entity_decl__
+        self.assertEqual(
+            [c.name for c in decl.domain_columns],
+            ["name", "note", "enabled"],
+        )
+
+    def test_config_entry_column_order_and_facts(self):
+        from boilerplate.entities import ConfigEntryEntity
+        decl = ConfigEntryEntity.__entity_decl__
+        self.assertEqual(decl.entity_class, "ConfigEntryEntity")
+        self.assertEqual(decl.table, "config_entries")
+        self.assertEqual(decl.schema, "boilerplate")
+        self.assertEqual(
+            [c.name for c in self._cols(decl)],
+            ["created_at", "created_by", "updated_at", "updated_by", "version",
+             "deleted_at", "deleted_by", "uuid", "key", "value", "type",
+             "type_config", "label_key", "description_key", "reserved", "group_key"],
+        )
+        by = {c.name: c for c in self._cols(decl)}
+        self.assertEqual(by["key"].length, 100)
+        self.assertTrue(by["key"].unique)
+        self.assertFalse(by["key"].nullable)
+        self.assertEqual(by["type"].length, 50)
+        self.assertEqual(by["type"].default_sql, "'string'")
+        self.assertTrue(by["value"].nullable)
+        self.assertEqual(by["type_config"].pg_type, "text")
+        self.assertEqual(by["label_key"].length, 100)
+        self.assertTrue(by["label_key"].nullable)
+        self.assertEqual(by["reserved"].pg_type, "boolean")
+        self.assertEqual(by["reserved"].default_sql, "false")
+        self.assertTrue(by["group_key"].nullable)
+
+    def test_config_entry_domain_composition(self):
+        from boilerplate.entities import ConfigEntryEntity
+        decl = ConfigEntryEntity.__entity_decl__
+        self.assertEqual(
+            [c.name for c in decl.domain_columns],
+            ["key", "value", "type", "type_config", "label_key", "description_key",
+             "reserved", "group_key"],
+        )
+
+    def test_module_exports_stay_compatible(self):
+        """TEST_ITEM_DECL / CONFIG_ENTRY_DECL / ENTITY_REGISTRY keep existing —
+        consumers never rewire; the objects ARE the derived decls."""
+        from boilerplate.entities import (
+            CONFIG_ENTRY_DECL,
+            ENTITY_REGISTRY,
+            TEST_ITEM_DECL,
+            ConfigEntryEntity,
+            TestItemEntity,
+        )
+        self.assertIs(TEST_ITEM_DECL, TestItemEntity.__entity_decl__)
+        self.assertIs(CONFIG_ENTRY_DECL, ConfigEntryEntity.__entity_decl__)
+        self.assertEqual(ENTITY_REGISTRY, [TEST_ITEM_DECL, CONFIG_ENTRY_DECL])
+
+
+if __name__ == "__main__":
+    unittest.main()
