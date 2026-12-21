@@ -75,8 +75,13 @@ for (const [name, [c0, c1, c2]] of Object.entries(STRIPS)) {
     .resize(1100, 12, { kernel: "nearest" })
     .png({ compressionLevel: 9, palette: false })
     .toBuffer();
-  writeFileSync(join(outDir, `${name}.png`), stripPng);
-  console.log(`generated ${name}.png (${stripPng.length} bytes)`);
+  // content-bound key (D6): the published plane is immutable and email client
+  // caches are URL-keyed. Bytes never rotate under a stable key; the hash IS
+  // the key. Template references are rewritten by the migration generator.
+  const { createHash } = await import("node:crypto");
+  const sha8 = createHash("sha256").update(stripPng).digest("hex").slice(0, 8);
+  writeFileSync(join(outDir, `${name}-${sha8}.png`), stripPng);
+  console.log(`generated ${name}-${sha8}.png (${stripPng.length} bytes)`);
 }
 
 // logo-mail.png — re-rendered from the canonical brand master (fe-v3 vector,
