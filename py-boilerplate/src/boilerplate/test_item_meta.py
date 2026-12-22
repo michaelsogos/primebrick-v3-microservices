@@ -41,6 +41,13 @@ TEST_ITEM_META = with_column_constraints(
             # every query flag OFF — ciphertext carries no query power. Never
             # displayed in lists by default: pure record-sheet surface.
             {"key": "secret_note", "label_key": _f("secret_note"), "type": "text", "order": 40, "default_visible": False},
+            # secret_code — the HOT counterpart (W-FLE.5): declared exactly like
+            # a plain column. The merge injects the class facts (secured/hot) and
+            # — because hot — keeps every query flag ON: the RAM query index is
+            # the query plane, the column is filterable/sortable/searchable like
+            # any plaintext column. The end-user contrast with secret_note IS
+            # the doctrine: query power is a declaration, never a data shape.
+            {"key": "secret_code", "label_key": _f("secret_code"), "type": "text", "order": 50, "default_visible": False},
             # updated_at is NOT declared — auto-derived like every other entity:
             # audited + canonical band order, toggleable in the picker.
         ],
