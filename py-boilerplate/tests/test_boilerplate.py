@@ -63,16 +63,17 @@ class TestBoilerplateWiring(unittest.TestCase):
     def test_meta_fragment_targets_entity_and_namespace(self):
         from boilerplate.service_routes import BOILERPLATE_ENTITY_DECLS
 
-        decl = next((d for d in BOILERPLATE_ENTITY_DECLS if d["entity_name"] == "test_item"), None)
+        decl = next((d for d in BOILERPLATE_ENTITY_DECLS if d.entity_name == "test_item"), None)
         self.assertIsNotNone(decl, "test_item declaration missing")
-        meta = decl["meta"]
+        meta = decl.meta
         # entities_ns is the namespace ROOT — mirror of the TS testItemMeta:
         # the FE composes `boilerplate.entities.*` from it, never a deeper path.
         self.assertEqual(meta.get("entities_ns"), "boilerplate")
         keys = [c["key"] for c in meta.get("columns", [])]
-        # declared columns lead; audit/soft-delete columns are auto-derived
-        # by the merge machinery, never hand-written in the fragment.
-        self.assertEqual(keys[:3], ["name", "note", "enabled"])
+        # declared columns lead (W-META.1: secret_note authored, the merge
+        # composes); audit/soft-delete columns are auto-derived by the merge
+        # machinery, never hand-written in the fragment.
+        self.assertEqual(keys[:4], ["name", "note", "enabled", "secret_note"])
 
     def test_route_handler_carries_openapi_with_entity_and_action_paths(self):
         from boilerplate.service_routes import build_route_handler
