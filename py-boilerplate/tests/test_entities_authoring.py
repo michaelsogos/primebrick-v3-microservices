@@ -61,7 +61,7 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertEqual(
             [c.name for c in self._cols(decl)],
             ["created_at", "created_by", "updated_at", "updated_by", "version",
-             "deleted_at", "deleted_by", "uuid", "name", "note", "enabled"],
+             "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note"],
         )
         by = {c.name: c for c in self._cols(decl)}
         # audit pins — stamped by the write path, never domain input
@@ -87,13 +87,19 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertEqual(by["enabled"].pg_type, "boolean")
         self.assertFalse(by["enabled"].nullable)
         self.assertEqual(by["enabled"].default_sql, "true")
+        # the FLE demonstration field (W-FLE.3, user-ratified option A): cold
+        # secured — ciphertext-only in the _pii extension, never query power.
+        self.assertEqual(by["secret_note"].pg_type, "text")
+        self.assertTrue(by["secret_note"].nullable)
+        self.assertTrue(by["secret_note"].field_secured)
+        self.assertFalse(by["secret_note"].secured_hot)
 
     def test_test_item_domain_composition(self):
         from boilerplate.entities import TestItemEntity
         decl = TestItemEntity.__entity_decl__
         self.assertEqual(
             [c.name for c in decl.domain_columns],
-            ["name", "note", "enabled"],
+            ["name", "note", "enabled", "secret_note"],
         )
 
     def test_config_entry_column_order_and_facts(self):
