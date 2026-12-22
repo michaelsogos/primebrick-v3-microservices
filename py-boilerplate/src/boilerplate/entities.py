@@ -35,6 +35,14 @@ class TestItemEntity(Auditable, Deletable):
     # divergence from the TS boilerplate mirror (which carries no secured
     # field): they converge when the TS template gains its own demonstration.
     secret_note: str | None = column(nullable=True, field_secured=True)
+    # FLE query-plane demonstration field (W-FLE.5): the HOT counterpart of
+    # secret_note — same ciphertext-at-rest physics, but the RAM query index
+    # carries plaintext-equivalent query power in the owner process: filter,
+    # sort and search answer over ciphertext. The end-user contrast is the
+    # doctrine made tangible: secret_note keeps refusing every query
+    # reference typed, secret_code answers them — the declaration is the
+    # only difference.
+    secret_code: str | None = column(nullable=True, field_secured=True, secured_hot=True)
 
 
 @entity("config_entries", schema="boilerplate")

@@ -64,9 +64,13 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # anonymized_at — the FLE privacy-erasure marker auto-derived for
             # every secured-carrying entity (piece 7.5, reference insertion
             # order: appended at the end, additive like the TS migrations).
+            # W-FLE.5 intentional evolution (disclosed): secret_code joins the
+            # inventory — the HOT query-plane counterpart of secret_note,
+            # declared in the class before the auto-derived marker (domain
+            # declaration order preserved, the marker stays terminal).
             ["created_at", "created_by", "updated_at", "updated_by", "version",
              "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note",
-             "anonymized_at"],
+             "secret_code", "anonymized_at"],
         )
         by = {c.name: c for c in self._cols(decl)}
         # audit pins — stamped by the write path, never domain input
@@ -98,6 +102,13 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertTrue(by["secret_note"].nullable)
         self.assertTrue(by["secret_note"].field_secured)
         self.assertFalse(by["secret_note"].secured_hot)
+        # the HOT query-plane demonstration field (W-FLE.5): same ciphertext
+        # physics as its cold sibling — the hot fact is the ONLY difference,
+        # and it is a declaration fact, never a physical shape
+        self.assertEqual(by["secret_code"].pg_type, "text")
+        self.assertTrue(by["secret_code"].nullable)
+        self.assertTrue(by["secret_code"].field_secured)
+        self.assertTrue(by["secret_code"].secured_hot)
         # the auto-derived erasure marker (W-DERIV.1) — system-owned,
         # write-once, nullable: null means never erased
         self.assertEqual(by["anonymized_at"].pg_type, "timestamptz")
@@ -110,7 +121,7 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         decl = TestItemEntity.__entity_decl__
         self.assertEqual(
             [c.name for c in decl.domain_columns],
-            ["name", "note", "enabled", "secret_note"],
+            ["name", "note", "enabled", "secret_note", "secret_code"],
         )
 
     def test_config_entry_column_order_and_facts(self):
