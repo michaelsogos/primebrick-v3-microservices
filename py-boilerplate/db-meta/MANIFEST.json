@@ -1,14 +1,15 @@
 {
  "version": 1,
  "key_id": "dev-python-bricks",
- "issued_at": "2026-12-21T10:42:52.640596Z",
+ "issued_at": "2026-12-22T09:54:12.555927Z",
  "patches": {
   "20261215000000_boilerplate_infra": "a4c04c176728032bdae8ae57bd4248423886871105b725dbf974563488dd3f24",
   "20261215000001_create_boilerplate_config_entries_boilerplate_test_items": "1575cd7b8b20b2fe0ce176556ec97cd78f49c1a786725f08c9bc29fac85ff573",
   "20261215900000_seed_boilerplate_config": "c249ff3bb5d2e70e95ddb02b400a20abf96c436156a7db3636f6f532f4e5fd5b",
   "20261215910000_seed_boilerplate_translations": "d32a735b38441b8e3afc7b51aeacc610c233dfd7fb511072ec0effe980b931a7",
   "20261219910000_seed_boilerplate_rpc_demo_translations": "9574ec5b8243cdda529b1526db927e167fe1f7003df221c3dd7bb368920c9e15",
-  "20261221000000_fix_service_base_url_docker_topology": "5aa37a0e26915a0c5720dc92c8c6d07862bff303fa86b3095f389729d346b933"
+  "20261221000000_fix_service_base_url_docker_topology": "5aa37a0e26915a0c5720dc92c8c6d07862bff303fa86b3095f389729d346b933",
+  "20261223000000_fle_secured_test_items": "0fdc214acaa2b81bb6e8d422a559f8e962e3a5d793a071bf359be36df72b18c2"
  },
- "signature": "oCAE+Dssh/hySMJ+2+XM7pkoPUhkqYEhN6RB/Ajn9mg188hRtDtPG0Z05rHa7WK5qD588WhxzOe0xIaUg6ZRDQ=="
+ "signature": "P8mBNeSIF/3wK1tMPGYXssmOaBATq1FroHV4JXS2/++0YLedpEyw6/Nh3teINN560mZApVo5JoU0+au5TY7xCQ=="
 }

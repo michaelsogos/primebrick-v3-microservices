@@ -28,6 +28,13 @@ class TestItemEntity(Auditable, Deletable):
     name: str = column(length=120, nullable=False, unique=True)
     note: str | None = column(nullable=True)
     enabled: bool = column(nullable=False, default_sql="true")
+    # FLE demonstration field (W-FLE.3, user-ratified option A 2026-12-23):
+    # the canonical living example of a born-secured column for every python
+    # brick author — physically absent from the base table, ciphertext-only
+    # in test_items_pii, key per-row in boilerplate.crypto_keys. Documented
+    # divergence from the TS boilerplate mirror (which carries no secured
+    # field): they converge when the TS template gains its own demonstration.
+    secret_note: str | None = column(nullable=True, field_secured=True)
 
 
 @entity("config_entries", schema="boilerplate")

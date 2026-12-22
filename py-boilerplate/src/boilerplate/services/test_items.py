@@ -17,7 +17,7 @@ import asyncio
 
 from primebrick_dal.entity_service import make_entity_service
 
-from ..dal import dal_pool
+from ..dal import dal_pool, mesh_custody
 from ..entities import TEST_ITEM_DECL
 from ..test_item_meta import TEST_ITEM_META
 
@@ -42,6 +42,11 @@ def _entity_service():
             entity=TEST_ITEM_DECL,
             meta=TEST_ITEM_META,
             actor=lambda: ACTOR,
+            # FLE custody port (W-FLE.3) — the same singleton the boot syncs
+            # fill; constructed I/O-free here, fail-closed until the first
+            # mesh sync succeeds. Entities without secured columns never
+            # consult it (zero-cost presence).
+            fle_custody=mesh_custody(),
         )
     return _svc
 
