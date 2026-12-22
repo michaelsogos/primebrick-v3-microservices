@@ -39,7 +39,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
       "cryptography==51.0.1" \
       "tzdata==2026.6" \
       "openpyxl==3.1.5" \
-      "et-xmlfile==2.0.0"
+      "et-xmlfile==2.0.0" \
+      "redis==8.2.1"
 
 # Product libraries + brick sources. PROD seam: a deploy step vendors the
 # library source trees into the build context (libs/ carries only a

@@ -29,7 +29,7 @@ from .adapters import (  # noqa: E402
     ConfigRepositoryAdapter,
     HealthCheckAdapter,
 )
-from .dal import OWNED_SCHEMAS, dal_close, dal_pool, db_banner, init_dal  # noqa: E402
+from .dal import OWNED_SCHEMAS, dal_close, dal_pool, db_banner, init_dal, sync_boilerplate_mesh  # noqa: E402
 from .db_migrations import MigrationEngineAdapter  # noqa: E402
 from .fe_build import build_fe_assets  # noqa: E402
 from .nav_declaration import BOILERPLATE_NAV  # noqa: E402
@@ -79,7 +79,12 @@ async def main() -> None:
             "patches_dir": str(Path.cwd() / "db-meta" / "patches"),
         },
         db_banner=db_banner,
-        on_ready=None,
+        on_ready=sync_boilerplate_mesh,
+        # FLE mesh wiring (W-FLE.3): the factory subscribes the rotation hints
+        # and re-invokes this port on each — metadata-only, never material on
+        # the bus. The custody port itself threads into entity services at
+        # composition time (services/test_items.py), constructed I/O-free.
+        mesh_sync_port=sync_boilerplate_mesh,
     )
 
     # stay alive — the service serves until the dev-stack (or the operator)
