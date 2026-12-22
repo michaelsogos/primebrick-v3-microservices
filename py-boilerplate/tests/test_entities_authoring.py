@@ -60,8 +60,13 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertEqual(decl.schema, "boilerplate")
         self.assertEqual(
             [c.name for c in self._cols(decl)],
+            # W-DERIV.1 intentional evolution (disclosed): the inventory gains
+            # anonymized_at — the FLE privacy-erasure marker auto-derived for
+            # every secured-carrying entity (piece 7.5, reference insertion
+            # order: appended at the end, additive like the TS migrations).
             ["created_at", "created_by", "updated_at", "updated_by", "version",
-             "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note"],
+             "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note",
+             "anonymized_at"],
         )
         by = {c.name: c for c in self._cols(decl)}
         # audit pins — stamped by the write path, never domain input
@@ -93,6 +98,12 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertTrue(by["secret_note"].nullable)
         self.assertTrue(by["secret_note"].field_secured)
         self.assertFalse(by["secret_note"].secured_hot)
+        # the auto-derived erasure marker (W-DERIV.1) — system-owned,
+        # write-once, nullable: null means never erased
+        self.assertEqual(by["anonymized_at"].pg_type, "timestamptz")
+        self.assertTrue(by["anonymized_at"].nullable)
+        self.assertTrue(by["anonymized_at"].write_once)
+        self.assertEqual(by["anonymized_at"].js_type, "instant")
 
     def test_test_item_domain_composition(self):
         from boilerplate.entities import TestItemEntity
