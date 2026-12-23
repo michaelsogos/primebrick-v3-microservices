@@ -29,11 +29,14 @@
     "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/blaise --artifact us-blaise-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out ."
   },
   "dependencies": {
+    "@myriaddreamin/typst-ts-node-compiler": "0.7.0",
+    "@myriaddreamin/typst-ts-node-compiler-linux-x64-musl": "0.7.0",
     "@primebrick/dal-pg": "workspace:*",
     "@primebrick/sdk": "workspace:*",
     "dotenv": "18.0.8",
     "pg": "8.23.1",
-    "reflect-metadata": "0.2.2"
+    "reflect-metadata": "0.2.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "24.13.3",

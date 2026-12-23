@@ -1,0 +1,158 @@
+/**
+ * generation-worker — the persistent-queue drain that renders documents.
+ *
+ * Zero-instance by construction (ratifica): the work is ROWS in
+ * blaise.generation_requests, never memory. The sweeper is only an
+ * accelerator — correctness lives in the status machine
+ * queued → taken → done | failed, with attempts-capped retries.
+ *
+ * Render pipeline per request:
+ *   1. re-read the template SOURCE from avalon at render time (never the
+ *      build artifact — an edit deposited in avalon goes live without any
+ *      restart; during the post-edit scan window the serving gate defends
+ *      the last clean truth and the retry absorbs the wait)
+ *   2. compile with typst — payload passed as ONE JSON string in sys.inputs,
+ *      the template decides what to render, never the brick
+ *   3. PDF/A-2b by default (compliance conservation format; tagged PDF is
+ *      the compiler's baseline accessibility, always on)
+ *   4. deposit the bytes in the brick's own drive under generated/ — the
+ *      staging truth; delivery into the USER's drive is the user-context
+ *      write surface (T4, ledgered), never faked here
+ *   5. generation_logs records the byte-truth (object identity, sha of the
+ *      template rendered, duration) — the audit chain a compliance artifact
+ *      must carry
+ */
+import { DomainService, Filter, field, Project } from "@primebrick/dal-pg";
+import { logger, runWithSession, extJsonStringify } from "@primebrick/sdk";
+import { NodeCompiler, PdfStandard } from "@myriaddreamin/typst-ts-node-compiler";
+import { createHash } from "node:crypto";
+import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } from "../domain/entities/registry.js";
+import { actorSession, entityActor } from "../db/entity-repo.js";
+import type { AvalonFileClient } from "./avalon-file-client.js";
+
+const MACHINE_ACTOR = "system:blaise";
+const MAX_ATTEMPTS = 5;
+const SWEEP_BATCH = 5;
+
+export class GenerationWorkerService extends DomainService<GenerationRequestEntity & Record<string, unknown>> {
+  private readonly compiler = NodeCompiler.create();
+
+  constructor(private readonly files: AvalonFileClient) {
+    super({
+      entity: GenerationRequestEntity,
+      actor: entityActor,
+      list: { searchableKeys: [], filterableKeys: new Set() },
+    });
+  }
+
+  /** Accept a generation trigger: persist the row (taken-charge semantics —
+   *  the ack means durably queued, never executed) then kick the sweeper
+   *  asynchronously. Returns the request uuid for correlation. */
+  async accept(templateCode: string, payload: Record<string, unknown>, requesterUserUuid: string | null, actorId?: string): Promise<string> {
+    return runWithSession(actorSession(actorId ?? MACHINE_ACTOR), async () => {
+      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string }>(null, {
+        filters: [
+          Filter.fieldValue(field(DocumentTemplateEntity, "code"), "=", templateCode),
+          Filter.fieldValue(field(DocumentTemplateEntity, "enabled"), "=", true),
+        ],
+        throwIfNotFound: false,
+      });
+      if (!template) throw new Error(`unknown or disabled template: ${templateCode}`);
+      const row = await this.svc.create({
+        template_uuid: template.uuid,
+        requester_user_uuid: requesterUserUuid,
+        payload,
+        status: "queued",
+        attempts: 0,
+      } as never);
+      const uuid = (row as { uuid: string }).uuid;
+      setImmediate(() => {
+        void this.sweep().catch((error) => logger.warn(`sweep kick failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
+      });
+      return uuid;
+    });
+  }
+
+  /** Drain queued work. Idempotent and safe under concurrency of one: the
+   *  status flip to `taken` is the claim. Stale-taken reclaim is deliberately
+   *  absent in T3 — the attempts cap bounds the damage, the audit shows the
+   *  truth. */
+  async sweep(): Promise<void> {
+    return runWithSession(actorSession(MACHINE_ACTOR), async () => {
+      const queued = (await this.svc.query<GenerationRequestEntity>(null, {
+        filters: [Filter.fieldValue(field(GenerationRequestEntity, "status"), "=", "queued")],
+      })) as unknown as Array<{ uuid: string; template_uuid?: string; payload: Record<string, unknown>; attempts: number; version: number | bigint }>;
+      for (const row of queued.slice(0, SWEEP_BATCH)) {
+        await this.processOne(row).catch(async (error) => {
+          logger.warn(`generation ${row.uuid} failed: ${error?.message ?? error}`, { tags: ["generation-worker"] });
+        });
+      }
+    });
+  }
+
+  private async processOne(row: { uuid: string; template_uuid?: string; payload: Record<string, unknown>; attempts: number; version: number | bigint }): Promise<void> {
+    const started = Date.now();
+    // Optimistic-lock chaining (dal doctrine: version is always the
+    // caller-observed value): the claim carries the version read in the
+    // sweep query, every later write chains the version the PREVIOUS write
+    // returned — the row is never written blind.
+    const claimed = (await this.svc.update(row.uuid, { version: BigInt(row.version), status: "taken", taken_at: new Date(), attempts: row.attempts + 1 } as never)) as { version: number | bigint };
+    const chainVersion = (): { version: bigint } => ({ version: BigInt(claimed.version) });
+    try {
+      if (!row.template_uuid) throw new Error("generation request carries no template_uuid");
+      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string; source_object_uuid?: string; source_sha256?: string; code: string }>(
+        [
+          Project.field(field(DocumentTemplateEntity, "uuid")),
+          Project.field(field(DocumentTemplateEntity, "source_object_uuid")),
+          Project.field(field(DocumentTemplateEntity, "source_sha256")),
+          Project.field(field(DocumentTemplateEntity, "code")),
+        ],
+        { filters: [Filter.fieldValue(field(DocumentTemplateEntity, "uuid"), "=", row.template_uuid)], throwIfNotFound: false },
+      );
+      if (!template?.source_object_uuid) throw new Error(`template ${row.template_uuid} carries no deposited source`);
+      const sourceBytes = await this.files.downloadBytes(template.source_object_uuid);
+      const source = sourceBytes.toString("utf8");
+      const pdf = this.compiler.pdf(
+        { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}) } },
+        { pdfStandard: PdfStandard.A_2b },
+      );
+      const pdfBytes = Buffer.from(pdf);
+      const uploaded = await this.files.uploadBytes(`generated/${row.uuid}.pdf`, pdfBytes, "application/pdf");
+      const duration = Date.now() - started;
+      await this.svcFor(GenerationLogEntity as never).create({
+        request_uuid: row.uuid,
+        template_uuid: row.template_uuid,
+        // The sha of the bytes ACTUALLY rendered — never the boot-time row
+        // sha: after an avalon edit the two diverge by design, and the audit
+        // chain must witness which source produced THIS document.
+        template_sha256: createHash("sha256").update(sourceBytes).digest("hex"),
+        output_object_uuid: uploaded.object_uuid,
+        delivery_channel: "brick-drive-staging",
+        delivery_state: "staged",
+        bytes: BigInt(pdfBytes.length),
+        duration_ms: duration,
+      } as never);
+      await this.svc.update(row.uuid, { ...chainVersion(), status: "done", finished_at: new Date() } as never);
+      logger.info(`generation ${row.uuid} done: ${pdfBytes.length} bytes PDF/A-2b in ${duration}ms → ${uploaded.object_uuid}`, { tags: ["generation-worker"] });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const attempts = row.attempts + 1;
+      const terminal = attempts >= MAX_ATTEMPTS;
+      await this.svc.update(row.uuid, {
+        ...chainVersion(),
+        status: terminal ? "failed" : "queued",
+        error: message.slice(0, 500),
+      } as never);
+      await this.svcFor(GenerationLogEntity as never).create({
+        request_uuid: row.uuid,
+        template_uuid: row.template_uuid,
+        delivery_state: "error",
+        duration_ms: Date.now() - started,
+        error: message.slice(0, 1000),
+      } as never);
+      if (!terminal) {
+        logger.debug(`generation ${row.uuid} requeued (attempt ${attempts}/${MAX_ATTEMPTS}): ${message}`, { tags: ["generation-worker"] });
+      }
+    }
+  }
+}

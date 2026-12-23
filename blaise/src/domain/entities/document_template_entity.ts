@@ -35,6 +35,9 @@ export class DocumentTemplateEntity extends Deletable(Auditable(EntityBase)) imp
   @Column({ pgType: "uuid", nullable: true })
   source_object_uuid?: UUID;
 
+  @Column({ length: 64, nullable: true })
+  source_sha256?: string;
+
   @Column({ pgType: "boolean", nullable: false, defaultSql: "true" })
   enabled!: boolean;
 }

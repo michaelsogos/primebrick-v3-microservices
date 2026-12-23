@@ -44,6 +44,7 @@
     "blaise"
   ],
   "i18n_key_ref_exempt": [
-    "20261116900000_seed_blaise_config.sql"
+    "20261223141000_seed_blaise_config.sql",
+    "20261223152000_seed_avalon_base_url.sql"
   ]
 }

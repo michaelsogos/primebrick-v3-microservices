@@ -20,6 +20,13 @@ import {
 import { blaiseRouteHandler } from "./service-routes.js";
 import { BLAISE_NAV } from "./nav-declaration.js";
 import { BLAISE_EVENTS } from "./events-declaration.js";
+import { makeAvalonFileClient } from "./services/avalon-file-client.js";
+import { BlaiseConfigService } from "./services/blaise-config.js";
+import { TemplateSyncService } from "./services/template-sync.js";
+import { GenerationWorkerService } from "./services/generation-worker.js";
+import { subscribeToGenerateDocument } from "./controllers/nats-sub/generate-document.js";
+import { actorSession } from "./db/entity-repo.js";
+import { runWithSession } from "@primebrick/sdk";
 
 async function main(): Promise<void> {
 
@@ -94,8 +101,34 @@ async function main(): Promise<void> {
     endpoints: {},
 
     onReady: async () => {
-      // Wire NATS subscribers (controllers/nats-sub/), config holders and
-      // cron jobs here — see emailsender/job-handler for the patterns.
+      // Boot order is the ratified flow: createMicroservice ran REGISTER
+      // first (step 7 of the factory), so the brick EXISTS in the mesh when
+      // the template deposit runs here (step 10). Synchronous per ratifica —
+      // a renderer without its templates is a broken brick: deposit failure
+      // fails the boot visibly, never degrades silently.
+      await runWithSession(actorSession("system:blaise"), async () => {
+        const config = new BlaiseConfigService();
+        const avalonBaseUrl = await config.configValue("avalon_base_url");
+        if (!avalonBaseUrl) {
+          throw new Error("avalon_base_url missing in blaise.config_entries — the brick cannot reach its own drive without the peer endpoint");
+        }
+        const files = makeAvalonFileClient(avalonBaseUrl);
+        const templateSync = new TemplateSyncService(files);
+        const deposited = await templateSync.depositAtBoot();
+        logger.info(`template boot deposit complete: ${deposited} artifact(s) uploaded`, { tags: ["blaise-boot"] });
+
+        const worker = new GenerationWorkerService(files);
+        await subscribeToGenerateDocument((request, actorId) =>
+          worker.accept(request.template_code, request.payload, request.requester_user_uuid ?? null, actorId),
+        );
+        // Sweeper cadence — the backstop for retries and anything the
+        // kick-on-accept missed (restart mid-flight, requeued rows). Work is
+        // rows, never memory: the interval is an accelerator, not correctness.
+        setInterval(() => {
+          void worker.sweep().catch(() => {});
+        }, 30_000);
+        await worker.sweep();
+      });
     },
   });
 }

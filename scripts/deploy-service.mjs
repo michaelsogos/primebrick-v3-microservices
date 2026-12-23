@@ -41,6 +41,7 @@ const DEPLOY_CONTEXT_ENTRIES = [
   "db-meta",
   "scripts",
   "docs",
+  "templates",
   "THIRD-PARTY-NOTICES.md",
   "licensing-manifest.json",
   "licensing-sbom.spdx.json",

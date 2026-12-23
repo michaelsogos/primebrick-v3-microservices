@@ -1,13 +1,15 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-23T12:21:22.603Z",
+  "key_id": "dev-micha",
+  "issued_at": "2026-12-23T14:36:23.858Z",
   "patches": {
     "20261223130000_blaise_infra": "2ada6982e195f01913a11c9f3d51f2c3782a7819f7b1a0cbff7dcddf7cb65833",
     "20261223131000_create_blaise_config_entries_blaise_document_templates_blaise_generation": "681a9c6fc19069542ba2cb148695b0b265015b781e21e896c6db094dbdad71c9",
     "20261223141000_seed_blaise_config": "8d5c81226e4c11b35f96179f52e41c3eeb79426bc15c5854f419aff253dbe195",
     "20261223142000_seed_blaise_translations": "f7df61250342e92f5eb77def3f7046c284a37f7ba4699be6bf967fd815e80a66",
-    "20261223150000_audit_snapshot": "a5350ef9b349553df7b3bfe25ac3a438a7b7650be9dd20232b714f5ff5a21199"
+    "20261223150000_audit_snapshot": "a5350ef9b349553df7b3bfe25ac3a438a7b7650be9dd20232b714f5ff5a21199",
+    "20261223151000_addcols_blaise_document_templates": "b576f4d26236bf8a3c132ac2385daaf44b8e067286acdcffc6621d12868531e1",
+    "20261223152000_seed_avalon_base_url": "a31406230ce9f12decf340c871c3e17a132fa2c5fd1863fd70c81a3983a89181"
   },
-  "signature": "JZIZojodG+7rSyFkay6rzyyHCqr/1WtU8D6Q7HN5T6DZQ/NYD3+l2HrUK7ZAjh/rYu5Q6gGy18JtRKVd9+yCDg=="
+  "signature": "yoX7CB+SnAXARAbAVEtQ4tYGcC9Ox/v2mpw5YBhibWPTnS8+9yeDYiBKUdyp4JdKV4YPDBi8pMnNxhQAsb5TDg=="
 }

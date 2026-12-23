@@ -1,14 +1,24 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-23T12:12:37.397Z",
-  "onlyInEntityTables": [
-    "blaise.config_entries",
-    "blaise.document_templates",
-    "blaise.generation_requests",
-    "blaise.generation_logs",
-    "blaise.sequences",
-    "blaise.sequence_counters"
-  ],
+  "generatedAt": "2026-12-23T14:35:14.748Z",
+  "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
-  "tables": {}
+  "tables": {
+    "blaise.document_templates": {
+      "onlyInEntityColumns": [
+        "source_sha256"
+      ],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    }
+  }
 }
