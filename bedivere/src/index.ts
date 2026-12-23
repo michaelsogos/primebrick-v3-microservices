@@ -61,7 +61,9 @@ async function main(): Promise<void> {
       patchesDir: join(process.cwd(), "db-meta", "patches"),
       entityRegistry: [...ENTITY_REGISTRY],
       allowedTrust:
-        process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
+        process.env.NODE_ENV === "production" && process.env.PRIMEBRICK_MIGRATION_TRUST !== "dev"
+          ? ["release"]
+          : ["dev", "release"],
     },
 
     // Shared system job — the SDK mounts `bedivere.partition_maintenance`
