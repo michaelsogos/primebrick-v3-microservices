@@ -18,7 +18,7 @@ import { NatsClient, SERVICE_SUBJECTS, makeNatsRequestRoute, serviceLaneVerify, 
 import { ServiceRegistryService } from "../../modules/system/service-registry.service.js";
 import { TranslationsService } from "../../modules/system/translations.service.js";
 import { validateNavDeclaration } from "../../modules/module-nav-meta.js";
-import { validateEventsDeclaration, validateCallablesDeclaration, validateEntitiesDeclaration, validateFieldsecurityDeclaration } from "@primebrick/sdk";
+import { validateEventsDeclaration, validateCallablesDeclaration, validateEntitiesDeclaration, validateFieldsecurityDeclaration, effectiveModuleCode } from "@primebrick/sdk";
 import { entityRegistry } from "../../modules/mcp/tools/entity-registry.js";
 import { discoverEntitiesFromService } from "../../modules/mcp/tools/openapi-discovery.js";
 import { serviceEventsBus } from "../../modules/proxy/service-events-bus.js";
@@ -291,7 +291,10 @@ export class ServiceLifecycleSubscriber {
     const routes = (raw as Record<string, unknown>)["routes"];
     if (!Array.isArray(routes)) return null;
 
-    const ns = payload.code.toLowerCase();
+    // Translation scope is module surface: a lane instance reads its root
+    // module's translation schema, never a lane-suffixed one — the same
+    // effectiveModuleCode algebra the nav-contract validation applies.
+    const ns = effectiveModuleCode(payload.code.toLowerCase(), payload.part_of).toLowerCase();
     const comps: { label_key: string; plural_key: string; kind: "list" | "dict"; entity: string }[] = [];
     for (const rawRoute of routes) {
       if (!rawRoute || typeof rawRoute !== "object" || Array.isArray(rawRoute)) continue;
@@ -394,6 +397,15 @@ export class ServiceLifecycleSubscriber {
     const rows = await this.repo.findAll();
     for (const row of rows) {
       if (row.code === payload.code) continue;
+      // Rooted lane family (lane-instancing doctrine, same rule as the
+      // service-code gate): a lane instance IS the artifact that owns the
+      // schema — `<base>_<lane>` shares the ownership of `<base>` by
+      // construction, exactly like a second instance of the same code.
+      // The underscore boundary is the ownership proof: `avalon_drivex`
+      // is avalon's own family, `avalonx` never is.
+      const sameFamily =
+        row.code.startsWith(`${payload.code}_`) || payload.code.startsWith(`${row.code}_`);
+      if (sameFamily) continue;
       const hit = (row.schemas ?? []).find((s) => claimedSet.has(s));
       if (hit) {
         return `SCHEMA_OWNERSHIP_CONFLICT: schema '${hit}' is already claimed by service '${row.code}' (${row.base_url}, status=${row.status})`;
