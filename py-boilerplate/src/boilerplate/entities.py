@@ -43,6 +43,16 @@ class TestItemEntity(Auditable, Deletable):
     # reference typed, secret_code answers them — the declaration is the
     # only difference.
     secret_code: str | None = column(nullable=True, field_secured=True, secured_hot=True)
+    # @ReasonOf demonstration binding (W-RSN.1) — the canonical living example
+    # of a transition-reason column: it physically carries the WHY of the
+    # row's deletion/undeletion, constrained by the companion vocabulary the
+    # mandate graph computes per destination state. Mirror of the reference
+    # decorator-derived `{field}_reason` column (entity-decorators.ts): one
+    # declaration drives the write-path enforcement (evaluate_reason_mandates)
+    # and the in-statement stamping (resolve_reason_sets) — auto-nulled when
+    # the watched field transitions without a riding reason, so a live row
+    # never carries a stale WHY.
+    deleted_at_reason: str | None = column(length=100, nullable=True, reason_of="deleted_at")
 
 
 @entity("config_entries", schema="boilerplate")
