@@ -8,7 +8,7 @@
  * route handler).
  */
 
-import { parseDocsPackPayload, type DocsPackPayload } from "@primebrick/sdk";
+import { parseDocsPackPayload, type DocsPackPayload, extJsonParse } from "@primebrick/sdk";
 import { NotFoundError } from "../../http/api-errors.js";
 
 interface BunGlobLike {
@@ -46,7 +46,7 @@ export class DocsPackService {
     }
     // parseDocsPackPayload strict-checks schema/bytes as numbers —
     // extJsonParse bigint-ifies them and would reject a valid pack.
-    const manifest = JSON.parse(await manifestFile.text());
+    const manifest = extJsonParse(await manifestFile.text());
     const glob = new bun.Glob("**/*");
     const files: { path: string; content: string }[] = [];
     for await (const rel of glob.scan({ cwd: docsDir, onlyFiles: true })) {

@@ -25,6 +25,7 @@
  * CAPTURE_BASELINE=1 writes fixtures/welcome-migration-baseline.json.
  */
 
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -108,7 +109,7 @@ async function post(path: string, body: unknown): Promise<{ status: number; body
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: typeof body === "string" ? body : JSON.stringify(body),
+    body: typeof body === "string" ? body : extJsonStringify(body),
     signal: AbortSignal.timeout(15_000),
   });
   return { status: res.status, body: await res.text() };
@@ -120,8 +121,24 @@ async function cleanRateLimitKeys(): Promise<void> {
   for (const k of keys) await redisClient.sendCommand(["DEL", String(k)]);
 }
 
+
+// Golden recordings are comparison data, not wire data: ext-json revives
+// integer tokens as bigint, while the live probes read fetch's number-typed
+// statuses. Normalize the recording back to numbers at load — exact for the
+// small integers (HTTP statuses) a recording can carry.
+function recordingNumbers(v: unknown): unknown {
+  if (typeof v === "bigint") return Number(v);
+  if (Array.isArray(v)) return v.map(recordingNumbers);
+  if (v !== null && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v)) out[k] = recordingNumbers((v as Record<string, unknown>)[k]);
+    return out;
+  }
+  return v;
+}
+
 function loadFixture(): GoldenFixture {
-  return JSON.parse(readFileSync(FIXTURE_PATH, "utf-8")) as GoldenFixture;
+  return recordingNumbers(extJsonParse(readFileSync(FIXTURE_PATH, "utf-8"))) as GoldenFixture;
 }
 
 // ─── CAPTURE MODE ────────────────────────────────────────────────────────────
@@ -135,7 +152,7 @@ describe.skipIf(!CAPTURE)("capture mode — golden baseline", () => {
       endpoints[p.key] = { status: r.status, body: r.body };
     }
     mkdirSync(dirname(FIXTURE_PATH), { recursive: true });
-    writeFileSync(FIXTURE_PATH, JSON.stringify({ captured_at: new Date().toISOString(), endpoints }, null, 2));
+    writeFileSync(FIXTURE_PATH, extJsonStringify({ captured_at: new Date().toISOString(), endpoints }, 2));
     console.log(`captured ${Object.keys(endpoints).length} probes → ${FIXTURE_PATH}`);
     expect(existsSync(FIXTURE_PATH)).toBe(true);
   }, 90_000);
@@ -223,7 +240,7 @@ describe.skipIf(CAPTURE)("contract 5 — malformed body", () => {
       signal: AbortSignal.timeout(15_000),
     });
     expect(res.status).toBe(400);
-    const body = JSON.parse(await res.text()) as Record<string, unknown>;
+    const body = extJsonParse(await res.text()) as Record<string, unknown>;
     expect(body.type).toBe("https://primebrick.io/errors/VALIDATION_ERROR");
     expect(body.internal_code).toBe("VALIDATION_ERROR");
     expect(body.instance).toBe("/api/v1/auth/welcome/verify");

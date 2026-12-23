@@ -33,7 +33,7 @@
  *   deployments, replace it with a shared store (Redis). Flagged in the plan.
  */
 
-import { extJsonStringify, logger } from "@primebrick/sdk";
+import { extJsonStringify, logger, extJsonParse } from "@primebrick/sdk";
 
 import { getAuthConfig } from "../config.js";
 import { CasdoorService } from "./casdoor.service.js";
@@ -427,7 +427,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     }
 
     const cookie = response.headers.get("set-cookie") ?? "";
-    const options = await response.json();
+    const options = extJsonParse(await response.text());
 
     // R18: never forward the embedded user-existence oracle — substitute a
     // well-formed fake ceremony and preserve the true reason in auth_events.
@@ -493,7 +493,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
         Origin: origin,
         Accept: "application/json",
       },
-      body: JSON.stringify(credential),
+      body: extJsonStringify(credential),
       hostOverride: browserHost,
     });
 
@@ -505,7 +505,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    const data = (await response.json()) as {
+    const data = (extJsonParse(await response.text())) as {
       status: string;
       data?: string | { required?: boolean };
       msg?: string;
@@ -738,7 +738,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     }
 
     const cookie = response.headers.get("set-cookie") ?? "";
-    const options = await response.json();
+    const options = extJsonParse(await response.text());
 
 
     const nonce = await stashCasdoorSession(cookie);
@@ -793,7 +793,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
         Accept: "application/json",
         Authorization: `Bearer ${accessToken}`,
       },
-      body: JSON.stringify(credential),
+      body: extJsonStringify(credential),
       hostOverride: browserHost,
     });
 
@@ -805,7 +805,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    const data = (await response.json()) as { status: string; msg?: string };
+    const data = (extJsonParse(await response.text())) as { status: string; msg?: string };
     if (data.status !== "ok") {
       throw new ApiError(
         "/errors/webauthn-enrollment-failed",
@@ -1288,7 +1288,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    const data = (await response.json()) as {
+    const data = (extJsonParse(await response.text())) as {
       access_token: string;
       refresh_token?: string;
       expires_in: number;
@@ -1356,7 +1356,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    const data = (await response.json()) as {
+    const data = (extJsonParse(await response.text())) as {
       access_token: string;
       refresh_token?: string;
       expires_in: number;
@@ -1388,7 +1388,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     const parts = token.split(".");
     const encodedPayload = parts[1];
     const rawPayload = Buffer.from(encodedPayload, "base64").toString("utf-8");
-    return JSON.parse(rawPayload);
+    return extJsonParse(rawPayload);
   }
 
   private extractRoles(claims: Record<string, any>): Array<{ name: string }> {
@@ -1411,7 +1411,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     let code = "webauthn_ceremony_failed";
 
     try {
-      const json = JSON.parse(errorText);
+      const json = extJsonParse<{ msg?: string; error?: string; error_description?: string }>(errorText);
       detail = json.msg || json.error || json.error_description || detail;
       // Detect "no credentials" case (signin begin for a user with no passkey)
       if (
