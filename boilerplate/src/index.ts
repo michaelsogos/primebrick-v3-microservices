@@ -53,6 +53,7 @@ async function main(): Promise<void> {
     serviceDisplayName: "Boilerplate Service",
     serviceDescription:
       "Clone-source template for new microservices — rename <boilerplate> with your service code",
+    labelKey: "boilerplate.module.name",
     icon: "package",
     iconType: "icon",
 
@@ -83,8 +84,17 @@ async function main(): Promise<void> {
       pool: () => getDal().getPool(),
       patchesDir: join(process.cwd(), "db-meta", "patches"),
       entityRegistry: [...ENTITY_REGISTRY],
+      // Container is production-shaped (NODE_ENV=production) yet migrates
+      // the shared DEV database whose patches are dev-signed. The dev-stack
+      // docker entry declares the dev posture explicitly via
+      // PRIMEBRICK_MIGRATION_TRUST=dev; absence keeps the safe release-only
+      // default under production. Boot-construction env — same class as
+      // DATABASE_URL, unreadable from config_entries by construction (trust
+      // is needed before the db can be read at all). Pattern: blaise/chancellor.
       allowedTrust:
-        process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
+        process.env.NODE_ENV === "production" && process.env.PRIMEBRICK_MIGRATION_TRUST !== "dev"
+          ? ["release"]
+          : ["dev", "release"],
     },
 
     // Shared system job — the SDK mounts `boilerplate.partition_maintenance`
