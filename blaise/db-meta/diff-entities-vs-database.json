@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-23T14:35:14.748Z",
+  "onlyInEntityTables": [],
+  "onlyInDatabaseTables": [],
+  "tables": {
+    "blaise.document_templates": {
+      "onlyInEntityColumns": [
+        "source_sha256"
+      ],
+      "onlyInDatabaseColumns": [],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    }
+  }
+}

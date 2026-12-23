@@ -1,0 +1,100 @@
+---
+title: Document templates
+description: List, search and manage all document templates.
+entity: document_template
+---
+
+List, search and manage all document templates.
+
+Each row shows the Code, the Language, the Name, the Description, plus the status flags Enabled.
+
+The page is visible with the `access.system.blaise.document_templates` grant.
+
+## Pages routes
+
+- `/system/blaise/document_templates` — List, search and manage all document templates. *(this page)*
+- `/system/blaise/document_templates/create` — Create a new document template.
+
+## What you can do here
+
+### How to create a new document template
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Code**, **Language**, **Name**, **Enabled**, **variables**.
+3. Click **Save** — the new document template is created.
+
+### How to delete a document template
+1. Open the row actions menu on the document template and click **Delete**.
+2. Confirm the deletion in the dialog — the document template is soft-deleted and can be restored.
+
+### How to restore a deleted document template
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the document template and click **Restore**.
+3. Confirm in the dialog — the document template is active again.
+
+### How to view the change history of a document template
+1. Open the row actions menu on the document template and click **Audit history**.
+2. The version history of the document template will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Code** | yes | yes | yes |  |
+| **Language** | yes | yes | yes |  |
+| **Name** | yes | yes | yes |  |
+| **Description** | yes | yes | yes |  |
+| **Enabled** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **variables** | no | yes | yes |  |
+| **source object uuid** | no | yes | yes |  |
+| **source sha256** | no | yes | yes |  |
+
+- The Code column is shown by default and can be sorted and filtered.
+- The Language column is shown by default and can be sorted and filtered.
+- The Name column is shown by default and can be sorted and filtered.
+- The Description column is shown by default and can be sorted and filtered.
+- The Enabled column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The variables column is hidden by default and can be sorted and filtered.
+- The source object uuid column is hidden by default and can be sorted and filtered.
+- The source sha256 column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `_authenticated_admin` | Creates a new document template | no |
+| **update** | DISABLED | `_authenticated_admin` | Opens the document template for editing | no |
+| **delete** | ENABLED | `_authenticated_admin` | Marks the document template as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `_authenticated_admin` | Brings a soft-deleted document template back | no |
+| **purge** | DISABLED | — | Removes the document template forever | no |
+| **audit history** | ENABLED | `_authenticated_admin` | Shows the change history of the document template | no |
+
+- Creating a new document template is available on this page — the create action opens the create form in the same tab and it requires the `_authenticated_admin` permission.
+- Editing a document template is not available on this page — if enabled, it would require the `_authenticated_admin` permission.
+- Soft-deleting a document template is available on this page — marks the document template as deleted but keeps it so it can be restored and it requires the `_authenticated_admin` permission.
+- Restoring a soft-deleted document template is available on this page — brings a soft-deleted document template back and it requires the `_authenticated_admin` permission.
+- Permanently deleting a document template is not available on this page — no permission is declared for it on document templates.
+- Viewing the change history of a document template is available on this page — every document template keeps a full version history and it requires the `_authenticated_admin` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `_authenticated_admin` | Marks the selected document templates as deleted | no |
+| **restore** | ENABLED | `_authenticated_admin` | Restores the selected document templates | no |
+| **duplicate** | DISABLED | — | Duplicates the selected document templates | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected document templates is available on this page — marks the selected document templates as deleted and it requires the `_authenticated_admin` permission.
+- Restoring the selected document templates is available on this page — restores the selected document templates and it requires the `_authenticated_admin` permission.
+- Duplicating the selected document templates is not available on this page — no permission is declared for it on document templates.
+- Exporting the list is not available on this page — no permission is declared for it on document templates.
+
+## Doc references
+
+- [Document Templates Create](/docs/user-guide/generated/document_templates-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+
