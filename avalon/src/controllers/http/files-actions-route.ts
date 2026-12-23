@@ -159,6 +159,11 @@ export const filesActionRoutes: RpcRoute[] = [
     path: "/api/v1/actions/files_download_init",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "download",
+      cta: { translation_key: "avalon.files.download", icon: "download" },
+    },
     openapi: {
       summary: "Mint a download ticket for an owned object",
       description:
@@ -177,6 +182,12 @@ export const filesActionRoutes: RpcRoute[] = [
     path: "/api/v1/actions/files_delete",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "delete",
+      crud_action: "delete.single",
+      cta: { translation_key: "avalon.files.delete", icon: "trash-2", color: "destructive" },
+    },
     openapi: {
       summary: "Delete an owned object",
       description:
