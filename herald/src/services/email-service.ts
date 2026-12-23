@@ -1,5 +1,5 @@
 import Handlebars from "handlebars";
-import { logger, runWithSession, NatsClient, ValidationError } from "@primebrick/sdk";
+import { logger, runWithSession, NatsClient, ValidationError, extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import { BrevoClient, type BrevoEmailRequest } from "../providers/brevo.js";
 import type { SendEmailRequest, SendEmailResponse } from "../controllers/nats-sub/types.js";
 import { ProviderEntity, EmailTemplateEntity, EmailTemplateSectionEntity, SenderLogEntity, ConfigEntryEntity } from "../domain/entities/registry.js";
@@ -69,7 +69,7 @@ function secretValuesOf(variablesDecl: unknown, renderVariables: Record<string, 
 }
 function redactPayloadSecrets<T>(payload: T, secretValues: string[]): T {
   if (secretValues.length === 0 || !payload || typeof payload !== "object") return payload;
-  const clone = JSON.parse(JSON.stringify(payload)) as Record<string, unknown>;
+  const clone = extJsonParse(extJsonStringify(payload)) as Record<string, unknown>;
   if (clone.variables && typeof clone.variables === "object") {
     const variables = { ...(clone.variables as Record<string, unknown>) };
     for (const [k, v] of Object.entries(variables)) {

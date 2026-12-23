@@ -4,9 +4,9 @@
  * the outcome of each as JSON. Bootstraps exactly like index.ts (initDal +
  * mesh sync) so the measurement is the production code path, never a mock.
  */
-import { createRedisClient } from "@primebrick/sdk";
-import { initDal, syncHeraldMesh } from "../db/dal.js";
-import { EmailService } from "../services/email-service.js";
+import { createRedisClient, extJsonStringify } from "@primebrick/sdk";
+import { initDal, syncHeraldMesh } from "../src/db/dal.js";
+import { EmailService } from "../src/services/email-service.js";
 
 await createRedisClient("redis://redis:6379");
 await initDal();
@@ -31,5 +31,5 @@ for (const [label, addr] of [
     results[label] = String((err as Error)?.message ?? err).slice(0, 200);
   }
 }
-console.log("PROBE-RESULTS " + JSON.stringify(results));
+console.log("PROBE-RESULTS " + extJsonStringify(results));
 process.exit(0);

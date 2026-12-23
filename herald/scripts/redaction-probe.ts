@@ -1,8 +1,8 @@
 /** redaction-probe — drives the REAL EmailService with a ceremony-shaped send
  *  carrying a probe secret, prints the terminal outcome. Bootstraps like index.ts. */
 import { createRedisClient } from "@primebrick/sdk";
-import { initDal, syncHeraldMesh } from "../db/dal.js";
-import { EmailService } from "../services/email-service.js";
+import { initDal, syncHeraldMesh } from "../src/db/dal.js";
+import { EmailService } from "../src/services/email-service.js";
 await createRedisClient("redis://redis:6379");
 await initDal();
 await syncHeraldMesh();

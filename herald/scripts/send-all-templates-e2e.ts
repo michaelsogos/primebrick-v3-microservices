@@ -12,8 +12,8 @@
  *    docker exec primebrick-herald-dev bun src/scripts/send-all-templates-e2e.ts
  */
 import { createRedisClient } from "@primebrick/sdk";
-import { initDal, syncHeraldMesh } from "../db/dal.js";
-import { EmailService } from "../services/email-service.js";
+import { initDal, syncHeraldMesh } from "../src/db/dal.js";
+import { EmailService } from "../src/services/email-service.js";
 
 const PAUSE_MS = 2500;
 const RUN = Date.now().toString(36);

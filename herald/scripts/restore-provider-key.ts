@@ -10,8 +10,8 @@
  * it — the ratchet-of-doom. User re-supplied the live key in chat.
  */
 import { createRedisClient } from "@primebrick/sdk";
-import { initDal, syncHeraldMesh, getDal, openSecuredFieldForService } from "../db/dal.js";
-import { ProviderEntity } from "../domain/entities/provider_entity.js";
+import { initDal, syncHeraldMesh, getDal, openSecuredFieldForService } from "../src/db/dal.js";
+import { ProviderEntity } from "../src/domain/entities/provider_entity.js";
 
 const plaintext = process.env.BREVO_KEY_RESTORE;
 if (!plaintext) throw new Error("BREVO_KEY_RESTORE env required");
