@@ -33,6 +33,9 @@ const uploadInitSchema = z.object({
   object_uuid: z.string().uuid().optional(),
 });
 const objectUuidSchema = z.object({ object_uuid: z.string().uuid() });
+const bulkItemsSchema = z.object({
+  items: z.array(z.object({ uuid: z.string().uuid(), version: z.union([z.string(), z.number()]).nullish() })).min(1).max(200),
+});
 const versionUuidSchema = z.object({ version_uuid: z.string().uuid() });
 const grantSchema = z.object({
   object_uuid: z.string().uuid().optional(),
@@ -123,6 +126,11 @@ export const filesActionRoutes: RpcRoute[] = [
     path: "/api/v1/actions/files_create_folder",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "new_folder",
+      cta: { translation_key: "avalon.files.new_folder", icon: "folder-plus", placement: "bulk" },
+    },
     openapi: {
       summary: "Create an empty folder",
       description:
@@ -141,6 +149,12 @@ export const filesActionRoutes: RpcRoute[] = [
     path: "/api/v1/actions/files_upload_init",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "upload",
+      crud_action: "create.single",
+      cta: { translation_key: "avalon.files.upload", icon: "upload" },
+    },
     openapi: {
       summary: "Mint an upload ticket inside the personal space",
       description:
@@ -179,7 +193,7 @@ export const filesActionRoutes: RpcRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/v1/actions/files_delete",
+    path: "/api/v1/actions/files_delete/:uuid",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
     entity_op: {
@@ -191,7 +205,26 @@ export const filesActionRoutes: RpcRoute[] = [
     openapi: {
       summary: "Delete an owned object",
       description:
-        "Owner-scoped soft delete. Byte lifecycle (purge, retention windows) is the object-lifecycle lane's perimeter, never reimplemented here.",
+        "Owner-scoped soft delete. Byte lifecycle (purge, retention windows) is the object-lifecycle lane's perimeter, never reimplemented here. The object identity rides the :uuid path segment — the governed entity-op dispatch fills it from the row uid and sends no body; direct RPC callers may still pass object_uuid in the body.",
+      tags: ["files"],
+    },
+    body: (raw) => (raw ?? {}) as { object_uuid?: string },
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const objectUuid = ctx.params.uuid ?? (ctx.body as { object_uuid?: string }).object_uuid;
+      if (!objectUuid) throw new Error("files_delete: object identity missing — :uuid path segment or object_uuid body field required");
+      return filesBrowserService.deleteObject(userUuid, ctx.user?.org_uuid ?? null, objectUuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_delete",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Delete an owned object (body form)",
+      description:
+        "Compat alias of files_delete/:uuid for direct RPC callers passing object_uuid in the body — carries no entity_op binding: the governed machine dispatch goes through the templated path.",
       tags: ["files"],
     },
     body: (raw) => objectUuidSchema.parse(raw),
@@ -199,6 +232,40 @@ export const filesActionRoutes: RpcRoute[] = [
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
       return filesBrowserService.deleteObject(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_delete_bulk",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "delete_bulk",
+      crud_action: "delete.bulk",
+      cta: { translation_key: "avalon.files.delete", icon: "trash-2", color: "destructive" },
+    },
+    openapi: {
+      summary: "Delete a batch of owned objects",
+      description:
+        "Owner-scoped soft delete applied per object inside one request — the bulk counterpart of files_delete, same enforcement per row. Partial outcomes surface per-uuid so the consumer can report exactly what failed.",
+      tags: ["files"],
+    },
+    body: (raw) => bulkItemsSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof bulkItemsSchema>;
+      const failures: { object_uuid: string; error: string }[] = [];
+      let deleted = 0;
+      for (const objectUuid of input.items.map((it) => it.uuid)) {
+        try {
+          await filesBrowserService.deleteObject(userUuid, ctx.user?.org_uuid ?? null, objectUuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+          deleted += 1;
+        } catch (err) {
+          failures.push({ object_uuid: objectUuid, error: err instanceof Error ? err.message : "delete failed" });
+        }
+      }
+      return { deleted, failures };
     },
   },
   {
@@ -242,6 +309,11 @@ export const filesActionRoutes: RpcRoute[] = [
     path: "/api/v1/actions/files_grant",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "share",
+      cta: { translation_key: "avalon.files.share.open", icon: "share-2" },
+    },
     openapi: {
       summary: "Grant rights on a file or folder to a user, org, or team",
       description:
