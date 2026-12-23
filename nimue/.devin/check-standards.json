@@ -53,6 +53,7 @@
     "nimue"
   ],
   "i18n_key_ref_exempt": [
-    "0002_seed_config.sql"
+    "0002_seed_config.sql",
+    "20261219160000_config_container_shaped.sql"
   ]
 }
