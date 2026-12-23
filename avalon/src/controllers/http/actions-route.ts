@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import type { RpcRoute } from "@primebrick/sdk";
-import { Permission, logger } from "@primebrick/sdk";
+import { Permission, logger, currentServiceCode } from "@primebrick/sdk";
 import { bytepathService, BytepathError } from "../../services/bytepath.js";
 import { filesSharingService } from "../../services/files-sharing.js";
 
@@ -44,7 +44,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
       const ownerUserUuid = ctx.user?.id && !ctx.user?.isSystem ? ctx.user.id : null;
       const r = await bytepathService.initUpload(ctx.body as z.infer<typeof uploadInitSchema>, actor, ctx.user?.org_uuid ?? null, ownerUserUuid, ctx.user?.team_uuids ?? []);
       return {
-        upload_url: `/svc/avalon/api/v1/actions/upload_object?ticket=${r.ticket}`,
+        upload_url: `/svc/${currentServiceCode()}/api/v1/actions/upload_object?ticket=${r.ticket}`,
         ticket: r.ticket,
         expires_at: r.expires_at.toISOString(),
       };
@@ -94,7 +94,7 @@ export const bytepathActionRoutes: RpcRoute[] = [
       const input = ctx.body as z.infer<typeof downloadInitSchema>;
       const r = await bytepathService.initDownload(input.object_uuid, actor, orgUuid, undefined, ctx.user?.team_uuids ?? []);
       return {
-        download_url: `/svc/avalon/api/v1/actions/download_object?ticket=${r.ticket}`,
+        download_url: `/svc/${currentServiceCode()}/api/v1/actions/download_object?ticket=${r.ticket}`,
         ticket: r.ticket,
         expires_at: r.expires_at.toISOString(),
       };

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-20T19:13:28.894Z",
+  "issued_at": "2026-12-23T19:40:48.561Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -42,6 +42,7 @@
     "20261219231500_seed_vault_personal_nav_translation": "b2054a154ee8aa0e7f1e06b731173472a4c84d18e265fb75ec02bc6154bcc42e",
     "20261220100000_seed_vault_lock_timeout": "02c243002e3ed25c7509c931735f43730ae89c78aea3d31a64f37d8dd95db4bc",
     "20261220183639_create_avalon_share_links": "a06b18840628dbf59648bcacb0d85a0b5055ef95ffbe1b3f00d95e5f899a7f53",
+    "20261223120000_scan_l3_always_on": "51e484ad502658ea67009b45d465b1abeac47378615699d218de8ccaf41c583e",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b",
@@ -59,7 +60,8 @@
     "20270120090000_object_grants_prefix_inheritance": "bb77b54ec35c26eb53bbb60335d56abae2752530dd77dcf907031c498bf4acf7",
     "20270120100000_quota_retention_policies": "e745966b484a8d8e4f61089140f047a412b0f11b2d4e95af8dd53d7b30d89cc6",
     "20270120110000_seed_share_translations": "5e54d414d76960ef62b9a6490f52129014ed30eb43a05e7284a6be6ccc842bce",
-    "20270120120000_object_grants_grantee_team_vocabulary": "192d1a9218c0585313d5742c625e730a47113c6398042bf0058c9fc921e882ab"
+    "20270120120000_object_grants_grantee_team_vocabulary": "192d1a9218c0585313d5742c625e730a47113c6398042bf0058c9fc921e882ab",
+    "20270123090000_seed_file_entity_translations": "ef9215e7211c87543647e432c847c14c5f79c50c70d7330df12abf337aeb1796"
   },
-  "signature": "rPZ2tMvvL6EwTKErxP0ebH/04pnypP54Xp6nk1JOMuBPOvX7ZTqezK91V2abMMDIAM9DyPihD5E3o+jj7FzXDQ=="
+  "signature": "6Uc/SSpGK/wOUQsYD87BPaOxsEq/ls6gQyWjsO6gGmx+Mud4M47sw5yLPlEIXndiQGtxRkA2vbwEXCc8PizCAg=="
 }

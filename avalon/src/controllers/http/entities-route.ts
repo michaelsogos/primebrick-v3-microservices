@@ -42,6 +42,7 @@ import {
   notificationRuleMeta,
   s3CredentialMeta,
   multipartUploadMeta,
+  fileMeta,
   vaultEntryMeta,
 } from "../../modules/catalog/metas.js";
 
@@ -354,6 +355,23 @@ export const avalonEntityDecls: EntityRouteDecl[] = [
       // write_vault_entry action (s3_credential precedent, user-ratified
       // D-V3-1); retention-purge governance is future work, and a naked
       // delete of a live revision would be a footgun with no safety shape.
+    },
+  },
+
+  {
+    entityName: "file",
+    spec: { tag: "files", label: "file" },
+    service: new ObjectsService() as unknown as EntityServiceLike,
+    meta: fileMeta,
+    schemas: { createBody: entityBody, updateBody: entityBody },
+    // META+OPERATIONS surface by construction: only the meta endpoint
+    // registers. The explorer rows are the bytepath projection (mixed
+    // folder/file, prefix-scoped, version-joined) — never plain entity
+    // CRUD; the write ops dispatch through the entity_op-declared RPC
+    // routes (files_delete claims delete.single). No list/get/create/
+    // update/delete/restore permissions — those endpoints do not exist.
+    permissions: {
+      meta: [Permission.AUTHENTICATED_USER],
     },
   },
 ];

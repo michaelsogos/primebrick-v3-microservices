@@ -98,12 +98,21 @@ not documentation:
 
   ```
   MSYS_NO_PATHCONV=1 docker run --rm \
+    --network primebrick-infra-net \
+    -e DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick \
     -v <brick-repo>:/app:rw \
     -v <workspace>/primebrick-v3-sdk-py/src:/libs/sdk/src:ro \
     -v <workspace>/primebrick-v3-dal-py/src:/libs/dal/src:ro \
     -v <workspace>/primebrick-v3-core-py/src:/libs/core/src:ro \
     primebrick-py-boilerplate:dev python -m unittest discover /app/tests
   ```
+
+  The infra network and `DATABASE_URL` are not optional: the end-user
+  specs boot the brick in-process — they reach postgres, nats and redis
+  through the dev-stack network, exactly like the deployed container
+  does. When the dev container itself is already running, the equivalent
+  shortcut is `MSYS_NO_PATHCONV=1 docker exec primebrick-py-boilerplate \
+  python -m unittest discover -s /app/tests`.
 
 - **Citizenship spec** — parametric, lives in the workspace; measures the
   brick LIVE on the dev stack: health, OpenAPI paths, exact registry row,

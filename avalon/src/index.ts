@@ -132,6 +132,15 @@ async function main(): Promise<void> {
       // boots or the first publish would drop. Workqueue retention = exact
       // work-item semantics (the message evaporates on first ack).
       await NatsClient.ensureStream("AVSCAN", ["avscan.scan.>"], { retention: "workqueue" });
+      // Lane-instancing concession (drive R7.1f, user-ratified D1 2026-12-23):
+      // a lane instance (PRIMEBRICK_LANE set) never mounts queue-grouped NATS
+      // work — the subjects and durable names below are hardcoded fleet-wide,
+      // so a lane consumer would steal work items from the shared instance
+      // non-deterministically (same queue group = random distribution). HTTP
+      // serving — the lane instance's whole purpose — is unaffected. When a
+      // lane ever needs to exercise these paths, the doctrine grows
+      // (lane-suffixed subjects), a decision deferred to that day.
+      if (!process.env.PRIMEBRICK_LANE) {
       // S-QUOTA+RETENTION — the drive version-retention system job: durable
       // callable + chancellor materialize (maintenance-plan machinery).
       await mountRetentionSweepJob();
@@ -173,6 +182,7 @@ async function main(): Promise<void> {
           await writeback.recordAttemptFailure(facts as never);
         },
       });
+      } // end PRIMEBRICK_LANE queue-grouped-work gate
 
     },
   });

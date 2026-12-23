@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "primebrick-bedivere",
+  "version": "3.6.6",
+  "capabilities": [
+    "security_detection",
+    "anomaly_custody"
+  ],
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24"
+  },
+  "scripts": {
+    "predev": "pnpm check:standards && pnpm check:types",
+    "version:auto": "node ../scripts/version-sync.mjs",
+    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm db:check && pnpm generate:docs && pnpm generate:licenses",
+    "dev": "node ../scripts/dev-hot.mjs",
+    "db:migrate": "bun scripts/database-patch-apply.ts",
+    "build": "tsc",
+    "prestart": "pnpm run build",
+    "start": "bun dist/index.js",
+    "test": "pnpm check:standards && pnpm docs:check && bun test",
+    "test:watch": "bun test --watch",
+    "generate:docs": "bun src/index.ts --emit-docs",
+    "docs:check": "bun src/index.ts --emit-docs --check",
+    "check:standards": "bun ../../primebrick-v3-sdk/tools/check-standards.ts src",
+    "check:types": "tsc --noEmit",
+    "db:check": "bun scripts/database-patch-check.ts",
+    "db:meta:compare": "bun scripts/database-patch-compare.ts",
+    "deploy": "node ../scripts/deploy-service.mjs bedivere",
+    "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/bedivere --artifact us-bedivere-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out ."
+  },
+  "dependencies": {
+    "@primebrick/dal-pg": "workspace:*",
+    "@primebrick/sdk": "workspace:*",
+    "dotenv": "18.0.8",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "@types/pg": "8.23.1",
+    "bun-types": "1.4.5",
+    "typescript": "6.0.3"
+  }
+}

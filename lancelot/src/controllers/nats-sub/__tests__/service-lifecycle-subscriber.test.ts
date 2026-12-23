@@ -300,6 +300,28 @@ describe("ServiceLifecycleSubscriber", () => {
       expect(err).toContain('service code "scheduler" does not match pkg_name "primebrick-job"');
     });
 
+    it("rooted lane extension: code === derived + _suffix → accepted", () => {
+      const sub = new ServiceLifecycleSubscriber();
+      const err = (sub as any).checkServiceCodeIntegrity({
+        ...makeRegisterPayload(),
+        code: "job_drivex",
+        pkg_name: "primebrick-job",
+      });
+      expect(err).toBeNull();
+    });
+
+    it("letter-sharing non-rooted codes stay rejected (avalonx-class)", () => {
+      const sub = new ServiceLifecycleSubscriber();
+      for (const code of ["jobx", "job2", "jo", "xjob"]) {
+        const err = (sub as any).checkServiceCodeIntegrity({
+          ...makeRegisterPayload(),
+          code,
+          pkg_name: "primebrick-job",
+        });
+        expect(err).toContain(`service code "${code}" does not match pkg_name "primebrick-job"`);
+      }
+    });
+
     it("code_source=override → any valid code accepted", () => {
       const sub = new ServiceLifecycleSubscriber();
       const err = (sub as any).checkServiceCodeIntegrity({

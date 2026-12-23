@@ -278,3 +278,30 @@ export const vaultEntryMeta: EntityMeta = withColumnConstraints({
   navigation: { group_path: ["settings"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
 }, VaultEntryEntity);
+
+const F_file = (c: string) => `avalon.entities.file.fields.${c}`;
+/** The DRIVE EXPLORER file entity — the meta+operations surface the
+ *  explorer consumes. NOT the storage-admin object entity: this is the
+ *  bytepath projection truth (owner/namespace/prefix-scoped rows) with the
+ *  ratified column set — internals (physical_bucket/key, entity_table/uuid,
+ *  scan_detail, raw metadata) are NEVER exposed by construction. */
+export const fileMeta: EntityMeta = withColumnConstraints({
+  entity: "file",
+  translation_key: "file",
+  entities_ns: "avalon",
+  uid: "uuid",
+  display_field: "key",
+  columns: [
+    { key: "entity_table", label_key: F_file("entity_table"), type: "text", order: 900, hidden: true },
+    { key: "entity_uuid", label_key: F_file("entity_uuid"), type: "text", order: 901, hidden: true },
+    { key: "key", label_key: F_file("key"), type: "text", order: 10 },
+    { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "virtual" },
+    { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "virtual" },
+    { key: "scan_state", label_key: F_file("scan_state"), type: "text", order: 40, kind: "virtual" },
+    { key: "visibility", label_key: F_file("visibility"), type: "text", order: 50 },
+    { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60 },
+    { key: "updated_at", label_key: F_file("updated_at"), type: "datetime", order: 70 },
+  ],
+  navigation: { group_path: ["storage"] },
+  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+}, ObjectEntity);

@@ -23,6 +23,7 @@ from primebrick_sdk.service_routes import (
 
 from .dal import OWNED_SCHEMAS
 from .module_assets import MODULE_ASSETS_ROUTES
+from .reason_companions import reason_companion_route_decls
 from .rpc_demo import RPC_DEMO_ROUTES
 from .services.test_items import make_test_items_service
 from .test_actions import TEST_ACTION_ROUTES
@@ -76,6 +77,13 @@ BOILERPLATE_ENTITY_DECLS = [
         ),
     )
 ]
+
+# @ReasonOf companion surface (W-RSN.2) — the auto-derived dict administration
+# entities: ONE scan of the entity registry at class-load derives every
+# companion's typed decl (mirror of the reference builtin factory). Never
+# hand-declared: a brick author binds reason_of on a column and the whole
+# surface lights up by construction — empty when nothing binds.
+BOILERPLATE_ENTITY_DECLS = BOILERPLATE_ENTITY_DECLS + reason_companion_route_decls()
 
 
 def build_route_handler():

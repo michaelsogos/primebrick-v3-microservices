@@ -41,8 +41,7 @@ import {
   translationKeyGrammarError,
   type I18nDict,
   type CacheEntry,
-  wrapCacheEntry,
-} from "@primebrick/sdk";
+  wrapCacheEntry, effectiveModuleCode } from "@primebrick/sdk";
 
 import {getDal} from "../../db/dal-gateway.js";
 import { getCachePort } from "../../cache/cache-port-holder.js";
@@ -273,8 +272,15 @@ export class TranslationsService {
       // 503 on a nonexistent schema table.
       if (s.is_reserved || (s.schemas?.length ?? 0) === 0) continue;
       if (MODULE_ENTITIES[code] || map.has(code)) continue;
+      // Lane-instancing doctrine: the translations table is module surface —
+      // it lives in the ROOT MODULE's schema, never in a lane-suffixed one
+      // (`avalon_drivex` reads `avalon.translations`; the lane instance owns
+      // that schema by owner-root inheritance). The lookup key stays the
+      // registered code so consumers resolving the lane code find the row;
+      // only the physical schema collapses to the effective module root.
+      const effectiveSchema = effectiveModuleCode(code, s.part_of ?? code);
       const cls = class extends TranslationEntityBase {} as unknown as TranslationEntityCtor;
-      Entity("translations", code)(cls as unknown as Function);
+      Entity("translations", effectiveSchema)(cls as unknown as Function);
       map.set(code, cls);
     }
     this.serviceEntities = map;

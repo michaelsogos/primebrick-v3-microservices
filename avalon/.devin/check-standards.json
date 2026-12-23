@@ -51,7 +51,8 @@
   },
   "i18n_namespaces": [
     "app",
-    "storage"
+    "storage",
+    "avalon"
   ],
   "i18n_key_ref_exempt": [
     "20261116900000_seed_storage_config.sql"
