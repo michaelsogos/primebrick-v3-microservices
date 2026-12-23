@@ -106,43 +106,6 @@ def _request(port, method, path, body=None):
             return exc.code, {}
 
 
-def _ddl(conn):
-    """Idempotent fixture bootstrap — the companion shape the derivation
-    would produce: vocabulary (uuid, sort, label_key, deleted_at) and graph
-    (uuid, sort, condition jsonb nullable, value jsonb, deleted_at), plus
-    the physical reason column on the base table. IF NOT EXISTS throughout:
-    the implementation's canonical patch wins whenever present."""
-    with conn.transaction():
-        conn.execute("ALTER TABLE boilerplate.test_items ADD COLUMN IF NOT EXISTS deleted_at_reason varchar(100)")
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS boilerplate.test_items_deleted_at_reasons (
-                 uuid uuid PRIMARY KEY,
-                 sort int NOT NULL DEFAULT 0,
-                 label_key varchar(100) NOT NULL,
-                 created_at timestamptz,
-                 created_by varchar(120),
-                 updated_at timestamptz,
-                 updated_by varchar(120),
-                 deleted_at timestamptz,
-                 deleted_by varchar(120)
-               )"""
-        )
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS boilerplate.test_items_deleted_at_reason_graphs (
-                 uuid uuid PRIMARY KEY,
-                 sort int NOT NULL DEFAULT 0,
-                 condition jsonb,
-                 value jsonb NOT NULL,
-                 created_at timestamptz,
-                 created_by varchar(120),
-                 updated_at timestamptz,
-                 updated_by varchar(120),
-                 deleted_at timestamptz,
-                 deleted_by varchar(120)
-               )"""
-        )
-
-
 def _reset_graph(conn):
     with conn.transaction():
         conn.execute("DELETE FROM boilerplate.test_items_deleted_at_reason_graphs")
@@ -155,9 +118,12 @@ def _seed_vocab(conn, labels):
     with conn.transaction():
         for sort, label in labels:
             u = str(uuid_mod.uuid4())
+            # `code` is the dict-shape business key the W-RSN.2 reconciliation
+            # made NOT NULL — the seeds state it explicitly (uuid-derived:
+            # unconditionally unique inside the shared dev surface).
             conn.execute(
-                "INSERT INTO boilerplate.test_items_deleted_at_reasons (uuid, sort, label_key) VALUES (%s, %s, %s)",
-                (u, sort, label),
+                "INSERT INTO boilerplate.test_items_deleted_at_reasons (uuid, sort, label_key, code) VALUES (%s, %s, %s, %s)",
+                (u, sort, label, f"v-{u[:8]}"),
             )
             out[label] = u
     return out
@@ -167,9 +133,10 @@ def _seed_graph(conn, rows):
     """rows: list of (sort, condition-or-None, value-dict)."""
     with conn.transaction():
         for sort, condition, value in rows:
+            gu = str(uuid_mod.uuid4())
             conn.execute(
-                "INSERT INTO boilerplate.test_items_deleted_at_reason_graphs (uuid, sort, condition, value) VALUES (%s, %s, %s::jsonb, %s::jsonb)",
-                (str(uuid_mod.uuid4()), sort, json.dumps(condition) if condition is not None else None, json.dumps(value)),
+                "INSERT INTO boilerplate.test_items_deleted_at_reason_graphs (uuid, sort, condition, value, code) VALUES (%s, %s, %s::jsonb, %s::jsonb, %s)",
+                (gu, sort, json.dumps(condition) if condition is not None else None, json.dumps(value), f"g-{gu[:8]}"),
             )
 
 
@@ -208,7 +175,6 @@ class TestReasons(unittest.TestCase):
         cls.conn = psycopg.connect(
             "postgresql://primebrick:primebrick_dev@postgres:5432/primebrick", autocommit=True
         )
-        _ddl(cls.conn)
 
     @classmethod
     def tearDownClass(cls):
