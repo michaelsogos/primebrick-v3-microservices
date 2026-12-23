@@ -1,13 +1,19 @@
--- Primebrick: entity → database patch
--- pb:requires-review
--- generatedAt: 2026-11-24T11:21:11.457Z
+-- Primebrick: Boilerplate sequences family — birth end-state consolidated.
+-- Folds: revive spec columns varchar(40) at birth ('until <RFC3339>' instant
+-- literals need 35 chars), audit attribution snapshot changed_by_name at
+-- birth (frozen write-time display_name — erasure removes the person, never
+-- their operational signature, CGUE C-484/24 + art. 17(3)(b)(e) GDPR).
+-- partman keeps state in partman.part_config OUTSIDE this schema — a schema
+-- drop does not clean it (lesson ledgered in bedivere's birth).
+-- NOTE: CREATE INDEX at birth is plain/transactional — CONCURRENTLY exists
+-- for live-table surgery and cannot run inside a migration transaction.
 
 CREATE SCHEMA IF NOT EXISTS "boilerplate";
 
 CREATE TABLE IF NOT EXISTS "boilerplate"."sequences" (
-  "created_at" timestamptz DEFAULT now() NOT NULL,
+  "created_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
   "created_by" text DEFAULT 'system' NOT NULL,
-  "updated_at" timestamptz DEFAULT now() NOT NULL,
+  "updated_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
   "updated_by" text DEFAULT 'system' NOT NULL,
   "version" int4 DEFAULT 1 NOT NULL,
   "deleted_at" timestamptz,
@@ -23,8 +29,8 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."sequences" (
   "sez2" varchar(200),
   "sez3" varchar(200),
   "binding_key" varchar(130),
-  "revive_every" varchar(30),
-  "revive_grace" varchar(30),
+  "revive_every" varchar(40),
+  "revive_grace" varchar(40),
   "revive_slot" varchar(10),
   "expire_at" timestamptz,
   "switch_at" timestamptz,
@@ -41,6 +47,7 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."sequences_audit" (
   "action" text NOT NULL,
   "changed_at" timestamptz NOT NULL,
   "changed_by" text NOT NULL DEFAULT 'system',
+  "changed_by_name" text,
   "version" integer NOT NULL,
   "delta" jsonb NOT NULL,
   PRIMARY KEY ("uuid", "changed_at")
@@ -51,13 +58,12 @@ UPDATE partman.part_config SET retention = '12 months', retention_keep_table = f
 
 CREATE INDEX IF NOT EXISTS "sequences_audit_entity_uuid_idx" ON "boilerplate"."sequences_audit" ("entity_uuid");
 CREATE INDEX IF NOT EXISTS "sequences_audit_action_idx" ON "boilerplate"."sequences_audit" ("action");
-
-CREATE SCHEMA IF NOT EXISTS "boilerplate";
+CREATE INDEX IF NOT EXISTS "sequences_binding_key_default_from_idx" ON "boilerplate"."sequences" ("binding_key", "default_from" DESC NULLS LAST) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS "boilerplate"."sequence_counters" (
-  "created_at" timestamptz DEFAULT now() NOT NULL,
+  "created_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
   "created_by" text DEFAULT 'system' NOT NULL,
-  "updated_at" timestamptz DEFAULT now() NOT NULL,
+  "updated_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
   "updated_by" text DEFAULT 'system' NOT NULL,
   "version" int4 DEFAULT 1 NOT NULL,
   "uuid" uuid DEFAULT uuidv7() NOT NULL,
@@ -72,13 +78,3 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."sequence_counters" (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS "sequence_counters_identity" ON "boilerplate"."sequence_counters" ("sequence_uuid", "period_key", "partition_key");
-
--- ── review section (runs only after approval) ──
--- set default "created_by" → 'system' (db=(none))
-ALTER TABLE "boilerplate"."config_entries" ALTER COLUMN "created_by" SET DEFAULT 'system';
--- set default "updated_by" → 'system' (db=(none))
-ALTER TABLE "boilerplate"."config_entries" ALTER COLUMN "updated_by" SET DEFAULT 'system';
--- set default "created_by" → 'system' (db=(none))
-ALTER TABLE "boilerplate"."test_items" ALTER COLUMN "created_by" SET DEFAULT 'system';
--- set default "updated_by" → 'system' (db=(none))
-ALTER TABLE "boilerplate"."test_items" ALTER COLUMN "updated_by" SET DEFAULT 'system';

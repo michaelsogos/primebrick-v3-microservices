@@ -37,6 +37,12 @@ def _entity_service():
     `dal.entityService(cfg)`: list + write planes over one declaration."""
     global _svc
     if _svc is None:
+        # entity-events emission binding (W-EV.1) — the process singleton the
+        # boot wiring (or the in-process spec wiring) installs; read ONCE at
+        # composition time exactly like the reference initDal-time assignment.
+        # None before wiring: writes are eventless by construction.
+        from primebrick_sdk.nats_events import get_entity_event_port
+
         _svc = make_entity_service(
             dal_pool().raw,
             entity=TEST_ITEM_DECL,
@@ -47,6 +53,8 @@ def _entity_service():
             # mesh sync succeeds. Entities without secured columns never
             # consult it (zero-cost presence).
             fle_custody=mesh_custody(),
+            event_port=get_entity_event_port(),
+            entity_api_name="test_item",
         )
     return _svc
 
@@ -69,6 +77,18 @@ async def update_item(uuid, entity):
 
 async def delete_item(uuid, version, reasons=None):
     return await asyncio.to_thread(_entity_service().delete, uuid, version, reasons)
+
+
+async def bulk_delete_items(body, reasons=None):
+    return await asyncio.to_thread(_entity_service().bulk_delete, body, reasons)
+
+
+async def bulk_restore_items(body, reasons=None):
+    return await asyncio.to_thread(_entity_service().bulk_restore, body, reasons)
+
+
+async def bulk_update_items(merged):
+    return await asyncio.to_thread(_entity_service().bulk_update, merged)
 
 
 async def restore_item(uuid, version, reasons=None):
@@ -101,9 +121,7 @@ async def anonymize_item(uuid, actor=None):
     """
     from datetime import datetime, timezone
 
-    from primebrick_dal.executor import js_iso, obliviate_rows
-
-    from ..dal import dal_pool
+    from primebrick_dal.executor import js_iso
 
     def run():
         svc = _entity_service()
@@ -122,17 +140,20 @@ async def anonymize_item(uuid, actor=None):
                 "anonymized_at": row["anonymized_at"],
                 "chain_rows": 0,
             }
-        conn = dal_pool().raw
         stamp = datetime.now(timezone.utc)
-        # the platform primitive on the caller-managed transaction — the
-        # domain owns the boundary exactly like the reference (the primitive
-        # itself is target-set-agnostic and tx-unaware).
-        with conn.transaction():
-            obliviate_rows(
-                conn,
+        # the platform primitive inside the governed transaction boundary
+        # (W-EV.1) — mirror of the reference `svc.transaction(txRepo => …)`:
+        # the domain owns the boundary exactly like before, but the oblivio
+        # now flows through the emission-capable service layer, so the thin
+        # per-row update event buffers inside the tx and drains post-COMMIT —
+        # the propagation never precedes the durable write, and a rolled-back
+        # oblio never reaches the bus.
+        svc.transaction(
+            lambda tx_svc: tx_svc.obliviate_rows(
                 [{"schema": TEST_ITEM_DECL.schema, "table": TEST_ITEM_DECL.table, "uuid": str(uuid)}],
                 actor=actor or ACTOR,
             )
+        )
         return {
             "anonymized": True,
             "already_anonymized": False,
@@ -148,10 +169,13 @@ class TestItemsService:
     EntityServiceLike protocol (W-TYPES.1), never a dict of functions.
     I/O-free by construction: nothing here touches the dal.
 
-    Capability honesty: `audit_actors`/`check_exists`/bulk/duplicate are
-    NOT exposed — the router's capability-derived registration simply
-    never registers those routes, so every served route is backed by a
-    real implementation. They grow with the library planes, never ahead.
+    Capability honesty: `audit_actors`/`check_exists`/duplicate are NOT exposed — the routes may register
+    (permission-derived), but every served route is backed by a real
+    implementation and these grow with the library planes, never ahead.
+    `bulk_delete` (W-EV.3a), `bulk_restore` (W-EV.3b) and `bulk_update`
+    (W-EV.3c) ARE exposed — the atomic temp-table bulk trio with thin
+    batch-correlated events; the update carries the FLE reseal inside the
+    same transaction.
     `auditable` is True — test_item carries audit columns (collaboration
     enabled in the served meta); there is no trail table, and the audit
     read answers the honest empty page."""
@@ -176,6 +200,15 @@ class TestItemsService:
 
     async def delete(self, uuid, version, reasons=None):
         return await delete_item(uuid, version, reasons)
+
+    async def bulk_delete(self, body, reasons=None):
+        return await bulk_delete_items(body, reasons)
+
+    async def bulk_restore(self, body, reasons=None):
+        return await bulk_restore_items(body, reasons)
+
+    async def bulk_update(self, merged):
+        return await bulk_update_items(merged)
 
     async def restore(self, uuid, version, reasons=None):
         return await restore_item(uuid, version, reasons)

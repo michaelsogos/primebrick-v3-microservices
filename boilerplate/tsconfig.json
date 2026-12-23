@@ -12,7 +12,8 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "types": [
-      "node"
+      "node",
+      "bun-types"
     ],
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,

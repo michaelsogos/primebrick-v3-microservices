@@ -1,19 +1,13 @@
 {
   "version": 1,
-  "key_id": "dev-micha-2",
-  "issued_at": "2026-12-17T12:31:30.001Z",
+  "key_id": "dev-micha",
+  "issued_at": "2026-12-23T15:15:12.837Z",
   "patches": {
-    "20261116000000_boilerplate_infra": "73770c233d5f18a85f87352e511324c5e9b1025e460d88e0c830c98a63fe849d",
-    "20261116162221_create_boilerplate_config_entries_boilerplate_test_items": "aff0e02ae30eeb6a4853dc51b5e0275a40928813a3cb0d141261fdcc57ef09fc",
-    "20261116900000_seed_boilerplate_config": "5124a00543948f93e55829613eace8f5080e19f125a6ef66baf24e4143bc5c90",
-    "20261116910000_seed_boilerplate_translations": "4eca20ce175e1ccef8290461b6bd5550536013b2843629408bf718e164fbac44",
-    "20261124112111_create_boilerplate_sequences_boilerplate_sequence_counters": "e89876536b5c810ce826a59c49d76842e3af57bebffb56043b97b6b69ad55e3c",
-    "20261124180342_indexes_boilerplate_config_entries_boilerplate_test_items_boilerplate_se": "5b3901e71dce66312bc54541630edb975abd049855ce369d25250ba03760424e",
-    "20261124190659_defaults_boilerplate_config_entries_boilerplate_test_items_boilerplate_s": "71af03fe9489ab8305ab942af2afdd269554a142e236bd60f98d7aa6e0c8bafc",
-    "20261208000000_i18n_segregation_config_keys": "f3e4c272d3834d10bfe94ead7660ad4d114942a284dc700ba51b35a775945975",
-    "20270101100000_sequence_revive_spec_varchar40": "9ab717b11b63ef563bbad31ccd62b802acfb49558ecb3e3b30d471092f986ca7",
-    "20270102090000_audit_snapshot": "bf6184bc7d8744a92e818a8850a552f5a3db96ccbcf112ff269cec351397f99e",
-    "20270103100000_vault_dead_shield_config_cleanup": "451875d9f166c5faec009da441d26dba5d179b9aad14667de1d42e3e5c8e7e84"
+    "20261223000000_boilerplate_infra": "f4f0561660be55bae5edf1a329a12170042317a862f47d5d5d778c3d77275011",
+    "20261223000001_create_boilerplate_config_entries_test_items": "3193f0d8c9e1246cafb1f11db597a27aca411065f9b5569322fcffe4f0f16ab9",
+    "20261223000002_create_boilerplate_sequences": "a2f048673446f75e0cfa3e98519d010ffc4c7e53f873d2e89c82f0af9935247d",
+    "20261223000003_seed_boilerplate_config": "4f8e3413805faff7a0663fe74e65e2704bef57addcdb6aa43780ffffc4faa79b",
+    "20261223000004_seed_boilerplate_translations": "739d3b49c8d082e32de0b3a3b31727fb806dac35d98995e5aae13afdd2663135"
   },
-  "signature": "biP7FYSpcouLlbKep7nLi30YjwSRfxT0j65P0z4KPBht+o/2JXODTgJGQffDcYMuw5flmLM2dtG/kG8GVI9DBg=="
+  "signature": "9Qy6xpJ4WcDT6N/KvO/PxfzlUlajBlYrJsPInvlUUVpOEUsO3yiKRtEPklsq2BqHK22FscwbJBXVZZIA6JDNCg=="
 }
