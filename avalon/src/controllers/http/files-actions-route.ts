@@ -202,7 +202,7 @@ export const filesActionRoutes: RpcRoute[] = [
       entity: "file",
       op: "delete",
       crud_action: "delete.single",
-      cta: { translation_key: "avalon.files.delete", icon: "trash-2", color: "destructive" },
+      cta: { translation_key: "avalon.files.delete", icon: "trash", color: "destructive" },
     },
     openapi: {
       summary: "Delete an owned object",
@@ -245,7 +245,7 @@ export const filesActionRoutes: RpcRoute[] = [
       entity: "file",
       op: "delete_bulk",
       crud_action: "delete.bulk",
-      cta: { translation_key: "avalon.files.delete", icon: "trash-2", color: "destructive" },
+      cta: { translation_key: "avalon.files.delete", icon: "trash", color: "destructive" },
     },
     openapi: {
       summary: "Delete a batch of owned objects",
