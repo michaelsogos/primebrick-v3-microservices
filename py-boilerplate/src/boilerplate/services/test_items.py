@@ -79,6 +79,10 @@ async def delete_item(uuid, version, reasons=None):
     return await asyncio.to_thread(_entity_service().delete, uuid, version, reasons)
 
 
+async def bulk_delete_items(body, reasons=None):
+    return await asyncio.to_thread(_entity_service().bulk_delete, body, reasons)
+
+
 async def restore_item(uuid, version, reasons=None):
     return await asyncio.to_thread(_entity_service().restore, uuid, version, reasons)
 
@@ -157,10 +161,12 @@ class TestItemsService:
     EntityServiceLike protocol (W-TYPES.1), never a dict of functions.
     I/O-free by construction: nothing here touches the dal.
 
-    Capability honesty: `audit_actors`/`check_exists`/bulk/duplicate are
-    NOT exposed — the router's capability-derived registration simply
-    never registers those routes, so every served route is backed by a
-    real implementation. They grow with the library planes, never ahead.
+    Capability honesty: `audit_actors`/`check_exists`/`bulkUpdate`/
+    `bulkRestore`/duplicate are NOT exposed — the routes may register
+    (permission-derived), but every served route is backed by a real
+    implementation and these grow with the library planes, never ahead.
+    `bulk_delete` IS exposed (W-EV.3a) — the atomic temp-table bulk
+    soft-delete with thin batch-correlated events.
     `auditable` is True — test_item carries audit columns (collaboration
     enabled in the served meta); there is no trail table, and the audit
     read answers the honest empty page."""
@@ -185,6 +191,9 @@ class TestItemsService:
 
     async def delete(self, uuid, version, reasons=None):
         return await delete_item(uuid, version, reasons)
+
+    async def bulk_delete(self, body, reasons=None):
+        return await bulk_delete_items(body, reasons)
 
     async def restore(self, uuid, version, reasons=None):
         return await restore_item(uuid, version, reasons)

@@ -152,6 +152,12 @@ class TestRamCoherence(unittest.TestCase):
                 from primebrick_sdk.nats_events import wire_entity_events
 
                 await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="boilerplate")
+                # the emission port identity changes at wiring time — drop the
+                # memoized service composition so the next use reconstructs
+                # with the LIVE port (see the events spec for the full note).
+                import boilerplate.services.test_items as _ti
+
+                _ti._svc = None
             except Exception as exc:  # noqa: BLE001 — RED evidence capture
                 cls.boot_errors["events_wiring"] = f"{type(exc).__name__}: {exc}"
             return await create_http_server(
