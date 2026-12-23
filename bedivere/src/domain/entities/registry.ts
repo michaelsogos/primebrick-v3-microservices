@@ -5,9 +5,11 @@
 import "reflect-metadata";
 
 import { ConfigEntryEntity } from "./config_entry_entity.js";
+import { SecurityAnomalyEntity } from "./security_anomaly_entity.js";
 
 export const ENTITY_REGISTRY = [
   ConfigEntryEntity,
+  SecurityAnomalyEntity,
 ] as const;
 
-export { ConfigEntryEntity };
+export { ConfigEntryEntity, SecurityAnomalyEntity };

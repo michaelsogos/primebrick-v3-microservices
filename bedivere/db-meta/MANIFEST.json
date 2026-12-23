@@ -1,13 +1,15 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-23T14:45:15.072Z",
+  "issued_at": "2026-12-23T15:54:41.884Z",
   "patches": {
     "20261223000000_bedivere_infra": "f7312cf5128ff0d47b75630ebc48329dae3e4d26832c9018fa20687b7e664726",
     "20261223000001_create_bedivere_config_entries": "7c527d05430953440107137c8959a49d0be4b126bc12ec9f7dd888608cc34162",
     "20261223000002_create_bedivere_sequences": "ce2f39f3c8bdf602ff74bb3cb3b704394041511d2621dcf163de465b425901fc",
     "20261223000003_seed_bedivere_config": "2255d7215ad28c01c43b3caf8664552bb92263f27f531e9ce16d4beddda6da3a",
-    "20261223000004_seed_bedivere_translations": "5a50f216d119a1f06bcda936f817df6b0f0a52b93589f16fff5643a5f84992e1"
+    "20261223000004_seed_bedivere_translations": "5a50f216d119a1f06bcda936f817df6b0f0a52b93589f16fff5643a5f84992e1",
+    "20261223155324_create_bedivere_security_anomalies": "2f6efd5b6e6de2c5eb87725177ec01f9ed2832a498f72591b23fbd9e89c72131",
+    "20261223160000_seed_security_anomaly_translations": "962fd4458c17007ed75b919529a5dcf4486822a6559fb11da5984629a151ea15"
   },
-  "signature": "J6zTzoP779KbdK0aJbYziU8d4UxzuvVlZcPxotjOs5GaQcom/SOfydkafArS3gmHcM4rp8EPkbuT6no2xp89Dw=="
+  "signature": "Ev/M2x/W+sANV7elN/wCs9yPNsaAdBW5n2CEOjefr3LC5hEWTKQadIdQ8gc4ef8eNyJDL9NsF7RTYnQCxhPrDQ=="
 }

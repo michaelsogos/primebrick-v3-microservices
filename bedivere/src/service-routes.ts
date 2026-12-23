@@ -19,6 +19,7 @@ import {
 } from "@primebrick/sdk";
 import { OWNED_SCHEMAS } from "./db/dal.js";
 import { configEntryRoutes } from "./controllers/http/config-route.js";
+import { bedivereEntityDecls } from "./controllers/http/entities-route.js";
 
 export const bedivereRouteHandler = makeServiceRoutes({
   schemas: OWNED_SCHEMAS,
@@ -31,7 +32,8 @@ export const bedivereRouteHandler = makeServiceRoutes({
   serverUrl: "http://localhost:3011",
   tags: [
     { name: "config_entries", description: "Module configuration key-value entries" },
+    ...bedivereEntityDecls.map((d) => ({ name: d.spec?.tag ?? d.entityName, description: d.spec?.label ?? d.entityName })),
   ],
-  entities: [],
+  entities: bedivereEntityDecls,
   rpc: [configEntryRoutes],
 });

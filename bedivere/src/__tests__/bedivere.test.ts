@@ -11,15 +11,60 @@ import { describe, it, expect } from "bun:test";
 import { ConfigEntriesService } from "../modules/config-entries/config-entries.service.js";
 import { ENTITY_REGISTRY } from "../domain/entities/registry.js";
 import { configEntryRoutes } from "../controllers/http/config-route.js";
+import { SecurityAnomaliesService } from "../modules/security/security-anomalies.service.js";
+import { bedivereEntityDecls } from "../controllers/http/entities-route.js";
+import { securityAnomalyMeta } from "../modules/security/security-anomaly.meta.js";
+import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../domain/entities/security_anomaly_entity.js";
 
 // `makeServiceRoutes` pulls builtin entity decls whose construction
 // requires the module's owned schema — it flows via
 // ServiceRoutesInput.schemas (OWNED_SCHEMAS in src/db/dal.ts), never env.
 
 describe("bedivere wiring", () => {
-  it("entity registry carries config_entry", () => {
+  it("entity registry carries config_entry + security_anomaly", () => {
     const names = ENTITY_REGISTRY.map((e) => e.name);
     expect(names).toContain("ConfigEntryEntity");
+    expect(names).toContain("SecurityAnomalyEntity");
+  });
+
+  it("security_anomaly wiring: service constructs, decl targets entity+meta", () => {
+    expect(() => new SecurityAnomaliesService()).not.toThrow();
+    const decl = bedivereEntityDecls.find((d) => d.entityName === "security_anomaly");
+    expect(decl).toBeDefined();
+    expect(securityAnomalyMeta.entity).toBe("security_anomaly");
+    expect(securityAnomalyMeta.entities_ns).toBe("bedivere");
+  });
+
+  it("security_anomaly taxonomy closed vocabularies are the ratified seed", () => {
+    expect([...ANOMALY_TYPES]).toEqual([
+      "MASS_EXPORT", "CREDENTIAL_SPRAYING", "BRUTEFORCE_DISTRIBUTED",
+      "SCRAPING_CADENCE", "RATE_LIMIT_DEGRADED", "DATA_BREACH",
+    ]);
+    expect([...ANOMALY_SEVERITIES]).toEqual(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
+  });
+
+  it("security_anomaly decl RBAC: exact bedivere perms, zero sentinels", () => {
+    const decl = bedivereEntityDecls.find((d) => d.entityName === "security_anomaly");
+    const all = Object.values(decl!.permissions ?? {}).flat();
+    expect(all.length).toBeGreaterThan(0);
+    for (const perm of all) {
+      expect(perm).toMatch(/^bedivere\.security_anomaly\./);
+    }
+  });
+
+  it("security_anomaly write envelope rejects foreign vocabularies", () => {
+    const decl = bedivereEntityDecls.find((d) => d.entityName === "security_anomaly");
+    const createBody = decl!.schemas!.createBody as (raw: unknown) => unknown;
+    expect(() => createBody({ entity: { anomaly_type: "INVENTED_TYPE" } })).toThrow();
+    expect(() => createBody({ entity: { anomaly_type: "MASS_EXPORT" } })).not.toThrow();
+    expect(() => createBody({ translations: {}, entity: {} })).toThrow();
+  });
+
+  it("openapi spec carries security_anomaly entity paths", async () => {
+    const { bedivereRouteHandler } = await import("../service-routes.js");
+    const spec = bedivereRouteHandler.spec as { paths?: Record<string, unknown> };
+    const paths = Object.keys(spec.paths ?? {});
+    expect(paths.some((p) => p.includes("/entities/security_anomaly"))).toBe(true);
   });
 
   it("DomainService ctors are I/O-free (lazy dal)", () => {
