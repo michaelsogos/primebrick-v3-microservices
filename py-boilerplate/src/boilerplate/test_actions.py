@@ -40,6 +40,27 @@ async def echo_handler(ctx):
     return {"echo": ctx["body"]["message"]}
 
 
+def anonymize_body(raw):
+    body = raw if isinstance(raw, dict) else {}
+    uuid = body.get("uuid")
+    if not isinstance(uuid, str) or len(uuid) == 0:
+        raise ValidationError("Request body must be { uuid: string }")
+    return {"uuid": uuid}
+
+
+async def anonymize_handler(ctx):
+    """The oblio wire door (piece 9 — crypto-shredding): thin wiring over the
+    domain operation — every semantic (key destruction, stamping, idempotence,
+    RAM coherence) lives in the service/library machinery, never here."""
+    from .services.test_items import anonymize_item
+
+    return await anonymize_item(ctx["body"]["uuid"])
+
+
+# permission sentinels — write surface admin-only, mirror of the entity routes.
+AUTHENTICATED_ADMIN = "_authenticated_admin"
+
+
 TEST_ACTION_ROUTES = [
     RpcRoute(
         "GET",
@@ -78,5 +99,25 @@ TEST_ACTION_ROUTES = [
             },
         },
         body=echo_body,
+    ),
+    RpcRoute(
+        "POST",
+        "/api/v1/actions/anonymize-test-item",
+        anonymize_handler,
+        auth="user",
+        permissions=[AUTHENTICATED_ADMIN],
+        openapi={
+            "summary": "Erase a test item's personal data (crypto-shredding)",
+            "description": "The oblio — destroys the row's per-record key so every secured value becomes "
+            "permanently unreadable by physics, stamps anonymized_at, keeps the business shell alive. "
+            "Idempotent: repeating on an erased row is a success no-op.",
+            "tags": ["test"],
+            "requestSchema": {
+                "type": "object",
+                "required": ["uuid"],
+                "properties": {"uuid": {"type": "string", "format": "uuid"}},
+            },
+        },
+        body=anonymize_body,
     ),
 ]
