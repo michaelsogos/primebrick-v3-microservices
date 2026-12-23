@@ -1,0 +1,9 @@
+{
+  "i18n_key_ref_exempt": [
+    "00000000000008_seed_config.sql"
+  ],
+  "i18n_lang_exempt": [
+    "20261112105749_user_profile_lifecycle_suspended.sql",
+    "20261112110500_user_profile_suspended_label.sql"
+  ]
+}
