@@ -13,4 +13,4 @@ VALUES
   ('http_port', '3011', 'string', 'system.settings.config.infra.http_port.label', 'system.settings.config.infra.http_port.description', false, 'system', 'system'),
   ('service_base_url', 'http://localhost:3011', 'string', 'system.settings.config.infra.service_base_url.label', 'system.settings.config.infra.service_base_url.description', false, 'system', 'system'),
   ('be_base_url', 'http://host.docker.internal:3001', 'string', 'system.settings.config.infra.be_base_url.label', 'system.settings.config.infra.be_base_url.description', false, 'system', 'system')
-ON CONFLICT ("key") DO NOTHING;
+ON CONFLICT DO NOTHING;
