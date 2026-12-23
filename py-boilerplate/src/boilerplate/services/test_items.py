@@ -79,6 +79,70 @@ async def audit_item(uuid, page, limit):
     return await asyncio.to_thread(_entity_service().audit, uuid, page, limit)
 
 
+async def anonymize_item(uuid, actor=None):
+    """The oblio (piece 9 ratified — crypto-shredding), mirror of the CRM
+    reference `CustomersService.anonymize` adapted to the boilerplate facts:
+    test_item carries NO ownership chain (single-entity target set) and NO
+    audit trail table (the canonical family is audit_trail=False), so the
+    operation is the platform primitive alone inside ONE transaction —
+    key destruction + anonymized_at stamping commit together, a crash
+    mid-op can never leave a half-shredded row.
+
+    Contract mirrors the reference exactly:
+    - idempotent: an already-erased row is a success no-op
+      (`already_anonymized: true`, chain_rows 0) — the operator repeating
+      the click must never see an error for a state already correct;
+    - the pre-read runs through the owning service composition with
+      deleted_records INCLUDED — soft-deleted rows are targets like any
+      other (the trash is not oblivion);
+    - the RAM query index aligns inside the primitive (in-process mirror
+      of the reference event-drain coherence): a hot-column query never
+      serves shredded plaintext after the oblio returns.
+    """
+    from datetime import datetime, timezone
+
+    from primebrick_dal.executor import js_iso, obliviate_rows
+
+    from ..dal import dal_pool
+
+    def run():
+        svc = _entity_service()
+        row = svc.get(uuid, throw_if_not_found=False, deleted_records="INCLUDED")
+        if row is None:
+            from primebrick_sdk.rpc_router import ValidationError
+
+            raise ValidationError(
+                f"test_item {uuid} not found",
+                internal_code="ANONYMIZE_TARGET_NOT_FOUND",
+            )
+        if row.get("anonymized_at") is not None:
+            return {
+                "anonymized": True,
+                "already_anonymized": True,
+                "anonymized_at": row["anonymized_at"],
+                "chain_rows": 0,
+            }
+        conn = dal_pool().raw
+        stamp = datetime.now(timezone.utc)
+        # the platform primitive on the caller-managed transaction — the
+        # domain owns the boundary exactly like the reference (the primitive
+        # itself is target-set-agnostic and tx-unaware).
+        with conn.transaction():
+            obliviate_rows(
+                conn,
+                [{"schema": TEST_ITEM_DECL.schema, "table": TEST_ITEM_DECL.table, "uuid": str(uuid)}],
+                actor=actor or ACTOR,
+            )
+        return {
+            "anonymized": True,
+            "already_anonymized": False,
+            "anonymized_at": js_iso(stamp),
+            "chain_rows": 0,
+        }
+
+    return await asyncio.to_thread(run)
+
+
 class TestItemsService:
     """The entity-router-facing service — a typed object satisfying the
     EntityServiceLike protocol (W-TYPES.1), never a dict of functions.
