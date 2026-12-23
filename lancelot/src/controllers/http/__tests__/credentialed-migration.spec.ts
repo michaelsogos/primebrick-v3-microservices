@@ -37,6 +37,7 @@
  * never touches real user rows.
  */
 
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -125,7 +126,7 @@ async function probe(req: { method: string; path: string; body?: unknown; cookie
   const res = await fetch(`${BASE_URL}${req.path}`, {
     method: req.method,
     headers,
-    body: typeof req.body === "string" ? req.body : req.body ? JSON.stringify(req.body) : undefined,
+    body: typeof req.body === "string" ? req.body : req.body ? extJsonStringify(req.body) : undefined,
     signal: AbortSignal.timeout(15_000),
   });
   const body = await res.text();
@@ -139,7 +140,7 @@ async function postLogin(username: string, password: string, xff?: string) {
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ username, password }),
+    body: extJsonStringify({ username, password }),
     signal: AbortSignal.timeout(15_000),
   });
   return { status: res.status, body: await res.text() };
@@ -151,13 +152,29 @@ async function cleanRateLimitKeys(): Promise<void> {
   for (const k of keys) await redisClient.sendCommand(["DEL", String(k)]);
 }
 
+
+// Golden recordings are comparison data, not wire data: ext-json revives
+// integer tokens as bigint, while the live probes read fetch's number-typed
+// statuses. Normalize the recording back to numbers at load — exact for the
+// small integers (HTTP statuses) a recording can carry.
+function recordingNumbers(v: unknown): unknown {
+  if (typeof v === "bigint") return Number(v);
+  if (Array.isArray(v)) return v.map(recordingNumbers);
+  if (v !== null && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v)) out[k] = recordingNumbers((v as Record<string, unknown>)[k]);
+    return out;
+  }
+  return v;
+}
+
 function loadFixture(): GoldenFixture {
-  return JSON.parse(readFileSync(FIXTURE_PATH, "utf-8")) as GoldenFixture;
+  return recordingNumbers(extJsonParse(readFileSync(FIXTURE_PATH, "utf-8"))) as GoldenFixture;
 }
 
 /** Structurally valid unsigned-ish JWT with the given payload — extractor reads payload without verifying. */
 function fakeJwt(payload: Record<string, unknown>): string {
-  const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const b64 = (o: unknown) => Buffer.from(extJsonStringify(o)).toString("base64url");
   return `${b64({ alg: "HS256", typ: "JWT" })}.${b64(payload)}.fakesig`;
 }
 
@@ -172,7 +189,7 @@ describe.skipIf(!CAPTURE)("capture mode — golden baseline", () => {
       endpoints[p.key] = { status: r.status, body: r.body, set_cookie: r.set_cookie };
     }
     mkdirSync(dirname(FIXTURE_PATH), { recursive: true });
-    writeFileSync(FIXTURE_PATH, JSON.stringify({ captured_at: new Date().toISOString(), endpoints }, null, 2));
+    writeFileSync(FIXTURE_PATH, extJsonStringify({ captured_at: new Date().toISOString(), endpoints }, 2));
     console.log(`captured ${Object.keys(endpoints).length} probes → ${FIXTURE_PATH}`);
     expect(existsSync(FIXTURE_PATH)).toBe(true);
   }, 90_000);
@@ -316,7 +333,7 @@ describe.skipIf(CAPTURE)("contract 6 — mfa/verify account keying", () => {
       const res = await fetch(`${BASE_URL}/api/v1/auth/mfa/verify`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(mk()),
+        body: extJsonStringify(mk()),
         signal: AbortSignal.timeout(15_000),
       });
       statuses.push(res.status);
@@ -328,7 +345,7 @@ describe.skipIf(CAPTURE)("contract 6 — mfa/verify account keying", () => {
     const other = await fetch(`${BASE_URL}/api/v1/auth/mfa/verify`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         mfa_challenge_token: fakeJwt({ idp_username: `other-${RUN}`, idp_org: "admin", purpose: "login", jti: "x" }),
         factor_id: "00000000-0000-0000-0000-000000000000",
         code: "000000",
@@ -356,7 +373,7 @@ describe.skipIf(CAPTURE)("contract 7 — malformed body", () => {
       signal: AbortSignal.timeout(15_000),
     });
     expect(res.status).toBe(400);
-    const body = JSON.parse(await res.text()) as Record<string, unknown>;
+    const body = extJsonParse(await res.text()) as Record<string, unknown>;
     expect(body.type).toBe("https://primebrick.io/errors/VALIDATION_ERROR");
     expect(body.title).toBe("Validation Error");
     expect(body.detail).toBe("Request body is not valid JSON");
@@ -397,7 +414,7 @@ describe.skipIf(CAPTURE)("contract 9 — edge semantics", () => {
     if (!serverReachable) return;
     const res = await fetch(`${BASE_URL}/api/v1/auth/login`, { method: "GET", signal: AbortSignal.timeout(10_000) });
     expect(res.status).toBe(405);
-    const problem = JSON.parse(await res.text());
+    const problem = extJsonParse<{ internal_code?: string }>(await res.text());
     expect(problem.internal_code).toBe("METHOD_NOT_ALLOWED");
   });
 });

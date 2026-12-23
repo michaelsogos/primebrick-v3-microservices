@@ -26,7 +26,7 @@
 import { getAuthConfig } from "../config.js";
 import { UserService } from "./user.service.js";
 import { CasdoorService } from "./casdoor.service.js";
-import { logger, requireActor } from "@primebrick/sdk";
+import { logger, requireActor, extJsonParse } from "@primebrick/sdk";
 import { DAL_NOW } from "@primebrick/dal-pg";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { UserPreferencesService } from "./user-preferences.service.js";
@@ -157,7 +157,7 @@ export class AuthSessionService {
       throw this.casdoorAuthError(errorText, response.status, "/api/v1/auth/login");
     }
 
-    const data = (await response.json()) as {
+    const data = (extJsonParse(await response.text())) as {
       access_token: string;
       refresh_token?: string;
       expires_in: number;
@@ -214,7 +214,7 @@ export class AuthSessionService {
             {
               access_token: data.access_token,
               refresh_token: data.refresh_token,
-              expires_in: data.expires_in,
+              expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
             },
           );
           return {
@@ -261,7 +261,7 @@ export class AuthSessionService {
       tokens: {
         access_token: data.access_token,
         refresh_token: data.refresh_token,
-        expires_in: data.expires_in,
+        expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
       },
       orgName: cfg.idp_organization!,
       claims,
@@ -309,7 +309,7 @@ export class AuthSessionService {
       throw this.casdoorAuthError(errorText, response.status, "/api/v1/auth/refresh");
     }
 
-    const data = (await response.json()) as {
+    const data = (extJsonParse(await response.text())) as {
       access_token: string;
       refresh_token?: string;
       expires_in: number;
@@ -331,7 +331,7 @@ export class AuthSessionService {
       tokens: {
         access_token: data.access_token,
         refresh_token: data.refresh_token,
-        expires_in: data.expires_in,
+        expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
       },
       orgName: cfg.idp_organization!,
       claims,
@@ -493,7 +493,7 @@ export class AuthSessionService {
     const parts = token.split(".");
     const encodedPayload = parts[1];
     const rawPayload = Buffer.from(encodedPayload, "base64").toString("utf-8");
-    return JSON.parse(rawPayload);
+    return extJsonParse(rawPayload);
   }
 
   private extractRoles(claims: Record<string, any>): Array<{ name: string; display_name: string; owner: string }> {
@@ -593,7 +593,7 @@ export function buildUserFromClaims(claims: Record<string, any>): {
     display_name: claims.displayName || claims.name || claims.username || claims.preferred_username,
     email: claims.email,
     organization: claims.organization,
-    expires_at: claims.exp * 1000,
+    expires_at: Number(claims.exp) * 1000,
     roles,
   };
 }

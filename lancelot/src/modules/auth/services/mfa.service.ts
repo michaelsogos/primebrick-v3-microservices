@@ -24,7 +24,7 @@
 
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 
-import { runAsSystem, getVaultSecrets } from "@primebrick/sdk";
+import { runAsSystem, getVaultSecrets, extJsonParse } from "@primebrick/sdk";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { getAuthConfig } from "../config.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
@@ -1291,5 +1291,5 @@ function decodeJwtPayload(token: string): Record<string, unknown> {
   const parts = token.split(".");
   const encodedPayload = parts[1];
   const rawPayload = Buffer.from(encodedPayload, "base64").toString("utf-8");
-  return JSON.parse(rawPayload);
+  return extJsonParse(rawPayload);
 }

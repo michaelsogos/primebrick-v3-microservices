@@ -21,6 +21,7 @@
  *   - iat, exp: standard JWT claims
  */
 
+import { extJsonParse } from "@primebrick/sdk";
 import { SignJWT, compactVerify, jwtVerify, type JWTPayload } from "jose";
 import { ApiError } from "../../http/api-errors.js";
 
@@ -137,7 +138,7 @@ export async function verifyMfaChallengeTokenSignature(
   let payload: JWTPayload;
   try {
     const result = await compactVerify(token, key);
-    payload = JSON.parse(new TextDecoder().decode(result.payload)) as JWTPayload;
+    payload = extJsonParse(new TextDecoder().decode(result.payload)) as JWTPayload;
   } catch {
     throw new ApiError(
       "/errors/mfa-challenge-token-invalid",

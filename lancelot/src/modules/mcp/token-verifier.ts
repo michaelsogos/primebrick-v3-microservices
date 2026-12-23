@@ -19,8 +19,7 @@ import {
   type Session,
   type AuthUser,
   type AuthPorts,
-  type HeaderProvider,
-} from "@primebrick/sdk";
+  type HeaderProvider, extJsonParse } from "@primebrick/sdk";
 
 // Cached ports — set during MCP module initialization.
 // These are the same port instances used by authMiddleware().
@@ -66,11 +65,12 @@ export function authUserToAuthInfo(user: AuthUser, token: string): AuthInfo {
   try {
     const payloadB64 = token.split(".")[1];
     if (payloadB64) {
-      const payload = JSON.parse(
+      const payload = extJsonParse(
         Buffer.from(payloadB64, "base64url").toString("utf-8"),
       ) as { exp?: number };
-      if (typeof payload.exp === "number") {
-        expiresAt = payload.exp;
+      if (payload.exp != null) {
+        // ext-json revives the integer claim as bigint — unixtime is exact in number
+        expiresAt = Number(payload.exp);
       }
     }
   } catch {
