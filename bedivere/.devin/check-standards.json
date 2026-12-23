@@ -44,6 +44,7 @@
     "bedivere"
   ],
   "i18n_key_ref_exempt": [
-    "20261116900000_seed_bedivere_config.sql"
+    "20261116900000_seed_bedivere_config.sql",
+    "20261223000003_seed_bedivere_config.sql"
   ]
 }
