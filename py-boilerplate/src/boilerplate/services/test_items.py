@@ -87,6 +87,10 @@ async def bulk_restore_items(body, reasons=None):
     return await asyncio.to_thread(_entity_service().bulk_restore, body, reasons)
 
 
+async def bulk_update_items(merged):
+    return await asyncio.to_thread(_entity_service().bulk_update, merged)
+
+
 async def restore_item(uuid, version, reasons=None):
     return await asyncio.to_thread(_entity_service().restore, uuid, version, reasons)
 
@@ -165,13 +169,13 @@ class TestItemsService:
     EntityServiceLike protocol (W-TYPES.1), never a dict of functions.
     I/O-free by construction: nothing here touches the dal.
 
-    Capability honesty: `audit_actors`/`check_exists`/`bulkUpdate`/
-    duplicate are NOT exposed — the routes may register
+    Capability honesty: `audit_actors`/`check_exists`/duplicate are NOT exposed — the routes may register
     (permission-derived), but every served route is backed by a real
     implementation and these grow with the library planes, never ahead.
-    `bulk_delete` IS exposed (W-EV.3a) and `bulk_restore` (W-EV.3b) —
-    the atomic temp-table bulk soft-delete/undelete pair with thin
-    batch-correlated events.
+    `bulk_delete` (W-EV.3a), `bulk_restore` (W-EV.3b) and `bulk_update`
+    (W-EV.3c) ARE exposed — the atomic temp-table bulk trio with thin
+    batch-correlated events; the update carries the FLE reseal inside the
+    same transaction.
     `auditable` is True — test_item carries audit columns (collaboration
     enabled in the served meta); there is no trail table, and the audit
     read answers the honest empty page."""
@@ -202,6 +206,9 @@ class TestItemsService:
 
     async def bulk_restore(self, body, reasons=None):
         return await bulk_restore_items(body, reasons)
+
+    async def bulk_update(self, merged):
+        return await bulk_update_items(merged)
 
     async def restore(self, uuid, version, reasons=None):
         return await restore_item(uuid, version, reasons)
