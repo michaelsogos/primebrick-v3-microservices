@@ -27,7 +27,7 @@ The page is visible with the `access.system.chancellor.job_triggers.create` gran
 |-------|----------|-------|
 | **Name** | required | max 200; min 5 |
 | **Listening Event** | optional | The event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (187 declared); only declared values can be selected |
-| **Destination Event** | required | What the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (37 declared); only declared values can be selected |
+| **Destination Event** | required | What the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (38 declared); only declared values can be selected |
 | **Run As** | required | `originator` runs the action as the user who triggered the event, with their permissions — requires an event source; `author` runs as the trigger's author, identity resolved fresh at dispatch time; `system` runs with module privileges; max 20 |
 | **Schedule** | optional | When the trigger fires — `@every <n><unit>` for intervals, `@at <timestamp>` for one-shot, or a 5-field cron expression. The assistant button builds one for you |
 | **Filter** | optional | Restrict which events fire this trigger — the job runs only when every added condition matches the event's data. Leave empty to react to every event; edited as structured JSON with schema assistance |
@@ -35,7 +35,7 @@ The page is visible with the `access.system.chancellor.job_triggers.create` gran
 
 - The **Name** field is a required field that allows up to 200 characters and requires at least 5 characters.
 - The **Listening Event** field is an optional field — the event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (187 declared); only declared values can be selected.
-- The **Destination Event** field is a required field — what the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (37 declared); only declared values can be selected.
+- The **Destination Event** field is a required field — what the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (38 declared); only declared values can be selected.
 - The **Run As** field is a required field that allows up to 20 characters — `originator` runs the action as the user who triggered the event, with their permissions — requires an event source; `author` runs as the trigger's author, identity resolved fresh at dispatch time; `system` runs with module privileges.
 - The **Schedule** field is an optional field — when the trigger fires — `@every <n><unit>` for intervals, `@at <timestamp>` for one-shot, or a 5-field cron expression. The assistant button builds one for you.
 - The **Filter** field is an optional field — restrict which events fire this trigger — the job runs only when every added condition matches the event's data. Leave empty to react to every event; edited as structured JSON with schema assistance.
@@ -43,6 +43,11 @@ The page is visible with the `access.system.chancellor.job_triggers.create` gran
 
 The **Listening Event** field offers these declared published event subjects:
 
+- `events.chancellor.sequence.>` — **Sequence**
+- `events.chancellor.job_trigger.>` — **Job Trigger**
+- `events.chancellor.job_schedule.>` — **Job Schedule**
+- `events.chancellor.job_run.>` — **Job Run**
+- `jobs.ctl.triggers.changed` — **Triggers changed** — Fired when the job trigger set changes — `jobs` domain, `ctl` control channel, `triggers` resource, `changed` verb. The triggers engine re-arms schedules on it
 - `events.avalon.sequence.>`
 - `events.avalon.namespace.>` — **Namespace**
 - `events.avalon.object.>` — **File**
@@ -58,16 +63,6 @@ The **Listening Event** field offers these declared published event subjects:
 - `events.avalon.vault_entry.>` — **Vault entry**
 - `events.avalon.file.>` — **File**
 - `avscan.scan.requested`
-- `events.herald.sequence.>` — **Sequence**
-- `events.herald.provider.>` — **Email Provider**
-- `events.herald.email_template.>` — **Email Template**
-- `events.herald.notification_rule.>` — **notification rule**
-- `herald.response.*`
-- `events.job.sequence.>`
-- `events.job.job_trigger.>`
-- `events.job.job_schedule.>`
-- `events.job.job_run.>`
-- `jobs.ctl.triggers.changed`
 - `events.crm.sequence.>` — **Sequence**
 - `events.crm.customer_deleted_at_reason_graph.>`
 - `events.crm.customer_deleted_at_reasons.>`
@@ -90,21 +85,16 @@ The **Listening Event** field offers these declared published event subjects:
 - `events.crm.customer.on.changed` — **Customer changed** — Fires when a customer row is created, updated or deleted — carries the row snapshot plus change metadata
 - `events.crm.customer.on.high_value` — **High-value customer** — Semantic event — sales logic decided this customer crossed the high-value threshold. Carries the customer, the account manager and the trigger details
 - `events.crm.customer.on.payout` — **Customer payout** — Fires when a payout is recorded for a customer — carries the customer, the account manager and the payout details
-- `events.chancellor.sequence.>` — **Sequence**
-- `events.chancellor.job_trigger.>` — **Job Trigger**
-- `events.chancellor.job_schedule.>` — **Job Schedule**
-- `events.chancellor.job_run.>` — **Job Run**
-- `jobs.ctl.triggers.changed` — **Triggers changed** — Fired when the job trigger set changes — `jobs` domain, `ctl` control channel, `triggers` resource, `changed` verb. The triggers engine re-arms schedules on it
 - `events.galahad.sequence.>`
 - `galahad.mesh.genesis`
 - `galahad.anchor_committed`
 - `galahad.rotation_committed`
 - `galahad.rotation_retired`
-- `events.herald.sequence.>` — **Sequence**
-- `events.herald.provider.>` — **Email Provider**
-- `events.herald.email_template.>` — **Email Template**
-- `events.herald.notification_rule.>` — **notification rule**
-- `herald.response.*`
+- `events.job.sequence.>`
+- `events.job.job_trigger.>`
+- `events.job.job_schedule.>`
+- `events.job.job_run.>`
+- `jobs.ctl.triggers.changed`
 - `events.herald.sequence.>` — **Sequence**
 - `events.herald.provider.>` — **Email Provider**
 - `events.herald.email_template.>` — **Email Template**
@@ -117,6 +107,22 @@ The **Listening Event** field offers these declared published event subjects:
 - `events.herald.email_template.>` — **Email Template**
 - `events.herald.notification_rule.>` — **notification rule**
 - `herald.response.*`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.nimue.sequence.>` — **Sequence**
+- `events.nimue.ai_model.>` — **AI Model**
+- `events.nimue.ai_cerebellum.>` — **AI Cerebellum**
+- `events.nimue.ai_conversation.>`
+- `events.nimue.ai_message.>`
+- `jobs.result.nimue.*`
 - `events.crm.sequence.>` — **Sequence**
 - `events.crm.customer_deleted_at_reason_graph.>`
 - `events.crm.customer_deleted_at_reasons.>`
@@ -139,12 +145,6 @@ The **Listening Event** field offers these declared published event subjects:
 - `events.crm.customer.on.changed` — **Customer changed** — Fires when a customer row is created, updated or deleted — carries the row snapshot plus change metadata
 - `events.crm.customer.on.high_value` — **High-value customer** — Semantic event — sales logic decided this customer crossed the high-value threshold. Carries the customer, the account manager and the trigger details
 - `events.crm.customer.on.payout` — **Customer payout** — Fires when a payout is recorded for a customer — carries the customer, the account manager and the payout details
-- `events.nimue.sequence.>` — **Sequence**
-- `events.nimue.ai_model.>` — **AI Model**
-- `events.nimue.ai_cerebellum.>` — **AI Cerebellum**
-- `events.nimue.ai_conversation.>`
-- `events.nimue.ai_message.>`
-- `jobs.result.nimue.*`
 - `events.chancellor.sequence.>` — **Sequence**
 - `events.chancellor.job_trigger.>` — **Job Trigger**
 - `events.chancellor.job_schedule.>` — **Job Schedule**
@@ -233,20 +233,16 @@ The **Listening Event** field offers these declared published event subjects:
 
 The **Destination Event** field offers these declared callable work subjects:
 
+- `chancellor.partition_maintenance` — **Partition maintenance** — Drops expired audit and entity partitions and sweeps rows past their declared retention. Takes no parameters
+- `chancellor.sequence_revive`
 - `avalon.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
 - `avalon.sequence_revive`
-- `herald.send.email` — **Send email** — Sends a templated email through the configured provider — accepts template code, recipients and merge variables
-- `herald.notify` — **Process notification** — Machine-lane intake: renders and dispatches a notification armed by a rule trigger
-- `herald.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
-- `herald.sequence_revive`
-- `job.partition_maintenance`
-- `job.sequence_revive`
 - `crm.emit_fake_event` — **Emit fake event (PoC)** — Dev/PoC harness — publishes a canned or overridden fake payload on one of the declared crm.* event subjects
 - `crm.partition_maintenance` — **Partition maintenance** — Drops expired audit and entity partitions and sweeps rows past their declared retention. Takes no parameters
 - `crm.sequence_revive` — **Sequence revive** — Creates successor generations for expired sequences and retires rows past their switch time
-- `chancellor.partition_maintenance` — **Partition maintenance** — Drops expired audit and entity partitions and sweeps rows past their declared retention. Takes no parameters
-- `chancellor.sequence_revive`
 - `galahad.sequence_revive`
+- `job.partition_maintenance`
+- `job.sequence_revive`
 - `herald.send.email` — **Send email** — Sends a templated email through the configured provider — accepts template code, recipients and merge variables
 - `herald.notify` — **Process notification** — Machine-lane intake: renders and dispatches a notification armed by a rule trigger
 - `herald.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
@@ -257,11 +253,16 @@ The **Destination Event** field offers these declared callable work subjects:
 - `herald.notify` — **Process notification** — Machine-lane intake: renders and dispatches a notification armed by a rule trigger
 - `herald.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
 - `herald.sequence_revive`
+- `herald.send.email` — **Send email** — Sends a templated email through the configured provider — accepts template code, recipients and merge variables
+- `herald.notify` — **Process notification** — Machine-lane intake: renders and dispatches a notification armed by a rule trigger
+- `herald.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `herald.sequence_revive`
+- `nimue.partition_maintenance` — **Partition maintenance** — Drops partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `nimue.sequence_revive`
 - `crm.emit_fake_event` — **Emit fake event (PoC)** — Dev/PoC harness — publishes a canned or overridden fake payload on one of the declared crm.* event subjects
 - `crm.partition_maintenance` — **Partition maintenance** — Drops expired audit and entity partitions and sweeps rows past their declared retention. Takes no parameters
 - `crm.sequence_revive` — **Sequence revive** — Creates successor generations for expired sequences and retires rows past their switch time
-- `nimue.partition_maintenance` — **Partition maintenance** — Drops partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
-- `nimue.sequence_revive`
+- `kay.sequence_revive`
 - `avalon.jobs.retention_sweep`
 - `avalon.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
 - `avalon.sequence_revive`
