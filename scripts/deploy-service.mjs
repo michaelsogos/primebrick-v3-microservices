@@ -102,15 +102,36 @@ const wsCandidates = readdirSync(reposParent, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => join(reposParent, d.name, "pnpm-workspace.yaml"))
   .filter((p) => existsSync(p) && readFileSync(p, "utf-8").includes(repoRoot.split(/[\\/]/).pop()));
-if (wsCandidates.length !== 1) {
-  console.error(
-    wsCandidates.length === 0
-      ? "no sibling pnpm-workspace.yaml covering this repo — deploy requires the pnpm workspace"
-      : `ambiguous workspace roots: ${wsCandidates.join(", ")}`,
-  );
-  process.exit(1);
+// Lane worktrees (ws-*-wt) are linked git worktrees of the workspace repo
+// and carry a byte-copy of its pnpm-workspace.yaml covering the same physical
+// service dirs — the naive `length !== 1` check dies with a false ambiguity
+// whenever a lane exists. The discriminator is deterministic: the canonical
+// workspace is the MAIN git checkout (its `.git` is a directory), lanes are
+// linked worktrees (`.git` is a pointer file). Artifacts are lane-invariant
+// either way — injected workspace packages pin from the physical package.json
+// files shared by every lane — so preferring the main checkout never changes
+// the output, it only unbreaks the discovery.
+const isMainGitCheckout = (yamlPath) => {
+  const gitPath = join(dirname(yamlPath), ".git");
+  return existsSync(gitPath) && statSync(gitPath).isDirectory();
+};
+let wsYaml;
+if (wsCandidates.length === 1) {
+  wsYaml = wsCandidates[0];
+} else {
+  const mains = wsCandidates.filter(isMainGitCheckout);
+  if (mains.length === 1) {
+    wsYaml = mains[0];
+  } else {
+    console.error(
+      wsCandidates.length === 0
+        ? "no sibling pnpm-workspace.yaml covering this repo — deploy requires the pnpm workspace"
+        : `ambiguous workspace roots: ${wsCandidates.join(", ")}`,
+    );
+    process.exit(1);
+  }
 }
-const wsRoot = dirname(wsCandidates[0]);
+const wsRoot = dirname(wsYaml);
 
 const outDir = join(dirname(wsRoot), "temp", "deploy-out", service);
 if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
