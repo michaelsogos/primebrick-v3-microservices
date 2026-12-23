@@ -42,6 +42,34 @@ export class AvalonFileClient {
     return { object_uuid: result.object_uuid, version_uuid: result.version_uuid };
   }
 
+  /** Upload bytes into the PERSONAL drive of a declared user (T4 user-context
+   *  write). Avalon derives personal-<user_uuid> itself — the brick never
+   *  names a namespace — and owner-stamps the object so the recipient reads
+   *  it through the ordinary user surface. The write stays machine-attributed
+   *  (service:blaise on the ticket chain): the brick writes FOR the user,
+   *  never AS the user. */
+  async uploadBytesForUser(userUuid: string, key: string, bytes: Buffer, mime: string): Promise<{ object_uuid: string; version_uuid: string }> {
+    const init = await internalFetch(`${this.baseUrl}/api/v1/actions/machine_user_upload_init`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: extJsonStringify({ key, mime, size_bytes: bytes.length, user_uuid: userUuid }),
+    });
+    if (!init.ok) {
+      throw new Error(`avalon machine_user_upload_init failed ${init.status}: ${(await init.text()).slice(0, 200)}`);
+    }
+    const { ticket } = extJsonParse(await init.text()) as { ticket: string };
+    const put = await internalFetch(`${this.baseUrl}/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: bytes,
+    });
+    if (!put.ok) {
+      throw new Error(`avalon upload_object failed ${put.status}: ${(await put.text()).slice(0, 200)}`);
+    }
+    const result = extJsonParse(await put.text()) as { object_uuid: string; version_uuid: string };
+    return { object_uuid: result.object_uuid, version_uuid: result.version_uuid };
+  }
+
   /** Download bytes of an object in the brick's own drive. Cross-brick or
    *  foreign objects are existence-hiding 404 at avalon — surfaces here as
    *  a throw, never as partial bytes. Scan-unclean objects are denied by the

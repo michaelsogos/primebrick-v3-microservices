@@ -31,6 +31,7 @@ import { z } from "zod";
 import type { RpcRoute } from "@primebrick/sdk";
 import { bytepathService, BytepathError } from "../../services/bytepath.js";
 import { machineDrivesService } from "../../services/machine-drives.js";
+import { filesBrowserService } from "../../services/files-browser.js";
 
 // Strict envelopes: any extra key — `namespace_uuid` above all — is a rejected
 // injection attempt, never silently ignored input. The caller's drive is
@@ -48,6 +49,24 @@ const machineUploadInitSchema = z
 const machineDownloadInitSchema = z
   .object({
     object_uuid: z.string().uuid(),
+  })
+  .strict();
+
+// User-context write (arch-compliance-center-document-generation T4 — the
+// ratified "PDF generati = user-context write" doctrine): a verified brick
+// may deposit into the PERSONAL drive of a declared user. Same physical
+// enforcement as the brick-drive surface: the destination namespace is never
+// caller input — avalon derives personal-<user_uuid> itself — and the object
+// is owner-stamped to that user, so the recipient passes the ACL read gate
+// by construction ("owner passa per definizione"). The brick writes FOR the
+// user, never AS the user: the audit chain keeps the machine attribution
+// (service:<brick> on the ticket) alongside the ownership stamp.
+const machineUserUploadInitSchema = z
+  .object({
+    key: z.string().min(1).max(1024),
+    mime: z.string().min(1).max(255),
+    size_bytes: z.preprocess((v) => (typeof v === "bigint" ? Number(v) : v), z.number().int().min(0)),
+    user_uuid: z.string().uuid(),
   })
   .strict();
 
@@ -120,6 +139,31 @@ export const machineBytepathActionRoutes: RpcRoute[] = [
       const r = await bytepathService.initDownload(input.object_uuid, actor, null);
       return {
         download_url: `/api/v1/actions/download_object?ticket=${r.ticket}`,
+        ticket: r.ticket,
+        expires_at: r.expires_at.toISOString(),
+      };
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/machine_user_upload_init",
+    auth: "public",
+    traffic: { class: "internal" },
+    openapi: {
+      summary: "Mint a single-use upload ticket delivering bytes into a declared user's personal drive",
+      description:
+        "User-context write for verified bricks. The destination is derived, never input: avalon resolves the recipient's personal-<user> namespace (JIT-provisioned race-safe at first delivery) and owner-stamps the object to that user — the recipient reads it through the ordinary user surface, ACL-passing by ownership. The audit chain attributes the write to the calling service (ticket created_by), never to the user. Universal capability, no per-brick restriction beyond the verified signature — the same surface herald rides for mail attachments.",
+      tags: ["avalon-machine-bytepath"],
+    },
+    body: (raw) => machineUserUploadInitSchema.parse(raw),
+    handler: async (ctx) => {
+      const service = machineCaller(ctx);
+      const actor = `service:${service}`;
+      const input = ctx.body as z.infer<typeof machineUserUploadInitSchema>;
+      const ns = await filesBrowserService.ensurePersonalNamespace(input.user_uuid, actor);
+      const r = await bytepathService.initUpload({ namespace_uuid: ns.uuid, key: input.key, mime: input.mime, size_bytes: input.size_bytes }, actor, null, input.user_uuid, []);
+      return {
+        upload_url: `/api/v1/actions/upload_object?ticket=${r.ticket}`,
         ticket: r.ticket,
         expires_at: r.expires_at.toISOString(),
       };

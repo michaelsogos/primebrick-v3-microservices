@@ -81,7 +81,7 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
     return runWithSession(actorSession(MACHINE_ACTOR), async () => {
       const queued = (await this.svc.query<GenerationRequestEntity>(null, {
         filters: [Filter.fieldValue(field(GenerationRequestEntity, "status"), "=", "queued")],
-      })) as unknown as Array<{ uuid: string; template_uuid?: string; payload: Record<string, unknown>; attempts: number; version: number | bigint }>;
+      })) as unknown as Array<{ uuid: string; template_uuid?: string; payload: Record<string, unknown>; attempts: number; version: number | bigint; requester_user_uuid?: string | null }>;
       for (const row of queued.slice(0, SWEEP_BATCH)) {
         await this.processOne(row).catch(async (error) => {
           logger.warn(`generation ${row.uuid} failed: ${error?.message ?? error}`, { tags: ["generation-worker"] });
@@ -90,7 +90,7 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
     });
   }
 
-  private async processOne(row: { uuid: string; template_uuid?: string; payload: Record<string, unknown>; attempts: number; version: number | bigint }): Promise<void> {
+  private async processOne(row: { uuid: string; template_uuid?: string; payload: Record<string, unknown>; attempts: number; version: number | bigint; requester_user_uuid?: string | null }): Promise<void> {
     const started = Date.now();
     // Optimistic-lock chaining (dal doctrine: version is always the
     // caller-observed value): the claim carries the version read in the
@@ -117,7 +117,28 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         { pdfStandard: PdfStandard.A_2b },
       );
       const pdfBytes = Buffer.from(pdf);
-      const uploaded = await this.files.uploadBytes(`generated/${row.uuid}.pdf`, pdfBytes, "application/pdf");
+      // Delivery (T4 — "il documento deve essere AVUTO"): a generation asked
+      // FOR a user lands in that user's personal drive under Downloads/ —
+      // owner-stamped so the recipient reads it through the ordinary user
+      // surface. The key is human-shaped and date-stamped: re-generating the
+      // same document the same day mints a new VERSION of the same object
+      // (ratified avalon versioning — replace plus history), which is exactly
+      // the compliance semantics a re-generated registry wants. A generation
+      // without recipient stays in the brick staging drive — a declared
+      // channel of its own, never a silent fallback.
+      let uploaded: { object_uuid: string; version_uuid: string };
+      let deliveryChannel: string;
+      let deliveryState: string;
+      if (row.requester_user_uuid) {
+        const day = new Date().toISOString().slice(0, 10);
+        uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, `Downloads/${template.code}-${day}.pdf`, pdfBytes, "application/pdf");
+        deliveryChannel = "user-drive";
+        deliveryState = "delivered";
+      } else {
+        uploaded = await this.files.uploadBytes(`generated/${row.uuid}.pdf`, pdfBytes, "application/pdf");
+        deliveryChannel = "brick-drive-staging";
+        deliveryState = "staged";
+      }
       const duration = Date.now() - started;
       await this.svcFor(GenerationLogEntity as never).create({
         request_uuid: row.uuid,
@@ -127,8 +148,8 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         // chain must witness which source produced THIS document.
         template_sha256: createHash("sha256").update(sourceBytes).digest("hex"),
         output_object_uuid: uploaded.object_uuid,
-        delivery_channel: "brick-drive-staging",
-        delivery_state: "staged",
+        delivery_channel: deliveryChannel,
+        delivery_state: deliveryState,
         bytes: BigInt(pdfBytes.length),
         duration_ms: duration,
       } as never);

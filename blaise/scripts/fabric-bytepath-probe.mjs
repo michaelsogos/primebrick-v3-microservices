@@ -76,6 +76,14 @@ async function runOp(op, prior) {
       });
       return { status: res.status, body: await res.text() };
     }
+    if (op.op === "init-upload-user") {
+      res = await internalFetch(`${op.base}/api/v1/actions/machine_user_upload_init`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: op.key, mime: op.mime, size_bytes: op.size_bytes, ...(op.extra ?? {}) }),
+      });
+      return { status: res.status, body: await res.text() };
+    }
     if (op.op === "put-bytes") {
       const ticket = op.ticket ?? chainTicket();
       res = await internalFetch(`${op.base}/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`, {
