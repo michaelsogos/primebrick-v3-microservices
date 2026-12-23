@@ -5,5 +5,21 @@
   "i18n_lang_exempt": [
     "20261112105749_user_profile_lifecycle_suspended.sql",
     "20261112110500_user_profile_suspended_label.sql"
+  ],
+  "rules": {
+    "pg-import": {
+      "allowPaths": [
+        "db/dal-gateway.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    }
+  },
+  "i18n_namespaces": [
+    "app",
+    "system"
   ]
 }

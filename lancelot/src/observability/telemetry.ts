@@ -24,7 +24,7 @@ import {
   type TelemetryConfig,
 } from "@primebrick/sdk";
 import { field, Filter, Project } from "@primebrick/dal-pg";
-import {getDal} from "../db/dal-gateway.js";
+import {dalInfra} from "../db/dal-gateway.js";
 import { ConfigEntryEntity } from "../modules/auth/config_entry_entity.js";
 
 const TELEMETRY_KEYS = [
@@ -55,7 +55,7 @@ function parseJsonObject(raw: string | null): Record<string, string> | undefined
 }
 
 async function readTelemetryFromDb(): Promise<TelemetrySharedConfig> {
-  const rows = (await getDal().findAll(
+  const rows = (await dalInfra().findAll(
     ConfigEntryEntity,
     [
       Project.field(field(ConfigEntryEntity, "key")),
