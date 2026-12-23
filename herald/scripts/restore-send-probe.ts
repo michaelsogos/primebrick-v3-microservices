@@ -1,8 +1,8 @@
 /** restore-send-probe — prova del 9 post-restore: ONE real send through the
  *  real EmailService path to the real test mailbox, then the outcome. */
 import { createRedisClient } from "@primebrick/sdk";
-import { initDal, syncHeraldMesh } from "../db/dal.js";
-import { EmailService } from "../services/email-service.js";
+import { initDal, syncHeraldMesh } from "../src/db/dal.js";
+import { EmailService } from "../src/services/email-service.js";
 await createRedisClient("redis://redis:6379");
 await initDal();
 await syncHeraldMesh();

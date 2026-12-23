@@ -2,8 +2,8 @@
  *  FORBIDDEN domain: the guard must throw, and the audit row must appear.
  *  Bootstraps like index.ts. Prints THREW:yes|no. */
 import { createRedisClient } from "@primebrick/sdk";
-import { initDal, syncHeraldMesh } from "../db/dal.js";
-import { EmailService } from "../services/email-service.js";
+import { initDal, syncHeraldMesh } from "../src/db/dal.js";
+import { EmailService } from "../src/services/email-service.js";
 await createRedisClient("redis://redis:6379");
 await initDal();
 await syncHeraldMesh();
