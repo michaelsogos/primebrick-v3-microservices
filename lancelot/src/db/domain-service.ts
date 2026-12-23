@@ -35,7 +35,7 @@ import {
 import { requireActor, runWithSession, type Session } from "@primebrick/sdk";
 
 import { EntityAuditPort } from "./entity-audit-port.js";
-import { getDal } from "./dal-gateway.js";
+import { dalInfra } from "./dal-gateway.js";
 import { NotFoundError } from "../http/api-errors.js";
 
 /**
@@ -74,7 +74,7 @@ export abstract class DomainService<
    * audit rows land inside the same transaction.
    */
   protected get auditPort(): EntityAuditPort {
-    return (this._auditPort ??= new EntityAuditPort(getDal()));
+    return (this._auditPort ??= new EntityAuditPort(dalInfra()));
   }
 
   /**
