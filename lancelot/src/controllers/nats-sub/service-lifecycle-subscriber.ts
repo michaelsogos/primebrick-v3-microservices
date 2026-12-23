@@ -245,6 +245,15 @@ export class ServiceLifecycleSubscriber {
    * derivation is a service presenting a mutated identity (e.g. a
    * hand-edited `service_code` config row): refused outright — the BE
    * never persists an identity the artifact cannot prove.
+   *
+   * Rooted instance identity (lane-instancing doctrine): the service code
+   * is the ROOT of everything the artifact owns — registry row, `/svc/<code>`
+   * proxy routes, i18n namespace, NATS/schema ownership. A code ROOTED at
+   * the derivation (`<derived>_<suffix>`, e.g. `avalon_drivex` for a lane
+   * instance of avalon) is not a mutated identity — it is the artifact's
+   * own namespace extended, conforming to the same naming convention.
+   * Codes that merely share letters (`avalonx`, `avalon2`) are NOT rooted —
+   * the underscore boundary is the ownership proof — and stay refused.
    */
   private checkServiceCodeIntegrity(payload: ServiceRegisterPayload): string | null {
     const code = payload.code;
@@ -255,9 +264,9 @@ export class ServiceLifecycleSubscriber {
     const pkg = payload.pkg_name;
     if (!pkg) return null; // legacy payload without pkg_name — nothing to derive against
     const derived = pkg.replace(/^primebrick-/, "");
-    if (code !== derived) {
+    if (code !== derived && !code.startsWith(`${derived}_`)) {
       return (
-        `service code "${code}" does not match pkg_name "${pkg}" (expected "${derived}") — ` +
+        `service code "${code}" does not match pkg_name "${pkg}" (expected "${derived}" or a rooted extension "${derived}_<suffix>") — ` +
         `an explicit service_code must be declared in package.json, not runtime config`
       );
     }
