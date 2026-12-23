@@ -29,6 +29,7 @@ import { createHash } from "node:crypto";
 import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } from "../domain/entities/registry.js";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import type { AvalonFileClient } from "./avalon-file-client.js";
+import type { DeliveryNotifier } from "./delivery-notifier.js";
 
 const MACHINE_ACTOR = "system:blaise";
 const MAX_ATTEMPTS = 5;
@@ -37,7 +38,7 @@ const SWEEP_BATCH = 5;
 export class GenerationWorkerService extends DomainService<GenerationRequestEntity & Record<string, unknown>> {
   private readonly compiler = NodeCompiler.create();
 
-  constructor(private readonly files: AvalonFileClient) {
+  constructor(private readonly files: AvalonFileClient, private readonly notifier?: DeliveryNotifier) {
     super({
       entity: GenerationRequestEntity,
       actor: entityActor,
@@ -129,9 +130,11 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       let uploaded: { object_uuid: string; version_uuid: string };
       let deliveryChannel: string;
       let deliveryState: string;
+      let deliveredFileName: string | null = null;
       if (row.requester_user_uuid) {
         const day = new Date().toISOString().slice(0, 10);
-        uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, `Downloads/${template.code}-${day}.pdf`, pdfBytes, "application/pdf");
+        deliveredFileName = `${template.code}-${day}.pdf`;
+        uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, `Downloads/${deliveredFileName}`, pdfBytes, "application/pdf");
         deliveryChannel = "user-drive";
         deliveryState = "delivered";
       } else {
@@ -154,6 +157,20 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         duration_ms: duration,
       } as never);
       await this.svc.update(row.uuid, { ...chainVersion(), status: "done", finished_at: new Date() } as never);
+      // R.1 notification chain — after the delivery truth is durable. Fire-and-
+      // forget inside the notifier: herald owns the pipeline, a publish failure
+      // never fails the generation (the document is already in the drive).
+      if (deliveryChannel === "user-drive" && row.requester_user_uuid && deliveredFileName && this.notifier) {
+        void this.notifier
+          .notifyDocumentReady({
+            recipient_user_uuid: row.requester_user_uuid,
+            file_name: deliveredFileName,
+            generated_at: new Date(),
+            request_uuid: row.uuid,
+            actor: MACHINE_ACTOR,
+          })
+          .catch((error) => logger.warn(`notification step failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
+      }
       logger.info(`generation ${row.uuid} done: ${pdfBytes.length} bytes PDF/A-2b in ${duration}ms → ${uploaded.object_uuid}`, { tags: ["generation-worker"] });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

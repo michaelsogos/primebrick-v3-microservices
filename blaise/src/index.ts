@@ -24,6 +24,7 @@ import { makeAvalonFileClient } from "./services/avalon-file-client.js";
 import { BlaiseConfigService } from "./services/blaise-config.js";
 import { TemplateSyncService } from "./services/template-sync.js";
 import { GenerationWorkerService } from "./services/generation-worker.js";
+import { DeliveryNotifier } from "./services/delivery-notifier.js";
 import { subscribeToGenerateDocument } from "./controllers/nats-sub/generate-document.js";
 import { actorSession } from "./db/entity-repo.js";
 import { runWithSession } from "@primebrick/sdk";
@@ -117,7 +118,7 @@ async function main(): Promise<void> {
         const deposited = await templateSync.depositAtBoot();
         logger.info(`template boot deposit complete: ${deposited} artifact(s) uploaded`, { tags: ["blaise-boot"] });
 
-        const worker = new GenerationWorkerService(files);
+        const worker = new GenerationWorkerService(files, new DeliveryNotifier(config));
         await subscribeToGenerateDocument((request, actorId) =>
           worker.accept(request.template_code, request.payload, request.requester_user_uuid ?? null, actorId),
         );
