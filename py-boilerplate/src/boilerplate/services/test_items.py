@@ -37,6 +37,12 @@ def _entity_service():
     `dal.entityService(cfg)`: list + write planes over one declaration."""
     global _svc
     if _svc is None:
+        # entity-events emission binding (W-EV.1) — the process singleton the
+        # boot wiring (or the in-process spec wiring) installs; read ONCE at
+        # composition time exactly like the reference initDal-time assignment.
+        # None before wiring: writes are eventless by construction.
+        from primebrick_sdk.nats_events import get_entity_event_port
+
         _svc = make_entity_service(
             dal_pool().raw,
             entity=TEST_ITEM_DECL,
@@ -47,6 +53,8 @@ def _entity_service():
             # mesh sync succeeds. Entities without secured columns never
             # consult it (zero-cost presence).
             fle_custody=mesh_custody(),
+            event_port=get_entity_event_port(),
+            entity_api_name="test_item",
         )
     return _svc
 
@@ -101,9 +109,7 @@ async def anonymize_item(uuid, actor=None):
     """
     from datetime import datetime, timezone
 
-    from primebrick_dal.executor import js_iso, obliviate_rows
-
-    from ..dal import dal_pool
+    from primebrick_dal.executor import js_iso
 
     def run():
         svc = _entity_service()
@@ -122,17 +128,20 @@ async def anonymize_item(uuid, actor=None):
                 "anonymized_at": row["anonymized_at"],
                 "chain_rows": 0,
             }
-        conn = dal_pool().raw
         stamp = datetime.now(timezone.utc)
-        # the platform primitive on the caller-managed transaction — the
-        # domain owns the boundary exactly like the reference (the primitive
-        # itself is target-set-agnostic and tx-unaware).
-        with conn.transaction():
-            obliviate_rows(
-                conn,
+        # the platform primitive inside the governed transaction boundary
+        # (W-EV.1) — mirror of the reference `svc.transaction(txRepo => …)`:
+        # the domain owns the boundary exactly like before, but the oblivio
+        # now flows through the emission-capable service layer, so the thin
+        # per-row update event buffers inside the tx and drains post-COMMIT —
+        # the propagation never precedes the durable write, and a rolled-back
+        # oblio never reaches the bus.
+        svc.transaction(
+            lambda tx_svc: tx_svc.obliviate_rows(
                 [{"schema": TEST_ITEM_DECL.schema, "table": TEST_ITEM_DECL.table, "uuid": str(uuid)}],
                 actor=actor or ACTOR,
             )
+        )
         return {
             "anonymized": True,
             "already_anonymized": False,
