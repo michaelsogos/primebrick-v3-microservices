@@ -68,9 +68,12 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # inventory — the HOT query-plane counterpart of secret_note,
             # declared in the class before the auto-derived marker (domain
             # declaration order preserved, the marker stays terminal).
+            # W-RSN.1 intentional evolution (disclosed): deleted_at_reason
+            # joins the inventory — the @ReasonOf demonstration binding,
+            # declared after the FLE pair, before the terminal marker.
             ["created_at", "created_by", "updated_at", "updated_by", "version",
              "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note",
-             "secret_code", "anonymized_at"],
+             "secret_code", "deleted_at_reason", "anonymized_at"],
         )
         by = {c.name: c for c in self._cols(decl)}
         # audit pins — stamped by the write path, never domain input
@@ -121,7 +124,11 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         decl = TestItemEntity.__entity_decl__
         self.assertEqual(
             [c.name for c in decl.domain_columns],
-            ["name", "note", "enabled", "secret_note", "secret_code"],
+            # W-RSN.1: deleted_at_reason joins the writable domain — write-once
+            # by auto-derivation (the reference entity-decorators.ts:1509 pin:
+            # settable while empty, frozen once set — the auto-null on restore
+            # re-empties it, so the lifecycle stays coherent across transitions).
+            ["name", "note", "enabled", "secret_note", "secret_code", "deleted_at_reason"],
         )
 
     def test_config_entry_column_order_and_facts(self):
