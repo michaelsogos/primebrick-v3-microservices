@@ -34,7 +34,9 @@ const uploadInitSchema = z.object({
 });
 const objectUuidSchema = z.object({ object_uuid: z.string().uuid() });
 const bulkItemsSchema = z.object({
-  items: z.array(z.object({ uuid: z.string().uuid(), version: z.union([z.string(), z.number()]).nullish() })).min(1).max(200),
+  // extJsonParse forces every integer token to native bigint on the wire (entity-router
+  // canon) — the platform {items:[{uuid,version}]} contract arrives with bigint versions.
+  items: z.array(z.object({ uuid: z.string().uuid(), version: z.union([z.bigint(), z.string(), z.number()]).nullish() })).min(1).max(200),
 });
 const versionUuidSchema = z.object({ version_uuid: z.string().uuid() });
 const grantSchema = z.object({
