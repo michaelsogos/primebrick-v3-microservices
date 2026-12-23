@@ -1,0 +1,65 @@
+---
+title: Create Generation log entry
+description: Create a new generation log entry.
+entity: generation_log
+---
+
+Create a new generation log entry.
+
+The page is visible with the `access.system.blaise.generation_logs.create` grant.
+
+## Pages routes
+
+- `/system/blaise/generation_logs` — List, search and manage all generation log.
+- `/system/blaise/generation_logs/create` — Create a new generation log. *(this page)*
+
+## What you can do here
+
+### How to create a new generation log entry
+1. On the **Generation Logs** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Delivery state**.
+3. Click **Save** — the new generation log entry is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Template** | optional | — |
+| **Template fingerprint** | optional | max 64 |
+| **Delivery channel** | optional | max 32 |
+| **Delivery state** | required | max 32; min 5 |
+| **Pages** | optional | — |
+| **Duration (ms)** | optional | — |
+| **Error** | optional | — |
+| **request uuid** | optional | — |
+| **template version** | optional | — |
+| **output object uuid** | optional | — |
+| **bytes** | optional | — |
+
+- The **Template** field is an optional field.
+- The **Template fingerprint** field is an optional field that allows up to 64 characters.
+- The **Delivery channel** field is an optional field that allows up to 32 characters.
+- The **Delivery state** field is a required field that allows up to 32 characters and requires at least 5 characters.
+- The **Pages** field is an optional field.
+- The **Duration (ms)** field is an optional field.
+- The **Error** field is an optional field.
+- The **request uuid** field is an optional field.
+- The **template version** field is an optional field.
+- The **output object uuid** field is an optional field.
+- The **bytes** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `_authenticated_admin` | Validates the form and creates the generation log entry | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the generation log entry and it requires the `_authenticated_admin` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Generation Logs](/docs/user-guide/generated/generation_logs)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

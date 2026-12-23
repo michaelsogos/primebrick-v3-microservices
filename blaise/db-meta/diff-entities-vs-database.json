@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-23T12:12:37.397Z",
+  "onlyInEntityTables": [
+    "blaise.config_entries",
+    "blaise.document_templates",
+    "blaise.generation_requests",
+    "blaise.generation_logs",
+    "blaise.sequences",
+    "blaise.sequence_counters"
+  ],
+  "onlyInDatabaseTables": [],
+  "tables": {}
+}

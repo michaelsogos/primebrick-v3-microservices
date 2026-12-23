@@ -1,0 +1,57 @@
+---
+title: Create Document template
+description: Create a new document template.
+entity: document_template
+---
+
+Create a new document template.
+
+The page is visible with the `access.system.blaise.document_templates.create` grant.
+
+## Pages routes
+
+- `/system/blaise/document_templates` — List, search and manage all document templates.
+- `/system/blaise/document_templates/create` — Create a new document template. *(this page)*
+
+## What you can do here
+
+### How to create a new document template
+1. On the **Document Templates** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Code**, **Language**, **Name**, **Enabled**, **variables**.
+3. Click **Save** — the new document template is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Code** | required | max 120 |
+| **Language** | required | max 10 |
+| **Name** | required | max 200; min 5 |
+| **Description** | optional | — |
+| **Enabled** | required | — |
+| **variables** | required | — |
+| **source object uuid** | optional | — |
+
+- The **Code** field is a required field that allows up to 120 characters.
+- The **Language** field is a required field that allows up to 10 characters.
+- The **Name** field is a required field that allows up to 200 characters and requires at least 5 characters.
+- The **Description** field is an optional field.
+- The **Enabled** field is a required field.
+- The **variables** field is a required field.
+- The **source object uuid** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `_authenticated_admin` | Validates the form and creates the document template | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the document template and it requires the `_authenticated_admin` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Document Templates](/docs/user-guide/generated/document_templates)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+
