@@ -1,8 +1,8 @@
 {
   "name": "@primebrick/avscan",
-  "version": "0.1.0",
+  "version": "3.6.7",
   "private": true,
-  "description": "avscan \u2014 ephemeral L3 ClamAV scan worker: durable JetStream consumer, PUBLISHES verdict facts (never writes any schema), idle self-shutdown (arch-object-storage S4.5, writeback rework 2026-12-18)",
+  "description": "avscan — ephemeral L3 ClamAV scan worker: durable JetStream consumer, PUBLISHES verdict facts (never writes any schema), idle self-shutdown (arch-object-storage S4.5, writeback rework 2026-12-18)",
   "type": "module",
   "scripts": {
     "predev": "pnpm check:standards && pnpm check:types",
