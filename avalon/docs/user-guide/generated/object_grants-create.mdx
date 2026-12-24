@@ -1,0 +1,57 @@
+---
+title: Create Access grant
+description: Create a new access grant.
+entity: object_grant
+---
+
+Create a new access grant.
+
+The page is visible with the `access.avalon.create` grant.
+
+## Pages routes
+
+- `/avalon/object_grants` — List, search and manage all access grants.
+- `/avalon/object_grants/create` — Create a new object grant. *(this page)*
+
+## What you can do here
+
+### How to create a new access grant
+1. On the **Object Grants** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Grantee type**, **Grantee**, **Rights**.
+3. Click **Save** — the new access grant is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **File** | optional | — |
+| **Grantee type** | required | max 16 |
+| **Grantee** | required | max 255; min 5 |
+| **Rights** | required | — |
+| **namespace uuid** | optional | — |
+| **prefix** | optional | — |
+| **grantee org uuid** | optional | — |
+
+- The **File** field is an optional field.
+- The **Grantee type** field is a required field that allows up to 16 characters.
+- The **Grantee** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Rights** field is a required field.
+- The **namespace uuid** field is an optional field.
+- The **prefix** field is an optional field.
+- The **grantee org uuid** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `avalon.object_grant.create.single` | Validates the form and creates the access grant | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the access grant and it requires the `avalon.object_grant.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Object Grants](/docs/user-guide/generated/object_grants)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

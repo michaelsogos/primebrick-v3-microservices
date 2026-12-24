@@ -1,0 +1,291 @@
+---
+title: Create Job Trigger
+description: Create a new job trigger.
+entity: job_trigger
+---
+
+Create a new job trigger.
+
+The page is visible with the `access.system.chancellor.job_triggers.create` grant.
+
+## Pages routes
+
+- `/system/chancellor/job_triggers` — List, search and manage all job triggers.
+- `/system/chancellor/job_triggers/create` — Create a new job trigger. *(this page)*
+- `/system/chancellor/job_triggers/{uuid}` — View and edit an existing job trigger.
+
+## What you can do here
+
+### How to create a new job trigger
+1. On the **Job Triggers** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Name**, **Destination Event**, **Run As**.
+3. Click **Save** — the new job trigger is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Name** | required | max 200; min 5 |
+| **Listening Event** | optional | The event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (188 declared); only declared values can be selected |
+| **Destination Event** | required | What the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (38 declared); only declared values can be selected |
+| **Run As** | required | `originator` runs the action as the user who triggered the event, with their permissions — requires an event source; `author` runs as the trigger's author, identity resolved fresh at dispatch time; `system` runs with module privileges; max 20 |
+| **Schedule** | optional | When the trigger fires — `@every <n><unit>` for intervals, `@at <timestamp>` for one-shot, or a 5-field cron expression. The assistant button builds one for you |
+| **Filter** | optional | Restrict which events fire this trigger — the job runs only when every added condition matches the event's data. Leave empty to react to every event; edited as structured JSON with schema assistance |
+| **Payload mapping** | optional | interactive payload-map builder — How to build the request payload for the destination — per destination field, pick a constant value, a path into the event payload, or a trigger context value (actor, trigger id, fire time). Leave empty to forward the event payload unchanged |
+
+- The **Name** field is a required field that allows up to 200 characters and requires at least 5 characters.
+- The **Listening Event** field is an optional field — the event that can trigger this trigger: when something happens in the system (e.g. a customer crosses a threshold) the trigger can run. Pick an available event from the list; offers the event subjects published by the registered modules (188 declared); only declared values can be selected.
+- The **Destination Event** field is a required field — what the trigger does when it triggers: the operation to run (e.g. send an email). Available destinations depend on the active services; offers the callable work subjects declared by the registered modules (38 declared); only declared values can be selected.
+- The **Run As** field is a required field that allows up to 20 characters — `originator` runs the action as the user who triggered the event, with their permissions — requires an event source; `author` runs as the trigger's author, identity resolved fresh at dispatch time; `system` runs with module privileges.
+- The **Schedule** field is an optional field — when the trigger fires — `@every <n><unit>` for intervals, `@at <timestamp>` for one-shot, or a 5-field cron expression. The assistant button builds one for you.
+- The **Filter** field is an optional field — restrict which events fire this trigger — the job runs only when every added condition matches the event's data. Leave empty to react to every event; edited as structured JSON with schema assistance.
+- The **Payload mapping** field is an optional interactive payload-map builder — how to build the request payload for the destination — per destination field, pick a constant value, a path into the event payload, or a trigger context value (actor, trigger id, fire time). Leave empty to forward the event payload unchanged.
+
+The **Listening Event** field offers these declared published event subjects:
+
+- `events.avalon.sequence.>`
+- `events.avalon.namespace.>` — **Namespace**
+- `events.avalon.object.>` — **File**
+- `events.avalon.object_version.>` — **File version**
+- `events.avalon.object_grant.>` — **Access grant**
+- `events.avalon.access_ticket.>` — **Access ticket**
+- `events.avalon.scan_event.>` — **Scan event**
+- `events.avalon.quarantine_case.>` — **Quarantine case**
+- `events.avalon.public_asset.>` — **Published asset**
+- `events.avalon.notification_rule.>` — **Notification rule**
+- `events.avalon.s3_credential.>` — **S3 credential**
+- `events.avalon.multipart_upload.>` — **Multipart upload**
+- `events.avalon.vault_entry.>` — **Vault entry**
+- `events.avalon.file.>` — **File**
+- `avscan.scan.requested`
+- `events.crm.sequence.>` — **Sequence**
+- `events.crm.customer_deleted_at_reason_graph.>`
+- `events.crm.customer_deleted_at_reasons.>`
+- `events.crm.customer.>` — **customer**
+- `events.crm.customer_type.>` — **Customer Type**
+- `events.crm.company_dimension.>` — **Company Dimension**
+- `events.crm.legal_form.>` — **Legal Form**
+- `events.crm.local_address_type.>` — **Address Type**
+- `events.crm.qualification.>` — **Qualification**
+- `events.crm.marketing_qualification.>` — **Marketing Qualification**
+- `events.crm.contact_type.>` — **Contact Type**
+- `events.crm.account_kind.>` — **Account Type**
+- `events.crm.customer_link_type.>` — **Link Type**
+- `events.crm.consent_type.>` — **Consent Type**
+- `events.crm.local_address.>` — **Address**
+- `events.crm.customer_account.>` — **Customer Account**
+- `events.crm.customer_contact.>` — **Contact**
+- `events.crm.customer_link.>` — **Customer Link**
+- `events.crm.customer_consent.>` — **Consent**
+- `events.crm.customer.on.changed` — **Customer changed** — Fires when a customer row is created, updated or deleted — carries the row snapshot plus change metadata
+- `events.crm.customer.on.high_value` — **High-value customer** — Semantic event — sales logic decided this customer crossed the high-value threshold. Carries the customer, the account manager and the trigger details
+- `events.crm.customer.on.payout` — **Customer payout** — Fires when a payout is recorded for a customer — carries the customer, the account manager and the payout details
+- `events.chancellor.sequence.>` — **Sequence**
+- `events.chancellor.job_trigger.>` — **Job Trigger**
+- `events.chancellor.job_schedule.>` — **Job Schedule**
+- `events.chancellor.job_run.>` — **Job Run**
+- `jobs.ctl.triggers.changed` — **Triggers changed** — Fired when the job trigger set changes — `jobs` domain, `ctl` control channel, `triggers` resource, `changed` verb. The triggers engine re-arms schedules on it
+- `events.job.sequence.>`
+- `events.job.job_trigger.>`
+- `events.job.job_schedule.>`
+- `events.job.job_run.>`
+- `jobs.ctl.triggers.changed`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.galahad.sequence.>`
+- `galahad.mesh.genesis`
+- `galahad.anchor_committed`
+- `galahad.rotation_committed`
+- `galahad.rotation_retired`
+- `events.nimue.sequence.>` — **Sequence**
+- `events.nimue.ai_model.>` — **AI Model**
+- `events.nimue.ai_cerebellum.>` — **AI Cerebellum**
+- `events.nimue.ai_conversation.>`
+- `events.nimue.ai_message.>`
+- `jobs.result.nimue.*`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.bedivere.sequence.>`
+- `events.bedivere.security_anomaly.>` — **Security anomaly**
+- `events.crm.sequence.>` — **Sequence**
+- `events.crm.customer_deleted_at_reason_graph.>`
+- `events.crm.customer_deleted_at_reasons.>`
+- `events.crm.customer.>` — **customer**
+- `events.crm.customer_type.>` — **Customer Type**
+- `events.crm.company_dimension.>` — **Company Dimension**
+- `events.crm.legal_form.>` — **Legal Form**
+- `events.crm.local_address_type.>` — **Address Type**
+- `events.crm.qualification.>` — **Qualification**
+- `events.crm.marketing_qualification.>` — **Marketing Qualification**
+- `events.crm.contact_type.>` — **Contact Type**
+- `events.crm.account_kind.>` — **Account Type**
+- `events.crm.customer_link_type.>` — **Link Type**
+- `events.crm.consent_type.>` — **Consent Type**
+- `events.crm.local_address.>` — **Address**
+- `events.crm.customer_account.>` — **Customer Account**
+- `events.crm.customer_contact.>` — **Contact**
+- `events.crm.customer_link.>` — **Customer Link**
+- `events.crm.customer_consent.>` — **Consent**
+- `events.crm.customer.on.changed` — **Customer changed** — Fires when a customer row is created, updated or deleted — carries the row snapshot plus change metadata
+- `events.crm.customer.on.high_value` — **High-value customer** — Semantic event — sales logic decided this customer crossed the high-value threshold. Carries the customer, the account manager and the trigger details
+- `events.crm.customer.on.payout` — **Customer payout** — Fires when a payout is recorded for a customer — carries the customer, the account manager and the payout details
+- `events.chancellor.sequence.>` — **Sequence**
+- `events.chancellor.job_trigger.>` — **Job Trigger**
+- `events.chancellor.job_schedule.>` — **Job Schedule**
+- `events.chancellor.job_run.>` — **Job Run**
+- `jobs.ctl.triggers.changed` — **Triggers changed** — Fired when the job trigger set changes — `jobs` domain, `ctl` control channel, `triggers` resource, `changed` verb. The triggers engine re-arms schedules on it
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.avalon_drivex.sequence.>`
+- `events.avalon_drivex.namespace.>` — **Namespace**
+- `events.avalon_drivex.object.>` — **File**
+- `events.avalon_drivex.object_version.>` — **File version**
+- `events.avalon_drivex.object_grant.>` — **Access grant**
+- `events.avalon_drivex.access_ticket.>` — **Access ticket**
+- `events.avalon_drivex.scan_event.>` — **Scan event**
+- `events.avalon_drivex.quarantine_case.>` — **Quarantine case**
+- `events.avalon_drivex.public_asset.>` — **Published asset**
+- `events.avalon_drivex.notification_rule.>` — **Notification rule**
+- `events.avalon_drivex.s3_credential.>` — **S3 credential**
+- `events.avalon_drivex.multipart_upload.>` — **Multipart upload**
+- `events.avalon_drivex.vault_entry.>` — **Vault entry**
+- `events.avalon_drivex.file.>` — **File**
+- `avscan.scan.requested`
+- `events.kay.sequence.>`
+- `webhook.*.received`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.avalon.sequence.>`
+- `events.avalon.namespace.>` — **Namespace**
+- `events.avalon.object.>` — **File**
+- `events.avalon.object_version.>` — **File version**
+- `events.avalon.object_grant.>` — **Access grant**
+- `events.avalon.access_ticket.>` — **Access ticket**
+- `events.avalon.scan_event.>` — **Scan event**
+- `events.avalon.quarantine_case.>` — **Quarantine case**
+- `events.avalon.public_asset.>` — **Published asset**
+- `events.avalon.notification_rule.>` — **Notification rule**
+- `events.avalon.s3_credential.>` — **S3 credential**
+- `events.avalon.multipart_upload.>` — **Multipart upload**
+- `events.avalon.vault_entry.>` — **Vault entry**
+- `events.avalon.file.>` — **File**
+- `avscan.scan.requested`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.herald.sequence.>` — **Sequence**
+- `events.herald.provider.>` — **Email Provider**
+- `events.herald.email_template.>` — **Email Template**
+- `events.herald.notification_rule.>` — **notification rule**
+- `herald.response.*`
+- `events.boilerplate.test_item.>`
+- `events.boilerplate.test_item_deleted_at_reason_graph.>`
+- `events.boilerplate.test_item_deleted_at_reasons.>`
+- `events.blaise.sequence.>`
+- `events.blaise.document_template.>` — **Document template**
+- `events.blaise.generation_request.>` — **Generation request**
+- `events.blaise.generation_log.>` — **Generation log entry**
+- `events.boilerplate.test_item.>`
+- `events.api.auth_event.>`
+- `events.api.config_entry.>`
+- `events.api.mfa_action_authorization.>`
+- `events.api.organization.>` — **organization**
+- `events.api.role_mapping.>` — **Role Mapping**
+- `events.api.user_invitation.>`
+- `events.api.user_mfa_factor.>`
+- `events.api.user_passkey.>`
+- `events.api.user_preference.>`
+- `events.api.user_profile.>` — **User**
+- `events.api.team.>`
+- `events.api.team_member.>`
+- `events.api.api_key.>`
+- `events.api.mcp_oauth_client.>`
+- `events.api.service_registry.>`
+- `events.api.user_profile.on.locked` — **User locked** — A user account was locked after repeated failed sign-in attempts
+
+The **Destination Event** field offers these declared callable work subjects:
+
+- `avalon.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `avalon.sequence_revive`
+- `crm.emit_fake_event` — **Emit fake event (PoC)** — Dev/PoC harness — publishes a canned or overridden fake payload on one of the declared crm.* event subjects
+- `crm.partition_maintenance` — **Partition maintenance** — Drops expired audit and entity partitions and sweeps rows past their declared retention. Takes no parameters
+- `crm.sequence_revive` — **Sequence revive** — Creates successor generations for expired sequences and retires rows past their switch time
+- `chancellor.partition_maintenance` — **Partition maintenance** — Drops expired audit and entity partitions and sweeps rows past their declared retention. Takes no parameters
+- `chancellor.sequence_revive`
+- `job.partition_maintenance`
+- `job.sequence_revive`
+- `herald.send.email` — **Send email** — Sends a templated email through the configured provider — accepts template code, recipients and merge variables
+- `herald.notify` — **Process notification** — Machine-lane intake: renders and dispatches a notification armed by a rule trigger
+- `herald.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `herald.sequence_revive`
+- `galahad.sequence_revive`
+- `nimue.partition_maintenance` — **Partition maintenance** — Drops partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `nimue.sequence_revive`
+- `herald.send.email` — **Send email** — Sends a templated email through the configured provider — accepts template code, recipients and merge variables
+- `herald.notify` — **Process notification** — Machine-lane intake: renders and dispatches a notification armed by a rule trigger
+- `herald.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `herald.sequence_revive`
+- `herald.send.email` — **Send email** — Sends a templated email through the configured provider — accepts template code, recipients and merge variables
+- `herald.notify` — **Process notification** — Machine-lane intake: renders and dispatches a notification armed by a rule trigger
+- `herald.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `herald.sequence_revive`
+- `bedivere.partition_maintenance`
+- `bedivere.sequence_revive`
+- `crm.emit_fake_event` — **Emit fake event (PoC)** — Dev/PoC harness — publishes a canned or overridden fake payload on one of the declared crm.* event subjects
+- `crm.partition_maintenance` — **Partition maintenance** — Drops expired audit and entity partitions and sweeps rows past their declared retention. Takes no parameters
+- `crm.sequence_revive` — **Sequence revive** — Creates successor generations for expired sequences and retires rows past their switch time
+- `kay.sequence_revive`
+- `avalon.jobs.retention_sweep`
+- `avalon.partition_maintenance` — **Partition maintenance** — Expires rows and partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `avalon.sequence_revive`
+- `blaise.generate.document`
+- `blaise.partition_maintenance`
+- `blaise.sequence_revive`
+- `lancelot.partition_maintenance` — **Partition maintenance** — Drops partitions whose retention window has elapsed, on every entity that declares one. Takes no parameters
+- `lancelot.sequence_revive` — **Sequence revive** — Creates the successor generation of every expired reviving sequence and retires generations past their switch window. Takes no parameters
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `_authenticated_admin` | Validates the form and creates the job trigger | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the job trigger and it requires the `_authenticated_admin` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Job Triggers](/docs/user-guide/generated/job_triggers)
+- [Job Triggers Edit](/docs/user-guide/generated/job_triggers-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

@@ -1,0 +1,111 @@
+---
+title: Docker Images — the Doctrinal Contract
+description: "Which OS, which runtime, which system deps — exact versions and pins for every platform image, the single canonical template, and the upgrade procedure. Enforced by scripts/docker-image-doctrine.test.mjs."
+---
+
+# Docker images — the doctrinal contract
+
+Every platform image is built from **exactly pinned** sources. A pin that
+can move is not a pin; a template that is not the boilerplate is a lie
+waiting to rot. This page is the contract —
+`scripts/docker-image-doctrine.test.mjs` is its enforcement: a drift
+between this page, the pins and the Dockerfiles fails loudly, never rots
+silently.
+
+## Why this page exists (measured, not hypothetical)
+
+On 2026-12-21 the fleet ran on bun 1.4.2 while
+`docker-templates/Dockerfile.microservice` still pinned **1.1.0** and the
+committed `buildbox.Dockerfile` *also* pinned 1.1.0 — yet the running
+buildbox image contained 1.4.2, built from an edit **never committed**.
+The artifacts in production could not be reproduced from the repository.
+Two competing templates existed and they rotted apart. This is the disease
+the doctrine eradicates: one contract, one template, everything pinned,
+everything enforced.
+
+## The runtime contract (fleet services)
+
+| Layer | Doctrinal pin | Notes |
+|---|---|---|
+| Runtime image | `oven/bun:1.5.0-alpine` | **always with digest** (below) |
+| Image digest | `sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645` | multi-arch manifest — a mutable tag without digest is a floating pin in disguise |
+| Runtime version | bun **1.5.0** | exact — never a range, never `latest` |
+| OS | Alpine Linux **3.24.4** | inherited from the runtime image; frozen transitively by the digest pin |
+| OS deps (dev stage) | `git`, `openssh-client`, `ca-certificates` | via `apk add --no-cache` |
+
+Measured versions inside the doctrinal build (re-measured on the 1.5.0 base, 2026-12-21): git **2.54.1**,
+OpenSSH **10.3p1** (OpenSSL 3.5.9), ca-certificates (Mozilla bundle).
+
+### Why apk versions are documented but not exact-pinned
+
+`apk add` resolves against the Alpine 3.22 stable repository at build time.
+Alpine publishes security backports into the stable repo and garbage-collects
+superseded versions: exact-pinning apk versions makes builds **break** when
+upstream retires a version — a worse failure mode than the drift it prevents.
+The doctrine is therefore: the runtime behavior is frozen exactly (image
+digest), OS tooling receives security backports within the frozen Alpine
+release, and the measured versions above are the documented baseline. If a
+build ever installs *older* versions than these, treat it as an anomaly.
+
+## The canonical template is the boilerplate — the only one
+
+`boilerplate/Dockerfile` is THE structural template. New services clone the
+boilerplate: they inherit its Dockerfile verbatim and edit only the brick
+name (in the `--cwd` path) and the port. There is no abstract
+"docker-templates" copy — an unexecutable template cannot be verified, so
+it rots (measured). The boilerplate is a live, booted, verified service:
+its Dockerfile is proven every day the dev stack runs.
+
+The boilerplate image contract, in short: multi-stage — the default stage
+is the production runtime shape (`pnpm deploy` artifact copied in, no
+install/build inside the image, `NODE_ENV=production`, healthcheck on
+`/health`), and the `dev` stage is the additive dev shape (git+ssh added,
+`dev-watch.mjs` polling watcher — mandatory because fs events do not
+propagate through Windows bind mounts, measured 2026-12-18).
+
+## The buildbox contract (build/test machine)
+
+`primebrick-workspace/scripts/buildbox.Dockerfile` — the only correct place
+for prod builds and test runs is inside the infra network.
+
+| Layer | Doctrinal pin |
+|---|---|
+| Base | `node:24-bookworm-slim` (Debian 12) |
+| Runtime parity | bun copied from `oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8` — **same version** as the fleet but the DEBIAN build: the alpine/musl binary does not execute on this glibc base (measured 2026-12-21: `exec: no such file or directory`). A build machine on a different runtime measures a different truth |
+| Package manager | pnpm **9.15.9** via corepack |
+| OS deps | `git openssh-client ca-certificates` (apt) |
+
+## Infra custom images (lancelot/infra)
+
+| Image | Pin | Purpose |
+|---|---|---|
+| postgres-custom | `pgvector/pgvector:0.8.5-pg18-bookworm` | postgres 18 + pgvector |
+| mistralrs-custom | `ubuntu:24.04` | mistral.rs LLM sidecar |
+
+Every `FROM` in the platform carries an explicit version tag — implicit
+`:latest` is a floating pin and fails the enforcement spec.
+
+## Upgrade procedure (runtime or base — one motion, no orphans)
+
+1. Choose the new exact version; fetch its digest
+   (`docker buildx imagetools inspect oven/bun:<ver>-alpine`).
+2. Edit **the three homes in the same commit**: the doctrinal pins block in
+   `scripts/docker-image-doctrine.test.mjs`, this page's contract table,
+   and every Dockerfile carrying the pin (fleet services, boilerplate,
+   buildbox).
+3. Run the enforcement spec: `node --test scripts/docker-image-doctrine.test.mjs`.
+4. Rebuild the fleet images and the buildbox; verify the binary inside the
+   running containers (`docker exec <svc> bun --version`) — the artifact is
+   the proof, never the pin alone.
+5. Run the canonical measurement (sdk suite in the buildbox on the infra
+   network) — the runtime upgrade is verified by the tests measuring the
+   same truth the production runtime executes.
+6. Ledger the upgrade in the lane plan; the commit carries every home at
+   once. A partial upgrade is a doctrine violation by definition.
+
+## What this page does NOT cover
+
+Application-level npm dependencies are governed by the package-versioning
+rule (fixed versions in `package.json`); the vendored `node_modules` inside
+production images comes from the `pnpm deploy` artifact — see
+`architecture.mdx` (deployment section) and `adding-a-service.mdx`.

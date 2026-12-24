@@ -1,0 +1,13 @@
+{
+  "artifact": "us-storage-docker",
+  "platform": "linux-x64",
+  "generator": "@primebrick/licensing-engine",
+  "selfLicenseState": "undeclared",
+  "selfLicenseDetail": "no license file in brick root — the brick does not declare its own license",
+  "counts": {
+    "total": 0,
+    "families": {}
+  },
+  "platformExcluded": [],
+  "packages": []
+}

@@ -1,0 +1,131 @@
+---
+title: Data protection and erasure
+description: How Primebrick protects sensitive fields with encryption, what permission-gated visibility means in daily work, and what happens when personal data is erased — including inside backups.
+---
+
+# Data protection and erasure
+
+Imagine a customer asks your company to delete everything you hold about
+them. In most systems, honest answer is uncomfortable: you can delete the
+record, but copies of their data still sit inside every database backup
+your company has ever taken — and nobody can open those backups and
+surgically remove one person. Primebrick was built around this problem:
+sensitive personal data is stored encrypted in a way that lets you make it
+permanently unreadable everywhere at once — even inside backups you made
+years ago — without touching them.
+
+## The one picture
+
+| What you see | What it means |
+|--------------|---------------|
+| The value, as normal text | You have permission to see it — work as usual |
+| A lock shield with *"Protected field — you don't have permission to view this value"* | The data exists, but your role doesn't include viewing it. Ask your administrator if you need access |
+| A crossed shield with *"Erased — this value was permanently destroyed and cannot be recovered"* | The data was permanently erased — **for everyone**, including administrators. There is no way back |
+
+## How protection works in daily work
+
+Some fields — the ones holding sensitive personal data, like a customer's
+email address or tax identifier — are protected with encryption at rest.
+In practice, for you this changes very little, and that is the point:
+
+- **If your role grants access**, you see the values, edit them, and search
+  them exactly like any other field. Searching for a fragment of an email
+  address works as you would expect.
+- **If your role doesn't grant access**, the value simply isn't there for
+  you: lists and forms show the lock shield instead. No workaround exists —
+  exports, API access, and every other surface behave the same way.
+- **Your administrator controls access per field** through ordinary role
+  permissions, so visibility follows job function — for example, support
+  staff may see contact details while warehouse staff never do.
+
+Behind the scenes, every value is stored encrypted with a key that belongs
+to that record alone. The practical consequence matters more than the
+mechanism: even a complete copy of the database — a backup, a replica, an
+export of the raw storage — contains only unreadable encrypted text for
+these fields, never the values themselves.
+
+## Erasing personal data
+
+When a person exercises their right to be forgotten, an authorized operator
+runs the **Personal data erasure** action on the record. Because this is a
+sensitive, irreversible operation, Primebrick asks for a fresh
+authentication step (your authenticator code or passkey) right before it
+happens — the same step-up protection used for other critical actions.
+
+Erasure is deliberately thorough:
+
+- Every protected value of that person becomes **permanently unreadable —
+  everywhere**: in the live database, in every backup ever taken, in every
+  replica. Not hidden, not marked-as-deleted — unreadable, for anyone,
+  forever.
+- The record itself doesn't disappear: business data that isn't personal
+  stays intact. What vanishes is the person's identifying, protected
+  information.
+- The row shows the erased shield wherever a protected value used to be,
+  so anyone looking at the record understands what happened.
+- The erasure itself is recorded in the audit trail — the fact that it
+  happened and who performed it, never the values that were destroyed.
+
+This is what makes the action safe to offer: it cannot be used to
+"un-erase" anything, because nothing recoverable remains.
+
+## Why this matters for GDPR and beyond
+
+Privacy regulations like the GDPR ask two things that are normally in
+conflict: keep reliable backups, and be able to truly delete personal data
+on request. Backups are supposed to be immutable — that's what makes them
+trustworthy for recovery. But then deletion can never reach inside them.
+
+Primebrick resolves the paradox instead of choosing a side: because
+protected fields are encrypted per-record, erasing the one key that belongs
+to a person makes every copy of their data unreadable in the same instant,
+wherever it physically sits. Your backups stay intact and immutable — they
+simply no longer contain anything readable about that person.
+
+For your organization's own compliance story, this architecture supports
+the measures regulators name explicitly: encryption of personal data as a
+security measure, data protection by design, and effective erasure. Whether
+any specific regulation applies to your organization, and what else it
+requires, is a question for your legal advisors — software alone is never
+the whole answer.
+
+## Honest limits
+
+We document these openly because a protection claim is only worth what it
+honestly covers:
+
+- Protection applies to the fields that are declared as protected. Your
+  organization decides which data belongs in them — free-text notes and
+  comment fields can contain anything a user types, and encryption cannot
+  know what you wrote there. Treat free-text fields as visible.
+- While your system is running, the data you legitimately work with exists
+  in the memory of the running servers — protection is for data **at
+  rest**, not for a compromised live machine. Server and hosting security
+  remain your organization's responsibility.
+- Erasure cannot be undone — not by support, not by administrators, not by
+  restoring a backup. That is the feature working as designed, so confirm
+  the right record before you erase.
+
+## Frequently asked questions
+
+**Do I need to do anything for protection to work?**
+No — encryption is always on for protected fields. There is nothing to
+enable, no performance difference to notice, and no extra step in your
+daily work.
+
+**Can an administrator see everything?**
+Only if their role includes the specific field permissions. Protected
+fields follow the same permission system as everything else — being an
+administrator does not automatically bypass field-level protection.
+
+**What happens if we restore an old backup?**
+Everything in it is readable exactly as it was — except the data of anyone
+erased since. Their protected values remain permanently unreadable, even
+inside the restored copy.
+
+## Where to go next
+
+- [Signing in and MFA](./security-and-mfa) — the step-up protection that guards erasure
+- [Roles and permissions](./rbac) — how field-level access is granted
+- [Audit trail](./audit-trail) — what the audit records show
+- [Key custody](./key-custody) — how encryption keys are protected and rotated

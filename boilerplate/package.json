@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "primebrick-boilerplate",
-  "version": "3.6.6",
+  "version": "3.6.7",
   "capabilities": [],
   "private": true,
   "type": "module",
@@ -11,21 +11,22 @@
   "scripts": {
     "predev": "pnpm check:standards && pnpm check:types",
     "version:auto": "node ../scripts/version-sync.mjs",
-    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm db:check && pnpm generate:docs",
+    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm db:check && pnpm generate:docs && pnpm generate:licenses",
     "dev": "node ../scripts/dev-hot.mjs",
     "db:migrate": "bun scripts/database-patch-apply.ts",
     "build": "tsc",
     "prestart": "pnpm run build",
     "start": "bun dist/index.js",
-    "test": "pnpm check:standards && pnpm docs:check && vitest run",
-    "test:watch": "vitest",
+    "test": "pnpm check:standards && pnpm docs:check && bun test",
+    "test:watch": "bun test --watch",
     "generate:docs": "bun src/index.ts --emit-docs",
     "docs:check": "bun src/index.ts --emit-docs --check",
     "check:standards": "bun ../../primebrick-v3-sdk/tools/check-standards.ts src",
     "check:types": "tsc --noEmit",
     "db:check": "bun scripts/database-patch-check.ts",
     "db:meta:compare": "bun scripts/database-patch-compare.ts",
-    "deploy": "node ../scripts/deploy-service.mjs boilerplate"
+    "deploy": "node ../scripts/deploy-service.mjs boilerplate",
+    "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/boilerplate --artifact us-boilerplate-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out ."
   },
   "dependencies": {
     "@primebrick/dal-pg": "workspace:*",
@@ -37,8 +38,7 @@
   "devDependencies": {
     "@types/node": "24.13.3",
     "@types/pg": "8.23.1",
-    "typescript": "6.0.3",
-    "vite": "8.3.4",
-    "vitest": "4.1.10"
+    "bun-types": "1.4.5",
+    "typescript": "6.0.3"
   }
 }

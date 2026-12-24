@@ -31,7 +31,7 @@ const CustomerBaseSchema = z.object({
   // single source.
   code: z.unknown().optional(),
   status: CustomerStatusSchema.default("ACTIVE"),
-  // Pair-bound (@IanaOf/@WriteOnce on the entity): atomicity, shape and
+  // Pair-bound (@IanaOf/writeMode:"once" on the entity): atomicity, shape and
   // the write-once freeze are derived invariants enforced by the core
   // predicate on the raw wire entity — never duplicated here. This schema
   // stays permissive so the predicate is the single source.
@@ -52,6 +52,14 @@ const CustomerBaseSchema = z.object({
   qualification_uuid: z.string().uuid().optional(),
   marketing_qualification_uuid: z.string().uuid().optional(),
   company_dimension_uuid: z.string().uuid().optional(),
+  // FLE born-secured columns (@FieldSecured on the entity): the wire shape
+  // is a plain optional string exactly like any text field — the sealing is
+  // a write-path concern the schema never sees. Declared explicitly because
+  // zod strips undeclared keys: an undeclared secured field would silently
+  // die here and NEVER reach custody — the worst kind of failure (no error,
+  // no data). The fieldSecured meta enforcement owns the rest.
+  email: z.string().max(320).nullish(),
+  tax_code: z.string().max(64).nullish(),
 });
 
 // No cross-field refinements here by design: the onboarding pair is ONE

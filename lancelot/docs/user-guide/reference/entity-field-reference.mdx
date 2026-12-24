@@ -1,0 +1,167 @@
+---
+title: "Entity Field Reference"
+description: "Complete field reference for all Primebrick entities — auto-generated from BE metadata"
+source: guide
+repo: "backend"
+---
+
+# Entity Field Reference
+
+<!-- AUTO-GENERATED:entity-fields — DO NOT EDIT MANUALLY. Run pnpm generate:docs to regenerate. -->
+
+This document lists every field exposed by each Primebrick entity, including
+type, filterability, sortability, and the i18n label key. It is the canonical
+reference for the AI assistant when answering questions about entity fields.
+
+## config_entry
+
+**Title key:** `system.settings.configurations.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `key` | text | no | no | yes | `system.entities.config_entry.fields.key` |
+| `value` | text | no | no | no | `system.entities.config_entry.fields.value` |
+| `type` | text | no | no | yes | `system.entities.config_entry.fields.type` |
+| `reserved` | boolean | no | no | no | `system.entities.config_entry.fields.reserved` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+| `deleted_at` | datetime | no | no | no | `system.common.fields.deleted_at` |
+| `deleted_by` | ref | no | no | yes | `system.common.fields.deleted_by` |
+| `type_config` | text | no | no | yes | `system.entities.config_entry.fields.type_config` |
+| `label_key` | text | no | no | yes | `system.entities.config_entry.fields.label_key` |
+| `description_key` | text | no | no | yes | `system.entities.config_entry.fields.description_key` |
+| `group_key` | text | no | no | yes | `system.entities.config_entry.fields.group_key` |
+
+## organization
+
+**Title key:** `entities.organization.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `display_name` | text | no | no | yes | `system.entities.organization.fields.display_name` |
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `idp_code` | text | no | no | yes | `system.entities.organization.fields.idp_code` |
+| `website_url` | text | no | no | yes | `system.entities.organization.fields.website_url` |
+| `user_count` | number | no | no | yes | `system.entities.organization.fields.user_count` |
+| `last_synced_at` | datetime | no | no | no | `system.entities.organization.fields.last_synced_at` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+| `deleted_at` | datetime | no | no | no | `system.common.fields.deleted_at` |
+| `deleted_by` | ref | no | no | yes | `system.common.fields.deleted_by` |
+| `idp_owner` | text | no | no | yes | `system.entities.organization.fields.idp_owner` |
+| `idp_name` | text | no | no | yes | `system.entities.organization.fields.idp_name` |
+| `avatar` | text | no | no | yes | `system.entities.organization.fields.avatar` |
+
+**Default sort:** `created_at` desc
+
+## role_mapping
+
+**Title key:** `entities.role_mapping.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `idp_role` | text | no | no | yes | `system.entities.role_mapping.fields.idp_role` |
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `idp_org` | text | no | no | yes | `system.entities.role_mapping.fields.idp_org` |
+| `label_key` | text | no | no | yes | `system.entities.role_mapping.fields.label_key` |
+| `is_admin` | badge | no | no | no | `system.entities.role_mapping.fields.is_admin` |
+| `permissions` | text | no | no | no | `system.entities.role_mapping.fields.permissions` |
+| `last_synced_at` | datetime | no | no | no | `system.entities.role_mapping.fields.last_synced_at` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+
+**Default sort:** `idp_role` asc
+
+## team_member
+
+**Title key:** `entities.team_member.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `team_uuid` | text | no | no | yes | `system.entities.team_member.fields.team_uuid` |
+| `user_profile_uuid` | text | no | no | yes | `system.entities.team_member.fields.user_profile_uuid` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+| `deleted_at` | datetime | no | no | no | `system.common.fields.deleted_at` |
+| `deleted_by` | ref | no | no | yes | `system.common.fields.deleted_by` |
+
+**Default sort:** `created_at` desc
+
+## team
+
+**Title key:** `entities.team.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `name` | text | no | no | yes | `system.entities.team.fields.name` |
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `code` | text | no | no | yes | `system.entities.team.fields.code` |
+| `org_uuid` | text | no | no | yes | `system.entities.team.fields.org_uuid` |
+| `description` | text | no | no | yes | `system.entities.team.fields.description` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+| `deleted_at` | datetime | no | no | no | `system.common.fields.deleted_at` |
+| `deleted_by` | ref | no | no | yes | `system.common.fields.deleted_by` |
+
+**Default sort:** `created_at` desc
+
+## user_profile
+
+**Title key:** `entities.user_profile.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `display_name` | text | no | no | yes | `system.entities.user_profile.fields.display_name` |
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `idp_code` | text | no | no | yes | `system.entities.user_profile.fields.idp_code` |
+| `email` | text | no | no | yes | `system.entities.user_profile.fields.email` |
+| `avatar_color` | color | no | no | yes | `system.entities.user_profile.fields.avatar_color` |
+| `avatar_initials` | avatar | no | no | yes | `system.entities.user_profile.fields.avatar_initials` |
+| `idp_org` | text | no | no | yes | `system.entities.user_profile.fields.idp_org` |
+| `idp_username` | text | no | no | yes | `system.entities.user_profile.fields.idp_username` |
+| `idp_is_admin` | boolean | no | no | no | `system.entities.user_profile.fields.is_admin` |
+| `idp_is_verified` | boolean | no | no | no | `system.entities.user_profile.fields.is_verified` |
+| `idp_email_verified` | boolean | no | no | no | `system.entities.user_profile.fields.email_verified` |
+| `roles` | text | no | no | no | `system.entities.user_profile.fields.roles` |
+| `idp_issuer` | text | no | no | yes | `system.entities.user_profile.fields.issuer` |
+| `last_synced_at` | datetime | no | no | no | `system.entities.user_profile.fields.last_synced_at` |
+| `onboarding_completed` | boolean | no | no | no | `system.entities.user_profile.fields.onboarding_completed` |
+| `suspended` | boolean | no | no | yes | `system.entities.user_profile.fields.suspended` |
+| `suspended_at` | datetime | no | no | no | `system.entities.user_profile.fields.suspended_at` |
+| `suspended_by` | ref | no | no | yes | `system.entities.user_profile.fields.suspended_by` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+| `deleted_at` | datetime | no | no | no | `system.common.fields.deleted_at` |
+| `deleted_by` | ref | no | no | yes | `system.common.fields.deleted_by` |
+
+**Default sort:** `created_at` desc
+
+**Row actions:** change_password, suspend, reactivate
+
+<!-- END -->

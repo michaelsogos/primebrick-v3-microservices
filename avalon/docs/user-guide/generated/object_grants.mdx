@@ -1,0 +1,98 @@
+---
+title: Access grants
+description: List, search and manage all access grants.
+entity: object_grant
+---
+
+List, search and manage all access grants.
+
+Each row shows the File, the Grantee type, the Grantee, the Rights.
+
+The page is visible with the `access.avalon.object_grants` grant.
+
+## Pages routes
+
+- `/avalon/object_grants` — List, search and manage all access grants. *(this page)*
+- `/avalon/object_grants/create` — Create a new object grant.
+
+## What you can do here
+
+### How to create a new access grant
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Grantee type**, **Grantee**, **Rights**.
+3. Click **Save** — the new access grant is created.
+
+### How to delete an access grant
+1. Open the row actions menu on the access grant and click **Delete**.
+2. Confirm the deletion in the dialog — the access grant is soft-deleted and can be restored.
+
+### How to restore a deleted access grant
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the access grant and click **Restore**.
+3. Confirm in the dialog — the access grant is active again.
+
+### How to view the change history of an access grant
+1. Open the row actions menu on the access grant and click **Audit history**.
+2. The version history of the access grant will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **File** | yes | yes | yes |  |
+| **Grantee type** | yes | yes | yes |  |
+| **Grantee** | yes | yes | yes |  |
+| **Rights** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **namespace uuid** | no | yes | yes |  |
+| **prefix** | no | yes | yes |  |
+| **grantee org uuid** | no | yes | yes |  |
+
+- The File column is shown by default and can be sorted and filtered.
+- The Grantee type column is shown by default and can be sorted and filtered.
+- The Grantee column is shown by default and can be sorted and filtered.
+- The Rights column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The namespace uuid column is hidden by default and can be sorted and filtered.
+- The prefix column is hidden by default and can be sorted and filtered.
+- The grantee org uuid column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `avalon.object_grant.create.single` | Creates a new access grant | no |
+| **update** | DISABLED | `avalon.object_grant.update.single` | Opens the access grant for editing | no |
+| **delete** | ENABLED | `avalon.object_grant.delete.single` | Marks the access grant as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `avalon.object_grant.restore.single` | Brings a soft-deleted access grant back | no |
+| **purge** | DISABLED | — | Removes the access grant forever | no |
+| **audit history** | ENABLED | `avalon.object_grant.read.audit` | Shows the change history of the access grant | no |
+
+- Creating a new access grant is available on this page — the create action opens the create form in the same tab and it requires the `avalon.object_grant.create.single` permission.
+- Editing an access grant is not available on this page — if enabled, it would require the `avalon.object_grant.update.single` permission.
+- Soft-deleting an access grant is available on this page — marks the access grant as deleted but keeps it so it can be restored and it requires the `avalon.object_grant.delete.single` permission.
+- Restoring a soft-deleted access grant is available on this page — brings a soft-deleted access grant back and it requires the `avalon.object_grant.restore.single` permission.
+- Permanently deleting an access grant is not available on this page — no permission is declared for it on access grants.
+- Viewing the change history of an access grant is available on this page — every access grant keeps a full version history and it requires the `avalon.object_grant.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `avalon.object_grant.delete.bulk` | Marks the selected access grants as deleted | no |
+| **restore** | ENABLED | `avalon.object_grant.restore.bulk` | Restores the selected access grants | no |
+| **duplicate** | DISABLED | — | Duplicates the selected access grants | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected access grants is available on this page — marks the selected access grants as deleted and it requires the `avalon.object_grant.delete.bulk` permission.
+- Restoring the selected access grants is available on this page — restores the selected access grants and it requires the `avalon.object_grant.restore.bulk` permission.
+- Duplicating the selected access grants is not available on this page — no permission is declared for it on access grants.
+- Exporting the list is not available on this page — no permission is declared for it on access grants.
+
+## Doc references
+
+- [Object Grants Create](/docs/user-guide/generated/object_grants-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

@@ -1,0 +1,88 @@
+---
+title: Public Assets — Dev Exposure Anatomy
+description: "How publicly-served assets (transactional email images) become reachable in development and production — the agnostic anatomy: narrow filter, interchangeable tunnel, config self-heal. Why dev accepts temporariness and production never does."
+---
+
+# Public Assets — Dev Exposure Anatomy
+
+Transactional emails carry image URLs that mail clients fetch **anonymously
+and repeatedly**, often server-side (webmail, modern Outlook, mobile). For the
+images to render, the serving URL must be a public HTTPS URL reachable from
+the internet. This page documents how the platform solves this — and why the
+solution is **vendor-agnostic by construction**.
+
+## The one invariant: `assets_base_url`
+
+The platform software knows nothing about tunnels, proxies, or DNS. There is
+exactly one point of truth: the config entry holding the public serving base
+URL — `public_assets_base_url` in `avalon.config_entries` (the plane owner's
+truth) and `assets_base_url` in `herald.config_entries` (the consumer's copy,
+auto-derived or admin-overridden).
+
+- **Production**: the administrator points their own public hostname (or an
+  external object storage / CDN) at the installation and writes the value
+  into the config. No tunnel, no vendor requirement — the value can just as
+  well be `https://assets.customer.com/...` or an S3/CloudFront URL. The
+  auto-derivation proposes a value; the admin override always wins.
+- **Development**: localhost is unreachable from mail-provider servers by
+  construction, and plain `http` is blocked inline by many clients. Dev
+  therefore needs *some* mechanism that exposes the serving plane publicly —
+  and **accepts temporariness**: URLs inside already-sent emails die whenever
+  the exposure mechanism restarts. That is acceptable in dev, never in prod.
+
+## The dev anatomy — three moving parts, one interchangeable
+
+<Mermaid chart={`
+flowchart LR
+  mailClient[Mail client anywhere] -->|HTTPS public URL| tunnel[Dev tunnel — INTERCHANGEABLE]
+  tunnel --> filter[assets-dev-exposure-filter<br/>127.0.0.1:3019 — narrow pass-through]
+  filter -->|only GET serve_public_asset| avalon[avalon :3009]
+  filter -.->|everything else — 404| nowhere[dropped]
+  launcher[assets-dev-exposure-launcher] -->|spawns + watches| filter
+  launcher -->|spawns + captures URL| tunnel
+  launcher -->|rewrites config rows| pg[(postgres)]
+`} />
+
+1. **The narrow filter** (`scripts/assets-dev-exposure-filter.mjs`, committed)
+   is the security invariant. It listens on `127.0.0.1:3019` and forwards
+   *only* `GET /api/v1/actions/serve_public_asset` to avalon — everything
+   else is an indistinguishable 404. Whatever tunnel is used, the
+   admin/entity/API surface of avalon never crosses the public boundary.
+2. **The tunnel** is the interchangeable part. The reference implementation
+   uses a [cloudflared quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)
+   because it requires **no account at all** — any developer machine runs it
+   as-is, no Cloudflare login, no vendor lock-in. ngrok, localtunnel, or a
+   VPS reverse tunnel implement the same anatomy equally well: whatever
+   exposes the filter publicly and yields a base URL.
+3. **The self-healing launcher** (`scripts/assets-dev-exposure-launcher.mjs`,
+   committed) closes the loop: it ensures the filter runs, spawns the tunnel,
+   captures the ephemeral public URL from its output, and **rewrites the
+   config rows in postgres** (`avalon.public_assets_base_url`,
+   `herald.assets_base_url`) with readback verification. Every restart
+   self-heals: new emails always carry the live URL.
+
+## Running it on a dev machine
+
+1. Download `cloudflared-windows-amd64.exe` from the
+   [cloudflared releases](https://github.com/cloudflare/cloudflared/releases)
+   into `<workspace>/temp/cloudflared.exe` (or set `ASSETS_TUNNEL_CLOUDFLARED`
+   to the binary path). No account, no login.
+2. Start the launcher: `node primebrick-us-v3/scripts/assets-dev-exposure-launcher.mjs`
+   — it logs to `<workspace>/temp/logs/assets-dev-exposure-launcher.log`.
+3. Persistence at logon (optional, user-level, no admin): a `wscript` hidden
+   wrapper registered in the `HKCU\...\Run` key as `primebrick-assets-tunnel`.
+
+The launcher refuses to boot with a clear log line if the cloudflared binary
+is missing. If you prefer another tunnel tool, point it at
+`http://127.0.0.1:3019` yourself and write the resulting base URL into the
+two config rows — you have reimplemented the anatomy, the launcher is not
+mandatory.
+
+## What production must do instead
+
+Never tunnels. The production deployment defines the correct base path once —
+a public hostname the customer controls, terminated however they like (their
+reverse proxy, their CDN, external object storage) — written into the config
+entries. Temporariness is a dev-only accepted tradeoff, ratified by the user
+on 2026-12-20: *"accettiamo la TEMPORANEITA in DEV MODE, ma poi in prod deve
+essere definito il base path corretto"*.

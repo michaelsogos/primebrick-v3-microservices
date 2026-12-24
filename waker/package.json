@@ -1,0 +1,19 @@
+{
+  "name": "@primebrick/waker",
+  "version": "3.6.7",
+  "private": true,
+  "description": "primebrick-waker â€” infra-transversal lifecycle adapter: the only docker.sock holder, wake-only capability (arch-service-tiering Parte G)",
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types src/index.ts",
+    "start": "node --experimental-strip-types src/index.ts",
+    "check:types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nats-io/transport-node": "3.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "typescript": "6.0.3"
+  }
+}

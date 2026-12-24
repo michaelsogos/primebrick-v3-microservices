@@ -1,0 +1,193 @@
+/**
+ * product-defaults — the out-of-box notification rules herald ships with
+ * (arch-notification-system S3, ratifica Q5: product defaults via
+ * materialize pattern — code declarations + boot reconcile — MAI patch
+ * statiche).
+ *
+ * Semantics — creation-only, the rules-flavor of the materialize
+ * sovereignty doctrine (job-handler system-triggers.ts:12-20):
+ *   - NO row with the decl's system_key exists (deleted rows INCLUDED in
+ *     the lookup) → create through the governed domain write-path, so the
+ *     arming cascade fires exactly as it does for an admin-authored rule
+ *   - a row exists in ANY state (live or soft-deleted) → SKIP entirely:
+ *     never resurrect a user-deleted default, never overwrite admin tuning
+ *     (every field of a rule is user-tunable — unlike system jobs, nothing
+ *     is code-owned after creation)
+ *
+ * The soft-deleted tombstone is the never-resurrect enforcement — it
+ * persists in the table and the lookup sees it.
+ */
+import { logger, runWithSession } from "@primebrick/sdk";
+import { Filter, field } from "@primebrick/dal-pg";
+import { actorSession } from "../../db/entity-repo.js";
+import { ConfigEntryEntity } from "../../domain/entities/config_entry_entity.js";
+import { dalInfra } from "../../db/dal.js";
+import { NotificationRulesService } from "./rules.service.js";
+
+export interface ProductDefaultRuleDecl {
+  system_key: string;
+  name: string;
+  event_subject: string;
+  channel: "email";
+  template_code: string;
+  language_mode: "fixed" | "actor" | "event";
+  language?: string;
+  /** Recipient entries in the persisted shape — plus the DECL-ONLY marker
+   *  `{kind: "config_ref", key}` (D2 ratified 2026-12-18): the reconcile reads
+   *  the herald config entry ONCE at materialize time and persists the value
+   *  as a plain `{kind: "const", value}` literal. The rule is truth afterward
+   *  — a valid external address is fine, the firing path never resolves
+   *  anything, and admin tuning is never overwritten (creation-only). */
+  recipients: unknown[];
+  variables_map?: Record<string, unknown>;
+  filter?: unknown;
+}
+
+/**
+ * USER_LOCKED — the circle the notification system was born from
+ * (feature-user-locked-event-transactional-email): the subject is emitted
+ * by the be login flow with the locked user's snapshot, the optional raw
+ * `notification.user_locale` fact, and the lockout facts. Recipients and
+ * language resolve FROM THE EVENT — `language_mode: "event"` compiles the
+ * `$.notification.user_locale` path whose absence falls through to the
+ * herald org-default chain (ratified D-L2). `support_email` is deliberately
+ * NOT mapped — herald's config supplies it at render time (ratified D-C1,
+ * caller-wins merge).
+ */
+export const PRODUCT_DEFAULT_RULES: ProductDefaultRuleDecl[] = [
+  {
+    system_key: "herald.default.user_locked",
+    name: "User locked — security notification",
+    event_subject: "events.api.user_profile.on.locked",
+    channel: "email",
+    template_code: "user_locked",
+    language_mode: "event",
+    recipients: [{ kind: "path", path: "$.entity.email" }],
+    variables_map: {
+      display_name: { kind: "path", path: "$.entity.display_name" },
+      locked_minutes: { kind: "path", path: "$.lockout.locked_minutes" },
+    },
+  },
+  // QUARANTINE — the first real security notifications of the storage lane
+  // (S4 wiring, D1/D2/D3 ratified 2026-12-18). The event is the AUTOMATIC
+  // entity event on the quarantine-case create: the row denormalizes the
+  // notification snapshot (object_key/namespace_code/sha256/size_bytes —
+  // the pre-existing engine/signature/reason snapshot pattern extended),
+  // so the payload IS mail-ready and emission can never be forgotten by
+  // any future writer. Two separate rules (D3) discriminate on case_type
+  // through the closed trigger-filter grammar — bare dot paths against the
+  // decrypted envelope, per the chancellor matchFilter contract. Language
+  // is fixed: recipients are static security-team addresses with no locale
+  // fact anywhere in the platform — admin retunes per installation.
+  {
+    system_key: "herald.default.storage_quarantine_infected",
+    name: "Storage quarantine — infected file",
+    event_subject: "events.avalon.quarantine_case.>",
+    channel: "email",
+    template_code: "storage_file_quarantined",
+    language_mode: "fixed",
+    language: "en-US",
+    recipients: [{ kind: "config_ref", key: "sec_it_email" }],
+    filter: [
+      { field: "event.action", op: "eq", value: "create" },
+      { field: "entity_diff.after.case_type", op: "eq", value: "infected" },
+    ],
+    variables_map: {
+      object_key: { kind: "path", path: "$.entity_diff.after.object_key" },
+      namespace_code: { kind: "path", path: "$.entity_diff.after.namespace_code" },
+      sha256: { kind: "path", path: "$.entity_diff.after.sha256" },
+      size_bytes: { kind: "path", path: "$.entity_diff.after.size_bytes" },
+      reason: { kind: "path", path: "$.entity_diff.after.reason" },
+      engine: { kind: "path", path: "$.entity_diff.after.engine" },
+    },
+  },
+  {
+    system_key: "herald.default.storage_quarantine_scan_error",
+    name: "Storage quarantine — scan error",
+    event_subject: "events.avalon.quarantine_case.>",
+    channel: "email",
+    template_code: "storage_scan_error",
+    language_mode: "fixed",
+    language: "en-US",
+    recipients: [{ kind: "config_ref", key: "sec_it_email" }],
+    filter: [
+      { field: "event.action", op: "eq", value: "create" },
+      { field: "entity_diff.after.case_type", op: "eq", value: "scan_error" },
+    ],
+    variables_map: {
+      object_key: { kind: "path", path: "$.entity_diff.after.object_key" },
+      namespace_code: { kind: "path", path: "$.entity_diff.after.namespace_code" },
+      sha256: { kind: "path", path: "$.entity_diff.after.sha256" },
+      size_bytes: { kind: "path", path: "$.entity_diff.after.size_bytes" },
+      reason: { kind: "path", path: "$.entity_diff.after.reason" },
+      engine: { kind: "path", path: "$.entity_diff.after.engine" },
+    },
+  },
+];
+
+/** Boot reconcile — creation-only. Best-effort with loud logging: a failed
+ *  reconcile must never block the service boot (the rules surface keeps
+ *  working; the next boot retries). */
+export async function reconcileProductDefaultRules(): Promise<void> {
+  const service = new NotificationRulesService();
+  for (const decl of PRODUCT_DEFAULT_RULES) {
+    try {
+      const row = await runWithSession(actorSession("system:herald"), () => service.findBySystemKey(decl.system_key));
+      if (row) {
+        logger.info(
+          `product-default rule ${decl.system_key} already present${row.deleted_at ? " (soft-deleted — user disablement, never resurrected)" : ""} — reconcile skips`,
+          { tags: ["herald-rules"] },
+        );
+        continue;
+      }
+      // config_ref resolution (D2) — decl-only markers become plain const
+      // literals BEFORE the governed create: the persisted rule carries no
+      // indirection, the firing path never resolves anything, and a missing
+      // config row aborts THIS decl loudly (retried at next boot) rather
+      // than materializing a rule that notifies nobody.
+      const recipients: unknown[] = [];
+      await runWithSession(actorSession("system:herald"), async () => {
+        for (const entry of decl.recipients) {
+          const marker = entry as { kind?: string; key?: string };
+          if (marker?.kind === "config_ref" && typeof marker.key === "string") {
+            // server-side filtered read — never a full-table scan for one
+            // key (findall-exposure doctrine). Same infra gateway the
+            // config-repository-adapter rides.
+            const rows = await dalInfra().findAll<ConfigEntryEntity>(ConfigEntryEntity, null, {
+              filters: [Filter.fieldValue(field(ConfigEntryEntity, "key"), "=", marker.key)],
+            });
+            const row = Array.isArray(rows) ? rows[0] : undefined;
+            if (!row?.value) {
+              throw new Error(`config_ref recipients resolution failed — herald config '${marker.key}' missing or empty; seed it and restart`);
+            }
+            recipients.push({ kind: "const", value: row.value });
+          } else {
+            recipients.push(entry);
+          }
+        }
+      });
+      await runWithSession(actorSession("system:herald"), async () => {
+        await service.create({
+          system_key: decl.system_key,
+          name: decl.name,
+          event_subject: decl.event_subject,
+          channel: decl.channel,
+          template_code: decl.template_code,
+          language_mode: decl.language_mode,
+          ...(decl.language ? { language: decl.language } : {}),
+          recipients,
+          ...(decl.variables_map ? { variables_map: decl.variables_map } : {}),
+          ...(decl.filter ? { filter: decl.filter } : {}),
+        });
+      });
+      logger.info(`product-default rule ${decl.system_key} materialized — trigger armed in cascade`, {
+        tags: ["herald-rules"],
+      });
+    } catch (error) {
+      logger.error(`product-default rule ${decl.system_key} reconcile failed — retried at next boot`, {
+        tags: ["herald-rules"],
+        error,
+      });
+    }
+  }
+}

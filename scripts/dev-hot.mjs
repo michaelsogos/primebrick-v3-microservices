@@ -14,12 +14,31 @@
  */
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const LIBS = ['primebrick-v3-sdk', 'primebrick-dal-v3', 'primebrick-v3-core', 'primebrick-decimal'];
 const serviceDir = process.cwd();
 const workspaceRoot = resolve(serviceDir, '..', '..');
+
+// ── docker-dev enforcement ───────────────────────────────────────────────
+// Bricks migrated to the container standard (user directive 2026-12-18:
+// host-process dev does not exist) must NEVER be served by this host
+// supervisor — not even when invoked directly, bypassing the package.json
+// refusal. The brick lives in docker; dev-stack is the way.
+const CONTAINER_MIGRATED = new Set(['primebrick-galahad', 'primebrick-chancellor', 'primebrick-herald', 'primebrick-crm', 'primebrick-kay', 'primebrick-avalon', 'primebrick-nimue']);
+try {
+  const pkgName = JSON.parse(readFileSync(resolve(serviceDir, 'package.json'), 'utf8')).name;
+  if (CONTAINER_MIGRATED.has(pkgName)) {
+    console.error(
+      `[dev-hot] FATAL — ${pkgName} is containerized: host-process development does not exist. ` +
+        `Start it through dev-stack (docker backend) — the container is the only way of working.`,
+    );
+    process.exit(1);
+  }
+} catch (err) {
+  if (err && err.code !== 'ENOENT') throw err;
+}
 
 /** @type {import('node:child_process').ChildProcess | null} */
 let child = null;

@@ -24,7 +24,7 @@ import {
   pgServerBanner,
 } from "@primebrick/sdk";
 import * as dalMigrations from "@primebrick/dal-pg";
-import { initDal, getDal, OWNED_SCHEMAS } from "./db/dal.js";
+import { initDal, getDal, syncCrmMesh, OWNED_SCHEMAS , wireCrmRotationSweep} from "./db/dal.js";
 import { ENTITY_REGISTRY } from "./domain/entities/registry.js";
 import { ConfigRepositoryAdapter } from "./adapters/config-repository-adapter.js";
 import { HealthCheckAdapter } from "./adapters/health-check-adapter.js";
@@ -83,8 +83,20 @@ async function main(): Promise<void> {
       pool: () => getDal().getPool(),
       patchesDir: join(process.cwd(), "db-meta", "patches"),
       entityRegistry: [...ENTITY_REGISTRY],
+      // Trust is a property of the TARGET DATABASE, never of the process
+      // shape: the docker-dev container is production-shaped by construction
+      // (NODE_ENV=production — the sdk binds 0.0.0.0 on it, deliberately
+      // without opt-in) yet migrates the shared DEV database whose patches
+      // are dev-signed. The dev-stack docker entry declares the dev posture
+      // explicitly via PRIMEBRICK_MIGRATION_TRUST=dev; absence keeps the
+      // safe release-only default under production. Boot-construction env —
+      // same class as DATABASE_URL, unreadable from config_entries by
+      // construction (trust is needed before the db can be read at all).
+      // (reference pattern: chancellor, fleet-wide in the docker-dev wave)
       allowedTrust:
-        process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
+        process.env.NODE_ENV === "production" && process.env.PRIMEBRICK_MIGRATION_TRUST !== "dev"
+          ? ["release"]
+          : ["dev", "release"],
     },
 
     // Shared system job — the SDK mounts `crm.partition_maintenance` and
@@ -103,6 +115,11 @@ async function main(): Promise<void> {
     routeHandler: compositeRouteHandler,
 
     onReady: async () => {
+      // FLE mesh boot sync (piece 11 anatomy point 3) — after the factory
+      // boot wired the Redis cache; fail-closed covers the window before it.
+      await syncCrmMesh();
+      // piece-10 fork-C rotation sweep wiring — boot self-heal + event liveness
+      await wireCrmRotationSweep();
       // PoC fake-event emitter — publishes canned/overridable payloads on
       // the declared crm.* event subjects, forwarding caller auth so
       // user-lane rules can arm. Removed when real sales logic emits them.

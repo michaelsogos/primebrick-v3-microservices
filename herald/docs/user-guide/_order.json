@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "generated/providers",
+    "generated/providers-create",
+    "generated/providers-edit",
+    "generated/templates",
+    "generated/templates-create",
+    "generated/templates-edit",
+    "generated/sequences",
+    "generated/rules",
+    "generated/rules-create",
+    "generated/rules-edit"
+  ]
+}

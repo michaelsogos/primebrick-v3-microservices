@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "devin-agent",
-  "issued_at": "2026-12-02T11:48:17.074Z",
+  "key_id": "dev-micha-3",
+  "issued_at": "2026-12-19T13:10:04.877Z",
   "patches": {
     "0001_crm_schema": "0bb8274fe1964b41393c3025b91f8a2add1f9f19b30570388b6ad14977bd955e",
     "0002_seed_config": "d6b8c2fccb80d686e38648920428be561a1d96fd57d8651c6996bf7eddcd4994",
@@ -32,6 +32,15 @@
     "20261202120000_rename_reason_graph_plural": "1b6b3abad58cc642ca5d1371222a3d27a6dabc0a42c1feec72de33eca9344c53",
     "20261202123000_seed_reason_companion_translations": "de911f717c4343434b5ebc2032388631cc8f6265a7b7a76155c07d1868f9412c",
     "20261208000000_i18n_segregation_config_keys": "bc597c2cfa58a9f6776822facb55616e7bec8b6faa814a2a1a822195d6746732",
+    "20261214235209_create_crm_customers_pii_crm_crypto_keys": "55587834efe41f9e79ce2123e7bc1aac3a1006f6028b978ac2c066c0cc7ca7cb",
+    "20261216104740_create_crm_customers_pii_crm_local_addresses_pii_crm_customer_contacts_p": "35f59d2933a1560c25bff63d3f10b89cdae1298e39e7792c51d91b52278c71e2",
+    "20261216115345_fle_satellite_contract_drop_plaintext": "0451d7e74084ce39d80250580ec7673dc0710dac4a92abbb26acedeccc71677e",
+    "20261216124537_create_crm_customers_pii_crm_local_addresses_pii_crm_customer_contacts_p": "4b95e3dab23c14a836f8f26db983d1e427408e149599b462400a57c7514cb9a3",
+    "20261216124726_create_crm_customers_pii_crm_local_addresses_pii_crm_customer_contacts_p": "d3dea175570a708ad531eac93111d75fa0157e9ab4693327b348480953213a32",
+    "20261216124858_create_crm_customers_pii_crm_local_addresses_pii_crm_customer_contacts_p": "077a111b394d0299a6289f6b620fc0f2ac91fbf1d311db62e1a9d037f6ec11f2",
+    "20261216124900_fle_consents_contract_drop_plaintext": "af5aac61dfc49b980059de44a099ad9ee2e670a030e55036b9443a530ae95fe1",
+    "20261219153000_config_container_shaped": "6ba6bd0a0ebdfa2709c4de84915e4c2a206305f57f35487483bb009b3526a2cb",
+    "20261219154500_config_redis_container": "52b63ccb25a9519a610f66e7b50e8ec089c606d7266c435790a272c03a5a7061",
     "20261221130000_events_fields_labels_i18n": "eae7dccd4d86a3f924e3cd6cb575e59c238c61facf42fab3b94df3b42d4b49f9",
     "20261225150000_i18n_customer_link_type_rename_it": "0182e70585608b2fc72bfc822827e8bb8cccdaee8d35300d8286f9c228a8a62a",
     "20261225170000_i18n_customer_link_type_settings_nav_it": "6ba1ba4f548927f27e7311ce3af695a9cdd23826d8b229fc107431355f68eacd",
@@ -56,7 +65,10 @@
     "20270101170000_i18n_parity_x7": "28b1f9694293a0644bc5666f4b2b9f76d75c82089dfea8b962bc7c3219c758b3",
     "20270101180000_nav_list_composition_x7": "e4d40b6b4acccc4c7e37e1219bb175a757d8e6a1e91ee7ba402fa1cfb394e226",
     "20270101190000_drop_customers_status_reason": "20bf70af7e063ebc778691c983bf3a93ebfd6228db73592310faf3a4308b9f19",
-    "20270102090000_audit_snapshot": "a7cea989803582ce861f22a69825f7dfce116a78ab92539c6cc18056e4aa22db"
+    "20270102090000_audit_snapshot": "a7cea989803582ce861f22a69825f7dfce116a78ab92539c6cc18056e4aa22db",
+    "20270102100000_i18n_nav_semantic_groups_x7": "acdb1ee88ff24e4a1535818c117f4dc55e8d813a4c1de09bcc960828e643f55e",
+    "20270102170000_i18n_entity_nav_label_cleanup": "7bdad2461050400d4d9ec40582c765570f8ebd577bb9117ffb414067248849da",
+    "20270104090000_i18n_anonymize_cta": "24a54770bdf57b478a838a40203b2cf416af9c1ba7da0f03f73c701838c43552"
   },
-  "signature": "WTp75eLIiMMnZIW63ylZAT/FW4q4snqBfoZgG8nI5kJF9phRQ19Kfu8Xg/P49+33c2OzzeM3sEq9ocFf31msDg=="
+  "signature": "m5FEYFI6TrUMRfvK4ENzshqYY8ak6Ej8LjoxDAYl25UTFKCvGLGyicf4YVuqktxrqvIDeuf3V/PTseh7ZCFuDw=="
 }

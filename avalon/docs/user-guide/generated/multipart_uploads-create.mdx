@@ -1,0 +1,59 @@
+---
+title: Create Multipart upload
+description: Create a new multipart upload.
+entity: multipart_upload
+---
+
+Create a new multipart upload.
+
+The page is visible with the `access.avalon.create` grant.
+
+## Pages routes
+
+- `/avalon/multipart_uploads` — List, search and manage all multipart uploads.
+- `/avalon/multipart_uploads/create` — Create a new multipart upload. *(this page)*
+
+## What you can do here
+
+### How to create a new multipart upload
+1. On the **Multipart Uploads** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Namespace**, **Path**, **Upload**, **State**, **Expires**, **parts**.
+3. Click **Save** — the new multipart upload is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Namespace** | required | — |
+| **Path** | required | max 255; min 5 |
+| **Upload** | required | max 120 |
+| **State** | required | max 16 |
+| **Expires** | required | — |
+| **org uuid** | optional | — |
+| **parts** | required | — |
+| **completed object uuid** | optional | — |
+
+- The **Namespace** field is a required field.
+- The **Path** field is a required field that allows up to 255 characters and requires at least 5 characters.
+- The **Upload** field is a required field that allows up to 120 characters.
+- The **State** field is a required field that allows up to 16 characters.
+- The **Expires** field is a required field.
+- The **org uuid** field is an optional field.
+- The **parts** field is a required field.
+- The **completed object uuid** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `avalon.multipart_upload.create.single` | Validates the form and creates the multipart upload | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the multipart upload and it requires the `avalon.multipart_upload.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Multipart Uploads](/docs/user-guide/generated/multipart_uploads)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

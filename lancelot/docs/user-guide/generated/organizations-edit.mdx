@@ -1,0 +1,58 @@
+---
+title: Edit Organization
+description: View and edit an existing organization.
+entity: organization
+---
+
+View and edit an existing organization.
+
+The page is visible with the `access.system.settings.organizations` grant.
+
+## Pages routes
+
+- `/system/settings/organizations` — List, search and manage all organizations.
+- `/system/settings/organizations/{uuid}` — View and edit an existing organization. *(this page)*
+- `/system/settings/organizations/create` — Create a new organization.
+
+## What you can do here
+
+### How to edit an organization
+1. On the **Organizations** list page, open the row actions menu on the organization you want to edit and click **Edit**.
+2. Update the fields below — required: **display name**, **owner**, **name**.
+3. Click **Save** — the changes to the organization are saved.
+
+
+The record opens in read mode first — click **Edit** to modify it. Concurrent edits are protected by optimistic locking: if someone else saves the organization while you are editing it, the page tells you before overwriting their changes. The form warns before discarding unsaved changes.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **IDP Code** | optional | text input |
+| **Display Name** | required | text input |
+| **Website URL** | optional | text input — max 2048; must be a valid URL |
+| **owner** | required | text input — max 255; min 1 |
+| **name** | required | text input |
+
+- The **IDP Code** field is an optional text input.
+- The **Display Name** field is a required text input.
+- The **Website URL** field is an optional text input that allows up to 2048 characters and must be a valid URL.
+- The **owner** field is a required text input that allows up to 255 characters and requires at least 1 character.
+- The **name** field is a required text input.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `organization.update.single` | Validates the form and saves changes to the organization | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and saves changes to the organization and it requires the `organization.update.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Organizations](/docs/user-guide/generated/organizations)
+- [Organizations Create](/docs/user-guide/generated/organizations-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

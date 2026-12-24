@@ -61,8 +61,14 @@ db-meta/
 ```
 
 Seed at minimum: `http_port`, `service_base_url`,
-`service_client_shield_secret` (type `secret` + `_header` companion),
 `nats_url`, plus the service's own config keys — all via a numbered patch.
+
+**Never seed shield/gateway secrets** — the shared client-shield verification
+was demolished platform-wide (proof-of-possession signing replaced it); those
+keys were dead config and have been removed. Operational secrets never live
+in config tables at all: declare them in `vaultSecrets` and they are sealed
+into the vault automatically at boot — see the sdk dev-guide
+[vault-secrets](https://docs.primebrick.dev) page.
 
 ## 4. Routes + Spec — `src/service-routes.ts`
 

@@ -1,0 +1,73 @@
+{
+  "rules": {
+    "dal-access": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts",
+        "db/dal.ts",
+        "db/entity-repo.ts",
+        "index.ts",
+        "services/kms-runtime.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    },
+    "panel-footer-chrome": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-toolbar-tools": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-start": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-cta": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
+    },
+    "raw-query": {
+      "allowPaths": [
+        "services/kms-runtime.ts",
+        "scripts/unseal-cli.ts"
+      ]
+    },
+    "raw-sql": {
+      "allowPaths": [
+        "services/kms-runtime.ts",
+        "services/rotation-machine.ts",
+        "services/unseal.ts"
+      ]
+    },
+    "getPool": {
+      "allowPaths": [
+        "services/kms-runtime.ts"
+      ]
+    },
+    "pg-import": {
+      "allowPaths": [
+        "scripts/unseal-cli.ts"
+      ]
+    }
+  },
+  "i18n_namespaces": [
+    "app",
+    "kms"
+  ],
+  "i18n_key_ref_exempt": [
+    "20261214203000_seed_kms_config.sql"
+  ]
+}

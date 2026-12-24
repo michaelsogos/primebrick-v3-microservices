@@ -1,0 +1,55 @@
+{
+  "rules": {
+    "dal-access": {
+      "allowPaths": [
+        "db/dal.ts",
+        "index.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    },
+    "panel-footer-chrome": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-toolbar-tools": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-start": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-cta": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "ext-json": {
+      "allowPaths": [
+        "services/run-recorder.ts"
+      ]
+    },
+    "no-fnf-nats-publish": {
+      "allowPaths": [
+        "services/due-forwarder.ts",
+        "modules/jobs/jobs.service.ts"
+      ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
+    }
+  },
+  "i18n_namespaces": [
+    "app",
+    "chancellor"
+  ]
+}

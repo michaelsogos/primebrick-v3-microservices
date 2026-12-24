@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "primebrick-nimue",
+  "version": "3.6.7",
+  "capabilities": [
+    "llm_orchestrator",
+    "chat_orchestrator",
+    "vectorizing_engine"
+  ],
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24"
+  },
+  "scripts": {
+    "predev": "pnpm check:standards && pnpm check:vendor-drift && pnpm check:types",
+    "version:auto": "node ../scripts/version-sync.mjs",
+    "prebuild": "node ../scripts/version-sync.mjs && pnpm check:standards && pnpm check:vendor-drift && pnpm db:check && pnpm generate:docs && pnpm fe:build && pnpm generate:licenses",
+    "dev": "node ../scripts/dev-hot.mjs",
+    "build": "tsc",
+    "fe:build": "vite build fe && vite build fe --config fe/vite.worker.config.ts",
+    "fe:check": "cd fe && svelte-check",
+    "prestart": "pnpm run build",
+    "start": "bun dist/index.js",
+    "db:migrate": "bun scripts/database-patch-apply.ts",
+    "index-docs": "bun scripts/index-docs.ts",
+    "test": "pnpm check:standards && pnpm check:vendor-drift && pnpm docs:check && vitest run",
+    "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:integration:watch": "vitest --config vitest.integration.config.ts",
+    "test:all": "vitest run && vitest run --config vitest.integration.config.ts",
+    "generate:docs": "bun src/index.ts --emit-docs",
+    "docs:check": "bun src/index.ts --emit-docs --check",
+    "docs:reindex": "bun scripts/reindex-packs.ts",
+    "check:standards": "bun ../../primebrick-v3-sdk/tools/check-standards.ts src",
+    "check:types": "tsc --noEmit",
+    "db:check": "bun scripts/database-patch-check.ts",
+    "deploy": "node ../scripts/deploy-service.mjs ai",
+    "db:meta:compare": "bun scripts/database-patch-compare.ts",
+    "check:vendor-drift": "bun ../../primebrick-v3-sdk/tools/check-vendor-drift.ts",
+    "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/ai --artifact us-ai-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out ."
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.72",
+    "@huggingface/transformers": "4.3.1",
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@primebrick/core": "workspace:*",
+    "@primebrick/dal-pg": "workspace:*",
+    "@primebrick/sdk": "workspace:*",
+    "ai": "7.0.144",
+    "dotenv": "18.0.8",
+    "pg": "8.23.1",
+    "redis": "6.3.0",
+    "reflect-metadata": "0.2.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@primebrick/ui": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@types/node": "24.13.3",
+    "@types/pg": "8.23.1",
+    "svelte": "5.57.2",
+    "svelte-check": "4.3.4",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "4.1.10"
+  }
+}

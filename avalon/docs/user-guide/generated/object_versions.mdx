@@ -1,0 +1,108 @@
+---
+title: File versions
+description: List, search and manage all file versions.
+entity: object_version
+---
+
+List, search and manage all file versions.
+
+Each row shows the File, the Version, the Size, the Checksum, the Type, the Scan status.
+
+The page is visible with the `access.avalon.object_versions` grant.
+
+## Pages routes
+
+- `/avalon/object_versions` — List, search and manage all file versions. *(this page)*
+- `/avalon/object_versions/create` — Create a new object version.
+
+## What you can do here
+
+### How to create a new file version
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **File**, **Version**, **Size**, **Checksum**, **Type**, **Scan status**, **physical bucket**, **physical key**, **scan detail**.
+3. Click **Save** — the new file version is created.
+
+### How to delete a file version
+1. Open the row actions menu on the file version and click **Delete**.
+2. Confirm the deletion in the dialog — the file version is soft-deleted and can be restored.
+
+### How to restore a deleted file version
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the file version and click **Restore**.
+3. Confirm in the dialog — the file version is active again.
+
+### How to view the change history of a file version
+1. Open the row actions menu on the file version and click **Audit history**.
+2. The version history of the file version will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **File** | yes | yes | yes |  |
+| **Version** | yes | yes | yes |  |
+| **Size** | yes | yes | yes |  |
+| **Checksum** | yes | yes | yes |  |
+| **Type** | yes | yes | yes |  |
+| **Scan status** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **physical bucket** | no | yes | yes |  |
+| **physical key** | no | yes | yes |  |
+| **scan detail** | no | yes | yes |  |
+| **scan engine** | no | yes | yes |  |
+| **scan signature version** | no | yes | yes |  |
+| **scanned at** | no | yes | yes |  |
+
+- The File column is shown by default and can be sorted and filtered.
+- The Version column is shown by default and can be sorted and filtered.
+- The Size column is shown by default and can be sorted and filtered.
+- The Checksum column is shown by default and can be sorted and filtered.
+- The Type column is shown by default and can be sorted and filtered.
+- The Scan status column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The physical bucket column is hidden by default and can be sorted and filtered.
+- The physical key column is hidden by default and can be sorted and filtered.
+- The scan detail column is hidden by default and can be sorted and filtered.
+- The scan engine column is hidden by default and can be sorted and filtered.
+- The scan signature version column is hidden by default and can be sorted and filtered.
+- The scanned at column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `avalon.object_version.create.single` | Creates a new file version | no |
+| **update** | DISABLED | `avalon.object_version.update.single` | Opens the file version for editing | no |
+| **delete** | ENABLED | `avalon.object_version.delete.single` | Marks the file version as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `avalon.object_version.restore.single` | Brings a soft-deleted file version back | no |
+| **purge** | DISABLED | — | Removes the file version forever | no |
+| **audit history** | ENABLED | `avalon.object_version.read.audit` | Shows the change history of the file version | no |
+
+- Creating a new file version is available on this page — the create action opens the create form in the same tab and it requires the `avalon.object_version.create.single` permission.
+- Editing a file version is not available on this page — if enabled, it would require the `avalon.object_version.update.single` permission.
+- Soft-deleting a file version is available on this page — marks the file version as deleted but keeps it so it can be restored and it requires the `avalon.object_version.delete.single` permission.
+- Restoring a soft-deleted file version is available on this page — brings a soft-deleted file version back and it requires the `avalon.object_version.restore.single` permission.
+- Permanently deleting a file version is not available on this page — no permission is declared for it on file versions.
+- Viewing the change history of a file version is available on this page — every file version keeps a full version history and it requires the `avalon.object_version.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `avalon.object_version.delete.bulk` | Marks the selected file versions as deleted | no |
+| **restore** | ENABLED | `avalon.object_version.restore.bulk` | Restores the selected file versions | no |
+| **duplicate** | DISABLED | — | Duplicates the selected file versions | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected file versions is available on this page — marks the selected file versions as deleted and it requires the `avalon.object_version.delete.bulk` permission.
+- Restoring the selected file versions is available on this page — restores the selected file versions and it requires the `avalon.object_version.restore.bulk` permission.
+- Duplicating the selected file versions is not available on this page — no permission is declared for it on file versions.
+- Exporting the list is not available on this page — no permission is declared for it on file versions.
+
+## Doc references
+
+- [Object Versions Create](/docs/user-guide/generated/object_versions-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

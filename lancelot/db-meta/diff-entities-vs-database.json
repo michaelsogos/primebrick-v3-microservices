@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-20T18:26:59.128Z",
+  "onlyInEntityTables": [
+    "public.teams",
+    "public.team_members"
+  ],
+  "onlyInDatabaseTables": [],
+  "tables": {}
+}

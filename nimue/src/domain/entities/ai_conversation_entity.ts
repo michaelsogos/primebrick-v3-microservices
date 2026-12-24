@@ -1,0 +1,58 @@
+/**
+ * `nimue.ai_conversations` — chat sessions of the assistant/Guide feature.
+ *
+ * Auditable (`IAuditableEntity`): `created_by` IS the owner — it replaced
+ * the former `user_uuid` domain column (same value, stamped by the standard
+ * `add/update { actor }` path). NO @AuditTrail(): conversations are
+ * user-owned operational state, not compliance data — `updated_at`/
+ * `updated_by`/`version` stamping is enough.
+ *
+ * The table is `PARTITION BY RANGE (last_seen_at)` (pg_partman, monthly).
+ * Because PostgreSQL requires a partition key inside every unique
+ * constraint, child tables CANNOT keep a foreign key to this table —
+ * referential integrity is application-level: `deleteConversation`
+ * hard-deletes children + parent in one transaction, and the retention
+ * job purges children of expiring partitions set-based before the drop.
+ */
+import {
+  Column,
+  Entity,
+  Key,
+  Partition,
+  Retention,
+  type IAuditableEntity,
+  type UUID,
+  EntityBase,
+  Auditable,
+} from "@primebrick/dal-pg";
+
+@Entity("ai_conversations")
+export class AiConversationEntity
+  extends Auditable(EntityBase) {
+  @Key()
+  @Column({ pgType: "uuid", nullable: false })
+  uuid!: UUID;
+
+  @Column({ nullable: true })
+  title?: string;
+
+  /**
+   * Activity watermark — `max(created_at)` of every child event
+   * (message, feedback). Stamped by `touch` (GREATEST, monotonic, no
+   * version contention) inside the child-write transaction; never a
+   * client-editable field. This is the PARTITION KEY: retention drops
+   * partitions older than the inactivity window, and the retention job
+   * purges the partition's child rows set-based before the drop.
+   */
+  @Partition({ interval: "1 month" })
+  @Retention("6 months")
+  @Column({ nullable: false, jsType: "instant", defaultSql: "clock_timestamp()" })
+  last_seen_at!: Date;
+
+
+  /** Owner = actor (session user uuid). Replaces the old `user_uuid`
+   *  domain column — identical information, standard stamping. */
+
+
+
+}

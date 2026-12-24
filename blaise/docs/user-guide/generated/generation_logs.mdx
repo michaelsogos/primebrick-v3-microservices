@@ -1,0 +1,106 @@
+---
+title: Generation log
+description: List, search and manage all generation log.
+entity: generation_log
+---
+
+List, search and manage all generation log.
+
+Each row shows the Template, the Template fingerprint, the Delivery channel, the Delivery state, the Pages, the Duration (ms), the Error.
+
+The page is visible with the `access.system.blaise.generation_logs` grant.
+
+## Pages routes
+
+- `/system/blaise/generation_logs` — List, search and manage all generation log. *(this page)*
+- `/system/blaise/generation_logs/create` — Create a new generation log.
+
+## What you can do here
+
+### How to create a new generation log entry
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Delivery state**.
+3. Click **Save** — the new generation log entry is created.
+
+### How to delete a generation log entry
+1. Open the row actions menu on the generation log entry and click **Delete**.
+2. Confirm the deletion in the dialog — the generation log entry is soft-deleted and can be restored.
+
+### How to restore a deleted generation log entry
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the generation log entry and click **Restore**.
+3. Confirm in the dialog — the generation log entry is active again.
+
+### How to view the change history of a generation log entry
+1. Open the row actions menu on the generation log entry and click **Audit history**.
+2. The version history of the generation log entry will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Template** | yes | yes | yes |  |
+| **Template fingerprint** | yes | yes | yes |  |
+| **Delivery channel** | yes | yes | yes |  |
+| **Delivery state** | yes | yes | yes |  |
+| **Pages** | yes | yes | yes |  |
+| **Duration (ms)** | yes | yes | yes |  |
+| **Error** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **request uuid** | no | yes | yes |  |
+| **template version** | no | yes | yes |  |
+| **output object uuid** | no | yes | yes |  |
+| **bytes** | no | yes | yes |  |
+
+- The Template column is shown by default and can be sorted and filtered.
+- The Template fingerprint column is shown by default and can be sorted and filtered.
+- The Delivery channel column is shown by default and can be sorted and filtered.
+- The Delivery state column is shown by default and can be sorted and filtered.
+- The Pages column is shown by default and can be sorted and filtered.
+- The Duration (ms) column is shown by default and can be sorted and filtered.
+- The Error column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The request uuid column is hidden by default and can be sorted and filtered.
+- The template version column is hidden by default and can be sorted and filtered.
+- The output object uuid column is hidden by default and can be sorted and filtered.
+- The bytes column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `_authenticated_admin` | Creates a new generation log entry | no |
+| **update** | DISABLED | `_authenticated_admin` | Opens the generation log entry for editing | no |
+| **delete** | ENABLED | `_authenticated_admin` | Marks the generation log entry as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `_authenticated_admin` | Brings a soft-deleted generation log entry back | no |
+| **purge** | DISABLED | — | Removes the generation log entry forever | no |
+| **audit history** | ENABLED | `_authenticated_admin` | Shows the change history of the generation log entry | no |
+
+- Creating a new generation log entry is available on this page — the create action opens the create form in the same tab and it requires the `_authenticated_admin` permission.
+- Editing a generation log entry is not available on this page — if enabled, it would require the `_authenticated_admin` permission.
+- Soft-deleting a generation log entry is available on this page — marks the generation log entry as deleted but keeps it so it can be restored and it requires the `_authenticated_admin` permission.
+- Restoring a soft-deleted generation log entry is available on this page — brings a soft-deleted generation log entry back and it requires the `_authenticated_admin` permission.
+- Permanently deleting a generation log entry is not available on this page — no permission is declared for it on generation log.
+- Viewing the change history of a generation log entry is available on this page — every generation log entry keeps a full version history and it requires the `_authenticated_admin` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `_authenticated_admin` | Marks the selected generation log as deleted | no |
+| **restore** | ENABLED | `_authenticated_admin` | Restores the selected generation log | no |
+| **duplicate** | DISABLED | — | Duplicates the selected generation log | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected generation log is available on this page — marks the selected generation log as deleted and it requires the `_authenticated_admin` permission.
+- Restoring the selected generation log is available on this page — restores the selected generation log and it requires the `_authenticated_admin` permission.
+- Duplicating the selected generation log is not available on this page — no permission is declared for it on generation log.
+- Exporting the list is not available on this page — no permission is declared for it on generation log.
+
+## Doc references
+
+- [Generation Logs Create](/docs/user-guide/generated/generation_logs-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

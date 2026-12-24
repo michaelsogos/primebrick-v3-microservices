@@ -1,0 +1,132 @@
+---
+title: Translations
+description: "How i18n works end to end — module-scoped translations tables, the flat dict contract, literal templates with {param} interpolation, singular/plural entity keys, cache + ETag delivery, and the write API."
+---
+
+# Translations
+
+Every user-facing string lives in a `translations` table and reaches the
+UI as a **flat dict** of `{ dot.path.key: "translated string" }`. Nothing
+is hardcoded in the frontend — labels, errors, page titles, entity names.
+
+## Module segregation
+
+Each module schema owns its own `translations` table — keys are namespaced
+by module:
+
+| Schema | Key prefix | Contents |
+|---|---|---|
+| `public.translations` | `app.*` | chrome, auth, login, shared UI |
+| `system.translations` | `system.*` | settings, entities, config labels, RBAC |
+| `<module>.translations` | `<module>.*` | the module's own surface — same pattern for US schemas |
+
+Because each schema keeps its own table and its own cache key
+(`translations:i18n:{schema}:{lang}`), a module's strings never collide
+with another's — and a remote service can ship its own dict with its own
+schema.
+
+## The contract
+
+```
+GET /api/v1/system/translations/{module}/{lang}   →  flat I18nDict (ETag/304 cached)
+GET /api/v1/system/translations/public/{lang}     →  public (unauthenticated) subset
+```
+
+`TranslationsService` (BE service) → SDK `TranslationsCache`
+— Postgres builds the dict natively with `jsonb_object_agg`, Redis caches
+it per `{schema, lang}` (6h TTL + invalidation-on-write). The FE merges
+module dicts on top of the base `app.*` dict — flat merge, no nesting.
+
+## Literal templates — `{param}` interpolation
+
+Values may embed `{name}` placeholders; the FE's `t(key, params)` fills
+them:
+
+```ts
+t("system.entities.organization.delete.confirm", { name: "ACME" })
+// "Delete organization ACME?"
+```
+
+Templates are **single-brace** `{param}` — not `{{}}` Handlebars (that's
+the emailsender's template engine, a different system).
+
+## Singular / plural — the entity naming convention
+
+Every entity carries two keys used everywhere (titles, buttons, bulk
+confirmations, assistant answers):
+
+```
+system.entities.organization.singular  → "Organization"
+system.entities.organization.plural    → "Organizations"
+system.entities.user_profile.singular → "User"
+system.entities.user_profile.plural   → "Users"
+```
+
+Field labels follow `system.entities.<entity>.<field>` — the generated
+entity-field-reference doc lists each `label_key` alongside its column.
+
+## Dict-row keys — the `rows.*` composition
+
+Dictionary rows are keyed by address, not by column: a dict entity's
+`label_key` column stores the full key of its i18n **stem**:
+
+```
+<ns>.entities.<tk>.rows.<code>   e.g. crm.entities.customer_type.rows.private
+```
+
+Descriptions and tooltips are **suffixes on that stem** — the same
+composition used everywhere for descendants of a label:
+
+```
+<label-stem>.description   e.g. entities.ai_model.qwen3_4b.description
+<label-stem>.tooltip
+```
+
+For keyed dicts this means **no `description_key`/`tooltip_key` columns at
+all** — the FE derives the keys from the row's own `label_key` and renders
+desc/tooltip only when the translation resolves (`$t(k) !== k`; absent →
+absent element). Non-keyed dicts (the `name_local` family) may still carry
+raw `description`/`tooltip` text columns, which win over derivation.
+Because derivation rides the live `label_key`, re-pointing a row to a
+`custom.*` key keeps its derived descendants inside `custom.*` — the write
+boundary is preserved automatically.
+
+## Typical key families
+
+| Pattern | Meaning |
+|---|---|
+| `app.auth.*` | login/auth chrome |
+| `app.common.lastUpdated{Prefix,ByMid}` | list-item audit sentence — `Last updated {when} by {who}` |
+| `system.entities.<e>.{singular,plural,<field>}` | entity names + field labels |
+| `<ns>.entities.<tk>.rows.<code>` | dict-row label stem (desc/tooltip hang on it) |
+| `<ns>.entities.<tk>.hints.<name>[_title]` | field hint body (+ optional title) |
+| `system.settings.*` | settings pages, config labels/descriptions |
+| `system.entities.<e>.actions.*` | action buttons and confirmations |
+| `config.<key>.{label,description}` | config_entries row labels |
+
+## Authoring and CRUD
+
+`controllers/http/translations.router.ts` exposes module-scoped
+`list/create/update/softDelete/restore` — the same entity machinery as
+everything else. Entity write bodies may **piggyback translations**
+(`{entity, translations}` envelope — see entity-crud-pipeline): setting a
+field's per-language label in the same request that edits the row.
+
+Missing keys surface as the **raw key** in the UI (deliberate — visible
+gaps instead of silently mixed languages); the en-GB fallback dict is
+used only when the BE itself is unreachable.
+
+## Never a phase 2 — translations are complete at birth or they are bugs
+
+Every translation key is seeded for **all seven supported languages** (de-DE, en-GB, en-US, es-ES, fr-FR, it-IT, pt-PT) in the very same patch that introduces it — **never deferred** to a later phase, never partial, never "english for now, translate later". A missing row in any language is a bug, not a partial feature: the end user otherwise sees raw keys or foreign text in the UI. Gender and idiom are correct by construction because the seed carries the exact string per language — nothing is composed at runtime. If a translation is hard, write it anyway: an imperfect human-grade translation beats a raw key, and the fix is one UPDATE away.
+
+## Related documents
+
+The translations doctrine is one family — no single document is sufficient alone:
+
+- `docs/ai/i18n.md` + `docs/dev-guide/i18n.mdx` (fe-v3) — FE consumption rules, UiLang ↔ dictionary parity, raw-key rendering
+- `docs/ai/i18n-translation-sources.md` (fe-v3) — BE owns all translations; FE fallback is English-only `app.*` keys
+- `docs/ai/translation-key-convention.md` (fe-v3, be-v3) — snake_case singular key naming
+- `docs/ai/i18n-namespace-segregation.md` (be-v3, us-v3) — services seed their own schema, never public/system/custom
+- `docs/ai/translations-cache-invalidation.md` (be-v3) — out-of-band writes require Redis invalidation
+- `docs/dev-guide/translations.mdx` (be-v3, v3-sdk) — end-to-end authoring workflow: patch, sign, migrate

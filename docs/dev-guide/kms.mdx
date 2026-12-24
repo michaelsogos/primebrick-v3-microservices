@@ -1,0 +1,183 @@
+---
+title: KMS — key custody service
+description: The internal key-management service — mesh root of trust, passphrase-sealed anchor, Shamir custody ceremonies, rotation state machine, owner-executed sweep.
+---
+
+# KMS — the key custody service
+
+KMS is the platform's internal key-management service: a **thin control
+plane** that owns the root-of-trust lifecycle — genesis, custody ceremonies,
+rotation — while steady-state cryptography happens locally inside each
+owner service's process. There is no external vault dependency: the root
+key lives in the platform's own trusted substrate, and the disaster-recovery
+copy is sealed by a passphrase that exists only in human custody.
+
+## The trust anatomy
+
+<Mermaid chart={`flowchart TD
+  PP["Master passphrase<br/>(human custody — Shamir shares)"] -->|seals / unseals| AN["Anchor in PostgreSQL<br/>(root wrapped with passphrase — the DR copy)"]
+  AN -->|ceremony only| MESH["Mesh root<br/>(Redis rendezvous + per-service RAM)"]
+  MESH -->|wraps / unwraps locally| DEK["Per-record DEKs<br/>(crypto_keys tables, wrapped)"]
+  DEK -->|seal / open| CT["Field ciphertext<br/>(enc:v1 envelopes)"]
+`} />
+
+| Layer | What it is | Where it lives |
+|-------|-----------|----------------|
+| Master passphrase | The ultimate secret — Shamir-split across human custodians | **never** persisted anywhere in the platform |
+| Anchor | The root key wrapped with the passphrase (scrypt + AES-256-GCM) | PostgreSQL — durable, dies exactly when the data dies |
+| Mesh root | The live root key, per generation | Redis rendezvous + volatile RAM of every service |
+| Per-record DEKs | One AES-256 key per secured row | `crypto_keys` tables, wrapped by the mesh root |
+| Field ciphertext | The sealed values | `<table>_pii` artifacts |
+
+The binding doctrine: **key material never travels NATS**. Fleet
+notifications are pull-triggers — an event subject that tells services to
+re-read the rendezvous. The rendezvous itself lives inside the trusted
+substrate (Redis plus service RAM); a backup of PostgreSQL alone is
+ciphertext and wrapped keys, physically undecryptable.
+
+## Boot — adopt-or-genesis
+
+The root is generated **one time** in the life of the platform:
+
+- A booting KMS that finds existing mesh state **adopts** it, never mints
+  afresh — regenerating over live state would be self-shredding: every
+  wrapped key in every schema would become unopenable.
+- Concurrent first-boots resolve through a Redis atomic set-if-absent:
+  exactly one winner generates, losers adopt the winner's root.
+- Genesis never writes the anchor — no passphrase exists yet. Until the
+  custody ceremony commits, the platform is in the **unsealed** state.
+
+## The fail-closed write gate
+
+Ciphertext birth requires the complete durability chain: root in mesh **and**
+anchor sealed. A write to a secured field before the ceremony commits fails
+closed with `FleCustodyUnsealedError` — ciphertext born unsealed would be
+undurable, violating the key-durability law (keys die exactly when data
+dies). Reads are never gated: opening existing ciphertext only requires the
+root, because the data already exists.
+
+## The custody ceremony
+
+The anchor ceremony is the human custody ritual made precise — the same
+machine serves genesis (initialize) and rotation:
+
+1. **Initiation** (operator, permission + step-up MFA): a master passphrase
+   is generated once, Shamir-split K-of-N (default 2-of-3), and distributed
+   by email — each recipient gets their full share plus a short separate
+   confirmation code. The passphrase itself is shown to the operator once,
+   copy-button-forced, then never again.
+2. **VL1** — the operator acknowledges engagement (the passphrase capture
+   happened).
+3. **VL2** — recipients confirm delivery with their short code. Only the
+   code's fingerprint lives in PostgreSQL — never the code, never a share.
+   K confirmations are the commit threshold.
+4. **Commit**: the anchor row — root wrapped with the passphrase — is
+   written **before** the committed event publishes. Verification of the
+   passphrase is intrinsic AEAD: a wrong passphrase fails the GCM tag, so
+   no hash or verifier of it exists anywhere.
+5. Post-commit the passphrase is **forgotten by the system** — scrubbed
+   from the volatile store. It exists only in the recipients' custody.
+
+**Abort-harmless by design**: pre-commit nothing is committed — pending
+state is volatile and scrubbed at abort; losing it means the ceremony is
+redone, zero damage. One ceremony at a time, fleet-wide; after a commit the
+machine returns to idle, so a healthy process can run further ceremonies
+without a restart.
+
+Shamir sharing is information-theoretic: fewer than K shares yield nothing —
+not "harder to reconstruct", mathematically nothing.
+
+## Rotation
+
+Rotation concerns the root key only — per-record DEKs never rotate (their
+subject's lifetime is their own). The state machine, coordinated by KMS:
+
+```
+rotating → sweeping → retired
+```
+
+1. A rotation ceremony commits a new root generation. In one PostgreSQL
+   transaction: every in-window anchor generation is re-wrapped with the
+   new passphrase, the new generation's anchor row is written, the rotation
+   state row enters `rotating`. Only then does the mesh window land in the
+   rendezvous — root material never circulates without its disaster-
+   recovery copy existing first.
+2. **Sweep**: owner services rewrap the wrapped DEKs of their own schema —
+   schema sovereignty is absolute, KMS never touches a row outside `kms`.
+   Old generations stay in-window meanwhile, so historical ciphertext keeps
+   opening throughout.
+3. **Completion is derived by ground-truth inspection**: a schema is
+   complete when zero stale-generation live rows exist in its
+   `crypto_keys`. Retirement happens only when every schema is complete —
+   **never forced**. A down service simply keeps the rotation honestly
+   in-progress.
+4. Boot recovery re-drives every step — propagation, events, inspection —
+   each idempotent by construction. A `rotating` row at boot means the
+   fleet may never have been notified; a `sweeping` row means inspection
+   resumes.
+
+Rotation is always a human ceremony — never cron — because the passphrase
+arithmetic requires custody.
+
+## Service surface
+
+| Action | Purpose | Gate |
+|--------|---------|------|
+| `kms-status` | Mesh custody status — generation, anchor state, ceremony progress, rotation state | authenticated |
+| `kms-ceremony-initiate` | Start the genesis ceremony | `kms.initialize` + step-up MFA |
+| `kms-rotation-initiate` | Start a rotation ceremony | `kms.rotate` + step-up MFA |
+| `kms-ceremony-vl1-ack` | Operator engagement acknowledgment | ceremony actor |
+| `kms-ceremony-vl2-confirm` | Recipient delivery confirmation | recipient code |
+| `kms-ceremony-abort` | Abort the in-flight ceremony | ceremony actor |
+| `kms-wrap-probe` / `kms-unwrap-probe` | Crypto round-trip diagnostics | dev/test |
+| `kms-fixture-outbox` | Test mailbox capture | dev/test only (`KMS_FIXTURE=1`) |
+
+## Scale-to-zero economics
+
+Steady-state cryptography is fully local: every service holds the mesh
+window in RAM and wraps/unwraps in-process — the KMS service participates
+only in genesis, rotation, ceremonies and bootstrapping edge cases. The
+architecture therefore allows the KMS process to idle at zero replicas and
+wake on demand. The wake-on-demand machinery itself is **roadmap** — today
+the service runs conventionally. The honest claim is about the
+architecture: control-plane-only means marginal steady-state cost trends
+to zero by design, not by marketing.
+
+## Roadmap honesty
+
+- **BYOK / external key import** — ratified as design (import ceremony,
+  external KMS adapters behind the provider port), not yet implemented.
+- **Total-loss recovery** — IMPLEMENTED as the operator rite (2026-12-21):
+  `scripts/kms-unseal.e2e.test.mjs` IS the vault-opening tool — the operator
+  supplies custody material (`KMS_PASSPHRASE` or `KMS_SHARES` env, the wire
+  shares exactly as the ceremony emails carry them), the spec drives
+  `galahad/src/scripts/unseal-cli.ts` inside the galahad container (alive
+  even when the service cannot boot — the circular trap of total volatile
+  loss: galahad's own vault secrets are ciphertext), the anchor opens with
+  intrinsic AEAD verification, the window is republished to the rendezvous,
+  bricks are restarted and their health surfaces are measured green. A wrong
+  passphrase fails loud and publishes nothing. The guided in-API recovery
+  action remains future work — the rite is the sanctioned path today.
+- **External KMS adapters** (OpenBao/Vault-API-compatible first) — future
+  work behind the provider abstraction; the internal service is the
+  default implementation.
+
+## Honest limits
+
+- The Redis rendezvous carries root material — Redis is inside the trusted
+  substrate by architecture. Deployments requiring a harder boundary should
+  treat Redis ACLs/network isolation as part of the threat model.
+- Live process memory (of KMS and of every owner service) contains root
+  material and plaintext-in-flight — encryption at rest does not protect
+  against compromise of a live host.
+- The passphrase's loss is not data loss while the mesh is alive — rotation
+  replaces it. Fatality requires passphrase loss **and** total volatile
+  loss (Redis plus every service RAM) coinciding: then the anchor is the
+  only copy and only custodian shares can open it. This is the deliberate
+  custody arithmetic, not an accident.
+
+## Next steps
+
+- [Architecture](./architecture) — the microservices landscape
+- [Adding a service](./adding-a-service) — the service scaffold contract
+- [Conventions](./conventions) — shared service conventions

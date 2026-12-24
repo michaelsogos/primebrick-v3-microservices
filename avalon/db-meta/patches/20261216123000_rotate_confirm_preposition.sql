@@ -1,0 +1,11 @@
+-- Rotate confirm copy refinement — the definite entity form carries
+-- its article, so the preposition must be per/for/pour/für/para
+-- ('di la credenziale' is not grammar).
+
+UPDATE storage.translations SET value = 'Rotate the secret for {entity} {name}? The current secret stops working immediately — applications using it must be updated with the new one.' WHERE key = 'storage.entities.s3_credential.actions.rotate_confirm' AND language = 'en-GB';
+UPDATE storage.translations SET value = 'Rotate the secret for {entity} {name}? The current secret stops working immediately — applications using it must be updated with the new one.' WHERE key = 'storage.entities.s3_credential.actions.rotate_confirm' AND language = 'en-US';
+UPDATE storage.translations SET value = 'Ruotare il secret per {entity} {name}? Il secret attuale smette di funzionare immediatamente — le applicazioni che lo usano dovranno essere aggiornate con quello nuovo.' WHERE key = 'storage.entities.s3_credential.actions.rotate_confirm' AND language = 'it-IT';
+UPDATE storage.translations SET value = 'Das Secret für {entity} {name} rotieren? Das aktuelle Secret funktioniert sofort nicht mehr — Anwendungen, die es verwenden, müssen mit dem neuen aktualisiert werden.' WHERE key = 'storage.entities.s3_credential.actions.rotate_confirm' AND language = 'de-DE';
+UPDATE storage.translations SET value = 'Renouveler le secret pour {entity} {name} ? Le secret actuel cesse de fonctionner immédiatement — les applications qui l''utilisent devront être mises à jour avec le nouveau.' WHERE key = 'storage.entities.s3_credential.actions.rotate_confirm' AND language = 'fr-FR';
+UPDATE storage.translations SET value = '¿Rotar el secreto para {entity} {name}? El secreto actual deja de funcionar inmediatamente — las aplicaciones que lo usan deberán actualizarse con el nuevo.' WHERE key = 'storage.entities.s3_credential.actions.rotate_confirm' AND language = 'es-ES';
+UPDATE storage.translations SET value = 'Rodar o segredo para {entity} {name}? O segredo atual deixa de funcionar imediatamente — as aplicações que o utilizam terão de ser atualizadas com o novo.' WHERE key = 'storage.entities.s3_credential.actions.rotate_confirm' AND language = 'pt-PT';

@@ -1,0 +1,677 @@
+<script lang="ts">
+  /**
+   * AiSettingsPage — /system/ai, module-owned (ai) remote page.
+   *
+   * The AI console: `ai_model` catalog (read-only cards + rank/score gauges),
+   * cerebellum tunings, browser model cache management, machine capabilities.
+   *
+   * Rendering boundaries (cross-bundle rules — snippets NEVER cross):
+   *   - Page chrome (breadcrumb/star/title/description) is HOST-owned —
+   *     rendered by the shell PageHeader from the route decl.
+   *   - Config entries are AI-SCHEMA-owned (`nimue.config_entries`) — fetched
+   *     and written through ctx.api (`/svc/ai`), never the host config API.
+   *   - Deletion/restore ride the canonical `runEntityOp` invoker — the
+   *     confirm gate renders host-side in EntityOpConfirmHost; the
+   *     remote's vendored copy delegates through ctx.components.entityOp.
+   *   - Sheets (`nimue.cerebellum`/`nimue.modelImport`/`nimue.modelTestReport`) open
+   *     via getOpenSheet() — remote-declared panels resolved by the host
+   *     sheet engine.
+   */
+  import { getT, getNotify, getOpenSheet, runEntityOp, extJsonParse, type EntityMetaResponse } from '@primebrick/ui';
+  import { onMount } from 'svelte';
+  import { useAiModels } from '@primebrick/ui';
+  import { fetchAiConfigEntries, updateAiConfigEntry, type AiConfigEntry } from '@primebrick/ui';
+  import { ModelCacheSection } from '@primebrick/ui';
+  import { ModelIcon } from '@primebrick/ui';
+  import { ScoreGauge, gaugeColor } from '@primebrick/ui';
+  import { HardDrive, BrainCircuit, CircuitBoard, Cpu, Thermometer, Gauge, Trophy, Brackets, Gavel, Download, MemoryStick, ShieldCheck, ShieldX, Trash2, RotateCcw, Star, TriangleAlert } from '@primebrick/ui/vendor/lucide';
+  import { modelVariantKey, type AiModel, type AiCerebellum } from '@primebrick/ui';
+  import { fetchAiCerebellum } from '@primebrick/ui';
+  import { resolveEffectiveParams, tuningOverriddenKeys } from '@primebrick/ui';
+  import { Popover } from '@primebrick/ui';
+  import { ComboSelect } from '@primebrick/ui';
+  import { CerebellumRecommendationBadge } from '@primebrick/ui';
+  import { Button } from '@primebrick/ui';
+  import { DeletionFilterToggle } from '@primebrick/ui';
+  import { Badge } from '@primebrick/ui';
+  import { summarizeTestScores } from '@primebrick/ui';
+  import AiModelTestReport from './ai-model-test-report.svelte';
+  import MachineCapabilitiesSection from './machine-capabilities-section.svelte';
+  import { useMachineCapabilities } from '@primebrick/ui';
+  import { ButtonGroup } from '@primebrick/ui';
+  import { Toolbar } from '@primebrick/ui';
+  import { cn } from '@primebrick/ui';
+  import type { ModulePageHost } from '@primebrick/ui';
+
+  let { ctx }: { ctx: ModulePageHost } = $props();
+
+  const t = getT();
+  const notify = getNotify();
+  const openSheet = getOpenSheet();
+
+  const aiModels = useAiModels();
+  const machine = useMachineCapabilities();
+
+  // Default model = the `ai_assistant_model` row of `nimue.config_entries` —
+  // module-owned config served by the ai service (never the host table).
+  let configEntries = $state<AiConfigEntry[]>([]);
+  let defaultEntry = $derived(configEntries.find((e) => e.key === 'ai_assistant_model'));
+  let defaultModelId = $derived(defaultEntry?.value != null ? String(defaultEntry.value) : null);
+  let settingDefaultFor = $state<string | null>(null);
+
+  async function setDefaultModel(model: AiModel) {
+    const entry = defaultEntry;
+    if (!entry || settingDefaultFor !== null) return;
+    settingDefaultFor = modelVariantKey(model);
+    try {
+      await updateAiConfigEntry(entry.uuid, modelVariantKey(model), entry.version);
+      configEntries = await fetchAiConfigEntries();
+      notify({
+        impact: 'NONE',
+        message: `${model.name} → ${$t('nimue.entities.ai_model.default')}`,
+        scope: 'AI Model',
+        toast: true,
+      });
+    } catch (err) {
+      notify({
+        impact: 'MEDIUM',
+        messageKey: 'nimue.entities.ai_model.set_as_default',
+        scope: 'AI Model',
+        detail: err instanceof Error ? err.message : 'Set default failed',
+        toast: true,
+      });
+    } finally {
+      settingDefaultFor = null;
+    }
+  }
+
+  // Rank map for ModelCacheSection (model_id → rank).
+  let modelRanks = $state<Record<string, number | null>>({});
+
+  // Cerebellum tunings (assistant × model), fetched once alongside the catalog.
+  let cerebellumRows = $state<AiCerebellum[]>([]);
+  let cerebellumError = $state<string | null>(null);
+
+  // Served entity metas — drive the entity-op invoker's confirm dialog
+  // (entities_ns scope) and endpoint resolution. Fetched once on mount;
+  // the canonical fallback paths are correct for these entities even
+  // if the meta arrives late.
+  let modelMeta = $state<EntityMetaResponse | null>(null);
+  let cerebellumMeta = $state<EntityMetaResponse | null>(null);
+
+  async function fetchMeta(entity: string): Promise<EntityMetaResponse | null> {
+    try {
+      const res = await ctx.api(`/api/v1/entities/${entity}/meta`);
+      if (!res.ok) return null;
+      const text = await res.text();
+      return text ? extJsonParse<EntityMetaResponse>(text) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  onMount(async () => {
+    await aiModels.ensureLoaded();
+    try {
+      configEntries = await fetchAiConfigEntries();
+    } catch {
+      configEntries = [];
+    }
+    // Ranks for the cache section come from the compatible snapshot —
+    // independent of the deletion-filter toggle.
+    modelRanks = Object.fromEntries(
+      aiModels.getCompatibleModels().map((m) => [modelVariantKey(m), m.rank]),
+    );
+    try {
+      cerebellumRows = await fetchAiCerebellum();
+    } catch (err) {
+      cerebellumError = err instanceof Error ? err.message : 'Failed to load cerebellum tunings';
+    }
+    void fetchMeta('ai_model').then((m) => (modelMeta = m));
+    void fetchMeta('ai_cerebellum').then((m) => (cerebellumMeta = m));
+  });
+
+  // Selected assistant in the models-toolbar dropdown — null = model defaults
+  // (no tuning override applied to the params shown per model row).
+  let selectedAssistantKey = $state<string>('');
+
+  // Non-deleted tunings — the only rows that can override params.
+  let activeTunings = $derived(cerebellumRows.filter((r) => !r.deleted_at));
+
+  // Distinct assistants that own ≥1 tuning (dropdown options). `name` is the
+  // assistant's i18n key shared by all its rows (verified in DB).
+  let cerebellumAssistants = $derived.by(() => {
+    const byKey = new Map<string, AiCerebellum>();
+    for (const row of activeTunings) {
+      if (!byKey.has(row.assistant_key)) byKey.set(row.assistant_key, row);
+    }
+    return [...byKey.entries()].map(([key, row]) => ({ key, name: row.name }));
+  });
+
+  /** Tuning of the selected assistant for a model variant, or null. Rows store
+   *  the normalized pair (model_id, dtype) — the variant key is never compared
+   *  as a composed string. */
+  function tuningFor(model: AiModel): AiCerebellum | null {
+    if (!selectedAssistantKey) return null;
+    return activeTunings.find(
+      (r) =>
+        r.assistant_key === selectedAssistantKey &&
+        r.model_id === model.model_id &&
+        (r.dtype ?? null) === (model.dtype ?? null),
+    ) ?? null;
+  }
+
+  /** Enabled tunings of a model carrying a recommendation, grouped by type —
+   *  shown on the card when no assistant is selected (model defaults). */
+  function recommendationsFor(model: AiModel): { recommendation: 'RECOMMENDED' | 'NOT_RECOMMENDED'; names: string[] }[] {
+    const names: Record<string, string[]> = { RECOMMENDED: [], NOT_RECOMMENDED: [] };
+    for (const r of activeTunings) {
+      if (r.model_id === model.model_id && (r.dtype ?? null) === (model.dtype ?? null) && r.recommendation) names[r.recommendation].push(r.name);
+    }
+    return (Object.keys(names) as ('RECOMMENDED' | 'NOT_RECOMMENDED')[])
+      .filter((k) => names[k].length > 0)
+      .map((k) => ({ recommendation: k, names: names[k] }));
+  }
+
+  function openCerebellumCreate() {
+    openSheet('nimue.cerebellum', {
+      models: aiModels.getAliveCompatibleModels(),
+      assistants: cerebellumAssistants,
+      rows: cerebellumRows,
+      onCreated: () => {
+        cerebellumRows = [];
+        fetchAiCerebellum().then((rows) => (cerebellumRows = rows));
+      },
+    });
+  }
+
+  // Machine rank (from the capabilities probe) — drives the "fits this
+  // machine" toolbar filter: only models whose power_level the measured
+  // fast memory can host. Default off → the whole list is shown.
+  let machineRank = $derived(machine.machineRank);
+  let fitsMachineOnly = $state(false);
+
+  // All models sorted by rank DESC (top ranked first).
+  let allModels = $derived.by(() => {
+    void aiModels.state.models;
+    void aiModels.state.fetched;
+    return [...aiModels.state.models]
+      .filter((m) => !fitsMachineOnly || machineRank === null || m.power_level <= machineRank)
+      .sort((a, b) => b.rank - a.rank);
+  });
+
+  // Deletion filter mode (non_deleted | deleted | all).
+  let deletionFilterMode = $state<'non_deleted' | 'deleted' | 'all'>('non_deleted');
+
+  function onDeletionFilterModeChange(mode: 'non_deleted' | 'deleted' | 'all') {
+    deletionFilterMode = mode;
+    aiModels.setDeletionFilterMode(mode);
+  }
+
+  // Delete/restore ride the canonical entity-op invoker — the confirm
+  // gate, MFA step-up wrap, RFC7807 failure notify and success toast are
+  // platform machinery (host-mounted EntityOpConfirmHost owns the dialog
+  // channel cross-realm). The trash CTA is contextual on the cerebellum
+  // assistant selector: defaults ('') → soft delete the MODEL; a selected
+  // assistant → soft delete its cerebellum tuning for that model.
+  function handleDeleteClick(model: AiModel, tuning: AiCerebellum | null) {
+    if (selectedAssistantKey === '') {
+      void runEntityOp({
+        op: 'delete.single',
+        entity: 'ai_model',
+        service: 'nimue',
+        meta: modelMeta,
+        row: model as unknown as Record<string, unknown>,
+        recordName: model.name,
+        onDone: () => aiModels.reload(),
+      });
+    } else if (tuning) {
+      void runEntityOp({
+        op: 'delete.single',
+        entity: 'ai_cerebellum',
+        service: 'nimue',
+        meta: cerebellumMeta,
+        row: tuning as unknown as Record<string, unknown>,
+        recordName: $t(tuning.name),
+        onDone: async () => {
+          cerebellumRows = await fetchAiCerebellum();
+        },
+      });
+    }
+  }
+
+  // Restore — same canonical invoker; the platform RestoreDialog gates
+  // the op (D-E2.3 ratified: the console joins the platform convention).
+  function handleRestore(model: AiModel) {
+    void runEntityOp({
+      op: 'restore.single',
+      entity: 'ai_model',
+      service: 'nimue',
+      meta: modelMeta,
+      row: model as unknown as Record<string, unknown>,
+      recordName: model.name,
+      onDone: () => aiModels.reload(),
+    });
+  }
+
+  // Rank formula explanation (quality × 0.8 + speed × 0.2).
+  function rankExplanation(model: AiModel): string {
+    const s = summarizeTestScores(model.test_scores);
+    if (s.quality !== null && s.speed !== null) {
+      const raw = s.quality * 0.8 + s.speed * 0.2;
+      return `(${s.quality.toFixed(2)} × 0.8) + (${s.speed.toFixed(2)} × 0.2) = ${raw.toFixed(1)} → ${model.rank}`;
+    }
+    return `quality × 0.8 + speed × 0.2 → ${model.rank}`;
+  }
+
+  // Power level explanation: parameters (from name/model_id) + dtype.
+  function powerExplanation(model: AiModel): string {
+    const m = `${model.name} ${model.model_id}`.match(/(\d+(?:\.\d+)?)\s*([bBmM])\b/);
+    const params = m ? `${m[1]}${m[2].toUpperCase()}` : '?';
+    return `${params} · ${model.dtype ?? '?'} → power ${model.power_level}/5`;
+  }
+</script>
+
+<!-- Remote-owned scaffold — same shell classes as the host AppPageScaffold
+     (the host document's stylesheets apply to remote DOM). -->
+<div class="h-full p-2 sm:p-3 contain-layout">
+  <div class="flex h-full w-full flex-col gap-4 min-h-0 overflow-hidden">
+    <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border bg-background">
+      <div class="flex-1 overflow-auto">
+        <div class="space-y-6 p-4">
+        <!-- Machine capabilities (browser-measured) -->
+        <MachineCapabilitiesSection />
+
+        <!-- AI Models catalog -->
+        <section class="space-y-1" data-testid="ai-settings-models-section">
+        <div
+          class="sticky top-0 z-20 -mx-4 -mt-4 flex items-center justify-between gap-2 bg-background px-4 pb-0.5 pt-3"
+          data-testid="ai-settings-models-sticky-header"
+        >
+          <div class="flex items-center gap-2">
+            <BrainCircuit class="size-4 text-foreground/70" />
+            <h2 class="text-sm font-semibold">{$t('nimue.console.models_section.title')}</h2>
+          </div>
+          <!-- Toolbar (card chrome): isolated groups | refresh | primary CTA -->
+          {#snippet fitsGroup()}
+            <ButtonGroup segmented aria-label={$t('nimue.console.models_section.fits_machine')}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                class={cn(!fitsMachineOnly && 'bg-foreground/10 text-foreground shadow-xs')}
+                aria-pressed={!fitsMachineOnly}
+                title={$t('nimue.console.models_section.all_models')}
+                disabled={machineRank === null}
+                onclick={() => (fitsMachineOnly = false)}
+              >
+                <Trophy class="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                class={cn(fitsMachineOnly && 'bg-foreground/10 text-foreground shadow-xs')}
+                aria-pressed={fitsMachineOnly}
+                title={$t('nimue.console.models_section.fits_machine_only')}
+                disabled={machineRank === null}
+                data-testid="ai-models-fits-machine-switch"
+                onclick={() => (fitsMachineOnly = true)}
+              >
+                <Gauge class="size-4" />
+              </Button>
+            </ButtonGroup>
+          {/snippet}
+          {#snippet cerebellumGroup()}
+            <CircuitBoard class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <ComboSelect
+              variant="toolbar"
+              mode="single"
+              bind:value={selectedAssistantKey}
+              options={[
+                { key: '', label: $t('app.smart.nimue.cerebellum.model_default') },
+                ...cerebellumAssistants.map((a) => ({ key: a.key, label: $t(a.name) })),
+              ]}
+              valueField="key"
+              labelField="label"
+              searchable={false}
+              class="w-44"
+              aria-label={$t('app.smart.nimue.cerebellum.title')}
+              title={$t('app.smart.nimue.cerebellum.title')}
+              data-testid="ai-cerebellum-assistant-trigger"
+            />
+          {/snippet}
+          {#snippet deletionGroup()}
+            <DeletionFilterToggle
+              deletionFilterMode={deletionFilterMode}
+              onDeletionFilterModeChange={onDeletionFilterModeChange}
+              test_id="ai-models-deletion"
+            />
+          {/snippet}
+          {#snippet createPrimary()}
+            <Button
+              variant="default"
+              size="sm"
+              type="button"
+              onclick={openCerebellumCreate}
+              data-testid="ai-cerebellum-create-cta"
+            >
+              {$t('nimue.entities.ai_cerebellum.create')}
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              type="button"
+              onclick={() =>
+                openSheet('nimue.modelImport', {
+                  existing_model_ids: aiModels.state.models.map((m) => m.model_id),
+                  on_added: () => aiModels.reload(),
+                })}
+              data-testid="ai-model-import-cta"
+            >
+              <Download class="size-4" />
+              {$t('nimue.entities.ai_model.add_model')}
+            </Button>
+          {/snippet}
+          <Toolbar
+            groups={[fitsGroup, cerebellumGroup, deletionGroup]}
+            refresh={{ onclick: () => aiModels.reload(), loading: aiModels.state.loading }}
+            primary={createPrimary}
+            data-testid="ai-models-toolbar"
+          />
+        </div>
+
+        {#if aiModels.state.loading}
+          <div class="flex items-center gap-2 text-sm text-muted-foreground">
+            <div class="size-4 animate-spin rounded-full border-2 border-muted border-t-foreground"></div>
+            {$t('app.common.loading')}
+          </div>
+        {:else if aiModels.state.error}
+          <div class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {aiModels.state.error}
+          </div>
+        {:else if allModels.length === 0}
+          <!-- Same empty state as EntityListTable (watermark + translated text) -->
+          <div class="grid min-h-56 place-items-center p-3">
+            <div class="relative flex flex-col items-center gap-2 text-center">
+              <div class="pb-watermark-empty">
+                <TriangleAlert class="size-20 text-warning" />
+              </div>
+              <div class="text-sm font-medium text-muted-foreground">
+                {$t('app.entities.list.no_records')}
+              </div>
+            </div>
+          </div>
+        {:else}
+          <div class="space-y-2">
+            {#each allModels as model (model.uuid)}
+              {@const tuning = tuningFor(model)}
+              {@const eff = resolveEffectiveParams(model, tuning)}
+              {@const overridden = tuningOverriddenKeys(tuning)}
+              <div
+                class="rounded-lg border border-border/60 p-3 {model.deleted_at ? 'opacity-50' : ''}"
+                data-testid={`ai-model-row-${modelVariantKey(model)}`}
+              >
+                <div class="flex items-start gap-4 min-w-0">
+                  <!-- Column 1: title + metadata (34%) -->
+                  <div class="flex items-start gap-3 min-w-0" style="flex: 34 1 0%;">
+                    <ModelIcon model_id={model.model_id} class="size-5 shrink-0 mt-0.5" />
+                    <div class="min-w-0 space-y-1">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-medium">{model.name}</span>
+                        {#if model.is_compatible}
+                          <span class="flex items-center gap-0.5 text-[10px] text-emerald-600 dark:text-emerald-400" title={$t('nimue.entities.ai_model.compatibility.compatible')}>
+                            <ShieldCheck class="size-3" />
+                          </span>
+                        {:else}
+                          <span class="flex items-center gap-0.5 text-[10px] text-rose-600 dark:text-rose-400" title={$t('nimue.entities.ai_model.compatibility.not_compatible')}>
+                            <ShieldX class="size-3" />
+                          </span>
+                        {/if}
+                        {#if modelVariantKey(model) === defaultModelId}
+                          <Badge
+                            variant="outline"
+                            class="border-sky-400/60 bg-gradient-to-r from-sky-400/15 to-indigo-500/15 text-sky-700 dark:text-sky-300"
+                            data-testid={`ai-model-default-${modelVariantKey(model)}`}
+                          >
+                            <Star class="size-3 fill-current" />
+                            {$t('nimue.entities.ai_model.default')}
+                          </Badge>
+                        {/if}
+                        {#if tuning?.recommendation}
+                          <CerebellumRecommendationBadge recommendation={tuning.recommendation} size="md" />
+                        {:else if !selectedAssistantKey}
+                          {#each recommendationsFor(model) as rec (rec.recommendation)}
+                            <CerebellumRecommendationBadge recommendation={rec.recommendation} names={rec.names} size="md" />
+                          {/each}
+                        {/if}
+                      </div>
+                      <div class="text-xs text-muted-foreground font-mono break-all">{model.model_id}</div>
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        {#if model.download_size_mb}
+                          <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.download_size_mb')}>
+                            <Download class="size-3" />
+                            {model.download_size_mb} MB
+                          </span>
+                        {/if}
+                        {#if model.vram_mb}
+                          <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.vram_mb')}>
+                            <MemoryStick class="size-3" />
+                            {Math.round(model.vram_mb)} MB
+                          </span>
+                        {/if}
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.enable_thinking')}>
+                          {#if eff.enable_thinking}
+                            <BrainCircuit class="size-3" />
+                            <span class={overridden.has('enable_thinking') ? 'text-primary-gradient' : ''}>{$t('nimue.entities.ai_model.thinking.true')}</span>
+                          {:else}
+                            <Cpu class="size-3" />
+                            <span class={overridden.has('enable_thinking') ? 'text-primary-gradient' : ''}>{$t('nimue.entities.ai_model.thinking.false')}</span>
+                          {/if}
+                        </span>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.temperature')}>
+                          <Thermometer class="size-3" />
+                          <span class={overridden.has('temperature') ? 'text-primary-gradient' : ''}>T={eff.temperature}</span>
+                        </span>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.top_p')}>
+                          <Gauge class="size-3" />
+                          <span class={overridden.has('top_p') ? 'text-primary-gradient' : ''}>top_p={eff.top_p}</span>
+                        </span>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.max_tokens')}>
+                          <Brackets class="size-3" />
+                          <span class={overridden.has('max_tokens') ? 'text-primary-gradient' : ''}>max_tokens={eff.max_tokens}</span>
+                        </span>
+                        <span class="flex items-center gap-1" title={$t('nimue.entities.ai_model.fields.repetition_penalty')}>
+                          <Gavel class="size-3" />
+                          <span class={overridden.has('repetition_penalty') ? 'text-primary-gradient' : ''}>rep_penalty={eff.repetition_penalty}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Column 2: gauges (33%, vertically centered) -->
+                  <div class="flex items-center gap-3 shrink-0 justify-center" style="flex: 33 1 0%;">
+                    <!-- Power level gauge with explanation popover -->
+                    <Popover.RootCloseOnScroll>
+                      <Popover.Trigger
+                        class="inline-flex"
+                        title={$t('nimue.entities.ai_model.fields.power_level')}
+                        data-testid={`ai-model-power-cta-${modelVariantKey(model)}`}
+                      >
+                        <ScoreGauge value={model.power_level} label={$t('nimue.entities.ai_model.fields.power_level')} />
+                      </Popover.Trigger>
+                      <Popover.Content align="start" class="w-64 p-0">
+                        <div class="space-y-1 p-2" data-testid={`ai-model-power-dropdown-${modelVariantKey(model)}`}>
+                          <div class="text-xs font-semibold border-b border-border/40 pb-1 mb-1">
+                            {$t('nimue.entities.ai_model.fields.power_level')}
+                          </div>
+                          <div class="text-[10px] text-muted-foreground space-y-1">
+                            <p>{$t('nimue.entities.ai_model.power_level.explanation')}</p>
+                            <p class="font-mono text-xs">{powerExplanation(model)}</p>
+                            <p class="border-t border-border/40 pt-1">
+                              {$t('nimue.entities.ai_model.power_level.disclaimer')}
+                            </p>
+                          </div>
+                        </div>
+                      </Popover.Content>
+                    </Popover.RootCloseOnScroll>
+
+                    <!-- Test scores gauge: minimal popover + details CTA → side sheet -->
+                    <AiModelTestReport {model} />
+
+                    <Popover.RootCloseOnScroll>
+                      {@const tsSummary = summarizeTestScores(model.test_scores)}
+                      <Popover.Trigger
+                        class="inline-flex"
+                        title={$t('nimue.entities.ai_model.fields.speed')}
+                        data-testid={`ai-model-speed-cta-${modelVariantKey(model)}`}
+                      >
+                        <ScoreGauge value={tsSummary.speed} label={$t('nimue.entities.ai_model.fields.speed')} />
+                      </Popover.Trigger>
+                      <Popover.Content align="start" class="w-72 p-0">
+                        <div class="space-y-2 p-2" data-testid={`ai-model-speed-dropdown-${modelVariantKey(model)}`}>
+                          <div class="flex items-center justify-between border-b border-border/40 pb-1">
+                            <span class="text-xs font-semibold">{$t('nimue.entities.ai_model.fields.speed')}</span>
+                            <span class="text-sm font-bold">{tsSummary.speed?.toFixed(1) ?? '—'}</span>
+                          </div>
+                          <p class="text-[10px] text-muted-foreground">
+                            {$t('nimue.entities.ai_model.speed.explanation')}
+                          </p>
+                          {#if tsSummary.avg_response_s !== null}
+                            <div class="flex items-center justify-between rounded bg-muted/40 px-2 py-1 font-mono text-xs">
+                              <span class="text-muted-foreground">{$t('nimue.entities.ai_model.speed.avg_response')}</span>
+                              <span class="font-semibold">{tsSummary.avg_response_s.toFixed(1)}s</span>
+                            </div>
+                          {/if}
+                          <!-- Speed rubric as a gradient bar: each 1/6 band is the
+                               gaugeColor bucket; scores sit above their color, the
+                               second thresholds below. Marker = model's speed. -->
+                          <div class="px-0.5 pb-3 pt-3.5">
+                            <div class="relative">
+                              <div class="absolute inset-x-0 -top-3 flex">
+                                {#each [0, 1, 2, 3, 4, 5] as s (s)}
+                                  <span class="flex-1 text-center font-mono text-[9px] font-bold" style="color:{gaugeColor(s, 5)}">{s}</span>
+                                {/each}
+                              </div>
+                              <div
+                                class="h-1.5 rounded-full"
+                                style="background:linear-gradient(to right, #ef4444 0% 30%, #f97316 30% 50%, #eab308 50% 70%, #84cc16 70% 90%, #22c55e 90% 100%)"
+                              ></div>
+                              {#if tsSummary.speed !== null}
+                                <div
+                                  class="absolute -top-1 h-3.5 w-px bg-foreground"
+                                  style="left:{Math.min(100, Math.max(0, (tsSummary.speed / 5) * 100))}%"
+                                  title={$t('nimue.entities.ai_model.fields.speed')}
+                                ></div>
+                              {/if}
+                              <div class="absolute inset-x-0 top-3.5 flex font-mono text-[9px] text-muted-foreground">
+                                {#each ['> 10s', '≤ 10s', '≤ 9s', '≤ 7s', '≤ 5s', '≤ 3s'] as sec, i (i)}
+                                  <span class="flex-1 text-center">{sec}</span>
+                                {/each}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </Popover.Content>
+                    </Popover.RootCloseOnScroll>
+
+                    <!-- Rank gauge with explanation popover -->
+                    <Popover.RootCloseOnScroll>
+                      <Popover.Trigger
+                        class="inline-flex"
+                        title={$t('nimue.entities.ai_model.fields.rank')}
+                        data-testid={`ai-model-rank-cta-${modelVariantKey(model)}`}
+                      >
+                        <ScoreGauge value={model.rank} label={$t('nimue.entities.ai_model.fields.rank')} />
+                      </Popover.Trigger>
+                      <Popover.Content align="start" class="w-56 p-0">
+                        <div class="space-y-1 p-2" data-testid={`ai-model-rank-dropdown-${modelVariantKey(model)}`}>
+                          <div class="text-xs font-semibold border-b border-border/40 pb-1 mb-1">
+                            {$t('nimue.entities.ai_model.fields.rank')}
+                          </div>
+                          <div class="text-[10px] text-muted-foreground space-y-1">
+                            <p>{$t('nimue.entities.ai_model.rank.explanation')}</p>
+                            <p class="font-mono text-xs">{rankExplanation(model)}</p>
+                          </div>
+                        </div>
+                      </Popover.Content>
+                    </Popover.RootCloseOnScroll>
+                  </div>
+
+                  <!-- Column 3: actions (33%, right-aligned) -->
+                  <div class="flex items-center shrink-0 justify-end gap-2 min-w-0" style="flex: 33 1 0%;" data-testid={`ai-model-actions-${modelVariantKey(model)}`}>
+                    {#if model.deleted_at}
+                      <!-- Deleted: show restore button -->
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        onclick={() => handleRestore(model)}
+                        disabled={aiModels.state.loading}
+                        title={$t('app.common.restore')}
+                        data-testid={`ai-model-restore-${modelVariantKey(model)}`}
+                      >
+                        <RotateCcw class="size-3.5" />
+                        {$t('app.common.restore')}
+                      </Button>
+                    {:else}
+                      <!-- Active non-default: offer "set as default" (updates the
+                           persisted ai_assistant_model config entry). Hidden when an
+                           assistant is selected — default selection only makes sense
+                           on the model-defaults view. -->
+                      {#if selectedAssistantKey === '' && modelVariantKey(model) !== defaultModelId && model.is_compatible}
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onclick={() => setDefaultModel(model)}
+                          disabled={settingDefaultFor !== null}
+                          title={$t('nimue.entities.ai_model.set_as_default')}
+                          aria-label={$t('nimue.entities.ai_model.set_as_default')}
+                          data-testid={`ai-model-set-default-${modelVariantKey(model)}`}
+                        >
+                          <Star class={settingDefaultFor === modelVariantKey(model) ? 'size-4 animate-spin' : 'size-4'} />
+                        </Button>
+                      {/if}
+                      <!-- Active: contextual delete — model on defaults,
+                           cerebellum when an assistant is selected; hidden when
+                           the model has no tuning for the selected assistant -->
+                      {#if selectedAssistantKey === '' || tuning}
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          class="text-destructive hover:text-destructive"
+                          onclick={() => handleDeleteClick(model, tuning)}
+                          disabled={aiModels.state.loading}
+                          title={$t('app.common.delete')}
+                          aria-label={$t('app.common.delete')}
+                          data-testid={selectedAssistantKey === '' ? `ai-model-delete-${modelVariantKey(model)}` : `ai-cerebellum-delete-${modelVariantKey(model)}`}
+                        >
+                          <Trash2 class="size-4" />
+                        </Button>
+                      {/if}
+                    {/if}
+                  </div>
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </section>
+
+      <!-- AI model cache management section -->
+      <section class="space-y-3" data-testid="ai-settings-cache-section">
+        <ModelCacheSection model_ranks={modelRanks}>
+          {#snippet header()}
+            <div class="flex items-center gap-2">
+              <HardDrive class="size-4 text-foreground/70" />
+              <h2 class="text-sm font-semibold">{$t('nimue.console.cache_section.title')}</h2>
+            </div>
+          {/snippet}
+        </ModelCacheSection>
+      </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

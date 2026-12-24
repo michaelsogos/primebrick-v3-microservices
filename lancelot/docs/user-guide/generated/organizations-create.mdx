@@ -1,0 +1,53 @@
+---
+title: Create Organization
+description: Fill out the form to create a new organization
+entity: organization
+---
+
+Fill out the form to create a new organization
+
+The page is visible with the `access.system.settings.organizations.create` grant.
+
+## Pages routes
+
+- `/system/settings/organizations` — List, search and manage all organizations.
+- `/system/settings/organizations/{uuid}` — View and edit an existing organization.
+- `/system/settings/organizations/create` — Create a new organization. *(this page)*
+
+## What you can do here
+
+### How to create a new organization
+1. On the **Organizations** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **display name**, **name**.
+3. Click **Save** — the new organization is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Display Name** | required | text input |
+| **Website URL** | optional | text input — max 2048; must be a valid URL |
+| **owner** | optional | max 255; min 1 |
+| **name** | required | validated input |
+
+- The **Display Name** field is a required text input.
+- The **Website URL** field is an optional text input that allows up to 2048 characters and must be a valid URL.
+- The **owner** field is an optional field that allows up to 255 characters and requires at least 1 character.
+- The **name** field is a required validated input.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `organization.create.single` | Validates the form and creates the organization | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the organization and it requires the `organization.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Organizations](/docs/user-guide/generated/organizations)
+- [Organizations Edit](/docs/user-guide/generated/organizations-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

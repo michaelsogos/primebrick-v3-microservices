@@ -1,0 +1,57 @@
+---
+title: Create Notification rule
+description: Create a new notification rule.
+entity: notification_rule
+---
+
+Create a new notification rule.
+
+This page is delivered by the owning module as a remote component — its content mounts inside the shared shell.
+
+The page is visible with the `access.system.herald.rules.create` grant.
+
+## Pages routes
+
+- `/system/herald/rules` — List, search and manage all notification rules.
+- `/system/herald/rules/create` — Create a new notification rule. *(this page)*
+- `/system/herald/rules/{uuid}` — View and edit an existing notification rule.
+
+## What you can do here
+
+### How to create a new notification rule
+1. On the **Rules** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Name**, **event Subject**, **template Code**, **Fixed language**, **filter Json**.
+3. Click **Save** — the new notification rule is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Name** | required | — |
+| **When this event happens** | required | — |
+| **Template to use** | required | — |
+| **Fixed language** | required | — |
+| **filter Json** | required | — |
+
+- The **Name** field is a required field.
+- The **When this event happens** field is a required field.
+- The **Template to use** field is a required field.
+- The **Fixed language** field is a required field.
+- The **filter Json** field is a required field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `herald.notification_rule.create.single` | Validates the form and creates the notification rule | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the notification rule and it requires the `herald.notification_rule.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Rules](/docs/user-guide/generated/rules)
+- [Rules Edit](/docs/user-guide/generated/rules-edit)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

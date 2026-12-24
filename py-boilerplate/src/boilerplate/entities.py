@@ -1,0 +1,76 @@
+"""Entity declarations — decorated classes, never hand-written inventories.
+Mirror of the TS boilerplate domain/entities: test_item is the example
+entity (replace on clone); config_entry is the module configuration surface
+every service owns.
+
+ONE declaration feeds every plane — the single-declaration convergence:
+the decorated class derives the canonical EntityDecl at class-definition
+time (`__entity_decl__`), and that one object drives the read plane (list
+composition), the write plane (write_meta_from_decl derives the executor
+meta inside make_entity_service), the schema patches and the served meta
+merge. The brick never restates the inventory in a second vocabulary —
+and never writes the inventory by hand: the declaration IS the class,
+exactly like the TS reference decorator chain.
+
+The derived decl mirrors the PHYSICAL schema (db-meta/patches) exactly —
+uuid-keyed (no surrogate id), canonical construction order: audit group →
+deletable group → key → domain in declaration order.
+"""
+
+from uuid import UUID
+
+from primebrick_dal.authoring import Auditable, Deletable, column, entity, key
+
+
+@entity("test_items", schema="boilerplate")
+class TestItemEntity(Auditable, Deletable):
+    uuid: UUID = key(pg_type="uuid")
+    name: str = column(length=120, nullable=False, unique=True)
+    note: str | None = column(nullable=True)
+    enabled: bool = column(nullable=False, default_sql="true")
+    # FLE demonstration field (W-FLE.3, user-ratified option A 2026-12-23):
+    # the canonical living example of a born-secured column for every python
+    # brick author — physically absent from the base table, ciphertext-only
+    # in test_items_pii, key per-row in boilerplate.crypto_keys. Documented
+    # divergence from the TS boilerplate mirror (which carries no secured
+    # field): they converge when the TS template gains its own demonstration.
+    secret_note: str | None = column(nullable=True, field_secured=True)
+    # FLE query-plane demonstration field (W-FLE.5): the HOT counterpart of
+    # secret_note — same ciphertext-at-rest physics, but the RAM query index
+    # carries plaintext-equivalent query power in the owner process: filter,
+    # sort and search answer over ciphertext. The end-user contrast is the
+    # doctrine made tangible: secret_note keeps refusing every query
+    # reference typed, secret_code answers them — the declaration is the
+    # only difference.
+    secret_code: str | None = column(nullable=True, field_secured=True, secured_hot=True)
+    # @ReasonOf demonstration binding (W-RSN.1) — the canonical living example
+    # of a transition-reason column: it physically carries the WHY of the
+    # row's deletion/undeletion, constrained by the companion vocabulary the
+    # mandate graph computes per destination state. Mirror of the reference
+    # decorator-derived `{field}_reason` column (entity-decorators.ts): one
+    # declaration drives the write-path enforcement (evaluate_reason_mandates)
+    # and the in-statement stamping (resolve_reason_sets) — auto-nulled when
+    # the watched field transitions without a riding reason, so a live row
+    # never carries a stale WHY.
+    deleted_at_reason: str | None = column(length=100, nullable=True, reason_of="deleted_at")
+
+
+@entity("config_entries", schema="boilerplate")
+class ConfigEntryEntity(Auditable, Deletable):
+    uuid: UUID = key(pg_type="uuid")
+    key: str = column(length=100, nullable=False, unique=True)
+    value: str | None = column(nullable=True)
+    type: str = column(length=50, nullable=False, default_sql="'string'")
+    type_config: str | None = column(nullable=True)
+    label_key: str | None = column(length=100, nullable=True)
+    description_key: str | None = column(length=100, nullable=True)
+    reserved: bool = column(nullable=False, default_sql="false")
+    group_key: str | None = column(length=100, nullable=True)
+
+
+# module-level compatibility surface — consumers never rewire: the objects
+# ARE the derived decls, one per class, exactly as the converged planes
+# expect them.
+TEST_ITEM_DECL = TestItemEntity.__entity_decl__
+CONFIG_ENTRY_DECL = ConfigEntryEntity.__entity_decl__
+ENTITY_REGISTRY = [TEST_ITEM_DECL, CONFIG_ENTRY_DECL]

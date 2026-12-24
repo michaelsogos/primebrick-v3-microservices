@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "pg-driver": {
+      "allowPaths": [
+        "boilerplate/dal.py"
+      ]
+    },
+    "raw-query": {
+      "allowPaths": [
+        "boilerplate/dal.py",
+        "boilerplate/adapters.py"
+      ]
+    },
+    "dal-gateway": {
+      "allowPaths": [
+        "boilerplate/dal.py"
+      ]
+    }
+  }
+}

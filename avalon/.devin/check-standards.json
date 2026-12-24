@@ -1,0 +1,65 @@
+{
+  "rules": {
+    "dal-access": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts",
+        "db/dal.ts",
+        "db/entity-repo.ts",
+        "index.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    },
+    "panel-footer-chrome": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-toolbar-tools": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-start": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-cta": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
+    },
+    "raw-query": {
+      "allowPaths": [
+        "db/dal.ts"
+      ]
+    },
+    "getPool": {
+      "allowPaths": [
+        "db/dal.ts"
+      ]
+    }
+  },
+  "i18n_namespaces": [
+    "app",
+    "storage",
+    "avalon"
+  ],
+  "i18n_key_ref_exempt": [
+    "20261116900000_seed_storage_config.sql",
+    "20261219160000_config_container_shaped.sql",
+    "20261220100000_seed_vault_lock_timeout.sql"
+  ],
+  "seed_audit_exempt": [
+    "20270120100000_quota_retention_policies.sql"
+  ]
+}
