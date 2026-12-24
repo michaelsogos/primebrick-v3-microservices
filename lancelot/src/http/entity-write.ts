@@ -131,7 +131,7 @@ export async function persistPendingTranslations(
   tx: Repository,
 ): Promise<void> {
   for (const t of rows) {
-    await translationsSvc.create(t.key.split(".")[0], t, {
+    await translationsSvc.createTranslation(t.key.split(".")[0], t, {
       tx,
       onConflict: "ignore",
     });

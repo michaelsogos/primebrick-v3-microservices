@@ -10,7 +10,7 @@
  *     registered microservice owns its translations schema and may write
  *     ONLY `<code>.*` keys; no BE-side hardcoded module map)
  *
- * Data access is `getDal()` proxies (entity ops, schema-domain guarded —
+ * Data access is governed `svcFor` handles (entity ops, schema-domain guarded —
  * `translations` is the governed shared table). Caching uses the SDK's
  * `TranslationsCache` for Redis-backed flat i18n dicts + ETags.
  * The service is request-context-free: it never touches `req`/`res`.
@@ -30,7 +30,7 @@ import {
   type EntityClass,
   type EntityListQuery,
   type EntityListResult,
-  type EntityService,
+  type ListFilterCondition,
   type FilterExpr,
 } from "@primebrick/dal-pg";
 import {
@@ -43,7 +43,7 @@ import {
   type CacheEntry,
   wrapCacheEntry, effectiveModuleCode } from "@primebrick/sdk";
 
-import {getDal} from "../../db/dal-gateway.js";
+import { DomainService } from "../../db/domain-service.js";
 import { getCachePort } from "../../cache/cache-port-holder.js";
 import { ApiError, NotFoundError, ValidationError } from "../../http/api-errors.js";
 import { ServiceRegistryService } from "./service-registry.service.js";
@@ -117,9 +117,11 @@ function schemaOf(entity: TranslationEntityCtor): string {
  * paging/deleted_records) plus the dedicated `language` convenience param,
  * merged into the WHERE through `extraFilters` — never a bespoke query.
  */
-export type TranslationListQuery = Omit<EntityListQuery, "sort_key"> & {
+export type TranslationListQuery = Omit<EntityListQuery, "sort_key" | "sort_dir" | "filters"> & {
   /** Zod `sort_key` parses nullable — normalized to `undefined` on entry. */
   sort_key?: string | null;
+  sort_dir?: "asc" | "desc";
+  filters?: ListFilterCondition[];
   language?: string;
 };
 
@@ -139,17 +141,17 @@ const TRANSLATION_FILTERABLE_KEYS = new Set([
 ]);
 const TRANSLATION_SEARCHABLE_KEYS = ["key", "value"] as const;
 
-export interface TranslationCreateBody {
+export type TranslationCreateBody = {
   key: string;
   language: string;
   value: string;
-}
+};
 
-export interface TranslationUpdateBody {
+export type TranslationUpdateBody = {
   key?: string;
   language?: string;
   value?: string;
-}
+};
 
 // ─── findTranslations — the ONE documented cross-domain read exception ────
 //
@@ -229,7 +231,21 @@ export function parseTranslationMatchers(matches: string[]): Map<string, FindTer
   return byModule;
 }
 
-export class TranslationsService {
+export class TranslationsService extends DomainService<AppTranslationEntity & Record<string, unknown>> {
+  constructor() {
+    // The primary entity is nominal — translations are a FAMILY of per-schema
+    // tables: every real read/write resolves its module's entity and reaches
+    // it through `svcFor` (the governed cross-entity door). `app` is the
+    // platform default schema and stands as the base binding.
+    super({
+      entity: AppTranslationEntity,
+      list: {
+        searchableKeys: [...TRANSLATION_SEARCHABLE_KEYS],
+        filterableKeys: TRANSLATION_FILTERABLE_KEYS,
+      },
+    });
+  }
+
   private caches = new Map<string, TranslationsCache>();
 
   private getCache(schema: string): TranslationsCache {
@@ -345,8 +361,7 @@ export class TranslationsService {
       this.enrollmentEntities.set(code, cls);
       entity = cls;
     }
-    return (await getDal().findAll(
-      entity,
+    return (await this.svcFor(entity).query(
       [
         Project.field(field(entity, "key")),
         Project.field(field(entity, "language")),
@@ -377,8 +392,7 @@ export class TranslationsService {
       // read-side: a cached dict older than the table's max(updated_at) is
       // rebuilt. One indexed aggregate query per dict fetch (rare — the FE
       // caches by ETag anyway).
-      const [latest] = (await getDal().findAll(
-        entity,
+      const [latest] = (await this.svcFor(entity).query(
         [Project.expr("max(updated_at)", "latest_write")],
         {},
       )) as { latest_write: string | null }[];
@@ -388,8 +402,7 @@ export class TranslationsService {
 
     let rows: { dict: I18nDict | null }[];
     try {
-      rows = (await getDal().findAll(
-        entity,
+      rows = (await this.svcFor(entity).query(
         [Project.expr("jsonb_object_agg(key, value)", "dict")],
         {
           filters: [Filter.fieldValue(field(entity, "language"), "=", language)],
@@ -416,41 +429,25 @@ export class TranslationsService {
     return entry;
   }
 
-  /**
-   * Per-module list service — `dal.entityService` over the resolved entity
-   * (cached alongside `serviceEntities`: one instance per translation schema).
-   * This is the SAME canonical list path every entity uses: filters[],
-   * search/search_in, connector, sort validation, paging, deleted_records.
-   * `language` arrives as a dedicated param and joins via `extraFilters`.
-   */
-  private listServices = new Map<string, EntityService<Record<string, unknown>>>();
-
-  private listServiceFor(entity: TranslationEntityCtor): EntityService<Record<string, unknown>> {
-    const schema = schemaOf(entity);
-    let svc = this.listServices.get(schema);
-    if (!svc) {
-      svc = getDal().entityService<Record<string, unknown>>({
-        entity,
-        list: {
-          searchableKeys: TRANSLATION_SEARCHABLE_KEYS,
-          filterableKeys: TRANSLATION_FILTERABLE_KEYS,
-          defaultSort: { key: "key", dir: "asc" },
-          extraFilters: (q) =>
-            (q as TranslationListQuery).language
-              ? [Filter.fieldValue(field(entity, "language"), "=", (q as TranslationListQuery).language)]
-              : [],
-        },
-      });
-      this.listServices.set(schema, svc);
-    }
-    return svc;
-  }
-
   /** Paginated list of translation rows for a module — standard
-   *  `EntityListResult { rows, page, page_size, total }` envelope. */
-  async list(moduleCode: string, query: TranslationListQuery) {
+   *  `EntityListResult { rows, page, page_size, total }` envelope.
+   *  The two contract adaptations the wire query cannot express are applied
+   *  BEFORE delegating to the governed `svcFor` list: the dedicated
+   *  `language` param joins the WHERE as a plain filter condition, and the
+   *  historical default ordering (key asc) applies when no sort is passed. */
+  async listTranslations(moduleCode: string, query: TranslationListQuery) {
     const entity = await this.resolveEntity(moduleCode);
-    return this.listServiceFor(entity).list({ ...query, sort_key: query.sort_key ?? undefined });
+    const filters: ListFilterCondition[] = [...(query.filters ?? [])];
+    if (query.language) {
+      filters.push({ field: "language", op: "=", value: query.language });
+    }
+    const wire: EntityListQuery = {
+      ...query,
+      filters,
+      sort_key: query.sort_key ?? "key",
+      sort_dir: query.sort_dir ?? "asc",
+    };
+    return this.svcFor(entity).list(wire);
   }
 
   /**
@@ -492,8 +489,7 @@ export class TranslationsService {
             ),
           ];
           if (language) filters.push(Filter.fieldValue(field(entity, "language"), "=", language));
-          return (await getDal().findAll(
-            entity,
+          return (await this.svcFor(g.entity).query(
             [
               Project.field(field(entity, "uuid")),
               Project.field(field(entity, "key")),
@@ -522,19 +518,31 @@ export class TranslationsService {
    * `options.onConflict` — forwarded to `Repository.add` (default "raise";
    * "ignore" = `ON CONFLICT DO NOTHING`, row skipped → returns undefined).
    */
-  async create(
+  async createTranslation(
     moduleCode: string,
     data: TranslationCreateBody,
     options?: { tx?: Repository; onConflict?: "raise" | "ignore" },
   ) {
     const entity = await this.resolveEntity(moduleCode);
     assertKeyNamespace(entity, data.key);
-    const actor = requireActor();
-    const repo = options?.tx ?? getDal();
-    const row = await repo.add(entity, data, {
-      actor,
-      onConflict: options?.onConflict,
-    });
+    let row: unknown;
+    if (options?.tx) {
+      // Tx-scoped write — the sanctioned transaction escape: the tx IS a
+      // Repository, so `onConflict` (a repo-level write option the governed
+      // `svc.create` does not expose) stays available inside the caller's tx.
+      row = await options.tx.add(entity, data, {
+        actor: requireActor(),
+        onConflict: options?.onConflict,
+      });
+    } else if (options?.onConflict) {
+      // `onConflict` outside a caller tx: the single write joins a governed
+      // transaction so the repo-level option stays on the sanctioned surface.
+      row = await this.svcFor(entity).transaction((tx) =>
+        tx.add(entity, data, { actor: requireActor(), onConflict: options.onConflict }),
+      );
+    } else {
+      row = await this.svcFor(entity).create(data);
+    }
     if (!options?.tx) {
       await this.getCache(schemaOf(entity)).invalidate(data.language);
     }
@@ -550,16 +558,15 @@ export class TranslationsService {
     await this.getCache(schemaOf(entity)).invalidate(language);
   }
 
-  /** Update a translation row by uuid. */
-  async update(moduleCode: string, uuid: string, data: TranslationUpdateBody) {
+  /** Update a translation row by uuid — optimistic concurrency, repo-enforced:
+   *  read the live version, write conditionally; a stale concurrent write
+   *  fails instead of clobbering. */
+  async updateTranslation(moduleCode: string, uuid: string, data: TranslationUpdateBody) {
     const entity = await this.resolveEntity(moduleCode);
     assertKeyNamespace(entity, data.key);
-    const actor = requireActor();
-    const row = await getDal().update(
-      entity,
-      { ...data, uuid },
-      { actor },
-    );
+    const svc = this.svcFor(entity);
+    const current = (await svc.get(uuid)) as { version?: bigint };
+    const row = await svc.update(uuid, { ...data, version: current.version });
     await this.getCache(schemaOf(entity)).invalidate();
     return row;
   }
@@ -567,18 +574,18 @@ export class TranslationsService {
   /** Soft-delete a translation row by uuid. */
   async softDelete(moduleCode: string, uuid: string) {
     const entity = await this.resolveEntity(moduleCode);
-    const actor = requireActor();
-    const row = (await getDal().findByUUID<any, any>(entity, uuid, { deletedRecords: "INCLUDED" }))!;
-    await getDal().delete(entity, { uuid, version: row.version }, { actor });
+    const svc = this.svcFor(entity);
+    const row = (await svc.get(uuid, { deletedRecords: "INCLUDED" })) as { version?: bigint };
+    await svc.delete(uuid, row.version);
     await this.getCache(schemaOf(entity)).invalidate();
   }
 
   /** Restore a soft-deleted translation row by uuid. */
-  async restore(moduleCode: string, uuid: string) {
+  async restoreTranslation(moduleCode: string, uuid: string) {
     const entity = await this.resolveEntity(moduleCode);
-    const actor = requireActor();
-    const row = (await getDal().findByUUID<any, any>(entity, uuid, { deletedRecords: "INCLUDED" }))!;
-    await getDal().restore(entity, { uuid, version: row.version }, { actor });
+    const svc = this.svcFor(entity);
+    const row = (await svc.get(uuid, { deletedRecords: "INCLUDED" })) as { version?: bigint };
+    await svc.restore(uuid, row.version);
     await this.getCache(schemaOf(entity)).invalidate();
   }
 }

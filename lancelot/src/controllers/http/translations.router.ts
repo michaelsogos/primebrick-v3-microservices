@@ -163,7 +163,7 @@ export function translationsRouter() {
     rbacHandler([Permission.TRANSLATION_READ_ALL]),
     asyncHandler(async (req, res) => {
       const query = parseOrThrow(ListQuerySchema, req.query, "Invalid query parameters");
-      res.json(await service.list(query.module, query));
+      res.json(await service.listTranslations(query.module, query));
     }),
   );
 
@@ -172,7 +172,7 @@ export function translationsRouter() {
     rbacHandler([Permission.TRANSLATION_CREATE_SINGLE]),
     asyncHandler(async (req, res) => {
       const body = parseOrThrow(TranslationCreateWriteSchema, req.body, "Invalid request body");
-      const created = await service.create(writeModule(req), body.entity);
+      const created = await service.createTranslation(writeModule(req), body.entity);
       res.status(201).json(created);
     }),
   );
@@ -183,7 +183,7 @@ export function translationsRouter() {
     validateUuidParam,
     asyncHandler(async (req, res) => {
       const body = parseOrThrow(TranslationUpdateWriteSchema, req.body, "Invalid request body");
-      res.json(await service.update(writeModule(req), req.params.uuid as string, body.entity));
+      res.json(await service.updateTranslation(writeModule(req), req.params.uuid as string, body.entity));
     }),
   );
 
@@ -204,7 +204,7 @@ export function translationsRouter() {
     validateModuleQuery,
     validateUuidParam,
     asyncHandler(async (req, res) => {
-      await service.restore(writeModule(req), req.params.uuid as string);
+      await service.restoreTranslation(writeModule(req), req.params.uuid as string);
       res.status(204).send();
     }),
   );

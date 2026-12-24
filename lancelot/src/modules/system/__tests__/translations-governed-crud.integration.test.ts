@@ -20,7 +20,7 @@
  */
 
 import "dotenv/config";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { runWithSession } from "@primebrick/sdk";
@@ -33,7 +33,7 @@ const PROBE_ACTOR = randomUUID();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 let dalReady = false;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the service class is imported dynamically post-bootstrap; its static type is unavailable before initDal runs
 let svc: any = null;
 
 function withProbeSession<T>(fn: () => T): T {
@@ -72,7 +72,7 @@ describe("translations governed CRUD — service-level contract", () => {
   it("create lands the row with created_by = the session actor, never system", async () => {
     if (!dalReady) return;
     await withProbeSession(async () => {
-      await svc.create("app", { key: PROBE_KEY, language: PROBE_LANG, value: "probe-value-1" });
+      await svc.createTranslation("app", { key: PROBE_KEY, language: PROBE_LANG, value: "probe-value-1" });
     });
     const rows = await pool.query(
       `SELECT created_by FROM public.translations WHERE key = $1 AND language = $2`,
@@ -91,7 +91,7 @@ describe("translations governed CRUD — service-level contract", () => {
     const uuid = found.rows[0]?.uuid;
     expect(uuid).toBeTruthy();
     await withProbeSession(async () => {
-      await svc.update("app", uuid, { value: "probe-value-2" });
+      await svc.updateTranslation("app", uuid, { value: "probe-value-2" });
     });
     const rows = await pool.query(
       `SELECT updated_by, version, value FROM public.translations WHERE uuid = $1`,
@@ -105,13 +105,13 @@ describe("translations governed CRUD — service-level contract", () => {
   it("list orders by key asc when no sort is passed and language narrows", async () => {
     if (!dalReady) return;
     const list = await withProbeSession(async () =>
-      svc.list("app", { page: 1, page_size: 5 } as never),
+      svc.listTranslations("app", { page: 1, page_size: 5 } as never),
     );
     expect(list.rows.length).toBeGreaterThan(1);
     const keys = list.rows.map((r: { key: string }) => r.key);
     expect(keys).toEqual([...keys].sort());
     const narrowed = await withProbeSession(async () =>
-      svc.list("app", { page: 1, page_size: 5, language: PROBE_LANG, search: "specprobe" } as never),
+      svc.listTranslations("app", { page: 1, page_size: 5, language: PROBE_LANG, search: "specprobe" } as never),
     );
     expect(narrowed.rows.some((r: { key: string }) => r.key === PROBE_KEY)).toBe(true);
     expect(narrowed.rows.every((r: { language: string }) => r.language === PROBE_LANG)).toBe(true);
@@ -137,7 +137,7 @@ describe("translations governed CRUD — service-level contract", () => {
     expect(soft.rows[0].deleted_at).not.toBeNull();
     expect(soft.rows[0].deleted_by).toBe(PROBE_ACTOR);
     await withProbeSession(async () => {
-      await svc.restore("app", uuid);
+      await svc.restoreTranslation("app", uuid);
     });
     const back = await pool.query(`SELECT deleted_at FROM public.translations WHERE uuid = $1`, [uuid]);
     expect(back.rows[0].deleted_at).toBeNull();
