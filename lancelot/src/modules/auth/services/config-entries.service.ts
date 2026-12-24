@@ -25,6 +25,7 @@ import type { Repository } from "@primebrick/dal-pg";
 import {
   field,
   Filter,
+  Project,
   Sort,
   buildAuditableJoinsSelective,
   trustedUUID,
@@ -42,7 +43,7 @@ import {
 } from "@primebrick/sdk";
 
 import { DomainService } from "../../../db/domain-service.js";
-import { getPool } from "../../../db/dal-gateway.js";
+import { vaultHasKey as vaultHasKeyProbe } from "../../../db/vault-custody-probe.js";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { ApiError, ValidationError } from "../../../http/api-errors.js";
 import { ConfigEntryEntity } from "../config_entry_entity.js";
@@ -289,6 +290,23 @@ export class ConfigEntriesService extends DomainService<
     );
   }
 
+  /** Bulk key-set read — ONE query for a caller-known key collection
+   *  (boot-time config loaders: security rate-limit rows et al.). Rows
+   *  projected key+value only; missing keys simply absent from the result. */
+  async findByKeys(keys: readonly string[]): Promise<{ key: string; value: string | null }[]> {
+    return this.svc.query<{ key: string; value: string | null }>(
+      [
+        Project.field(field(ConfigEntryEntity, "key" as any)),
+        Project.field(field(ConfigEntryEntity, "value" as any)),
+      ],
+      {
+        filters: [
+          Filter.fieldValue(field(ConfigEntryEntity, "key" as any), "IN", [...keys]),
+        ],
+      }
+    );
+  }
+
   /** Find a single config row by uuid. Returns `null` if not found. */
   async findByUuid(uuid: string): Promise<ConfigEntryEntity | null> {
     return this.svc.get(uuid, { throwIfNotFound: false }) as Promise<ConfigEntryEntity | null>;
@@ -435,16 +453,7 @@ export class ConfigEntriesService extends DomainService<
    * operator-mistake protection, never a boot-critical security boundary.
    */
   private async vaultHasKey(key: string): Promise<boolean> {
-    try {
-      // raw-query exemption via .devin/check-standards.json allowPaths — cross-service custody probe, infrastructure SQL (sanctioned seam)
-      const res = await getPool().query(
-        "select 1 from avalon.vault_entries where key = $1 limit 1",
-        [key],
-      );
-      return (res.rowCount ?? 0) > 0;
-    } catch {
-      return false;
-    }
+    return vaultHasKeyProbe(key);
   }
 
   private async assertNotVaultCustodied(key: string): Promise<void> {
