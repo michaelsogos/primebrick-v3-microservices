@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-23T14:35:14.452Z",
+  "generatedAt": "2026-12-24T15:34:49.076Z",
   "source": "entities",
   "tables": {
     "blaise.config_entries": {
@@ -714,9 +714,42 @@
           "propertyKey": "request_uuid",
           "isNullable": true
         },
+        "owner_user_uuid": {
+          "name": "owner_user_uuid",
+          "ordinalPosition": 10,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "owner_user_uuid",
+          "isNullable": true
+        },
+        "status": {
+          "name": "status",
+          "ordinalPosition": 11,
+          "dataType": "varchar(32)",
+          "typname": "varchar(32)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "status",
+          "isNullable": false
+        },
+        "file_path": {
+          "name": "file_path",
+          "ordinalPosition": 12,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "file_path",
+          "isNullable": true
+        },
         "template_uuid": {
           "name": "template_uuid",
-          "ordinalPosition": 10,
+          "ordinalPosition": 13,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -727,7 +760,7 @@
         },
         "template_version": {
           "name": "template_version",
-          "ordinalPosition": 11,
+          "ordinalPosition": 14,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -738,7 +771,7 @@
         },
         "template_sha256": {
           "name": "template_sha256",
-          "ordinalPosition": 12,
+          "ordinalPosition": 15,
           "dataType": "varchar(64)",
           "typname": "varchar(64)",
           "isPrimaryKey": false,
@@ -749,7 +782,7 @@
         },
         "output_object_uuid": {
           "name": "output_object_uuid",
-          "ordinalPosition": 13,
+          "ordinalPosition": 16,
           "dataType": "uuid",
           "typname": "uuid",
           "isPrimaryKey": false,
@@ -760,7 +793,7 @@
         },
         "delivery_channel": {
           "name": "delivery_channel",
-          "ordinalPosition": 14,
+          "ordinalPosition": 17,
           "dataType": "varchar(32)",
           "typname": "varchar(32)",
           "isPrimaryKey": false,
@@ -771,7 +804,7 @@
         },
         "delivery_state": {
           "name": "delivery_state",
-          "ordinalPosition": 15,
+          "ordinalPosition": 18,
           "dataType": "varchar(32)",
           "typname": "varchar(32)",
           "isPrimaryKey": false,
@@ -782,7 +815,7 @@
         },
         "page_count": {
           "name": "page_count",
-          "ordinalPosition": 16,
+          "ordinalPosition": 19,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -793,7 +826,7 @@
         },
         "bytes": {
           "name": "bytes",
-          "ordinalPosition": 17,
+          "ordinalPosition": 20,
           "dataType": "int8",
           "typname": "int8",
           "isPrimaryKey": false,
@@ -804,7 +837,7 @@
         },
         "duration_ms": {
           "name": "duration_ms",
-          "ordinalPosition": 18,
+          "ordinalPosition": 21,
           "dataType": "int4",
           "typname": "int4",
           "isPrimaryKey": false,
@@ -815,7 +848,7 @@
         },
         "error": {
           "name": "error",
-          "ordinalPosition": 19,
+          "ordinalPosition": 22,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,

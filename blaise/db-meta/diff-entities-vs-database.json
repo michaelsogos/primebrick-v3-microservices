@@ -1,12 +1,14 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-23T14:35:14.748Z",
+  "generatedAt": "2026-12-24T15:34:49.278Z",
   "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
   "tables": {
-    "blaise.document_templates": {
+    "blaise.generation_logs": {
       "onlyInEntityColumns": [
-        "source_sha256"
+        "owner_user_uuid",
+        "status",
+        "file_path"
       ],
       "onlyInDatabaseColumns": [],
       "likelyRenames": [],

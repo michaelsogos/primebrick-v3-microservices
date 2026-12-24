@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-23T14:35:14.468Z",
+  "generatedAt": "2026-12-24T15:34:49.098Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -444,6 +444,19 @@
           "isNullable": false,
           "isPrimaryKey": false,
           "defaultSql": "true"
+        },
+        "source_sha256": {
+          "name": "source_sha256",
+          "ordinalPosition": 16,
+          "dataType": "varchar",
+          "typname": "varchar",
+          "typeOid": 1043,
+          "typcategory": "S",
+          "formatType": "character varying(64)",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
         }
       },
       "indexes": [

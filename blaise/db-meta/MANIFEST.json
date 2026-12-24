@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-23T17:25:53.663Z",
+  "issued_at": "2026-12-24T15:43:13.724Z",
   "patches": {
     "20261223130000_blaise_infra": "2ada6982e195f01913a11c9f3d51f2c3782a7819f7b1a0cbff7dcddf7cb65833",
     "20261223131000_create_blaise_config_entries_blaise_document_templates_blaise_generation": "681a9c6fc19069542ba2cb148695b0b265015b781e21e896c6db094dbdad71c9",
@@ -10,7 +10,9 @@
     "20261223150000_audit_snapshot": "a5350ef9b349553df7b3bfe25ac3a438a7b7650be9dd20232b714f5ff5a21199",
     "20261223151000_addcols_blaise_document_templates": "b576f4d26236bf8a3c132ac2385daaf44b8e067286acdcffc6621d12868531e1",
     "20261223152000_seed_avalon_base_url": "a31406230ce9f12decf340c871c3e17a132fa2c5fd1863fd70c81a3983a89181",
-    "20261223160000_seed_delivery_notification_config": "dded0c721796c1505a0d8dde82810edb20a98ef626de9dda93f9ab221f240cf8"
+    "20261223160000_seed_delivery_notification_config": "dded0c721796c1505a0d8dde82810edb20a98ef626de9dda93f9ab221f240cf8",
+    "20261224153449_addcols_blaise_generation_logs": "c3d1a17b1fe7479362feb5b1e3494406a3261dec841483e6564ca872c6aadfe1",
+    "20261224160000_seed_generation_log_surface_i18n": "335962b945c28c0d52c3f1f2b13bbf1c2569607f7651043a2b27fb7ddd58d371"
   },
-  "signature": "xsYKelZaHROHCffdG1SDXQFweBjf7B7ePKEQxTxzFhh5wE5TOoxf0nRIApMPoLT90VxGUyzt8XNlozRxmuNSAw=="
+  "signature": "eg0UqNVZTXAmYxB2hMVKkXFBM7RZJpEeOjRNAKsT4G2f09jFQ7Rs7B9AY0pDulT+D/ybZy/K5ZHNRKz9N3WaBQ=="
 }
