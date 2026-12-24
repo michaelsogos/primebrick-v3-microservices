@@ -57,17 +57,43 @@ export class TemplateSyncService extends DomainService<DocumentTemplateEntity & 
         const code = basename(file, ".typ");
         const bytes = readFileSync(join(TEMPLATES_DIR, file));
         const sha256 = createHash("sha256").update(bytes).digest("hex");
-        const existing = await this.svc.find<{ uuid: string; source_sha256?: string; source_object_uuid?: string }>(null, {
+        // Assembly sidecar (P5): `<code>.assembly.json` sits NEXT to the
+        // build artifact and declares which brick-internal assembler the
+        // template consumes at render time — artifact-colocated truth, never
+        // a brick-side hardcoded mapping. The whitelist is closed: unknown
+        // keys fail the boot loudly, a typo must never silently drop a
+        // declaration the compliance document depends on.
+        const sidecarPath = join(TEMPLATES_DIR, `${code}.assembly.json`);
+        let assembly: string | null = null;
+        if (existsSync(sidecarPath)) {
+          const declared = JSON.parse(readFileSync(sidecarPath, "utf8")) as Record<string, unknown>;
+          for (const key of Object.keys(declared)) {
+            if (key !== "assembly") throw new Error(`${code}.assembly.json carries unknown key: ${key} — the sidecar vocabulary is closed`);
+          }
+          if (typeof declared.assembly !== "string" || declared.assembly.length === 0) {
+            throw new Error(`${code}.assembly.json: assembly must be a non-empty string`);
+          }
+          assembly = declared.assembly;
+        }
+        const existing = await this.svc.find<{ uuid: string; version?: number | bigint; source_sha256?: string; source_object_uuid?: string; assembly?: string | null }>(null, {
           filters: [Filter.fieldValue(field(DocumentTemplateEntity, "code"), "=", code)],
           throwIfNotFound: false,
         });
-        if (existing?.source_sha256 === sha256 && existing?.source_object_uuid) {
+        const assemblyDrift = (existing?.assembly ?? null) !== assembly;
+        if (existing?.source_sha256 === sha256 && existing?.source_object_uuid && !assemblyDrift) {
           logger.debug(`template unchanged, skip deposit: ${code}`, { tags: ["template-sync"] });
+          continue;
+        }
+        if (existing?.source_sha256 === sha256 && existing?.source_object_uuid && assemblyDrift) {
+          // Source unchanged, declaration drifted — row-only update, never a
+          // spurious avalon version of identical bytes.
+          await this.svc.update(existing.uuid, { version: BigInt(existing.version ?? 0), assembly } as never);
+          logger.info(`template assembly declaration updated: ${code} → ${assembly ?? "(none)"}`, { tags: ["template-sync"] });
           continue;
         }
         const uploaded = await this.files.uploadBytes(`${AVALON_KEY_PREFIX}${file}`, bytes, "text/x-typst");
         if (existing) {
-          await this.svc.update(existing.uuid, { source_object_uuid: uploaded.object_uuid, source_sha256: sha256 });
+          await this.svc.update(existing.uuid, { version: BigInt(existing.version ?? 0), source_object_uuid: uploaded.object_uuid, source_sha256: sha256, assembly } as never);
         } else {
           await this.svc.create({
             code,
@@ -77,6 +103,7 @@ export class TemplateSyncService extends DomainService<DocumentTemplateEntity & 
             variables: {},
             source_object_uuid: uploaded.object_uuid,
             source_sha256: sha256,
+            assembly,
             enabled: true,
           } as never);
         }

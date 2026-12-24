@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T15:34:49.076Z",
+  "generatedAt": "2026-12-24T18:45:10.377Z",
   "source": "entities",
   "tables": {
     "blaise.config_entries": {
@@ -383,9 +383,20 @@
           "propertyKey": "source_sha256",
           "isNullable": true
         },
+        "assembly": {
+          "name": "assembly",
+          "ordinalPosition": 16,
+          "dataType": "varchar(80)",
+          "typname": "varchar(80)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "assembly",
+          "isNullable": true
+        },
         "enabled": {
           "name": "enabled",
-          "ordinalPosition": 16,
+          "ordinalPosition": 17,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,

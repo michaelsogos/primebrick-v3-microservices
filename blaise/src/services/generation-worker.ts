@@ -30,6 +30,7 @@ import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } 
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import type { AvalonFileClient } from "./avalon-file-client.js";
 import type { DeliveryNotifier } from "./delivery-notifier.js";
+import type { RegistryFederationAssembler } from "./registry-federation-assembler.js";
 
 const MACHINE_ACTOR = "system:blaise";
 const MAX_ATTEMPTS = 5;
@@ -38,7 +39,7 @@ const SWEEP_BATCH = 5;
 export class GenerationWorkerService extends DomainService<GenerationRequestEntity & Record<string, unknown>> {
   private readonly compiler = NodeCompiler.create();
 
-  constructor(private readonly files: AvalonFileClient, private readonly notifier?: DeliveryNotifier) {
+  constructor(private readonly files: AvalonFileClient, private readonly notifier?: DeliveryNotifier, private readonly federationAssembler?: RegistryFederationAssembler) {
     super({
       entity: GenerationRequestEntity,
       actor: entityActor,
@@ -127,12 +128,13 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
     await updateLog({ status: "taken" });
     try {
       if (!row.template_uuid) throw new Error("generation request carries no template_uuid");
-      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string; source_object_uuid?: string; source_sha256?: string; code: string }>(
+      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string; source_object_uuid?: string; source_sha256?: string; code: string; assembly?: string }>(
         [
           Project.field(field(DocumentTemplateEntity, "uuid")),
           Project.field(field(DocumentTemplateEntity, "source_object_uuid")),
           Project.field(field(DocumentTemplateEntity, "source_sha256")),
           Project.field(field(DocumentTemplateEntity, "code")),
+          Project.field(field(DocumentTemplateEntity, "assembly")),
         ],
         { filters: [Filter.fieldValue(field(DocumentTemplateEntity, "uuid"), "=", row.template_uuid)], throwIfNotFound: false },
       );
@@ -140,8 +142,20 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       const sourceBytes = await this.files.downloadBytes(template.source_object_uuid);
       const source = sourceBytes.toString("utf8");
       await updateLog({ status: "rendering" });
+      // Federation hook (P5 — the template decides, the brick assembles):
+      // a template carrying an `assembly` key consumes platform truth the
+      // CALLER can never supply — the fleet self-declared census, shaped by
+      // the brick-internal assembler of that name. The vocabulary is closed:
+      // unknown keys fail the generation loudly, never silently skip.
+      let federationInput = "null";
+      if (template.assembly) {
+        if (template.assembly !== "registry-federation" || !this.federationAssembler) {
+          throw new Error(`unknown assembler vocabulary key: ${template.assembly}`);
+        }
+        federationInput = extJsonStringify(await this.federationAssembler.assemble());
+      }
       const pdf = this.compiler.pdf(
-        { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}) } },
+        { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}), federation: federationInput } },
         { pdfStandard: PdfStandard.A_2b },
       );
       const pdfBytes = Buffer.from(pdf);
