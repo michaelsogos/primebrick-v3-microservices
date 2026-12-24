@@ -43,7 +43,7 @@ loadEnv();
 
 const SERVICE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(SERVICE_ROOT, "docs", "user-guide", "generated");
-const FE_ROOT = resolve(SERVICE_ROOT, "..", "primebrick-fe-v3");
+const FE_ROOT = resolve(SERVICE_ROOT, "..", "..", "primebrick-fe-v3");
 const FE_ROUTES = join(FE_ROOT, "src", "routes", "(app)");
 const ROUTER_DIR = join(SERVICE_ROOT, "src", "controllers", "http");
 assertWithinRoot(SERVICE_ROOT, OUT_DIR, ROUTER_DIR);
@@ -75,7 +75,7 @@ for (const code of listModuleNavCodes()) {
 const routes = [...routeMap.values()];
 
 // ── host statics: every fe page, minus claimed-by-services and declared ──
-const allRoutes = applyHostFacts(
+const allRoutes = await applyHostFacts(
   { mode: "host", routes_root: FE_ROUTES },
   routes,
   registry,
@@ -99,11 +99,11 @@ for (const f of walkMetas(join(SERVICE_ROOT, "src", "modules"))) {
 // package "exports" doesn't expose dist/* — resolve on disk through the
 // node_modules symlink (workspace-linked SDK)
 const sdkDist = join(SERVICE_ROOT, "node_modules", "@primebrick", "sdk", "dist");
-const permValues = loadPermValues(join(sdkDist, "auth", "permissions.d.ts"));
-const scan = scanRouterCaps(ROUTER_DIR, permValues);
+const permValues = await loadPermValues(join(sdkDist, "auth", "permissions.d.ts"));
+const scan = await scanRouterCaps(ROUTER_DIR, permValues);
 const { meta_by_entity } = normalizeEntityContext(metaDecls);
 
-const report = generatePageDocs({
+const report = await generatePageDocs({
   service_code: "be",
   routes: allRoutes,
   sheets,
