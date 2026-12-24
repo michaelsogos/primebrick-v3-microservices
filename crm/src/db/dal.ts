@@ -67,6 +67,7 @@ export async function syncCrmMesh(): Promise<void> {
       redisSetNx: async (key, value) => (await redis.set(key, value, { NX: true })) !== null,
       maxAnchorGeneration: () =>
         maxAnchorGenerationPg(async (sql, params) => {
+          // standards-exempt: getPool — mesh maxAnchorGenerationPg execute port: infra seam mirroring the migration-engine sanctioned pattern
           const r = await getDal().getPool().query(sql, params);
           return { rows: r.rows as unknown[] };
         }),

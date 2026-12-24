@@ -1,0 +1,1482 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Boilerplate Catalog",
+    "version": "3.6.7",
+    "description": "Microservice boilerplate — test_item entity CRUD, config_entry surface and test action routes (rename on clone)"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3008",
+      "description": "Local development server"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    },
+    {
+      "apiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "test_items",
+      "description": "Example entity — replace with your domain entities"
+    },
+    {
+      "name": "test",
+      "description": "Example RPC actions — replace with your domain actions"
+    },
+    {
+      "name": "config_entries",
+      "description": "Module configuration key-value entries"
+    }
+  ],
+  "paths": {
+    "/api/v1/entities/sequence/meta": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequences_meta",
+        "summary": "Get sequence entity metadata",
+        "description": "Field schema, supported operations and actions for the sequences entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/list": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_sequences",
+        "summary": "List sequences",
+        "description": "Paginated list of sequences. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "sequence list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/export": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "export_sequences",
+        "summary": "Export sequences",
+        "responses": {
+          "200": {
+            "description": "Export file stream"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequence",
+        "summary": "Get a sequence by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "sequence details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_sequence",
+        "summary": "Update a sequence by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "sequence updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_sequence",
+        "summary": "Soft-delete a sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "sequence deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_sequence",
+        "summary": "Create a sequence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "sequence created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_sequence",
+        "summary": "Restore a soft-deleted sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "sequence restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequence_audit",
+        "summary": "Audit history for a sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-delete": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_sequences",
+        "summary": "Bulk soft-delete sequences",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-restore": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_sequences",
+        "summary": "Bulk restore sequences",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-update": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_sequences",
+        "summary": "Bulk update sequences",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/meta": {
+      "get": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_test_items_meta",
+        "summary": "Get test item entity metadata",
+        "description": "Field schema, supported operations and actions for the test_items entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/list": {
+      "get": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_test_items",
+        "summary": "List test_items",
+        "description": "Paginated list of test_items. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "test item list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/{uuid}": {
+      "get": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_test_item",
+        "summary": "Get a test item by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "test item details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_test_item",
+        "summary": "Update a test item by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "test item updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_test_item",
+        "summary": "Soft-delete a test item",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "test item deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item": {
+      "post": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_test_item",
+        "summary": "Create a test item",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "test item created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_test_item",
+        "summary": "Restore a soft-deleted test item",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "test item restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_test_item_audit",
+        "summary": "Audit history for a test item",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/bulk-delete": {
+      "post": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_test_items",
+        "summary": "Bulk soft-delete test_items",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/bulk-restore": {
+      "post": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_test_items",
+        "summary": "Bulk restore test_items",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/test_item/bulk-update": {
+      "post": {
+        "tags": [
+          "test_items"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_test_items",
+        "summary": "Bulk update test_items",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-set": {
+      "post": {
+        "operationId": "create_actions_sequence_set",
+        "summary": "Set a sequence counter",
+        "description": "Governed counter re-seed: writes the explicit next-to-emit value for a sequence period/partition (derived from `at`/`sez*`). Requires MFA step-up and pre-dispatch confirmation. Never allocates — allocation is write-path only.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid",
+                  "next"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "integer",
+                    "description": "bigint — ext-json encodes it natively"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string"
+                    },
+                    "period_key": {
+                      "type": "string"
+                    },
+                    "partition_key": {
+                      "type": "string"
+                    },
+                    "counter": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-revive": {
+      "post": {
+        "operationId": "create_actions_sequence_revive",
+        "summary": "Revive a sequence generation",
+        "description": "Operator-triggered revive of one sequence row: runs the same atomic primitive the job fires (successor clone + chained catch-up + grace-windowed switch). A not-due row is a clean no-op report — never a forced generation skip. `revived_by` carries the caller.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revived": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "switched": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-forecast": {
+      "post": {
+        "operationId": "create_actions_sequence_forecast",
+        "summary": "Forecast a sequence's next value",
+        "description": "Read-only probe: renders the value the next claim would emit for the given sequence and sez*/at context. Never creates or mutates the counter.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "period_key": {
+                      "type": "string"
+                    },
+                    "partition_key": {
+                      "type": "string"
+                    },
+                    "counter": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-analyze": {
+      "post": {
+        "operationId": "create_actions_sequence_analyze",
+        "summary": "Analyze column usage for a sequence",
+        "description": "Read-only pre-check: scans a text column in the module's schema with the pattern-exact regex and reports in-use count, max numeric value, proposed next, collisions and ambiguous sibling sequences. Target derives from a <table>.<field> bound name or explicit table/column. Never mutates state.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "column": {
+                    "type": "string"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "table": {
+                      "type": "string"
+                    },
+                    "column": {
+                      "type": "string"
+                    },
+                    "in_use": {
+                      "type": "integer"
+                    },
+                    "max_value": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "suggested_start": {
+                      "type": "integer"
+                    },
+                    "next_proposed": {
+                      "type": "string"
+                    },
+                    "next_in_use": {
+                      "type": "boolean"
+                    },
+                    "conflicts_above": {
+                      "type": "integer"
+                    },
+                    "partitions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "ambiguous": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/test-ping": {
+      "get": {
+        "operationId": "get_actions_test_ping",
+        "summary": "Ping the service",
+        "description": "Hello-world probe — proves the service route surface is live after a clone. Replace on clone.",
+        "tags": [
+          "test"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pong": {
+                      "type": "boolean"
+                    },
+                    "service": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/test-echo": {
+      "post": {
+        "operationId": "create_actions_test_echo",
+        "summary": "Echo a message back",
+        "description": "Example write RPC — validates the body envelope and echoes it. Replace on clone.",
+        "tags": [
+          "test"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/meta": {
+      "get": {
+        "operationId": "get_config_entry_meta",
+        "summary": "Config entry entity metadata",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/list": {
+      "get": {
+        "operationId": "get_config_entry_list",
+        "summary": "List config entries",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "config_entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "uuid": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          },
+                          "label_key": {
+                            "type": "string"
+                          },
+                          "description_key": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/{uuid}": {
+      "get": {
+        "operationId": "get_config_entry_uuid",
+        "summary": "Get a config entry by UUID",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      },
+      "put": {
+        "operationId": "update_config_entry_uuid",
+        "summary": "Update a config entry value by UUID",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "OAuth 2.1 Bearer token from the Primebrick backend."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for service-to-service authentication."
+      }
+    }
+  }
+}

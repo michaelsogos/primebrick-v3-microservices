@@ -4,10 +4,19 @@ Generated automatically from the exact dependency closure of this build (linux-x
 
 PrimeBrick is MIT-licensed open source. The third-party components listed below are licensed under terms permitting use and redistribution; their respective license texts are included in the `licenses/` directory of this distribution.
 
+## Brick self-license declaration
+
+This brick does NOT declare its own license: no license file exists in the brick root. The scan below ran with the most-open MIT baseline, but the brick itself is undeclared — it is not distributable or commercializable in the ecosystem until the declaration is added.
+
+Detail: no license file in brick root — the brick does not declare its own license
+
 ## All components
 
 | package | license (concluded) | family |
 |---|---|---|
+| @myriaddreamin/typst-ts-node-compiler-linux-x64-gnu@0.7.0 | Apache-2.0 | permissive |
+| @myriaddreamin/typst-ts-node-compiler-linux-x64-musl@0.7.0 | Apache-2.0 | permissive |
+| @myriaddreamin/typst-ts-node-compiler@0.7.0 | Apache-2.0 | permissive |
 | dotenv@18.0.8 | BSD-2-Clause | permissive |
 | pg-cloudflare@1.4.1 | MIT | permissive |
 | pg-connection-string@2.14.1 | MIT | permissive |
@@ -24,6 +33,7 @@ PrimeBrick is MIT-licensed open source. The third-party components listed below 
 | reflect-metadata@0.2.2 | Apache-2.0 | permissive |
 | split2@4.2.0 | ISC | permissive |
 | xtend@4.0.2 | MIT | permissive |
+| zod@4.6.7 | MIT | permissive |
 
 ## License texts
 

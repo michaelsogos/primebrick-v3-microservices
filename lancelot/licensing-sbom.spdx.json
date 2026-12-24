@@ -1,0 +1,1302 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "primebrick-primebrick-lancelot-licensing",
+  "documentNamespace": "https://primebrick.dev/spdx/primebrick-lancelot/linux-x64",
+  "creationInfo": {
+    "creators": [
+      "Tool: primebrick-licensing-engine"
+    ],
+    "created": "build-time"
+  },
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Package--hono-node-server-1.19.14",
+      "name": "@hono/node-server",
+      "versionInfo": "1.19.14",
+      "downloadLocation": "https://github.com/honojs/node-server",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 - present, Yusuke Wada and Hono contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--modelcontextprotocol-core-2.3.1",
+      "name": "@modelcontextprotocol/core",
+      "versionInfo": "2.3.1",
+      "downloadLocation": "https://modelcontextprotocol.io",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--modelcontextprotocol-express-2.0.2",
+      "name": "@modelcontextprotocol/express",
+      "versionInfo": "2.0.2",
+      "downloadLocation": "https://modelcontextprotocol.io",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--modelcontextprotocol-node-2.1.1",
+      "name": "@modelcontextprotocol/node",
+      "versionInfo": "2.1.1",
+      "downloadLocation": "https://modelcontextprotocol.io",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--modelcontextprotocol-server-2.3.1",
+      "name": "@modelcontextprotocol/server",
+      "versionInfo": "2.3.1",
+      "downloadLocation": "https://modelcontextprotocol.io",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-jetstream-3.4.0",
+      "name": "@nats-io/jetstream",
+      "versionInfo": "3.4.0",
+      "downloadLocation": "https://github.com/nats-io/nats.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-nats-core-3.4.0",
+      "name": "@nats-io/nats-core",
+      "versionInfo": "3.4.0",
+      "downloadLocation": "https://github.com/nats-io/nats.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-nkeys-2.0.3",
+      "name": "@nats-io/nkeys",
+      "versionInfo": "2.0.3",
+      "downloadLocation": "https://github.com/nats-io/nkeys.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-nuid-3.0.0",
+      "name": "@nats-io/nuid",
+      "versionInfo": "3.0.0",
+      "downloadLocation": "https://nats.io/nuid.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-transport-node-3.4.0",
+      "name": "@nats-io/transport-node",
+      "versionInfo": "3.4.0",
+      "downloadLocation": "https://nats.io",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--opentelemetry-api-1.9.1",
+      "name": "@opentelemetry/api",
+      "versionInfo": "1.9.1",
+      "downloadLocation": "https://github.com/open-telemetry/opentelemetry-js/tree/main/api",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--redis-bloom-6.3.0",
+      "name": "@redis/bloom",
+      "versionInfo": "6.3.0",
+      "downloadLocation": "https://github.com/redis/node-redis/tree/master/packages/bloom",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--redis-client-6.3.0",
+      "name": "@redis/client",
+      "versionInfo": "6.3.0",
+      "downloadLocation": "https://github.com/redis/node-redis/tree/master/packages/client",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--redis-json-6.3.0",
+      "name": "@redis/json",
+      "versionInfo": "6.3.0",
+      "downloadLocation": "https://github.com/redis/node-redis/tree/master/packages/json",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--redis-search-6.3.0",
+      "name": "@redis/search",
+      "versionInfo": "6.3.0",
+      "downloadLocation": "https://github.com/redis/node-redis/tree/master/packages/search",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--redis-time-series-6.3.0",
+      "name": "@redis/time-series",
+      "versionInfo": "6.3.0",
+      "downloadLocation": "https://github.com/redis/node-redis/tree/master/packages/time-series",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-accepts-1.3.8",
+      "name": "accepts",
+      "versionInfo": "1.3.8",
+      "downloadLocation": "jshttp/accepts",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-agent-base-6.0.2",
+      "name": "agent-base",
+      "versionInfo": "6.0.2",
+      "downloadLocation": "git://github.com/TooTallNate/node-agent-base",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-array-flatten-1.1.1",
+      "name": "array-flatten",
+      "versionInfo": "1.1.1",
+      "downloadLocation": "https://github.com/blakeembrey/array-flatten",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Blake Embrey (hello@blakeembrey.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-asynckit-0.4.0",
+      "name": "asynckit",
+      "versionInfo": "0.4.0",
+      "downloadLocation": "https://github.com/alexindigo/asynckit#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Alex Indigo"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-axios-1.20.0",
+      "name": "axios",
+      "versionInfo": "1.20.0",
+      "downloadLocation": "https://axios-http.com",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-present Matt Zabriskie & Collaborators"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-body-parser-1.20.8",
+      "name": "body-parser",
+      "versionInfo": "1.20.8",
+      "downloadLocation": "expressjs/body-parser",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-buffer-equal-constant-time-1.0.1",
+      "name": "buffer-equal-constant-time",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "git@github.com:goinstant/buffer-equal-constant-time.git",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "Copyright (c) 2013, GoInstant Inc., a salesforce.com company"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-bytes-3.1.2",
+      "name": "bytes",
+      "versionInfo": "3.1.2",
+      "downloadLocation": "visionmedia/bytes.js",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2014 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-call-bind-apply-helpers-1.0.2",
+      "name": "call-bind-apply-helpers",
+      "versionInfo": "1.0.2",
+      "downloadLocation": "https://github.com/ljharb/call-bind-apply-helpers#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-call-bound-1.0.4",
+      "name": "call-bound",
+      "versionInfo": "1.0.4",
+      "downloadLocation": "https://github.com/ljharb/call-bound#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-casdoor-nodejs-sdk-1.36.2",
+      "name": "casdoor-nodejs-sdk",
+      "versionInfo": "1.36.2",
+      "downloadLocation": "https://github.com/casdoor/casdoor-nodejs-sdk",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-combined-stream-1.0.8",
+      "name": "combined-stream",
+      "versionInfo": "1.0.8",
+      "downloadLocation": "https://github.com/felixge/node-combined-stream",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 Debuggable Limited <felix@debuggable.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-content-disposition-0.5.4",
+      "name": "content-disposition",
+      "versionInfo": "0.5.4",
+      "downloadLocation": "jshttp/content-disposition",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2017 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-content-type-1.0.5",
+      "name": "content-type",
+      "versionInfo": "1.0.5",
+      "downloadLocation": "jshttp/content-type",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cookie-parser-1.4.7",
+      "name": "cookie-parser",
+      "versionInfo": "1.4.7",
+      "downloadLocation": "expressjs/cookie-parser",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cookie-signature-1.0.6",
+      "name": "cookie-signature",
+      "versionInfo": "1.0.6",
+      "downloadLocation": "https://github.com/visionmedia/node-cookie-signature",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cookie-signature-1.0.7",
+      "name": "cookie-signature",
+      "versionInfo": "1.0.7",
+      "downloadLocation": "https://github.com/visionmedia/node-cookie-signature",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cookie-0.7.2",
+      "name": "cookie",
+      "versionInfo": "0.7.2",
+      "downloadLocation": "jshttp/cookie",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cors-2.8.6",
+      "name": "cors",
+      "versionInfo": "2.8.6",
+      "downloadLocation": "expressjs/cors",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013 Troy Goode <troygoode@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-data-uri-to-buffer-4.0.1",
+      "name": "data-uri-to-buffer",
+      "versionInfo": "4.0.1",
+      "downloadLocation": "https://github.com/TooTallNate/node-data-uri-to-buffer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-debug-2.6.9",
+      "name": "debug",
+      "versionInfo": "2.6.9",
+      "downloadLocation": "git://github.com/visionmedia/debug",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-debug-4.4.3",
+      "name": "debug",
+      "versionInfo": "4.4.3",
+      "downloadLocation": "git://github.com/debug-js/debug",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-delayed-stream-1.0.0",
+      "name": "delayed-stream",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "https://github.com/felixge/node-delayed-stream",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 Debuggable Limited <felix@debuggable.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-depd-2.0.0",
+      "name": "depd",
+      "versionInfo": "2.0.0",
+      "downloadLocation": "dougwilson/nodejs-depd",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2018 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-destroy-1.2.0",
+      "name": "destroy",
+      "versionInfo": "1.2.0",
+      "downloadLocation": "stream-utils/destroy",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong me@jongleberry.com"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-dotenv-18.0.8",
+      "name": "dotenv",
+      "versionInfo": "18.0.8",
+      "downloadLocation": "https://github.com/motdotla/dotenv#readme",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) 2015, Scott Motte"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-dunder-proto-1.0.1",
+      "name": "dunder-proto",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "https://github.com/es-shims/dunder-proto#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 ECMAScript Shims"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ecdsa-sig-formatter-1.0.11",
+      "name": "ecdsa-sig-formatter",
+      "versionInfo": "1.0.11",
+      "downloadLocation": "https://github.com/Brightspace/node-ecdsa-sig-formatter#readme",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ee-first-1.1.1",
+      "name": "ee-first",
+      "versionInfo": "1.1.1",
+      "downloadLocation": "jonathanong/ee-first",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong me@jongleberry.com"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-encodeurl-2.0.0",
+      "name": "encodeurl",
+      "versionInfo": "2.0.0",
+      "downloadLocation": "pillarjs/encodeurl",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-es-define-property-1.0.1",
+      "name": "es-define-property",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "https://github.com/ljharb/es-define-property#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-es-errors-1.3.0",
+      "name": "es-errors",
+      "versionInfo": "1.3.0",
+      "downloadLocation": "https://github.com/ljharb/es-errors#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-es-object-atoms-1.1.2",
+      "name": "es-object-atoms",
+      "versionInfo": "1.1.2",
+      "downloadLocation": "https://github.com/ljharb/es-object-atoms#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-es-set-tostringtag-2.1.0",
+      "name": "es-set-tostringtag",
+      "versionInfo": "2.1.0",
+      "downloadLocation": "https://github.com/es-shims/es-set-tostringtag#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 ECMAScript Shims"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-escape-html-1.0.3",
+      "name": "escape-html",
+      "versionInfo": "1.0.3",
+      "downloadLocation": "component/escape-html",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2013 TJ Holowaychuk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-etag-1.8.1",
+      "name": "etag",
+      "versionInfo": "1.8.1",
+      "downloadLocation": "jshttp/etag",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2016 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-express-4.22.3",
+      "name": "express",
+      "versionInfo": "4.22.3",
+      "downloadLocation": "http://expressjs.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-fetch-blob-3.2.0",
+      "name": "fetch-blob",
+      "versionInfo": "3.2.0",
+      "downloadLocation": "https://github.com/node-fetch/fetch-blob#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2019 David Frank"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-finalhandler-1.3.2",
+      "name": "finalhandler",
+      "versionInfo": "1.3.2",
+      "downloadLocation": "pillarjs/finalhandler",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2022 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-follow-redirects-1.16.1",
+      "name": "follow-redirects",
+      "versionInfo": "1.16.1",
+      "downloadLocation": "https://github.com/follow-redirects/follow-redirects",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2014–present Olivier Lalonde <olalonde@gmail.com>, James Talmage <james@talmage.io>, Ruben Verborgh"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-form-data-4.0.6",
+      "name": "form-data",
+      "versionInfo": "4.0.6",
+      "downloadLocation": "git://github.com/form-data/form-data",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012 Felix Geisendörfer (felix@debuggable.com) and contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-formdata-polyfill-4.0.10",
+      "name": "formdata-polyfill",
+      "versionInfo": "4.0.10",
+      "downloadLocation": "https://github.com/jimmywarting/FormData#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Jimmy Karl Roland Wärting"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-forwarded-0.2.0",
+      "name": "forwarded",
+      "versionInfo": "0.2.0",
+      "downloadLocation": "jshttp/forwarded",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2017 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-fresh-0.5.2",
+      "name": "fresh",
+      "versionInfo": "0.5.2",
+      "downloadLocation": "jshttp/fresh",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-function-bind-1.1.2",
+      "name": "function-bind",
+      "versionInfo": "1.1.2",
+      "downloadLocation": "https://github.com/Raynos/function-bind",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013 Raynos."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-get-intrinsic-1.3.0",
+      "name": "get-intrinsic",
+      "versionInfo": "1.3.0",
+      "downloadLocation": "https://github.com/ljharb/get-intrinsic#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2020 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-get-proto-1.0.1",
+      "name": "get-proto",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "https://github.com/ljharb/get-proto#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2025 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-gopd-1.2.0",
+      "name": "gopd",
+      "versionInfo": "1.2.0",
+      "downloadLocation": "https://github.com/ljharb/gopd#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-has-symbols-1.1.0",
+      "name": "has-symbols",
+      "versionInfo": "1.1.0",
+      "downloadLocation": "https://github.com/ljharb/has-symbols#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-has-tostringtag-1.0.2",
+      "name": "has-tostringtag",
+      "versionInfo": "1.0.2",
+      "downloadLocation": "https://github.com/inspect-js/has-tostringtag#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021 Inspect JS"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-hasown-2.0.4",
+      "name": "hasown",
+      "versionInfo": "2.0.4",
+      "downloadLocation": "https://github.com/inspect-js/hasOwn#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Jordan Harband and contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-hono-4.13.13",
+      "name": "hono",
+      "versionInfo": "4.13.13",
+      "downloadLocation": "https://hono.dev",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021 - present, Yusuke Wada and Hono contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-http-errors-2.0.1",
+      "name": "http-errors",
+      "versionInfo": "2.0.1",
+      "downloadLocation": "jshttp/http-errors",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong me@jongleberry.com"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-https-proxy-agent-5.0.1",
+      "name": "https-proxy-agent",
+      "versionInfo": "5.0.1",
+      "downloadLocation": "git://github.com/TooTallNate/node-https-proxy-agent",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-iconv-lite-0.4.24",
+      "name": "iconv-lite",
+      "versionInfo": "0.4.24",
+      "downloadLocation": "https://github.com/ashtuchkin/iconv-lite",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 Alexander Shtuchkin"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-inherits-2.0.4",
+      "name": "inherits",
+      "versionInfo": "2.0.4",
+      "downloadLocation": "git://github.com/isaacs/inherits",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Isaac Z. Schlueter"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ipaddr.js-1.9.1",
+      "name": "ipaddr.js",
+      "versionInfo": "1.9.1",
+      "downloadLocation": "git://github.com/whitequark/ipaddr.js",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (C) 2011-2017 whitequark <whitequark@whitequark.org>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jose-6.2.12",
+      "name": "jose",
+      "versionInfo": "6.2.12",
+      "downloadLocation": "https://github.com/panva/jose",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2018 Filip Skokan"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jsonwebtoken-9.0.2",
+      "name": "jsonwebtoken",
+      "versionInfo": "9.0.2",
+      "downloadLocation": "https://github.com/auth0/node-jsonwebtoken",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 Auth0, Inc. <support@auth0.com> (http://auth0.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jwa-1.4.2",
+      "name": "jwa",
+      "versionInfo": "1.4.2",
+      "downloadLocation": "git://github.com/brianloveswords/node-jwa",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013 Brian J. Brennan"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-jws-3.2.3",
+      "name": "jws",
+      "versionInfo": "3.2.3",
+      "downloadLocation": "git://github.com/brianloveswords/node-jws",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013 Brian J. Brennan"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.includes-4.3.0",
+      "name": "lodash.includes",
+      "versionInfo": "4.3.0",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright jQuery Foundation and other contributors <https://jquery.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.isboolean-3.0.3",
+      "name": "lodash.isboolean",
+      "versionInfo": "3.0.3",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2012-2016 The Dojo Foundation <http://dojofoundation.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.isinteger-4.0.4",
+      "name": "lodash.isinteger",
+      "versionInfo": "4.0.4",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright jQuery Foundation and other contributors <https://jquery.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.isnumber-3.0.3",
+      "name": "lodash.isnumber",
+      "versionInfo": "3.0.3",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2012-2016 The Dojo Foundation <http://dojofoundation.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.isplainobject-4.0.6",
+      "name": "lodash.isplainobject",
+      "versionInfo": "4.0.6",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright jQuery Foundation and other contributors <https://jquery.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.isstring-4.0.1",
+      "name": "lodash.isstring",
+      "versionInfo": "4.0.1",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2012-2016 The Dojo Foundation <http://dojofoundation.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.once-4.1.1",
+      "name": "lodash.once",
+      "versionInfo": "4.1.1",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright jQuery Foundation and other contributors <https://jquery.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-math-intrinsics-1.1.0",
+      "name": "math-intrinsics",
+      "versionInfo": "1.1.0",
+      "downloadLocation": "https://github.com/es-shims/math-intrinsics#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 ECMAScript Shims"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-media-typer-0.3.0",
+      "name": "media-typer",
+      "versionInfo": "0.3.0",
+      "downloadLocation": "jshttp/media-typer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-merge-descriptors-1.0.3",
+      "name": "merge-descriptors",
+      "versionInfo": "1.0.3",
+      "downloadLocation": "sindresorhus/merge-descriptors",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-methods-1.1.2",
+      "name": "methods",
+      "versionInfo": "1.1.2",
+      "downloadLocation": "jshttp/methods",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013-2014 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mime-db-1.52.0",
+      "name": "mime-db",
+      "versionInfo": "1.52.0",
+      "downloadLocation": "jshttp/mime-db",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mime-types-2.1.35",
+      "name": "mime-types",
+      "versionInfo": "2.1.35",
+      "downloadLocation": "jshttp/mime-types",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mime-1.6.0",
+      "name": "mime",
+      "versionInfo": "1.6.0",
+      "downloadLocation": "https://github.com/broofa/node-mime",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 Benjamin Thomas, Robert Kieffer"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ms-2.0.0",
+      "name": "ms",
+      "versionInfo": "2.0.0",
+      "downloadLocation": "zeit/ms",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Zeit, Inc."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ms-2.1.3",
+      "name": "ms",
+      "versionInfo": "2.1.3",
+      "downloadLocation": "vercel/ms",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2020 Vercel, Inc."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-negotiator-0.6.3",
+      "name": "negotiator",
+      "versionInfo": "0.6.3",
+      "downloadLocation": "jshttp/negotiator",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2014 Federico Romero"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-node-domexception-1.0.0",
+      "name": "node-domexception",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "https://github.com/jimmywarting/node-domexception#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021 Jimmy Wärting"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-node-fetch-3.3.2",
+      "name": "node-fetch",
+      "versionInfo": "3.3.2",
+      "downloadLocation": "https://github.com/node-fetch/node-fetch",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 - 2020 Node Fetch Team"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-oauth4webapi-3.8.8",
+      "name": "oauth4webapi",
+      "versionInfo": "3.8.8",
+      "downloadLocation": "https://github.com/panva/oauth4webapi",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 Filip Skokan"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-object-assign-4.1.1",
+      "name": "object-assign",
+      "versionInfo": "4.1.1",
+      "downloadLocation": "sindresorhus/object-assign",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-object-inspect-1.13.4",
+      "name": "object-inspect",
+      "versionInfo": "1.13.4",
+      "downloadLocation": "https://github.com/inspect-js/object-inspect",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013 James Halliday"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-on-finished-2.4.1",
+      "name": "on-finished",
+      "versionInfo": "2.4.1",
+      "downloadLocation": "jshttp/on-finished",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-openid-client-6.8.8",
+      "name": "openid-client",
+      "versionInfo": "6.8.8",
+      "downloadLocation": "https://github.com/panva/openid-client",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Filip Skokan"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-parseurl-1.3.3",
+      "name": "parseurl",
+      "versionInfo": "1.3.3",
+      "downloadLocation": "pillarjs/parseurl",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-path-to-regexp-0.1.13",
+      "name": "path-to-regexp",
+      "versionInfo": "0.1.13",
+      "downloadLocation": "https://github.com/pillarjs/path-to-regexp",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Blake Embrey (hello@blakeembrey.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-cloudflare-1.4.1",
+      "name": "pg-cloudflare",
+      "versionInfo": "1.4.1",
+      "downloadLocation": "git://github.com/brianc/node-postgres",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 - 2021 Brian Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-connection-string-2.14.1",
+      "name": "pg-connection-string",
+      "versionInfo": "2.14.1",
+      "downloadLocation": "https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Iced Development"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-int8-1.0.1",
+      "name": "pg-int8",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "https://github.com/charmander/pg-int8",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright © 2017, Charmander <~@charmander.me>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-pool-3.14.0",
+      "name": "pg-pool",
+      "versionInfo": "3.14.0",
+      "downloadLocation": "https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2017 Brian M. Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-protocol-1.16.1",
+      "name": "pg-protocol",
+      "versionInfo": "1.16.1",
+      "downloadLocation": "git://github.com/brianc/node-postgres",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 - 2021 Brian Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-types-2.2.0",
+      "name": "pg-types",
+      "versionInfo": "2.2.0",
+      "downloadLocation": "https://github.com/brianc/node-pg-types",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-8.23.1",
+      "name": "pg",
+      "versionInfo": "8.23.1",
+      "downloadLocation": "https://github.com/brianc/node-postgres",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 - 2021 Brian Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pgpass-1.0.5",
+      "name": "pgpass",
+      "versionInfo": "1.0.5",
+      "downloadLocation": "https://github.com/hoegaarden/pgpass",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-array-2.0.0",
+      "name": "postgres-array",
+      "versionInfo": "2.0.0",
+      "downloadLocation": "bendrucker/postgres-array",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-bytea-1.0.1",
+      "name": "postgres-bytea",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "bendrucker/postgres-bytea",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-date-1.0.7",
+      "name": "postgres-date",
+      "versionInfo": "1.0.7",
+      "downloadLocation": "bendrucker/postgres-date",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-interval-1.2.0",
+      "name": "postgres-interval",
+      "versionInfo": "1.2.0",
+      "downloadLocation": "bendrucker/postgres-interval",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-proxy-addr-2.0.8",
+      "name": "proxy-addr",
+      "versionInfo": "2.0.8",
+      "downloadLocation": "jshttp/proxy-addr",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2016 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-proxy-from-env-2.1.0",
+      "name": "proxy-from-env",
+      "versionInfo": "2.1.0",
+      "downloadLocation": "https://github.com/Rob--W/proxy-from-env#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (C) 2016-2018 Rob Wu <rob@robwu.nl>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-qs-6.16.1",
+      "name": "qs",
+      "versionInfo": "6.16.1",
+      "downloadLocation": "https://github.com/ljharb/qs",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "Copyright (c) 2014, Nathan LaFreniere and other [contributors](https://github.com/ljharb/qs/graphs/contributors)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-range-parser-1.2.1",
+      "name": "range-parser",
+      "versionInfo": "1.2.1",
+      "downloadLocation": "jshttp/range-parser",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2014 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-raw-body-2.5.3",
+      "name": "raw-body",
+      "versionInfo": "2.5.3",
+      "downloadLocation": "stream-utils/raw-body",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013-2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-redis-6.3.0",
+      "name": "redis",
+      "versionInfo": "6.3.0",
+      "downloadLocation": "https://github.com/redis/node-redis",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-reflect-metadata-0.2.2",
+      "name": "reflect-metadata",
+      "versionInfo": "0.2.2",
+      "downloadLocation": "http://rbuckton.github.io/reflect-metadata",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by the copyright owner that is granting the License."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-safe-buffer-5.2.1",
+      "name": "safe-buffer",
+      "versionInfo": "5.2.1",
+      "downloadLocation": "https://github.com/feross/safe-buffer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Feross Aboukhadijeh"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-safer-buffer-2.1.2",
+      "name": "safer-buffer",
+      "versionInfo": "2.1.2",
+      "downloadLocation": "https://github.com/ChALkeR/safer-buffer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2018 Nikita Skovoroda <chalkerx@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-semver-7.8.5",
+      "name": "semver",
+      "versionInfo": "7.8.5",
+      "downloadLocation": "https://github.com/npm/node-semver",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Isaac Z. Schlueter and Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-send-0.19.2",
+      "name": "send",
+      "versionInfo": "0.19.2",
+      "downloadLocation": "pillarjs/send",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012 TJ Holowaychuk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-serve-static-1.16.3",
+      "name": "serve-static",
+      "versionInfo": "1.16.3",
+      "downloadLocation": "expressjs/serve-static",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 Sencha Inc."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-setprototypeof-1.2.0",
+      "name": "setprototypeof",
+      "versionInfo": "1.2.0",
+      "downloadLocation": "https://github.com/wesleytodd/setprototypeof",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) 2015, Wes Todd"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-side-channel-list-1.0.1",
+      "name": "side-channel-list",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "https://github.com/ljharb/side-channel-list#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-side-channel-map-1.0.1",
+      "name": "side-channel-map",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "https://github.com/ljharb/side-channel-map#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-side-channel-weakmap-1.0.2",
+      "name": "side-channel-weakmap",
+      "versionInfo": "1.0.2",
+      "downloadLocation": "https://github.com/ljharb/side-channel-weakmap#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2019 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-side-channel-1.1.1",
+      "name": "side-channel",
+      "versionInfo": "1.1.1",
+      "downloadLocation": "https://github.com/ljharb/side-channel#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2019 Jordan Harband"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-split2-4.2.0",
+      "name": "split2",
+      "versionInfo": "4.2.0",
+      "downloadLocation": "https://github.com/mcollina/split2",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) 2014-2018, Matteo Collina <hello@matteocollina.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-statuses-2.0.2",
+      "name": "statuses",
+      "versionInfo": "2.0.2",
+      "downloadLocation": "jshttp/statuses",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-toidentifier-1.0.1",
+      "name": "toidentifier",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "component/toidentifier",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-tweetnacl-1.0.3",
+      "name": "tweetnacl",
+      "versionInfo": "1.0.3",
+      "downloadLocation": "https://tweetnacl.js.org",
+      "licenseConcluded": "Unlicense",
+      "licenseDeclared": "Unlicense",
+      "copyrightText": "copyright laws, the author or authors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-type-is-1.6.18",
+      "name": "type-is",
+      "versionInfo": "1.6.18",
+      "downloadLocation": "jshttp/type-is",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-unpipe-1.0.0",
+      "name": "unpipe",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "stream-utils/unpipe",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-utils-merge-1.0.1",
+      "name": "utils-merge",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "git://github.com/jaredhanson/utils-merge",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013-2017 Jared Hanson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-vary-1.1.2",
+      "name": "vary",
+      "versionInfo": "1.1.2",
+      "downloadLocation": "jshttp/vary",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2017 Douglas Christopher Wilson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-web-streams-polyfill-3.3.3",
+      "name": "web-streams-polyfill",
+      "versionInfo": "3.3.3",
+      "downloadLocation": "https://github.com/MattiasBuelens/web-streams-polyfill#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2024 Mattias Buelens"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-xtend-4.0.2",
+      "name": "xtend",
+      "versionInfo": "4.0.2",
+      "downloadLocation": "https://github.com/Raynos/xtend",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2014 Raynos."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-zod-4.6.7",
+      "name": "zod",
+      "versionInfo": "4.6.7",
+      "downloadLocation": "https://zod.dev",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2025 Colin McDonnell"
+    }
+  ]
+}

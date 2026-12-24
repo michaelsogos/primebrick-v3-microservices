@@ -14,3 +14,7 @@ temp/
 **/.venv/
 **/*.egg-info/
 py-*/db-meta/.signing-key
+
+# Local dev/tooling env files (declared not-committed by their own headers)
+.env
+.env.*

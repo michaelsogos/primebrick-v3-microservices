@@ -1,0 +1,7237 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Avalon Catalog",
+    "version": "3.6.7",
+    "description": "Primebrick integrated object storage — S3-compatible, scan-gated, tenant-aligned (arch-object-storage T3)"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3009",
+      "description": "Local development server"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    },
+    {
+      "apiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "config_entries",
+      "description": "Module configuration key-value entries"
+    },
+    {
+      "name": "vault",
+      "description": "zero-knowledge user vault actions — owner-scoped, opaque-material only"
+    },
+    {
+      "name": "files",
+      "description": "personal files explorer actions — owner-scoped browse/upload/download/delete"
+    },
+    {
+      "name": "namespaces",
+      "description": "namespace"
+    },
+    {
+      "name": "objects",
+      "description": "object"
+    },
+    {
+      "name": "object_versions",
+      "description": "object version"
+    },
+    {
+      "name": "object_grants",
+      "description": "object grant"
+    },
+    {
+      "name": "access_tickets",
+      "description": "access ticket"
+    },
+    {
+      "name": "scan_events",
+      "description": "scan event"
+    },
+    {
+      "name": "quarantine_cases",
+      "description": "quarantine case"
+    },
+    {
+      "name": "public_assets",
+      "description": "public asset"
+    },
+    {
+      "name": "notification_rules",
+      "description": "notification rule"
+    },
+    {
+      "name": "s3_credentials",
+      "description": "s3 credential"
+    },
+    {
+      "name": "multipart_uploads",
+      "description": "multipart upload"
+    },
+    {
+      "name": "vault_entries",
+      "description": "vault entry"
+    },
+    {
+      "name": "files",
+      "description": "file"
+    }
+  ],
+  "paths": {
+    "/api/v1/entities/sequence/meta": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequences_meta",
+        "summary": "Get sequence entity metadata",
+        "description": "Field schema, supported operations and actions for the sequences entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/list": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_sequences",
+        "summary": "List sequences",
+        "description": "Paginated list of sequences. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "sequence list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/export": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "export_sequences",
+        "summary": "Export sequences",
+        "responses": {
+          "200": {
+            "description": "Export file stream"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequence",
+        "summary": "Get a sequence by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "sequence details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_sequence",
+        "summary": "Update a sequence by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "sequence updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_sequence",
+        "summary": "Soft-delete a sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "sequence deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_sequence",
+        "summary": "Create a sequence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "sequence created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_sequence",
+        "summary": "Restore a soft-deleted sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "sequence restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequence_audit",
+        "summary": "Audit history for a sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-delete": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_sequences",
+        "summary": "Bulk soft-delete sequences",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-restore": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_sequences",
+        "summary": "Bulk restore sequences",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-update": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_sequences",
+        "summary": "Bulk update sequences",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/meta": {
+      "get": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_namespaces_meta",
+        "summary": "Get namespace entity metadata",
+        "description": "Field schema, supported operations and actions for the namespaces entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/list": {
+      "get": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_namespaces",
+        "summary": "List namespaces",
+        "description": "Paginated list of namespaces. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "namespace list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/{uuid}": {
+      "get": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_namespace",
+        "summary": "Get a namespace by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "namespace details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_namespace",
+        "summary": "Update a namespace by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "namespace updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_namespace",
+        "summary": "Soft-delete a namespace",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "namespace deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace": {
+      "post": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_namespace",
+        "summary": "Create a namespace",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "namespace created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_namespace",
+        "summary": "Restore a soft-deleted namespace",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "namespace restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_namespace_audit",
+        "summary": "Audit history for a namespace",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/bulk-delete": {
+      "post": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_namespaces",
+        "summary": "Bulk soft-delete namespaces",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/bulk-restore": {
+      "post": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_namespaces",
+        "summary": "Bulk restore namespaces",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/namespace/bulk-update": {
+      "post": {
+        "tags": [
+          "namespaces"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_namespaces",
+        "summary": "Bulk update namespaces",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/meta": {
+      "get": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_objects_meta",
+        "summary": "Get object entity metadata",
+        "description": "Field schema, supported operations and actions for the objects entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/list": {
+      "get": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_objects",
+        "summary": "List objects",
+        "description": "Paginated list of objects. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "object list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/{uuid}": {
+      "get": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object",
+        "summary": "Get a object by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_object",
+        "summary": "Update a object by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "object updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_object",
+        "summary": "Soft-delete a object",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "object deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object": {
+      "post": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_object",
+        "summary": "Create a object",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "object created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_object",
+        "summary": "Restore a soft-deleted object",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object_audit",
+        "summary": "Audit history for a object",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/bulk-delete": {
+      "post": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_objects",
+        "summary": "Bulk soft-delete objects",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/bulk-restore": {
+      "post": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_objects",
+        "summary": "Bulk restore objects",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object/bulk-update": {
+      "post": {
+        "tags": [
+          "objects"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_objects",
+        "summary": "Bulk update objects",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/meta": {
+      "get": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object_versions_meta",
+        "summary": "Get object version entity metadata",
+        "description": "Field schema, supported operations and actions for the object_versions entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/list": {
+      "get": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_object_versions",
+        "summary": "List object_versions",
+        "description": "Paginated list of object_versions. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "object version list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/{uuid}": {
+      "get": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object_version",
+        "summary": "Get a object version by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object version details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_object_version",
+        "summary": "Update a object version by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "object version updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_object_version",
+        "summary": "Soft-delete a object version",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "object version deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version": {
+      "post": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_object_version",
+        "summary": "Create a object version",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "object version created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_object_version",
+        "summary": "Restore a soft-deleted object version",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object version restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object_version_audit",
+        "summary": "Audit history for a object version",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/bulk-delete": {
+      "post": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_object_versions",
+        "summary": "Bulk soft-delete object_versions",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/bulk-restore": {
+      "post": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_object_versions",
+        "summary": "Bulk restore object_versions",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_version/bulk-update": {
+      "post": {
+        "tags": [
+          "object_versions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_object_versions",
+        "summary": "Bulk update object_versions",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/meta": {
+      "get": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object_grants_meta",
+        "summary": "Get object grant entity metadata",
+        "description": "Field schema, supported operations and actions for the object_grants entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/list": {
+      "get": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_object_grants",
+        "summary": "List object_grants",
+        "description": "Paginated list of object_grants. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "object grant list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/{uuid}": {
+      "get": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object_grant",
+        "summary": "Get a object grant by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object grant details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_object_grant",
+        "summary": "Update a object grant by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "object grant updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_object_grant",
+        "summary": "Soft-delete a object grant",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "object grant deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant": {
+      "post": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_object_grant",
+        "summary": "Create a object grant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "object grant created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_object_grant",
+        "summary": "Restore a soft-deleted object grant",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object grant restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_object_grant_audit",
+        "summary": "Audit history for a object grant",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/bulk-delete": {
+      "post": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_object_grants",
+        "summary": "Bulk soft-delete object_grants",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/bulk-restore": {
+      "post": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_object_grants",
+        "summary": "Bulk restore object_grants",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/object_grant/bulk-update": {
+      "post": {
+        "tags": [
+          "object_grants"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_object_grants",
+        "summary": "Bulk update object_grants",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/meta": {
+      "get": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_access_tickets_meta",
+        "summary": "Get access ticket entity metadata",
+        "description": "Field schema, supported operations and actions for the access_tickets entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/list": {
+      "get": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_access_tickets",
+        "summary": "List access_tickets",
+        "description": "Paginated list of access_tickets. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "access ticket list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/{uuid}": {
+      "get": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_access_ticket",
+        "summary": "Get a access ticket by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "access ticket details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_access_ticket",
+        "summary": "Update a access ticket by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "access ticket updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_access_ticket",
+        "summary": "Soft-delete a access ticket",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "access ticket deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket": {
+      "post": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_access_ticket",
+        "summary": "Create a access ticket",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "access ticket created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_access_ticket",
+        "summary": "Restore a soft-deleted access ticket",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "access ticket restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_access_ticket_audit",
+        "summary": "Audit history for a access ticket",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/bulk-delete": {
+      "post": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_access_tickets",
+        "summary": "Bulk soft-delete access_tickets",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/bulk-restore": {
+      "post": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_access_tickets",
+        "summary": "Bulk restore access_tickets",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/access_ticket/bulk-update": {
+      "post": {
+        "tags": [
+          "access_tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_access_tickets",
+        "summary": "Bulk update access_tickets",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/meta": {
+      "get": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_scan_events_meta",
+        "summary": "Get scan event entity metadata",
+        "description": "Field schema, supported operations and actions for the scan_events entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/list": {
+      "get": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_scan_events",
+        "summary": "List scan_events",
+        "description": "Paginated list of scan_events. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "scan event list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/{uuid}": {
+      "get": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_scan_event",
+        "summary": "Get a scan event by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "scan event details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_scan_event",
+        "summary": "Update a scan event by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "scan event updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_scan_event",
+        "summary": "Soft-delete a scan event",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "scan event deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event": {
+      "post": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_scan_event",
+        "summary": "Create a scan event",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "scan event created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_scan_event",
+        "summary": "Restore a soft-deleted scan event",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "scan event restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_scan_event_audit",
+        "summary": "Audit history for a scan event",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/bulk-delete": {
+      "post": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_scan_events",
+        "summary": "Bulk soft-delete scan_events",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/bulk-restore": {
+      "post": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_scan_events",
+        "summary": "Bulk restore scan_events",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/scan_event/bulk-update": {
+      "post": {
+        "tags": [
+          "scan_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_scan_events",
+        "summary": "Bulk update scan_events",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/meta": {
+      "get": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_quarantine_cases_meta",
+        "summary": "Get quarantine case entity metadata",
+        "description": "Field schema, supported operations and actions for the quarantine_cases entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/list": {
+      "get": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_quarantine_cases",
+        "summary": "List quarantine_cases",
+        "description": "Paginated list of quarantine_cases. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "quarantine case list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/{uuid}": {
+      "get": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_quarantine_case",
+        "summary": "Get a quarantine case by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "quarantine case details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_quarantine_case",
+        "summary": "Update a quarantine case by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "quarantine case updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_quarantine_case",
+        "summary": "Soft-delete a quarantine case",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "quarantine case deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case": {
+      "post": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_quarantine_case",
+        "summary": "Create a quarantine case",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "quarantine case created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_quarantine_case",
+        "summary": "Restore a soft-deleted quarantine case",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "quarantine case restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_quarantine_case_audit",
+        "summary": "Audit history for a quarantine case",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/bulk-delete": {
+      "post": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_quarantine_cases",
+        "summary": "Bulk soft-delete quarantine_cases",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/bulk-restore": {
+      "post": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_quarantine_cases",
+        "summary": "Bulk restore quarantine_cases",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/quarantine_case/bulk-update": {
+      "post": {
+        "tags": [
+          "quarantine_cases"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_quarantine_cases",
+        "summary": "Bulk update quarantine_cases",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/meta": {
+      "get": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_public_assets_meta",
+        "summary": "Get public asset entity metadata",
+        "description": "Field schema, supported operations and actions for the public_assets entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/list": {
+      "get": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_public_assets",
+        "summary": "List public_assets",
+        "description": "Paginated list of public_assets. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "public asset list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/{uuid}": {
+      "get": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_public_asset",
+        "summary": "Get a public asset by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "public asset details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_public_asset",
+        "summary": "Update a public asset by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "public asset updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_public_asset",
+        "summary": "Soft-delete a public asset",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "public asset deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset": {
+      "post": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_public_asset",
+        "summary": "Create a public asset",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "public asset created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_public_asset",
+        "summary": "Restore a soft-deleted public asset",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "public asset restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_public_asset_audit",
+        "summary": "Audit history for a public asset",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/bulk-delete": {
+      "post": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_public_assets",
+        "summary": "Bulk soft-delete public_assets",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/bulk-restore": {
+      "post": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_public_assets",
+        "summary": "Bulk restore public_assets",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/public_asset/bulk-update": {
+      "post": {
+        "tags": [
+          "public_assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_public_assets",
+        "summary": "Bulk update public_assets",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/meta": {
+      "get": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_notification_rules_meta",
+        "summary": "Get notification rule entity metadata",
+        "description": "Field schema, supported operations and actions for the notification_rules entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/list": {
+      "get": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_notification_rules",
+        "summary": "List notification_rules",
+        "description": "Paginated list of notification_rules. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "notification rule list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/{uuid}": {
+      "get": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_notification_rule",
+        "summary": "Get a notification rule by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "notification rule details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_notification_rule",
+        "summary": "Update a notification rule by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "notification rule updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_notification_rule",
+        "summary": "Soft-delete a notification rule",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "notification rule deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule": {
+      "post": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_notification_rule",
+        "summary": "Create a notification rule",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "notification rule created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_notification_rule",
+        "summary": "Restore a soft-deleted notification rule",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "notification rule restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_notification_rule_audit",
+        "summary": "Audit history for a notification rule",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/bulk-delete": {
+      "post": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_notification_rules",
+        "summary": "Bulk soft-delete notification_rules",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/bulk-restore": {
+      "post": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_notification_rules",
+        "summary": "Bulk restore notification_rules",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/notification_rule/bulk-update": {
+      "post": {
+        "tags": [
+          "notification_rules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_notification_rules",
+        "summary": "Bulk update notification_rules",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/meta": {
+      "get": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_s3_credentials_meta",
+        "summary": "Get s3 credential entity metadata",
+        "description": "Field schema, supported operations and actions for the s3_credentials entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/list": {
+      "get": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_s3_credentials",
+        "summary": "List s3_credentials",
+        "description": "Paginated list of s3_credentials. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "s3 credential list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/{uuid}": {
+      "get": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_s3_credential",
+        "summary": "Get a s3 credential by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "s3 credential details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_s3_credential",
+        "summary": "Update a s3 credential by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "s3 credential updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_s3_credential",
+        "summary": "Soft-delete a s3 credential",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "s3 credential deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_s3_credential",
+        "summary": "Restore a soft-deleted s3 credential",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "s3 credential restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_s3_credential_audit",
+        "summary": "Audit history for a s3 credential",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/bulk-delete": {
+      "post": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_s3_credentials",
+        "summary": "Bulk soft-delete s3_credentials",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/bulk-restore": {
+      "post": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_s3_credentials",
+        "summary": "Bulk restore s3_credentials",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/s3_credential/bulk-update": {
+      "post": {
+        "tags": [
+          "s3_credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_s3_credentials",
+        "summary": "Bulk update s3_credentials",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/meta": {
+      "get": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_multipart_uploads_meta",
+        "summary": "Get multipart upload entity metadata",
+        "description": "Field schema, supported operations and actions for the multipart_uploads entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/list": {
+      "get": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_multipart_uploads",
+        "summary": "List multipart_uploads",
+        "description": "Paginated list of multipart_uploads. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "multipart upload list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/{uuid}": {
+      "get": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_multipart_upload",
+        "summary": "Get a multipart upload by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "multipart upload details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_multipart_upload",
+        "summary": "Update a multipart upload by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "multipart upload updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_multipart_upload",
+        "summary": "Soft-delete a multipart upload",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "multipart upload deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload": {
+      "post": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_multipart_upload",
+        "summary": "Create a multipart upload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "multipart upload created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_multipart_upload",
+        "summary": "Restore a soft-deleted multipart upload",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "multipart upload restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_multipart_upload_audit",
+        "summary": "Audit history for a multipart upload",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/bulk-delete": {
+      "post": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_multipart_uploads",
+        "summary": "Bulk soft-delete multipart_uploads",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/bulk-restore": {
+      "post": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_multipart_uploads",
+        "summary": "Bulk restore multipart_uploads",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/multipart_upload/bulk-update": {
+      "post": {
+        "tags": [
+          "multipart_uploads"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_multipart_uploads",
+        "summary": "Bulk update multipart_uploads",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/vault_entry/meta": {
+      "get": {
+        "tags": [
+          "vault_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_vault_entries_meta",
+        "summary": "Get vault entry entity metadata",
+        "description": "Field schema, supported operations and actions for the vault_entries entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/vault_entry/list": {
+      "get": {
+        "tags": [
+          "vault_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_vault_entries",
+        "summary": "List vault_entries",
+        "description": "Paginated list of vault_entries. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "vault entry list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/vault_entry/{uuid}": {
+      "get": {
+        "tags": [
+          "vault_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_vault_entry",
+        "summary": "Get a vault entry by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "vault entry details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/vault_entry/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "vault_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_vault_entry_audit",
+        "summary": "Audit history for a vault entry",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/meta": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_files_meta",
+        "summary": "Get file entity metadata",
+        "description": "Field schema, supported operations and actions for the files entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-set": {
+      "post": {
+        "operationId": "create_actions_sequence_set",
+        "summary": "Set a sequence counter",
+        "description": "Governed counter re-seed: writes the explicit next-to-emit value for a sequence period/partition (derived from `at`/`sez*`). Requires MFA step-up and pre-dispatch confirmation. Never allocates — allocation is write-path only.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid",
+                  "next"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "integer",
+                    "description": "bigint — ext-json encodes it natively"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string"
+                    },
+                    "period_key": {
+                      "type": "string"
+                    },
+                    "partition_key": {
+                      "type": "string"
+                    },
+                    "counter": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-revive": {
+      "post": {
+        "operationId": "create_actions_sequence_revive",
+        "summary": "Revive a sequence generation",
+        "description": "Operator-triggered revive of one sequence row: runs the same atomic primitive the job fires (successor clone + chained catch-up + grace-windowed switch). A not-due row is a clean no-op report — never a forced generation skip. `revived_by` carries the caller.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revived": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "switched": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-forecast": {
+      "post": {
+        "operationId": "create_actions_sequence_forecast",
+        "summary": "Forecast a sequence's next value",
+        "description": "Read-only probe: renders the value the next claim would emit for the given sequence and sez*/at context. Never creates or mutates the counter.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "period_key": {
+                      "type": "string"
+                    },
+                    "partition_key": {
+                      "type": "string"
+                    },
+                    "counter": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-analyze": {
+      "post": {
+        "operationId": "create_actions_sequence_analyze",
+        "summary": "Analyze column usage for a sequence",
+        "description": "Read-only pre-check: scans a text column in the module's schema with the pattern-exact regex and reports in-use count, max numeric value, proposed next, collisions and ambiguous sibling sequences. Target derives from a <table>.<field> bound name or explicit table/column. Never mutates state.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "column": {
+                    "type": "string"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "table": {
+                      "type": "string"
+                    },
+                    "column": {
+                      "type": "string"
+                    },
+                    "in_use": {
+                      "type": "integer"
+                    },
+                    "max_value": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "suggested_start": {
+                      "type": "integer"
+                    },
+                    "next_proposed": {
+                      "type": "string"
+                    },
+                    "next_in_use": {
+                      "type": "boolean"
+                    },
+                    "conflicts_above": {
+                      "type": "integer"
+                    },
+                    "partitions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "ambiguous": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/meta": {
+      "get": {
+        "operationId": "get_config_entry_meta",
+        "summary": "Config entry entity metadata",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/list": {
+      "get": {
+        "operationId": "get_config_entry_list",
+        "summary": "List config entries",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "config_entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "uuid": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          },
+                          "label_key": {
+                            "type": "string"
+                          },
+                          "description_key": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/{uuid}": {
+      "get": {
+        "operationId": "get_config_entry_uuid",
+        "summary": "Get a config entry by UUID",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      },
+      "put": {
+        "operationId": "update_config_entry_uuid",
+        "summary": "Update a config entry value by UUID",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/create_presigned_upload_url": {
+      "post": {
+        "operationId": "create_actions_create_presigned_upload_url",
+        "summary": "Mint a single-use upload ticket",
+        "description": "Validates namespace state, key sanity, and the size cap, then mints a short-lived single-use upload ticket. The ticket — never S3 credentials — is the capability.",
+        "tags": [
+          "avalon-bytepath"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/upload_object": {
+      "put": {
+        "operationId": "update_actions_upload_object",
+        "summary": "Upload object bytes against a ticket",
+        "description": "Public-but-ticket-required endpoint: the query-ticket IS the capability. Body is raw bytes (application/octet-stream), buffered byte-exact. Runs sync L1/L2 scan gates before metadata commit.",
+        "tags": [
+          "avalon-bytepath"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/create_presigned_download_url": {
+      "post": {
+        "operationId": "create_actions_create_presigned_download_url",
+        "summary": "Mint a single-use download ticket",
+        "description": "Checks object ACL (tenant scoping) and the fail-closed serving gate — only scan_state 'clean' may be served, no admin override — then mints a short-lived single-use download ticket.",
+        "tags": [
+          "avalon-bytepath"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/download_object": {
+      "get": {
+        "operationId": "get_actions_download_object",
+        "summary": "Download object bytes against a ticket",
+        "description": "Public-but-ticket-required endpoint: consumes the single-use ticket, re-checks the serving gate (TOCTOU), and streams the bytes byte-exact with the object's content type.",
+        "tags": [
+          "avalon-bytepath"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/share_download": {
+      "get": {
+        "operationId": "get_actions_share_download",
+        "summary": "Anonymous share-link download — the token IS the capability",
+        "description": "The authorized anonymous perimeter (F3 ratifica): no account, no cookie — possession of the 256-bit token is the whole authority. Every refusal is the same 404 shape (unknown/expired/revoked/consumed indistinguishable). The scan-clean serving gate applies fail-closed. Bytes stream in chunks with backpressure so the burn-after-first-read stamp counts ONLY a completed delivery — an interrupted transfer never burns the link.",
+        "tags": [
+          "avalon-sharing"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/issue_s3_credential": {
+      "post": {
+        "operationId": "create_actions_issue_s3_credential",
+        "summary": "Issue an M2M S3 credential",
+        "description": "Generates the access_key/secret_key pair server-side. The secret is returned exactly once in this response — it is never retrievable again by any means (recovery is rotation-only). The credential IS the machine actor: it never impersonates a user, carries only avalon.* permissions the creator holds (admin exempt), and is stored FLE-sealed.",
+        "tags": [
+          "avalon-credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/rotate_s3_credential": {
+      "post": {
+        "operationId": "create_actions_rotate_s3_credential",
+        "summary": "Rotate an S3 credential's secret",
+        "description": "The only recovery path: the old secret dies immediately, the new one is returned exactly once in this response — never retrievable again. The access_key_id and all grants survive: the machine identity is stable, only the secret rotates. Revoked is terminal.",
+        "tags": [
+          "avalon-credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/suspend_s3_credential": {
+      "post": {
+        "operationId": "create_actions_suspend_s3_credential",
+        "summary": "Suspend an S3 credential",
+        "description": "Service-layer guarded lifecycle transition: active → suspended with a closed reason vocabulary (precaution/abuse_suspected/owner_request). Suspended credentials are rejected on every S3 operation. Revoked is terminal — no transition out of it.",
+        "tags": [
+          "avalon-credentials"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/s3/{bucket}/{key*}": {
+      "put": {
+        "operationId": "update_s3_bucket_key*",
+        "summary": "S3 PutObject / UploadPart — SigV4-authenticated machine upload",
+        "description": "Bytes funnel through the SAME L1/L2 ingest pipeline as the ticket path; with partNumber+uploadId query the op is UploadPart (multipart staging), otherwise PutObject. The credential requires avalon.upload and namespace scoping applies.",
+        "tags": [
+          "avalon-s3"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_s3_bucket_key*",
+        "summary": "S3 CreateMultipartUpload / CompleteMultipartUpload",
+        "description": "Query dispatch: `?uploads` initiates a multipart session; `?uploadId` completes it — the assembled bytes pass the same L1/L2 gates as PutObject before any metadata row exists.",
+        "tags": [
+          "avalon-s3"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_s3_bucket_key*",
+        "summary": "S3 GetObject / ListParts — byte-exact download through the serving gate",
+        "description": "Only scan_state=clean bytes are ever served — the fail-closed gate is identical to the ticket path. With uploadId query the op is ListParts (multipart session inspection).",
+        "tags": [
+          "avalon-s3"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "head": {
+        "operationId": "head_s3_bucket_key*",
+        "summary": "S3 HeadObject — metadata headers only",
+        "description": "Same lookup and serving gate as GetObject; headers carry size, type, ETag.",
+        "tags": [
+          "avalon-s3"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_s3_bucket_key*",
+        "summary": "S3 DeleteObject / AbortMultipartUpload — governed delete through the credential grants",
+        "description": "Requires avalon.delete on the credential; S3 idempotent-delete semantics for missing keys. With uploadId query the op is AbortMultipartUpload (avalon.upload) — staged parts are dropped, no object ever exists.",
+        "tags": [
+          "avalon-s3"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/s3/{bucket}": {
+      "get": {
+        "operationId": "get_s3_bucket",
+        "summary": "S3 ListObjectsV2 — bucket = namespace code",
+        "description": "Lists objects of the namespace the credential may touch; requires avalon.download.",
+        "tags": [
+          "avalon-s3"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/module-assets/{file*}": {
+      "get": {
+        "operationId": "get_module_assets_file*",
+        "summary": "Serve a module FE asset (remote page chunk)",
+        "description": "Streams a precompiled frontend asset from the module's fe/dist build output. Used by RemotePageMount to load module-owned pages as ESM chunks.",
+        "tags": [
+          "module-assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/write_vault_entry": {
+      "post": {
+        "operationId": "create_actions_write_vault_entry",
+        "summary": "Write a vault secret (birth or rotation)",
+        "description": "Write IS rotation — versioning is rotation, so one operation covers both: the write allocates a new revision, seals the value BEFORE persistence (plaintext never reaches rest in any shape), and publishes the vault.rotated hint the fleet converges on without restarts. With generate:true the server mints a high-entropy value returned exactly once in this response — never retrievable again. The plaintext is never readable back through any API shape by construction.",
+        "tags": [
+          "vault_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/rotate_vault_entry": {
+      "post": {
+        "operationId": "create_actions_rotate_vault_entry",
+        "summary": "Rotate an existing vault secret",
+        "description": "Rotation of an existing key — the key MUST already exist (birth through rotation is rejected: a typo can never splinter a new secret server-side). Same write machinery, same revision chain: the write allocates revision+1, seals before persistence, publishes the convergence hint. With generate:true the server mints a high-entropy value returned exactly once.",
+        "tags": [
+          "vault_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_entry_history": {
+      "post": {
+        "operationId": "create_actions_vault_entry_history",
+        "summary": "Read the rotation history of a vault key",
+        "description": "The immutable append-only revision chain IS the audit: every write is a revision, who wrote it and when, newest first. Values never ride this surface — ciphertext is write-only by construction and plaintext exists nowhere.",
+        "tags": [
+          "vault_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_activate": {
+      "post": {
+        "operationId": "create_actions_vault_activate",
+        "summary": "Activate the caller's vault",
+        "description": "One-time activation: stores the opaque key material produced in the browser (argon2 salt+params, password envelope, RSA keypair envelope, optional passkey envelopes). 409 on reactivation — envelopes are write-once because overwriting them would destroy the vault irrecoverably.",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "argon2_salt",
+                  "argon2_params",
+                  "password_envelope",
+                  "rsa_pubkey",
+                  "rsa_privkey_envelope"
+                ],
+                "properties": {
+                  "argon2_salt": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  },
+                  "argon2_params": {
+                    "type": "string",
+                    "description": "JSON versioned KDF parameters"
+                  },
+                  "password_envelope": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  },
+                  "rsa_pubkey": {
+                    "type": "string",
+                    "description": "public key — plaintext by construction"
+                  },
+                  "rsa_privkey_envelope": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  },
+                  "passkey_envelopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_key_material": {
+      "get": {
+        "operationId": "get_actions_vault_key_material",
+        "summary": "Read the caller's unlock material",
+        "description": "The envelopes, salt and KDF parameters the browser needs to attempt an unlock — owner-only, opaque to everyone including the server itself. Null when the vault is not activated yet.",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_passkey_enroll": {
+      "post": {
+        "operationId": "create_actions_vault_passkey_enroll",
+        "summary": "Enroll a passkey envelope",
+        "description": "Stores a new passkey envelope after the browser-side step-up ceremony (master password re-proven locally, PRF ceremony against the authenticator). Max 5 per user, one per credential — both enforced as hard 409s.",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "credential_id",
+                  "envelope"
+                ],
+                "properties": {
+                  "credential_id": {
+                    "type": "string",
+                    "description": "base64 credential id — the enrollment key, not a secret"
+                  },
+                  "envelope": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_entries_list": {
+      "get": {
+        "operationId": "get_actions_vault_entries_list",
+        "summary": "List the caller's entries",
+        "description": "Every entry the caller owns — ciphertext blobs and wrapped content keys, never plaintext (the server holds none). Rows outside the caller's ownership do not exist in this list by query construction.",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_entries_get": {
+      "post": {
+        "operationId": "create_actions_vault_entries_get",
+        "summary": "Read one entry",
+        "description": "Single owner-scoped fetch — 404 both for a missing uuid and for someone else's entry: hidden means nonexistent, never an existence oracle.",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_entries_create": {
+      "post": {
+        "operationId": "create_actions_vault_entries_create",
+        "summary": "Create an entry",
+        "description": "Stores the AEAD-sealed document and the wrapped per-entry content key exactly as produced in the browser.",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entry_type",
+                  "ciphertext",
+                  "cek_envelope"
+                ],
+                "properties": {
+                  "entry_type": {
+                    "type": "string"
+                  },
+                  "ciphertext": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  },
+                  "cek_envelope": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_entries_update": {
+      "post": {
+        "operationId": "create_actions_vault_entries_update",
+        "summary": "Update an entry",
+        "description": "Replaces the sealed document — revision increments; owner-scoped (404 across owners).",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid",
+                  "entry_type",
+                  "ciphertext",
+                  "cek_envelope"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "entry_type": {
+                    "type": "string"
+                  },
+                  "ciphertext": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  },
+                  "cek_envelope": {
+                    "type": "string",
+                    "description": "base64 opaque material — sealed/wrapped in the browser, never openable server-side"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/vault_entries_delete": {
+      "post": {
+        "operationId": "create_actions_vault_entries_delete",
+        "summary": "Delete an entry",
+        "description": "Soft delete — owner-scoped (404 across owners).",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/publish_immutable_asset": {
+      "post": {
+        "operationId": "create_actions_publish_immutable_asset",
+        "summary": "Publish an object version as an immutable public asset",
+        "description": "Freezes the object's current scan-clean version onto the anonymous public perimeter under a versioned asset key. The scan gate is fail-closed: only scan_state 'clean' may be published. Published assets never mutate — a re-publish of the same key is a conflict; a changed asset is a new key.",
+        "tags": [
+          "avalon-public-assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/withdraw_public_asset": {
+      "post": {
+        "operationId": "create_actions_withdraw_public_asset",
+        "summary": "Withdraw a public asset from the anonymous perimeter",
+        "description": "The admin kill-switch: serving stops immediately, the row survives with status 'withdrawn' — history is preserved, never erased.",
+        "tags": [
+          "avalon-public-assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/serve_public_asset": {
+      "get": {
+        "operationId": "get_actions_serve_public_asset",
+        "summary": "Serve public asset bytes anonymously",
+        "description": "The mail-client contract: anonymous, repeatable, byte-exact fetch of a published asset by key, with long-cache headers. Unknown and withdrawn keys are an indistinguishable 404 — the plane never enumerates and never confirms existence.",
+        "tags": [
+          "avalon-public-assets"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_tree": {
+      "post": {
+        "operationId": "create_actions_files_tree",
+        "summary": "Browse the folder tree one level deep",
+        "description": "Returns the caller's personal disk and the folders exactly one level below the given prefix — S3 delimiter semantics, lazy branch loading. First access JIT-provisions the personal namespace: the user never performs provisioning ceremonies.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_usage": {
+      "post": {
+        "operationId": "create_actions_files_usage",
+        "summary": "Disk usage and quota surface",
+        "description": "Exact live-query accounting of the caller's personal disk: used bytes with the live/history split (live file vs version history), the resolved cap, percent used, the warn level at the configurable 10/5/1 remaining-percent thresholds, and the effective retention echo.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_list": {
+      "post": {
+        "operationId": "create_actions_files_list",
+        "summary": "List the files exactly at one folder level",
+        "description": "Objects directly inside the prefix, never deeper — the tree filter-controller semantics. Owner-scoped at query level: other people's files are invisible whatever prefix the caller supplies.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_create_folder": {
+      "post": {
+        "operationId": "create_actions_files_create_folder",
+        "summary": "Create an empty folder",
+        "description": "Virtual-prefix model: a zero-byte marker object keeps the folder segment alive before any file exists inside it. Idempotent — re-creating an existing folder is a success, never an error.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_upload_init": {
+      "post": {
+        "operationId": "create_actions_files_upload_init",
+        "summary": "Mint an upload ticket inside the personal space",
+        "description": "Composes the object key from the current folder prefix and pins the caller's ownership on the ticket — the anonymous byte leg lands the object with the correct owner without ever learning who it is. Returns the single-use upload URL.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_download_init": {
+      "post": {
+        "operationId": "create_actions_files_download_init",
+        "summary": "Mint a download ticket for an owned object",
+        "description": "Owner verification is the enforcement: the object must belong to the caller — anything else is 404, so existence never leaks. The scan-clean fail-closed serving gate stays as the second net underneath.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_delete/{uuid}": {
+      "post": {
+        "operationId": "create_actions_files_delete_uuid",
+        "summary": "Delete an owned object",
+        "description": "Owner-scoped soft delete. Byte lifecycle (purge, retention windows) is the object-lifecycle lane's perimeter, never reimplemented here. The object identity rides the :uuid path segment — the governed entity-op dispatch fills it from the row uid and sends no body; direct RPC callers may still pass object_uuid in the body.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_delete": {
+      "post": {
+        "operationId": "create_actions_files_delete",
+        "summary": "Delete an owned object (body form)",
+        "description": "Compat alias of files_delete/:uuid for direct RPC callers passing object_uuid in the body — carries no entity_op binding: the governed machine dispatch goes through the templated path.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_delete_bulk": {
+      "post": {
+        "operationId": "create_actions_files_delete_bulk",
+        "summary": "Delete a batch of owned objects",
+        "description": "Owner-scoped soft delete applied per object inside one request — the bulk counterpart of files_delete, same enforcement per row. Partial outcomes surface per-uuid so the consumer can report exactly what failed.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_versions": {
+      "post": {
+        "operationId": "create_actions_files_versions",
+        "summary": "List the version chain of an owned object",
+        "description": "The recovery read-model of the ratified versioning semantics (replace + keep history): every non-deleted version of the object, newest-first — seq, size, sha256, scan state. Owner-scoped: cross-user probing is indistinguishable from non-existence.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_download_version": {
+      "post": {
+        "operationId": "create_actions_files_download_version",
+        "summary": "Mint a download ticket for a historic version",
+        "description": "The recovery capability: serves exactly the requested version of an owned object — the ticket pins object_version_uuid, so a later re-upload can never swap what the ticket serves. The scan-clean fail-closed gate applies to historic bytes identically.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_grant": {
+      "post": {
+        "operationId": "create_actions_files_grant",
+        "summary": "Grant rights on a file or folder to a user, org, or team",
+        "description": "The sharing write-path (S-SHARE): exactly one live row per target+grantee — re-granting replaces the rights atomically. Gated by the share right: the owner always can, anyone else only if explicitly authorized. Invisible targets answer 404 like everything else.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_revoke": {
+      "post": {
+        "operationId": "create_actions_files_revoke",
+        "summary": "Revoke a grant",
+        "description": "Same share-right gate as granting. The access dies immediately — the resolution is live at access time.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_grants": {
+      "post": {
+        "operationId": "create_actions_files_grants",
+        "summary": "List the direct grants on a file or folder",
+        "description": "The share dialog's read model — the rows exactly as they are, never derived.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_shared_with_me": {
+      "post": {
+        "operationId": "create_actions_files_shared_with_me",
+        "summary": "Everything shared with the caller — files and folders",
+        "description": "The discovery read-model (Condivisi con me): direct object grants plus the live content of prefix grants, materialized at read time — inheritance is never copied. Own content never appears.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_share_link_create": {
+      "post": {
+        "operationId": "create_actions_files_share_link_create",
+        "summary": "Mint an anonymous share link on a file",
+        "description": "The capability is a 256-bit token — only its sha256 hash persists. Free expiry date, opt-in burn-after-first-completed-download, optional Herald delivery to recipients. Gated by the share right.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_share_links": {
+      "post": {
+        "operationId": "create_actions_files_share_links",
+        "summary": "List the share links on a file",
+        "description": "The creator's management surface — expiry, use counts, burn state. Gated by the share right.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_share_link_revoke": {
+      "post": {
+        "operationId": "create_actions_files_share_link_revoke",
+        "summary": "Revoke a share link — it dies immediately",
+        "description": "Semantica forte: revocation wins over natural expiry, always. Gated by the share right.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/machine_upload_init": {
+      "post": {
+        "operationId": "create_actions_machine_upload_init",
+        "summary": "Mint a single-use upload ticket for the caller brick's own drive",
+        "description": "Service-authenticated bytepath entry point. The destination namespace is derived from the verified signer — always protected-<service>, JIT-provisioned at first write — never caller input. The ticket is consumed by the shared upload_object endpoint: identical scan-gated byte pipeline as the user path.",
+        "tags": [
+          "avalon-machine-bytepath"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/machine_download_init": {
+      "post": {
+        "operationId": "create_actions_machine_download_init",
+        "summary": "Mint a single-use download ticket for an object in the caller brick's own drive",
+        "description": "Service-authenticated bytepath read. The object must live in the caller's own protected-<service> drive — cross-brick probes are existence-hiding 404, indistinguishable from a nonexistent object. The serving gate (scan-clean or nothing) applies unchanged.",
+        "tags": [
+          "avalon-machine-bytepath"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/machine_user_upload_init": {
+      "post": {
+        "operationId": "create_actions_machine_user_upload_init",
+        "summary": "Mint a single-use upload ticket delivering bytes into a declared user's personal drive",
+        "description": "User-context write for verified bricks. The destination is derived, never input: avalon resolves the recipient's personal-<user> namespace (JIT-provisioned race-safe at first delivery) and owner-stamps the object to that user — the recipient reads it through the ordinary user surface, ACL-passing by ownership. The audit chain attributes the write to the calling service (ticket created_by), never to the user. Universal capability, no per-brick restriction beyond the verified signature — the same surface herald rides for mail attachments.",
+        "tags": [
+          "avalon-machine-bytepath"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "OAuth 2.1 Bearer token from the Primebrick backend."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for service-to-service authentication."
+      }
+    }
+  }
+}

@@ -1,13 +1,16 @@
 {
-  "artifact": "us-job-handler-docker",
+  "artifact": "us-chancellor-docker",
   "platform": "linux-x64",
   "generator": "@primebrick/licensing-engine",
+  "selfLicenseState": "undeclared",
+  "selfLicenseDetail": "no license file in brick root — the brick does not declare its own license",
   "counts": {
     "total": 24,
     "families": {
       "permissive": 24
     }
   },
+  "platformExcluded": [],
   "packages": [
     {
       "packageKey": "@nats-io/jetstream@3.4.0",
@@ -17,6 +20,7 @@
       "licenseConcluded": "Apache-2.0",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "copyright owner or entity authorized by",
       "upstreamUrl": "https://github.com/nats-io/nats.js",
       "obligations": [
@@ -32,6 +36,7 @@
       "licenseConcluded": "Apache-2.0",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "copyright owner or entity authorized by",
       "upstreamUrl": "https://github.com/nats-io/nats.js",
       "obligations": [
@@ -47,6 +52,7 @@
       "licenseConcluded": "Apache-2.0",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "copyright owner or entity authorized by",
       "upstreamUrl": "https://github.com/nats-io/nkeys.js",
       "obligations": [
@@ -62,6 +68,7 @@
       "licenseConcluded": "Apache-2.0",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "copyright owner or entity authorized by",
       "upstreamUrl": "https://nats.io/nuid.js",
       "obligations": [
@@ -77,6 +84,7 @@
       "licenseConcluded": "Apache-2.0",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "copyright owner or entity authorized by",
       "upstreamUrl": "https://nats.io",
       "obligations": [
@@ -92,6 +100,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2015-2021 Hexagon <github.com/Hexagon>",
       "upstreamUrl": "https://croner.56k.guru",
       "obligations": [
@@ -107,6 +116,7 @@
       "licenseConcluded": "BSD-2-Clause",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2015, Scott Motte",
       "upstreamUrl": "https://github.com/motdotla/dotenv#readme",
       "obligations": [
@@ -122,6 +132,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
       "upstreamUrl": "git://github.com/brianc/node-postgres",
       "obligations": [
@@ -137,6 +148,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2014 Iced Development",
       "upstreamUrl": "https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string",
       "obligations": [
@@ -152,6 +164,7 @@
       "licenseConcluded": "ISC",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright © 2017, Charmander <~@charmander.me>",
       "upstreamUrl": "https://github.com/charmander/pg-int8",
       "obligations": [
@@ -167,6 +180,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2017 Brian M. Carlson",
       "upstreamUrl": "https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme",
       "obligations": [
@@ -182,6 +196,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
       "upstreamUrl": "git://github.com/brianc/node-postgres",
       "obligations": [
@@ -197,6 +212,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "upstreamUrl": "https://github.com/brianc/node-pg-types",
       "obligations": [
         "notice",
@@ -211,6 +227,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2010 - 2021 Brian Carlson",
       "upstreamUrl": "https://github.com/brianc/node-postgres",
       "obligations": [
@@ -226,6 +243,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "upstreamUrl": "https://github.com/hoegaarden/pgpass",
       "obligations": [
         "notice",
@@ -240,6 +258,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
       "upstreamUrl": "bendrucker/postgres-array",
       "obligations": [
@@ -255,6 +274,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
       "upstreamUrl": "bendrucker/postgres-bytea",
       "obligations": [
@@ -270,6 +290,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
       "upstreamUrl": "bendrucker/postgres-date",
       "obligations": [
@@ -285,6 +306,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)",
       "upstreamUrl": "bendrucker/postgres-interval",
       "obligations": [
@@ -300,6 +322,7 @@
       "licenseConcluded": "Apache-2.0",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "copyright owner or entity authorized by the copyright owner that is granting the License.",
       "upstreamUrl": "http://rbuckton.github.io/reflect-metadata",
       "obligations": [
@@ -315,6 +338,7 @@
       "licenseConcluded": "ISC",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2014-2018, Matteo Collina <hello@matteocollina.com>",
       "upstreamUrl": "https://github.com/mcollina/split2",
       "obligations": [
@@ -330,6 +354,7 @@
       "licenseConcluded": "Unlicense",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "copyright laws, the author or authors",
       "upstreamUrl": "https://tweetnacl.js.org",
       "obligations": [
@@ -345,6 +370,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2012-2014 Raynos.",
       "upstreamUrl": "https://github.com/Raynos/xtend",
       "obligations": [
@@ -360,6 +386,7 @@
       "licenseConcluded": "MIT",
       "family": "permissive",
       "overlay": false,
+      "resolution": "declared",
       "copyright": "Copyright (c) 2025 Colin McDonnell",
       "upstreamUrl": "https://zod.dev",
       "obligations": [

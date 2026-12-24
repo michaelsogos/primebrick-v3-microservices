@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-18T09:30:14.149Z",
+  "generatedAt": "2026-12-24T12:26:18.888Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
-    "ai.docs_kb": {
+    "nimue.docs_kb": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "docs_kb",
       "columns": {
         "repo": {
@@ -159,6 +159,15 @@
       },
       "indexes": [
         {
+          "name": "docs_kb_content_hash_idx",
+          "using": "btree",
+          "isUnique": false,
+          "columns": [
+            "content_hash"
+          ],
+          "definition": "CREATE INDEX docs_kb_content_hash_idx ON nimue.docs_kb USING btree (content_hash)"
+        },
+        {
           "name": "docs_kb_repo_path_chunk_idx_uq",
           "using": "btree",
           "isUnique": true,
@@ -167,8 +176,17 @@
             "path",
             "chunk_idx"
           ],
-          "definition": "CREATE UNIQUE INDEX docs_kb_repo_path_chunk_idx_uq ON ai.docs_kb USING btree (repo, path, chunk_idx)",
+          "definition": "CREATE UNIQUE INDEX docs_kb_repo_path_chunk_idx_uq ON nimue.docs_kb USING btree (repo, path, chunk_idx)",
           "isConstraint": true
+        },
+        {
+          "name": "docs_kb_repo_idx",
+          "using": "btree",
+          "isUnique": false,
+          "columns": [
+            "repo"
+          ],
+          "definition": "CREATE INDEX docs_kb_repo_idx ON nimue.docs_kb USING btree (repo)"
         },
         {
           "name": "docs_kb_embedding_idx",
@@ -181,31 +199,13 @@
             "m": "16",
             "ef_construction": "64"
           },
-          "definition": "CREATE INDEX docs_kb_embedding_idx ON ai.docs_kb USING hnsw (embedding vector_cosine_ops) WITH (m='16', ef_construction='64')"
-        },
-        {
-          "name": "docs_kb_content_hash_idx",
-          "using": "btree",
-          "isUnique": false,
-          "columns": [
-            "content_hash"
-          ],
-          "definition": "CREATE INDEX docs_kb_content_hash_idx ON ai.docs_kb USING btree (content_hash)"
-        },
-        {
-          "name": "docs_kb_repo_idx",
-          "using": "btree",
-          "isUnique": false,
-          "columns": [
-            "repo"
-          ],
-          "definition": "CREATE INDEX docs_kb_repo_idx ON ai.docs_kb USING btree (repo)"
+          "definition": "CREATE INDEX docs_kb_embedding_idx ON nimue.docs_kb USING hnsw (embedding vector_cosine_ops) WITH (m='16', ef_construction='64')"
         }
       ]
     },
-    "ai.ai_models": {
+    "nimue.ai_models": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "ai_models",
       "columns": {
         "uuid": {
@@ -651,13 +651,13 @@
             "model_id",
             "dtype"
           ],
-          "definition": "CREATE UNIQUE INDEX ai_models_model_id_dtype_uq ON ai.ai_models USING btree (model_id, dtype) NULLS NOT DISTINCT"
+          "definition": "CREATE UNIQUE INDEX ai_models_model_id_dtype_uq ON nimue.ai_models USING btree (model_id, dtype) NULLS NOT DISTINCT"
         }
       ]
     },
-    "ai.ai_cerebellum": {
+    "nimue.ai_cerebellum": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "ai_cerebellum",
       "columns": {
         "uuid": {
@@ -977,7 +977,7 @@
             "assistant_key"
           ],
           "where": "(is_default AND (deleted_at IS NULL))",
-          "definition": "CREATE UNIQUE INDEX ai_cerebellum_one_default_per_assistant_uq ON ai.ai_cerebellum USING btree (assistant_key) WHERE (is_default AND (deleted_at IS NULL))"
+          "definition": "CREATE UNIQUE INDEX ai_cerebellum_one_default_per_assistant_uq ON nimue.ai_cerebellum USING btree (assistant_key) WHERE (is_default AND (deleted_at IS NULL))"
         },
         {
           "name": "ai_cerebellum_assistant_model_dtype_uq",
@@ -988,13 +988,13 @@
             "model_id",
             "dtype"
           ],
-          "definition": "CREATE UNIQUE INDEX ai_cerebellum_assistant_model_dtype_uq ON ai.ai_cerebellum USING btree (assistant_key, model_id, dtype) NULLS NOT DISTINCT"
+          "definition": "CREATE UNIQUE INDEX ai_cerebellum_assistant_model_dtype_uq ON nimue.ai_cerebellum USING btree (assistant_key, model_id, dtype) NULLS NOT DISTINCT"
         }
       ]
     },
-    "ai.config_entries": {
+    "nimue.config_entries": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "config_entries",
       "columns": {
         "uuid": {
@@ -1222,13 +1222,13 @@
             "key"
           ],
           "where": "(deleted_at IS NULL)",
-          "definition": "CREATE UNIQUE INDEX config_entries_key_uq ON ai.config_entries USING btree (key) WHERE (deleted_at IS NULL)"
+          "definition": "CREATE UNIQUE INDEX config_entries_key_uq ON nimue.config_entries USING btree (key) WHERE (deleted_at IS NULL)"
         }
       ]
     },
-    "ai.docs_ingest_log": {
+    "nimue.docs_ingest_log": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "docs_ingest_log",
       "columns": {
         "repo": {
@@ -1435,7 +1435,7 @@
           "nulls": [
             "first"
           ],
-          "definition": "CREATE INDEX docs_ingest_log_created_idx ON ai.docs_ingest_log USING btree (created_at DESC)"
+          "definition": "CREATE INDEX docs_ingest_log_created_idx ON nimue.docs_ingest_log USING btree (created_at DESC)"
         },
         {
           "name": "docs_ingest_log_repo_idx",
@@ -1444,13 +1444,13 @@
           "columns": [
             "repo"
           ],
-          "definition": "CREATE INDEX docs_ingest_log_repo_idx ON ai.docs_ingest_log USING btree (repo)"
+          "definition": "CREATE INDEX docs_ingest_log_repo_idx ON nimue.docs_ingest_log USING btree (repo)"
         }
       ]
     },
-    "ai.ai_conversations": {
+    "nimue.ai_conversations": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "ai_conversations",
       "columns": {
         "uuid": {
@@ -1573,13 +1573,13 @@
           "columns": [
             "created_by"
           ],
-          "definition": "CREATE INDEX ai_conversations_created_by_idx ON ONLY ai.ai_conversations USING btree (created_by)"
+          "definition": "CREATE INDEX ai_conversations_created_by_idx ON ONLY nimue.ai_conversations USING btree (created_by)"
         }
       ]
     },
-    "ai.ai_messages": {
+    "nimue.ai_messages": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "ai_messages",
       "columns": {
         "uuid": {
@@ -1741,13 +1741,13 @@
             "conversation_uuid",
             "created_at"
           ],
-          "definition": "CREATE INDEX ai_messages_conversation_uuid_created_at_idx ON ai.ai_messages USING btree (conversation_uuid, created_at)"
+          "definition": "CREATE INDEX ai_messages_conversation_uuid_created_at_idx ON nimue.ai_messages USING btree (conversation_uuid, created_at)"
         }
       ]
     },
-    "ai.ai_telemetry": {
+    "nimue.ai_telemetry": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "ai_telemetry",
       "columns": {
         "uuid": {
@@ -1946,7 +1946,7 @@
             "last",
             "first"
           ],
-          "definition": "CREATE INDEX ai_telemetry_user_uuid_created_at_idx ON ai.ai_telemetry USING btree (user_uuid, created_at DESC)"
+          "definition": "CREATE INDEX ai_telemetry_user_uuid_created_at_idx ON nimue.ai_telemetry USING btree (user_uuid, created_at DESC)"
         },
         {
           "name": "ai_telemetry_created_at_idx",
@@ -1961,13 +1961,13 @@
           "nulls": [
             "first"
           ],
-          "definition": "CREATE INDEX ai_telemetry_created_at_idx ON ai.ai_telemetry USING btree (created_at DESC)"
+          "definition": "CREATE INDEX ai_telemetry_created_at_idx ON nimue.ai_telemetry USING btree (created_at DESC)"
         }
       ]
     },
-    "ai.sequences": {
+    "nimue.sequences": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "sequences",
       "columns": {
         "created_at": {
@@ -2349,13 +2349,13 @@
             "last"
           ],
           "where": "(deleted_at IS NULL)",
-          "definition": "CREATE INDEX sequences_binding_key_default_from_idx ON ai.sequences USING btree (binding_key, default_from DESC NULLS LAST) WHERE (deleted_at IS NULL)"
+          "definition": "CREATE INDEX sequences_binding_key_default_from_idx ON nimue.sequences USING btree (binding_key, default_from DESC NULLS LAST) WHERE (deleted_at IS NULL)"
         }
       ]
     },
-    "ai.sequence_counters": {
+    "nimue.sequence_counters": {
       "kind": "table",
-      "schema": "ai",
+      "schema": "nimue",
       "name": "sequence_counters",
       "columns": {
         "created_at": {
@@ -2546,7 +2546,7 @@
             "period_key",
             "partition_key"
           ],
-          "definition": "CREATE UNIQUE INDEX sequence_counters_identity ON ai.sequence_counters USING btree (sequence_uuid, period_key, partition_key)"
+          "definition": "CREATE UNIQUE INDEX sequence_counters_identity ON nimue.sequence_counters USING btree (sequence_uuid, period_key, partition_key)"
         }
       ]
     }
