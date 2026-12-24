@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [ai, boilerplate, crm, emailsender, chancellor, kay]
+        service: [lancelot, avalon, chancellor, herald, nimue, kay, crm, galahad, avscan, waker]
 
     steps:
       - name: Checkout microservices
@@ -100,6 +100,13 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
@@ -119,5 +126,7 @@ jobs:
           tags: |
             primebrick/${{ matrix.service }}:${{ steps.version.outputs.VERSION }}
             primebrick/${{ matrix.service }}:latest
+            ghcr.io/michaelsogos/primebrick-${{ matrix.service }}:${{ steps.version.outputs.VERSION }}
+            ghcr.io/michaelsogos/primebrick-${{ matrix.service }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
