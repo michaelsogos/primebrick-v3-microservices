@@ -38,6 +38,7 @@ import { authPublicRoutes } from "./controllers/http/auth/auth-public.routes.js"
 import { authCredentialedRoutes } from "./controllers/http/auth/auth-credentialed.routes.js";
 import { oauthPublicRoutes } from "./controllers/http/mcp/oauth-public.routes.js";
 import { refreshSecurityRateLimitConfig, getSecurityRateLimitShared } from "./modules/auth/security-rate-limit-config.js";
+import { refreshSecurityDetectionConfig, getSecurityDetectionShared } from "./modules/auth/security-detection-config.js";
 import { collaborationRoutes } from "./controllers/http/collaboration.routes.js";
 import { readBackendVersion } from "./modules/system/health.service.js";
 import { shutdownTelemetry, flushLogsSync, mountPartitionMaintenanceJob, mountSequenceReviveJob, snapshotCallables } from "@primebrick/sdk";
@@ -322,6 +323,7 @@ async function refreshAuthConfig(): Promise<void> {
     // Telemetry/logging config lives in config_entries — init once DB is up.
     await initBackendTelemetry("primebrick-api", BACKEND_VERSION);
     await refreshSecurityRateLimitConfig();
+    await refreshSecurityDetectionConfig();
   } catch (err) {
     logger.warn(
       "loadAuthConfig failed (database unavailable?). Retrying in 5s.",
@@ -371,7 +373,7 @@ async function startServiceLifecycle(): Promise<void> {
     // (redis_url, telemetry) to microservices at boot and on config.changed.
     await subscribeSharedConfig(NatsClient, () => {
       const cfg = getAuthConfig();
-      return { redis_url: cfg.redis_url, telemetry: getTelemetryShared(), ...getSecurityRateLimitShared() };
+      return { redis_url: cfg.redis_url, telemetry: getTelemetryShared(), ...getSecurityRateLimitShared(), ...getSecurityDetectionShared() };
     });
     // Config-secret vault (arch-vault-kms V2) — post-NATS (rotation hint
     // subscription needs the broker), post-initCache (the mesh rendezvous is

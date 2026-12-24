@@ -18,6 +18,7 @@ import {
   BedivereAuthConfigPort,
 } from "./adapters/index.js";
 import { bedivereRouteHandler } from "./service-routes.js";
+import { subscribeToAnomalyReports } from "./controllers/nats-sub/anomaly-report.js";
 import { BEDIVERE_EVENTS } from "./events-declaration.js";
 
 async function main(): Promise<void> {
@@ -82,8 +83,11 @@ async function main(): Promise<void> {
     endpoints: {},
 
     onReady: async () => {
-      // Wire NATS subscribers (controllers/nats-sub/), config holders and
-      // cron jobs here — see emailsender/job-handler for the patterns.
+      // `bedivere.anomaly.report` — the machine door of the anomaly plane:
+      // detectors in every service's export chokepoint publish here (never
+      // cross-schema writes). Post-NATS by construction — onReady runs
+      // after the fabric connection is up.
+      await subscribeToAnomalyReports();
     },
   });
 }

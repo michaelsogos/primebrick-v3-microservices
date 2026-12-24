@@ -15,6 +15,7 @@ import { SecurityAnomaliesService } from "../modules/security/security-anomalies
 import { bedivereEntityDecls } from "../controllers/http/entities-route.js";
 import { securityAnomalyMeta } from "../modules/security/security-anomaly.meta.js";
 import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../domain/entities/security_anomaly_entity.js";
+import { AnomalyReportSchema } from "../controllers/nats-sub/anomaly-report.js";
 
 // `makeServiceRoutes` pulls builtin entity decls whose construction
 // requires the module's owned schema — it flows via
@@ -86,6 +87,46 @@ describe("bedivere wiring", () => {
     for (const r of configEntryRoutes) {
       expect(r.auth ?? "user").toBe("user");
       expect(r.permissions?.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("anomaly-report machine door schema mirrors the wire contract", () => {
+    const valid = {
+      anomaly_type: "MASS_EXPORT",
+      severity: "MEDIUM",
+      evidence: { entity: "customer", rows_exported: 398 },
+      actor: "user-uuid",
+      ip: "10.0.0.1",
+      subject: "customer",
+      service_code: "crm",
+      detected_at: new Date().toISOString(),
+    };
+    expect(() => AnomalyReportSchema.parse(valid)).not.toThrow();
+    // foreign vocabulary rejected at the boundary — never at the db layer
+    expect(() => AnomalyReportSchema.parse({ ...valid, anomaly_type: "INVENTED" })).toThrow();
+    expect(() => AnomalyReportSchema.parse({ ...valid, severity: "MEH" })).toThrow();
+    // detected_at must be a real ISO instant
+    expect(() => AnomalyReportSchema.parse({ ...valid, detected_at: "yesterday" })).toThrow();
+    // optional dimensions may be absent — detectors report what they know
+    const minimal = {
+      anomaly_type: "RATE_LIMIT_DEGRADED",
+      severity: "LOW",
+      evidence: {},
+      detected_at: new Date().toISOString(),
+    };
+    expect(() => AnomalyReportSchema.parse(minimal)).not.toThrow();
+  });
+
+  it("anomaly-report schema covers every ratified seed type", () => {
+    for (const t of ANOMALY_TYPES) {
+      expect(() =>
+        AnomalyReportSchema.parse({
+          anomaly_type: t,
+          severity: "HIGH",
+          evidence: {},
+          detected_at: new Date().toISOString(),
+        }),
+      ).not.toThrow();
     }
   });
 });

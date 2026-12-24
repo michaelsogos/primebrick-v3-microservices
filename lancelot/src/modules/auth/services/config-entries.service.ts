@@ -868,6 +868,9 @@ export class ConfigEntriesService extends DomainService<
       // SDK in-process holder (read by the factory chain on every request).
       const { refreshSecurityRateLimitConfig } = await import("../security-rate-limit-config.js");
       await refreshSecurityRateLimitConfig();
+      // Detection config rows (mass-export threshold, …) ride the same hook.
+      const { refreshSecurityDetectionConfig } = await import("../security-detection-config.js");
+      await refreshSecurityDetectionConfig();
     } catch (err) {
       logger.warn(
         "Failed to reload auth config cache after write. " +
