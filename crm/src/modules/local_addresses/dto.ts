@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { zBoundedInt, zPartialNoDefaults, ListQueryBaseSchema } from "../shared/validation.js";
+import { zBoundedInt, zBoundedNumber, zPartialNoDefaults, ListQueryBaseSchema } from "../shared/validation.js";
 import { LOCAL_ADDRESS_SORT_KEYS } from "./local_address.meta.js";
 
 export const LocalAddressListQuerySchema = ListQueryBaseSchema.extend({
@@ -19,8 +19,11 @@ const LocalAddressBaseSchema = z.object({
   province: z.string().min(1).optional(),
   /** ISO 3166-1 alpha-2. */
   country: z.string().length(2),
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
+  // Float domain — but a whole-number coordinate (lng 2) rides the ext-json
+  // wire as bigint and a plain z.number() rejects it. zBoundedNumber accepts
+  // both wire forms and normalizes DOWN to number, the domain type.
+  lat: zBoundedNumber(-90, 90).optional(),
+  lng: zBoundedNumber(-180, 180).optional(),
   poi_name: z.string().min(1).optional(),
 });
 
