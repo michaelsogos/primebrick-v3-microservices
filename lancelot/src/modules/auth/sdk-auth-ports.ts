@@ -31,7 +31,7 @@ import { getConfigEntriesService } from "./services/config-entries.service.js";
 // a static edge would close the cycle role.service → casdoor.service → config.ts.
 import { getCachePort } from "../../cache/cache-port-holder.js";
 import { field, Filter, Project } from "@primebrick/dal-pg";
-import {getDal} from "../../db/dal-gateway.js";
+import { DomainService } from "../../db/domain-service.js";
 import { ApiKeyEntity } from "./api_key_entity.js";
 
 // ─── Cache keys + TTLs (BE custom logic — not entity-level @Cached) ──────────
@@ -150,9 +150,22 @@ export class DomainRoleMappingPort implements RoleMappingPort {
  * class: callers compose `new CachingApiKeyPort(new DomainApiKeyPort(), cache)`
  * from the SDK (single cached implementation, platform-shared key).
  */
-export class DomainApiKeyPort implements ApiKeyPort {
+export class DomainApiKeyPort
+  extends DomainService<ApiKeyEntity & Record<string, unknown>>
+  implements ApiKeyPort
+{
+  constructor() {
+    super({
+      entity: ApiKeyEntity as never,
+      list: {
+        searchableKeys: ["name"],
+        filterableKeys: new Set(["name", "key_hash"]),
+      },
+    });
+  }
+
   async findByHash(hash: string): Promise<ApiKeyRecord | null> {
-    const row = await getDal().find<ApiKeyEntity, {
+    const row = await this.svc.find<{
       uuid: string;
       name: string;
       permissions: string[] | null;
@@ -160,7 +173,6 @@ export class DomainApiKeyPort implements ApiKeyPort {
       is_active: boolean | null;
       expires_at: Date | null;
     }>(
-      ApiKeyEntity,
       [
         Project.field(field(ApiKeyEntity, "uuid")),
         Project.field(field(ApiKeyEntity, "name")),

@@ -16,6 +16,16 @@
       "appliesTo": [
         "controllers/"
       ]
+    },
+    "raw-query": {
+      "allowPaths": [
+        "db/vault-custody-probe.ts"
+      ]
+    },
+    "getPool": {
+      "allowPaths": [
+        "db/vault-custody-probe.ts"
+      ]
     }
   },
   "i18n_namespaces": [
