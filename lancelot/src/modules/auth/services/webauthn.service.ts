@@ -1313,7 +1313,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     return {
       access_token: data.access_token,
       refresh_token: data.refresh_token,
-      expires_in: data.expires_in,
+      expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
     };
   }
 
@@ -1380,7 +1380,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     return {
       access_token: data.access_token,
       refresh_token: data.refresh_token,
-      expires_in: data.expires_in,
+      expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
     };
   }
 
