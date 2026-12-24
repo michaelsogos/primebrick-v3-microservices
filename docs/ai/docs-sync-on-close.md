@@ -53,11 +53,13 @@ Also check whether the shared pages exist:
 
 If any shared page is missing, it will be created in Step 5a.
 
-**API reference is NOT handled here.** The OpenAPI specs for each microservice
-are extracted by the docs repo's `fetch-openapi.mjs` script at build time,
-which scans the shallow-cloned repos for `openapi-route.ts` files and writes
-them to `apis/<service>.json` for Zudoku's interactive API Catalog. This rule
-only handles the prose guide pages.
+**API reference is NOT handled here.** Each brick commits its OpenAPI spec
+as `<brick>/docs/openapi.json`, emitted by SDK `emitServiceDocs({ spec })`
+from the same `handler.spec` served at runtime (drift-checked). The docs
+repo's `fetch-openapi.mjs` steals that artifact from the shallow clone into
+`apis/<brick>.json` for Zudoku's interactive API Catalog, and fails the
+build when an artifact is missing. This rule only handles the prose guide
+pages; keeping `docs/openapi.json` fresh is the emit/drift mechanism's job.
 
 ### 2. Check the diff (correct base per branch type)
 Run the appropriate diff command from the table above with `--stat` first:
