@@ -131,7 +131,7 @@ export const filesActionRoutes: RpcRoute[] = [
     entity_op: {
       entity: "file",
       op: "new_folder",
-      cta: { translation_key: "avalon.files.new_folder", icon: "folder-plus", placement: "bulk" },
+      cta: { translation_key: "avalon.files.new_folder", icon: "folder-plus", placement: "entity" },
     },
     openapi: {
       summary: "Create an empty folder",
