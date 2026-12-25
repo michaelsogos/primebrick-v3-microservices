@@ -28,5 +28,20 @@ custody** (plan `arch-security-detection-alerting-breach-response`):
   `streamEntityExport` chokepoint in the SDK; threshold (default 250 rows)
   is config-governed, never a row cap: exports never truncate.
 
-At birth the brick ships the standard service surface only; domain entities
-land with the detection increments, each under its own end-user spec.
+## Live surface (post-birth increments)
+
+- **`security_anomaly` entity** — the anomaly store: closed typed taxonomy
+  (`MASS_EXPORT`, `CREDENTIAL_SPRAYING`, `BRUTEFORCE_DISTRIBUTED`,
+  `SCRAPING_CADENCE`, `RATE_LIMIT_DEGRADED` — extension by addition, never
+  redesign), dimensional evidence (counts, windows, sample event uuids —
+  never PII beyond dimensions), human-facing columns `actor`/`ip`/`subject`.
+- **Machine-door `bedivere.anomaly.report`** — durable NATS intake, zod-validated.
+  Detectors publish fire-and-forget; bedivere may be asleep and loses nothing.
+  **Intake dedup**: the same `anomaly_type + ip + actor + subject` within the
+  cooldown window (`security_anomaly_dedup_minutes` SharedConfig, default 60)
+  is absorbed — one attack produces one anomaly row, never twenty. The subject
+  dimension is part of the key so that distributed brute force against two
+  different victims never collapses into one row.
+- **Writers today**: the SDK mass-export chokepoint (`streamEntityExport`, any
+  service exporting entities) and lancelot's `security_detection` batch job —
+  see the lancelot dev-guide for the detector side.

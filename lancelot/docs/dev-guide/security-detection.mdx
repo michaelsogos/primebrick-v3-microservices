@@ -1,0 +1,69 @@
+---
+title: Security detection batch job
+description: The lancelot.security_detection system job — how credential spraying and distributed brute force are detected over auth_events, what governs the thresholds, and how the pipeline is shaped end to end.
+---
+
+# Security detection batch job
+
+`lancelot.security_detection` is the platform's batch detector over the
+sign-in journal. It lives in lancelot because **`auth_events` lives in the
+`public` schema that lancelot owns** — the detector stays where the data is
+(same doctrine as the SDK mass-export chokepoint); bedivere is the anomaly
+*store*, never a cross-schema reader.
+
+## Architecture shape
+
+- **Callable + trigger** — mounted like the `partition-maintenance` precedent:
+  durable callable (`makeNatsRoutes`, `serviceLaneVerify`, parameterless
+  payload), trigger materialized by `declareSystemJobs` with seed schedule
+  `@every 5m`. Code owns target/run_as/payload; the operator owns the schedule.
+  Changing the schedule through the job_trigger entity CRUD re-arms the engine
+  via the standard `publishTriggerChanged` path — no restart.
+- **One sweep, two detectors** — each run reads the failed-login signals of
+  the trailing window once (`AuthEventsService` DSL, projection
+  ip/attempted_username/event_at only) and evaluates both aggregations in
+  memory (`evaluateDetections` — pure, unit-tested):
+  - `CREDENTIAL_SPRAYING` — one `ip_address` failing against **N distinct
+    `attempted_username`** in the window (default N=5, window 15m)
+  - `BRUTEFORCE_DISTRIBUTED` — one `attempted_username` failing from **N
+    distinct `ip_address`** in the window (default N=5, window 15m)
+- **Never-blocks doctrine** — detection is observability. Nothing in the sweep
+  touches the authentication path: no lockout, no ban, no interference. The
+  response is the anomaly record; the reaction is human.
+
+## Configuration (SharedConfig, hot-reloaded, read fresh every sweep)
+
+| key | default | meaning |
+|---|---|---|
+| `security_spraying_distinct_users_threshold` | 5 | distinct usernames from one ip that constitute spraying |
+| `security_spraying_window_minutes` | 15 | trailing window for the spraying aggregation |
+| `security_bruteforce_distinct_ips_threshold` | 5 | distinct ips against one username that constitute distributed brute force |
+| `security_bruteforce_window_minutes` | 15 | trailing window for the bruteforce aggregation |
+| `security_anomaly_dedup_minutes` | 60 | intake cooldown in bedivere (same type+ip+actor+subject absorbed) |
+
+Config is re-read from the database at **every sweep** — never trusted from
+the in-memory holder alone (the `config.changed` wipe debt is ledgered in the
+parent plan).
+
+## Reporting
+
+Each finding is published fire-and-forget to `bedivere.anomaly.report` with
+severity HIGH (active attack patterns) and dimensional evidence:
+`distinct_count`, `threshold`, `window_minutes`, `window_start`, `window_end`,
+`sample_event_uuids` (max 5 — investigation pointers, never PII). The spraying
+finding carries the source `ip`; the bruteforce finding carries the victim
+username in `subject` (its `ip` is null by construction — the attack is
+distributed).
+
+The **bruteforce signal is mechanically capped** by the pre-existing auth
+rate limiter (5 attempts per username per 300s): the default threshold of 5
+is exactly the saturation of that budget — detection fires when an attack
+saturates the protection budget, which *is* the significant signal.
+
+## Database support
+
+`auth_events(ip_address, event_at)` index — patch `20270108090100`; the
+aggregation queries are windowed scans over it. Auth events are written by
+the authentication path with the trusted `x-forwarded-for` capture — in this
+platform the gateway is the trusted proxy, so the source ip in the journal is
+the real client ip.

@@ -5,6 +5,7 @@
     "modules",
     "security-and-mfa",
     "data-protection",
+    "threat-detection",
     "key-custody",
     "generated/users",
     "generated/users-create",

@@ -1,0 +1,135 @@
+---
+title: Threat detection and security alarms
+description: How Primebrick continuously watches for mass data extraction and credential attacks, what a security alarm means, and what to do when one arrives — in plain terms, for the people who operate the platform.
+---
+
+# Threat detection and security alarms
+
+Most data breaches are not sophisticated. In a well-known Italian retail
+case, attackers spent two to three days automatically downloading customer
+loyalty records through an integration service that was exposed and lightly
+protected — names, birth dates, loyalty card numbers — and **nobody noticed
+anything for days**, because nothing was watching. The technique was, in
+the words of the investigators, anything but sophisticated. It worked
+because no alarm existed.
+
+Primebrick is built so that this cannot happen silently here. The platform
+**continuously watches itself**: it measures how much data leaves the
+system and how sign-in attempts behave, and it raises a security alarm the
+moment something crosses the line — while legitimate work continues
+undisturbed.
+
+## What is being watched
+
+Three detection mechanisms are active today, around the clock:
+
+**Mass data extraction.** Exporting data is a legitimate, everyday action —
+reports, backups, integrations. But when a single export grows beyond a
+threshold your organization controls (250 rows by default), the platform
+treats it as a potential mass-exfiltration and raises an alarm. The export
+itself **is never blocked or truncated**: the file always arrives complete.
+Detection is observability, never interference — the alarm exists so that a
+human can judge, because only a human can tell a legitimate year-end export
+from a theft in progress.
+
+**Password spraying.** One attacker machine trying a few passwords against
+*many different accounts* — the classic low-and-slow break-in attempt.
+Every few minutes the platform re-reads its own sign-in journal; when a
+single network address has failed against too many distinct usernames
+within a short window (5 distinct accounts in 15 minutes by default), an
+alarm is raised.
+
+**Distributed brute force.** The mirror image: *many machines* attacking
+*one single account* — a botnet trying to crack one specific user. When
+one username is targeted from too many distinct network addresses in the
+window (5 distinct addresses in 15 minutes by default), an alarm is raised.
+
+Sign-in attempts are never blocked by this detection either — existing
+rate limits already slow attackers down; the detection layer adds the
+*visibility* that turns raw journal entries into a signal a person can act
+on.
+
+## What an alarm looks like
+
+Each alarm is a **security anomaly record** with everything needed to
+respond, and nothing more:
+
+- **what** — the kind of attack detected (mass export, spraying, distributed brute force)
+- **who/where** — the account or network address involved, as applicable
+- **the scale** — exactly how many rows were exported, or how many distinct accounts/addresses were hit, and over what time window
+- **pointers to the evidence** — references to the underlying sign-in events, so an investigator can verify the alarm against the raw facts in seconds
+
+Anomaly records deliberately contain **counts and identifiers, not
+personal data** — an investigator never needs the exported content itself
+to judge the alarm.
+
+Repeated detection of the *same ongoing attack* does not flood you: within
+a cooldown window (60 minutes by default) duplicates are absorbed, so one
+attack produces one alarm — not twenty copies of it.
+
+<Mermaid chart={`flowchart LR
+    A[User exports data / attacker probes sign-ins] --> B[Platform measures the behavior]
+    B --> C{Crosses threshold?}
+    C -- no --> D[Nothing happens — work continues]
+    C -- yes --> E[Security anomaly recorded with dimensions]
+    E --> F[Operators notified]
+    F --> G[Human judgment: legitimate or incident]
+`} />
+
+## What to do when an alarm arrives
+
+An alarm is a **question**, not a verdict. The typical response:
+
+1. **Read the dimensions** — who, from where, how much, when. Often the
+   answer is immediate: the finance department's scheduled year-end export
+   is not an attack.
+2. **Verify against the evidence** — the referenced events let you confirm
+   what actually happened in seconds.
+3. **If it is not explainable** — treat it as an incident: suspend the
+   affected account or key, rotate what may be compromised, and assess
+   whether personal data actually left the system. That assessment is what
+   determines your legal notification duties (see below).
+
+The thresholds are yours to tune: your administrator can adjust the
+export-size threshold, the distinct-account/address counts, the time
+windows and the alarm cooldown in the platform configuration — per
+installation, because a small clinic and a large retailer legitimately
+have different normal.
+
+## Why this matters legally
+
+Detection is not optional decoration — for most organizations it is part
+of what the law expects:
+
+- **GDPR (EU)** — Article 32 requires security measures appropriate to the
+  risk, including the ability to test and evaluate their effectiveness;
+  Article 33 gives you **72 hours** to notify the authority after a
+  personal data breach. Both duties presuppose that you can *detect* a
+  breach in the first place: you cannot notify what you never saw.
+  *(Source: platform GDPR readiness analysis.)*
+- **GLBA (US financial)** — the Safeguards Rule explicitly requires logging
+  and monitoring to detect unauthorized access to customer information
+  (§314.4(c)(8)). These detectors are exactly that mechanism.
+  *(Source: platform GLBA readiness analysis.)*
+- **HIPAA (US healthcare)** — the Security Rule requires ongoing risk
+  analysis and risk management (§164.308): knowing *whether and how* your
+  data is being attacked is the operational core of both.
+  *(Source: platform HIPAA readiness analysis.)*
+- **CCPA/CPRA (California)** — the "reasonable security" duty carries a
+  private right of action of $100–750 *per consumer per incident* after a
+  breach. Demonstrable detection is part of what makes security
+  "reasonable" in practice. *(Source: platform CCPA readiness analysis.)*
+
+## The honest state of things
+
+This page tells the truth about what exists today — no more, no less:
+
+- **Active now**: mass-export detection, password-spraying detection,
+  distributed brute-force detection, anomaly records with dimensions,
+  duplicate absorption, tunable thresholds.
+- **Not yet built**: the guided breach-response workflow (the step-by-step
+  path from *incident* to *authority notification within 72 hours*), the
+  export of alarms to external security-analysis systems (SIEM) in
+  standard format, and detection of slow *scraping* patterns in list
+  reading. These are planned — ask your administrator or integrator about
+  their status before relying on them.
