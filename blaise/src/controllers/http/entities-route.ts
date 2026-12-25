@@ -66,8 +66,12 @@ export const blaiseEntityDecls: EntityRouteDecl[] = [
     service: new GenerationRequestsService() as unknown as EntityServiceLike,
     meta: generationRequestMeta,
     schemas: { createBody: entityBody, updateBody: entityBody },
+    // Machine queue, never user surface (ratifica 2026-12-24): the user's
+    // processing view IS the staged generation_log — the request rows are the
+    // brick's internal work queue and read admin-only. The nav leaf disappears
+    // for users by permission construction.
     permissions: {
-      meta: readPerms, list: readPerms, get: readPerms,
+      meta: writePerms, list: writePerms, get: writePerms,
       create: writePerms, update: writePerms,
       delete: writePerms, restore: writePerms, audit: writePerms,
       bulkDelete: writePerms, bulkRestore: writePerms, bulkUpdate: writePerms,

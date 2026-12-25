@@ -30,6 +30,7 @@ import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } 
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import type { AvalonFileClient } from "./avalon-file-client.js";
 import type { DeliveryNotifier } from "./delivery-notifier.js";
+import type { RegistryFederationAssembler } from "./registry-federation-assembler.js";
 
 const MACHINE_ACTOR = "system:blaise";
 const MAX_ATTEMPTS = 5;
@@ -38,7 +39,7 @@ const SWEEP_BATCH = 5;
 export class GenerationWorkerService extends DomainService<GenerationRequestEntity & Record<string, unknown>> {
   private readonly compiler = NodeCompiler.create();
 
-  constructor(private readonly files: AvalonFileClient, private readonly notifier?: DeliveryNotifier) {
+  constructor(private readonly files: AvalonFileClient, private readonly notifier?: DeliveryNotifier, private readonly federationAssembler?: RegistryFederationAssembler) {
     super({
       entity: GenerationRequestEntity,
       actor: entityActor,
@@ -67,6 +68,17 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         attempts: 0,
       } as never);
       const uuid = (row as { uuid: string }).uuid;
+      // The user-visible log row is born WITH the request (ratifica 2026-12-24:
+      // "sono lo stesso log a stati" — in-flight work is visible the moment it
+      // is accepted, never a silent gap until completion). ONE row per
+      // generation, updated in place through the real transitions; file_path
+      // stays NULL until delivery because no file honestly exists yet.
+      await this.svcFor(GenerationLogEntity as never).create({
+        request_uuid: uuid,
+        template_uuid: template.uuid,
+        owner_user_uuid: requesterUserUuid,
+        status: "queued",
+      } as never);
       setImmediate(() => {
         void this.sweep().catch((error) => logger.warn(`sweep kick failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
       });
@@ -99,22 +111,51 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
     // returned — the row is never written blind.
     const claimed = (await this.svc.update(row.uuid, { version: BigInt(row.version), status: "taken", taken_at: new Date(), attempts: row.attempts + 1 } as never)) as { version: number | bigint };
     const chainVersion = (): { version: bigint } => ({ version: BigInt(claimed.version) });
+    // The single staged log row for this generation — born at accept, found
+    // by request correlation. The update chain observes optimistic locking
+    // exactly like the request row: every write chains the version the
+    // PREVIOUS write returned.
+    const logRow = (await this.svcFor(GenerationLogEntity as never).find<{ uuid: string; version: number | bigint }>(
+      [Project.field(field(GenerationLogEntity, "uuid")), Project.field(field(GenerationLogEntity, "version"))],
+      { filters: [Filter.fieldValue(field(GenerationLogEntity, "request_uuid"), "=", row.uuid)], throwIfNotFound: false },
+    )) as { uuid: string; version: number | bigint } | null;
+    let logVersion = logRow ? BigInt(logRow.version) : null;
+    const updateLog = async (body: Record<string, unknown>): Promise<void> => {
+      if (!logRow || logVersion === null) return;
+      const updated = (await this.svcFor(GenerationLogEntity as never).update(logRow.uuid, { version: logVersion, ...body } as never)) as { version: number | bigint };
+      logVersion = BigInt(updated.version);
+    };
+    await updateLog({ status: "taken" });
     try {
       if (!row.template_uuid) throw new Error("generation request carries no template_uuid");
-      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string; source_object_uuid?: string; source_sha256?: string; code: string }>(
+      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string; source_object_uuid?: string; source_sha256?: string; code: string; assembly?: string }>(
         [
           Project.field(field(DocumentTemplateEntity, "uuid")),
           Project.field(field(DocumentTemplateEntity, "source_object_uuid")),
           Project.field(field(DocumentTemplateEntity, "source_sha256")),
           Project.field(field(DocumentTemplateEntity, "code")),
+          Project.field(field(DocumentTemplateEntity, "assembly")),
         ],
         { filters: [Filter.fieldValue(field(DocumentTemplateEntity, "uuid"), "=", row.template_uuid)], throwIfNotFound: false },
       );
       if (!template?.source_object_uuid) throw new Error(`template ${row.template_uuid} carries no deposited source`);
       const sourceBytes = await this.files.downloadBytes(template.source_object_uuid);
       const source = sourceBytes.toString("utf8");
+      await updateLog({ status: "rendering" });
+      // Federation hook (P5 — the template decides, the brick assembles):
+      // a template carrying an `assembly` key consumes platform truth the
+      // CALLER can never supply — the fleet self-declared census, shaped by
+      // the brick-internal assembler of that name. The vocabulary is closed:
+      // unknown keys fail the generation loudly, never silently skip.
+      let federationInput = "null";
+      if (template.assembly) {
+        if (template.assembly !== "registry-federation" || !this.federationAssembler) {
+          throw new Error(`unknown assembler vocabulary key: ${template.assembly}`);
+        }
+        federationInput = extJsonStringify(await this.federationAssembler.assemble());
+      }
       const pdf = this.compiler.pdf(
-        { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}) } },
+        { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}), federation: federationInput } },
         { pdfStandard: PdfStandard.A_2b },
       );
       const pdfBytes = Buffer.from(pdf);
@@ -131,10 +172,13 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       let deliveryChannel: string;
       let deliveryState: string;
       let deliveredFileName: string | null = null;
+      let deliveredKey: string | null = null;
+      await updateLog({ status: "delivering" });
       if (row.requester_user_uuid) {
         const day = new Date().toISOString().slice(0, 10);
         deliveredFileName = `${template.code}-${day}.pdf`;
-        uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, `Downloads/${deliveredFileName}`, pdfBytes, "application/pdf");
+        deliveredKey = `Downloads/${deliveredFileName}`;
+        uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, deliveredKey, pdfBytes, "application/pdf");
         deliveryChannel = "user-drive";
         deliveryState = "delivered";
       } else {
@@ -143,19 +187,20 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         deliveryState = "staged";
       }
       const duration = Date.now() - started;
-      await this.svcFor(GenerationLogEntity as never).create({
-        request_uuid: row.uuid,
-        template_uuid: row.template_uuid,
-        // The sha of the bytes ACTUALLY rendered — never the boot-time row
-        // sha: after an avalon edit the two diverge by design, and the audit
-        // chain must witness which source produced THIS document.
+      // Completion truth lands on the SAME staged row — the sha of the bytes
+      // ACTUALLY rendered (never the boot-time row sha: after an avalon edit
+      // the two diverge by design), the object identity, the explorer path
+      // the user clicks through.
+      await updateLog({
+        status: "done",
         template_sha256: createHash("sha256").update(sourceBytes).digest("hex"),
         output_object_uuid: uploaded.object_uuid,
         delivery_channel: deliveryChannel,
         delivery_state: deliveryState,
+        file_path: deliveredKey,
         bytes: BigInt(pdfBytes.length),
         duration_ms: duration,
-      } as never);
+      });
       await this.svc.update(row.uuid, { ...chainVersion(), status: "done", finished_at: new Date() } as never);
       // R.1 notification chain — after the delivery truth is durable. Fire-and-
       // forget inside the notifier: herald owns the pipeline, a publish failure
@@ -181,13 +226,15 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         status: terminal ? "failed" : "queued",
         error: message.slice(0, 500),
       } as never);
-      await this.svcFor(GenerationLogEntity as never).create({
-        request_uuid: row.uuid,
-        template_uuid: row.template_uuid,
+      // Failure truth on the SAME staged row: terminal → failed; a requeued
+      // attempt honestly reads queued again (the user sees the retry as the
+      // work going back to the queue, never as a duplicated log line).
+      await updateLog({
+        status: terminal ? "failed" : "queued",
         delivery_state: "error",
         duration_ms: Date.now() - started,
         error: message.slice(0, 1000),
-      } as never);
+      });
       if (!terminal) {
         logger.debug(`generation ${row.uuid} requeued (attempt ${attempts}/${MAX_ATTEMPTS}): ${message}`, { tags: ["generation-worker"] });
       }
