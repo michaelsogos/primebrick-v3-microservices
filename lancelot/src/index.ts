@@ -39,6 +39,7 @@ import { authCredentialedRoutes } from "./controllers/http/auth/auth-credentiale
 import { oauthPublicRoutes } from "./controllers/http/mcp/oauth-public.routes.js";
 import { refreshSecurityRateLimitConfig, getSecurityRateLimitShared } from "./modules/auth/security-rate-limit-config.js";
 import { refreshSecurityDetectionConfig, getSecurityDetectionShared } from "./modules/auth/security-detection-config.js";
+import { mountSecurityDetectionJob } from "./modules/auth/security-detection-job.js";
 import { collaborationRoutes } from "./controllers/http/collaboration.routes.js";
 import { readBackendVersion } from "./modules/system/health.service.js";
 import { shutdownTelemetry, flushLogsSync, mountPartitionMaintenanceJob, mountSequenceReviveJob, snapshotCallables } from "@primebrick/sdk";
@@ -407,6 +408,10 @@ async function startServiceLifecycle(): Promise<void> {
     // @Retention); currentServiceCode resolves `api` from package name.
     const partitionJob = makePartitionMaintenanceJob(ENTITY_REGISTRY);
     if (partitionJob.needed) await mountPartitionMaintenanceJob(partitionJob);
+    // Auth-events security sweep (spraying / distributed bruteforce) — same
+    // SDK system-job shape: durable callable here, trigger materialized on
+    // chancellor; lancelot executes because auth_events lives in public.
+    await mountSecurityDetectionJob();
     // Sequence-revive twin — the api schema owns the builtin sequences
     // table; JH coordinates the schedule, the api service hosts the
     // executor (the algorithm lives once in dal-pg).

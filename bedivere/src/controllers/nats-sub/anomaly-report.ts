@@ -1,4 +1,6 @@
-import { makeNatsRoutes, serviceLaneVerify, logger, runWithSession } from "@primebrick/sdk";
+import { makeNatsRoutes, serviceLaneVerify, logger, runWithSession, getSharedConfig } from "@primebrick/sdk";
+import { field, Filter } from "@primebrick/dal-pg";
+import { SecurityAnomalyEntity } from "../../domain/entities/security_anomaly_entity.js";
 import { z } from "zod";
 import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../../domain/entities/security_anomaly_entity.js";
 import { SecurityAnomaliesService } from "../../modules/security/security-anomalies.service.js";
@@ -53,6 +55,45 @@ export const AnomalyReportSchema = z.object({
 export const ANOMALY_REPORT_PAYLOAD_SCHEMA = z.toJSONSchema(AnomalyReportSchema);
 export type AnomalyReportRequest = z.infer<typeof AnomalyReportSchema>;
 
+/** Null-safe equality filter — SQL `= null` never matches, the DSL `IS`
+ *  operator compiles the correct `IS NULL`. Dedup dimensions are nullable
+ *  by contract (spraying carries no actor/subject, distributed bruteforce
+ *  carries no single ip). */
+function nullSafeEq(key: "ip" | "actor" | "subject", value: string | null) {
+  return value === null
+    ? Filter.fieldValue(field(SecurityAnomalyEntity, key as never), "IS", null)
+    : Filter.fieldValue(field(SecurityAnomalyEntity, key as never), "=", value);
+}
+
+/** Dedup cooldown minutes from the SharedConfig plane — ext-json boundary
+ *  doctrine: integers cross the fabric as bigint, convert with Number()
+ *  at the boundary. Missing/invalid rows yield the ratified default 60.
+ *  Exported for the wiring tests — the handler consumes it directly. */
+export function resolveDedupMinutes(): number {
+  const raw = getSharedConfig().security_anomaly_dedup_minutes;
+  const value = typeof raw === "bigint" ? Number(raw) : raw;
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) return value;
+  return 60;
+}
+
+/** The dedup lookup key — exported for the wiring tests. (anomaly_type,
+ *  ip, actor, subject) exact-match within the cooldown window: the
+ *  `subject` member is the strengthening ledgered in the plan — without
+ *  it two attacks on two DIFFERENT targeted accounts would collapse
+ *  into one row (a detection hole, not noise suppression). */
+export function buildDedupFilters(
+  report: { anomaly_type: string; ip?: string | null; actor?: string | null; subject?: string | null },
+  since: Date,
+) {
+  return [
+    Filter.fieldValue(field(SecurityAnomalyEntity, "anomaly_type" as never), "=", report.anomaly_type),
+    nullSafeEq("ip", report.ip ?? null),
+    nullSafeEq("actor", report.actor ?? null),
+    nullSafeEq("subject", report.subject ?? null),
+    Filter.fieldValue(field(SecurityAnomalyEntity, "created_at" as never), ">=", since),
+  ];
+}
+
 export async function subscribeToAnomalyReports(
   service: SecurityAnomaliesService = new SecurityAnomaliesService(),
 ): Promise<void> {
@@ -79,6 +120,28 @@ export async function subscribeToAnomalyReports(
           // row's own `actor` column keeps the human dimension instead.
           const detectingActor = `system:${request.service_code ?? "unknown"}`;
           return await runWithSession(actorSession(detectingActor), async () => {
+            // Dedup anti-noise LATO INTAKE (ratified design, task 15): batch
+            // detectors re-fire the same attack on every overlapping sweep —
+            // the same (anomaly_type, ip, actor, subject) within the cooldown
+            // is ONE anomaly, never a cascade. The key carries `subject` —
+            // strengthening ledgered in the plan: without it two attacks on
+            // two DIFFERENT targeted accounts would collapse into one row,
+            // which is a detection hole, not noise suppression. Cooldown
+            // tuning: `security_anomaly_dedup_minutes` shared config (seeded
+            // fleet-wide by lancelot); missing/invalid rows fall back to the
+            // ratified default 60 — noise suppression is never a security
+            // gate, so the design default applies rather than fail-open.
+            const dedupMinutes = resolveDedupMinutes();
+            const since = new Date(Date.now() - dedupMinutes * 60_000);
+            const duplicate = await service.exists({
+              filters: buildDedupFilters(request, since),
+            });
+            if (duplicate) {
+              logger.info(`Anomaly report deduplicated within cooldown: ${request.anomaly_type}`, {
+                tags: ["nats-sub"],
+              });
+              return { uuid: null, deduplicated: true };
+            }
             const created = await service.create({
               anomaly_type: request.anomaly_type,
               severity: request.severity,

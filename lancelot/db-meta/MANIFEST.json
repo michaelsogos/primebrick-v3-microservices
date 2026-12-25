@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-24T16:12:03.941Z",
+  "issued_at": "2026-12-25T20:36:26.480Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -127,7 +127,10 @@
     "20270104130000_i18n_kms_custody": "0846617ca97fe52b43a95151e7dc0bdbb0e633bbcdbb12cc4eda664e2f9da5af",
     "20270104130000_vault_birth_purification": "532652dee4a9364a3a3453ece8b6c9601b7207cd8e00738255cbb87d14a98f7e",
     "20270107100000_batch_c_cerebellum_i18n_completion": "20e4389d68881c6bb53842dcb4c6579a7829c2d9cab620309c367e51e9fd8aa0",
-    "20270107150000_security_mass_export_config": "f9ca014c45e8dbfe5b113e8e3f2e3fc65bdbd0a8109b249d34467534c921078c"
+    "20270107150000_security_mass_export_config": "f9ca014c45e8dbfe5b113e8e3f2e3fc65bdbd0a8109b249d34467534c921078c",
+    "20270108090000_security_detection_config": "4b010808840aacfbd352cca42570ca7b5e622b6fc319d8edc73aad7feb0e1dbc",
+    "20270108090100_auth_events_ip_index": "1525d8969da32f9e60245e7eacd2f0552834a0983cb460a79f56378fe261b44a",
+    "20270108090200_security_detection_callable_i18n": "6450b8ec1430964e6a76e103bd14dc7446faeec62324bf5b6e212f9addd2fa8a"
   },
-  "signature": "VIe4nLiEX5RL5CD1l0UGXbLe2RzteJPM85tXsSLb5jytggKNDZgQmiHJXV+CwcvUNPhLDhfEi25zS9U3glqFDA=="
+  "signature": "3J3CddmXljy/vC0MtKzlQaqHuqzLly4Io5PDoxvUybZVys3WtIURI0ZphmtxD1cnYTwh/qmx8CsdysGU/sjmCw=="
 }

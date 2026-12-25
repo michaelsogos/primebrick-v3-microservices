@@ -26,10 +26,22 @@ import { getConfigEntriesService } from "./services/config-entries.service.js";
 
 export const SECURITY_DETECTION_KEYS = [
   "security_mass_export_threshold",
+  "security_spraying_distinct_users_threshold",
+  "security_spraying_window_minutes",
+  "security_bruteforce_distinct_ips_threshold",
+  "security_bruteforce_window_minutes",
+  "security_anomaly_dedup_minutes",
 ] as const;
 
 export interface SecurityDetectionRows {
   security_mass_export_threshold?: number;
+  security_spraying_distinct_users_threshold?: number;
+  security_spraying_window_minutes?: number;
+  security_bruteforce_distinct_ips_threshold?: number;
+  security_bruteforce_window_minutes?: number;
+  /** bedivere intake cooldown — seeded here (platform config is single-home),
+   *  consumed by the anomaly machine-door in bedivere via SharedConfig. */
+  security_anomaly_dedup_minutes?: number;
 }
 
 /** Last rows successfully read — served on config.get and kept in the SDK holder. */
@@ -46,7 +58,23 @@ async function readRowsFromDb(): Promise<SecurityDetectionRows> {
   const map = new Map<string, string | null>(rows.map((r) => [r.key, r.value]));
   return {
     security_mass_export_threshold: num(map.get("security_mass_export_threshold") ?? null),
+    security_spraying_distinct_users_threshold: num(map.get("security_spraying_distinct_users_threshold") ?? null),
+    security_spraying_window_minutes: num(map.get("security_spraying_window_minutes") ?? null),
+    security_bruteforce_distinct_ips_threshold: num(map.get("security_bruteforce_distinct_ips_threshold") ?? null),
+    security_bruteforce_window_minutes: num(map.get("security_bruteforce_window_minutes") ?? null),
+    security_anomaly_dedup_minutes: num(map.get("security_anomaly_dedup_minutes") ?? null),
   };
+}
+
+/**
+ * Fresh read straight from the DB — the batch detector sweep uses this
+ * (never the in-memory holder): the census-registered `config.changed`
+ * wipe debt means the holder can be empty exactly when a sweep fires.
+ * Throws on DB failure — the sweep caller treats a config read failure
+ * as sweep-aborting (visible in the job log, retried at the next fire).
+ */
+export async function readSecurityDetectionRowsFresh(): Promise<SecurityDetectionRows> {
+  return readRowsFromDb();
 }
 
 /**
