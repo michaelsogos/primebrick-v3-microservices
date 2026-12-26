@@ -1,7 +1,7 @@
 {
  "version": 1,
  "key_id": "dev-python-bricks",
- "issued_at": "2026-12-23T13:57:04.474430Z",
+ "issued_at": "2026-12-26T09:27:04.555864Z",
  "patches": {
   "20261215000000_boilerplate_infra": "a4c04c176728032bdae8ae57bd4248423886871105b725dbf974563488dd3f24",
   "20261215000001_create_boilerplate_config_entries_boilerplate_test_items": "1575cd7b8b20b2fe0ce176556ec97cd78f49c1a786725f08c9bc29fac85ff573",
@@ -12,7 +12,8 @@
   "20261223000000_fle_secured_test_items": "0fdc214acaa2b81bb6e8d422a559f8e962e3a5d793a071bf359be36df72b18c2",
   "20261223010000_fle_hot_secret_code": "fb0eff97916f04ef8be242d102e91255390288468c597026c3db63e8baf7946d",
   "20261230000000_reasons_test_items": "e89bbc44e76ad96b6af3c5dc1afdb70c0e464008278680a9fdb758df3deca4a1",
-  "20261231000000_reasons_companions_dict_shape": "4d946d5d49ff136ed2da0997cfc4244a7841ca3f5dfa1f0d62b9a9ee5a622da3"
+  "20261231000000_reasons_companions_dict_shape": "4d946d5d49ff136ed2da0997cfc4244a7841ca3f5dfa1f0d62b9a9ee5a622da3",
+  "20261231010000_wmode_test_items": "5f2db396ae251dc92412a0db16b6eac9e1bc8ac9ce926a1f0772ed040ed3a42c"
  },
- "signature": "LQbnSM28zVGgEgqMReKAsAIIQnc3NXq/hCzC+/S7DYJ9pKWC9KtS+W/S08dxfcSG4n9B7Ke81NxElUMM+cWABQ=="
+ "signature": "fnOcUa7txAZ+Ny2XsZryVgujhNuT1OKcqggLl3gjb/r5tO9J5dM5r8hi/wUCX1OMsWJ+08xlKTaQafTPQNhfBQ=="
 }
