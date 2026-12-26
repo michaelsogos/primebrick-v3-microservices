@@ -1,10 +1,10 @@
 ---
 title: Published assets
-description: List, search and manage all published assets.
+description: List, search and manage all public assets.
 entity: public_asset
 ---
 
-List, search and manage all published assets.
+List, search and manage all public assets.
 
 Each row shows the Asset, the Public address, the Status, the Published, the Withdrawn.
 
@@ -12,34 +12,34 @@ The page is visible with the `access.avalon.public_assets` grant.
 
 ## Pages routes
 
-- `/avalon/public_assets` — List, search and manage all published assets. *(this page)*
+- `/avalon/public_assets` — List, search and manage all public assets. *(this page)*
 - `/avalon/public_assets/create` — Create a new public asset.
 - `/avalon/public_assets/{uuid}` — View and edit an existing public asset.
 
 ## What you can do here
 
-### How to create a new published asset
+### How to create a new public asset
 1. Click **New** in the toolbar.
 2. Fill in the form — required: **object uuid**, **object version uuid**, **Asset**, **Public address**, **sha256**, **Status**.
-3. Click **Save** — the new published asset is created.
+3. Click **Save** — the new public asset is created.
 
-### How to edit a published asset
-1. Open the row actions menu on the published asset and click **Edit**.
+### How to edit a public asset
+1. Open the row actions menu on the public asset and click **Edit**.
 2. Update the fields — required: **object uuid**, **object version uuid**, **Asset**, **Public address**, **sha256**, **Status**.
-3. Click **Save** — the changes to the published asset are saved.
+3. Click **Save** — the changes to the public asset are saved.
 
-### How to delete a published asset
-1. Open the row actions menu on the published asset and click **Delete**.
-2. Confirm the deletion in the dialog — the published asset is soft-deleted and can be restored.
+### How to delete a public asset
+1. Open the row actions menu on the public asset and click **Delete**.
+2. Confirm the deletion in the dialog — the public asset is soft-deleted and can be restored.
 
-### How to restore a deleted published asset
+### How to restore a deleted public asset
 1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
-2. Open the row actions menu on the published asset and click **Restore**.
-3. Confirm in the dialog — the published asset is active again.
+2. Open the row actions menu on the public asset and click **Restore**.
+3. Confirm in the dialog — the public asset is active again.
 
-### How to view the change history of a published asset
-1. Open the row actions menu on the published asset and click **Audit history**.
-2. The version history of the published asset will appear on the right sheet panel.
+### How to view the change history of a public asset
+1. Open the row actions menu on the public asset and click **Audit history**.
+2. The version history of the public asset will appear on the right sheet panel.
 
 ## Columns
 
@@ -73,33 +73,33 @@ The page is visible with the `access.avalon.public_assets` grant.
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **create** | ENABLED | `avalon.public_asset.create.single` | Creates a new published asset | no |
-| **update** | ENABLED | `avalon.public_asset.update.single` | Opens the published asset for editing | no |
-| **delete** | ENABLED | `avalon.public_asset.delete.single` | Marks the published asset as deleted but keeps it so it can be restored | no |
-| **restore** | ENABLED | `avalon.public_asset.restore.single` | Brings a soft-deleted published asset back | no |
-| **purge** | DISABLED | — | Removes the published asset forever | no |
-| **audit history** | ENABLED | `avalon.public_asset.read.audit` | Shows the change history of the published asset | no |
+| **create** | ENABLED | `avalon.public_asset.create.single` | Creates a new public asset | no |
+| **update** | ENABLED | `avalon.public_asset.update.single` | Opens the public asset for editing | no |
+| **delete** | ENABLED | `avalon.public_asset.delete.single` | Marks the public asset as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `avalon.public_asset.restore.single` | Brings a soft-deleted public asset back | no |
+| **purge** | DISABLED | — | Removes the public asset forever | no |
+| **audit history** | ENABLED | `avalon.public_asset.read.audit` | Shows the change history of the public asset | no |
 
-- Creating a new published asset is available on this page — the create action opens the create form in the same tab and it requires the `avalon.public_asset.create.single` permission.
-- Editing a published asset is available on this page — the row action opens the record in the same tab and it requires the `avalon.public_asset.update.single` permission.
-- Soft-deleting a published asset is available on this page — marks the published asset as deleted but keeps it so it can be restored and it requires the `avalon.public_asset.delete.single` permission.
-- Restoring a soft-deleted published asset is available on this page — brings a soft-deleted published asset back and it requires the `avalon.public_asset.restore.single` permission.
-- Permanently deleting a published asset is not available on this page — no permission is declared for it on published assets.
-- Viewing the change history of a published asset is available on this page — every published asset keeps a full version history and it requires the `avalon.public_asset.read.audit` permission.
+- Creating a new public asset is available on this page — the create action opens the create form in the same tab and it requires the `avalon.public_asset.create.single` permission.
+- Editing a public asset is available on this page — the row action opens the record in the same tab and it requires the `avalon.public_asset.update.single` permission.
+- Soft-deleting a public asset is available on this page — marks the public asset as deleted but keeps it so it can be restored and it requires the `avalon.public_asset.delete.single` permission.
+- Restoring a soft-deleted public asset is available on this page — brings a soft-deleted public asset back and it requires the `avalon.public_asset.restore.single` permission.
+- Permanently deleting a public asset is not available on this page — no permission is declared for it on public assets.
+- Viewing the change history of a public asset is available on this page — every public asset keeps a full version history and it requires the `avalon.public_asset.read.audit` permission.
 
 ### Bulk actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **delete** | ENABLED | `avalon.public_asset.delete.bulk` | Marks the selected published assets as deleted | no |
-| **restore** | ENABLED | `avalon.public_asset.restore.bulk` | Restores the selected published assets | no |
-| **duplicate** | DISABLED | — | Duplicates the selected published assets | no |
+| **delete** | ENABLED | `avalon.public_asset.delete.bulk` | Marks the selected public assets as deleted | no |
+| **restore** | ENABLED | `avalon.public_asset.restore.bulk` | Restores the selected public assets | no |
+| **duplicate** | DISABLED | — | Duplicates the selected public assets | no |
 | **export** | DISABLED | — | Exports the list | no |
 
-- Soft-deleting the selected published assets is available on this page — marks the selected published assets as deleted and it requires the `avalon.public_asset.delete.bulk` permission.
-- Restoring the selected published assets is available on this page — restores the selected published assets and it requires the `avalon.public_asset.restore.bulk` permission.
-- Duplicating the selected published assets is not available on this page — no permission is declared for it on published assets.
-- Exporting the list is not available on this page — no permission is declared for it on published assets.
+- Soft-deleting the selected public assets is available on this page — marks the selected public assets as deleted and it requires the `avalon.public_asset.delete.bulk` permission.
+- Restoring the selected public assets is available on this page — restores the selected public assets and it requires the `avalon.public_asset.restore.bulk` permission.
+- Duplicating the selected public assets is not available on this page — no permission is declared for it on public assets.
+- Exporting the list is not available on this page — no permission is declared for it on public assets.
 
 ## Doc references
 

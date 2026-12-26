@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha",
-  "issued_at": "2026-12-23T21:22:40.039Z",
+  "key_id": "dev-micha-3",
+  "issued_at": "2026-12-26T22:37:40.814Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -62,7 +62,9 @@
     "20270120103000_quota_retention_audit_remediation": "c501109c69f42e4cd1eee13a76eb7653a74b94a829b66a38757fc44a4683868c",
     "20270120110000_seed_share_translations": "5e54d414d76960ef62b9a6490f52129014ed30eb43a05e7284a6be6ccc842bce",
     "20270120120000_object_grants_grantee_team_vocabulary": "192d1a9218c0585313d5742c625e730a47113c6398042bf0058c9fc921e882ab",
-    "20270123090000_seed_file_entity_translations": "ef9215e7211c87543647e432c847c14c5f79c50c70d7330df12abf337aeb1796"
+    "20270123090000_seed_file_entity_translations": "ef9215e7211c87543647e432c847c14c5f79c50c70d7330df12abf337aeb1796",
+    "20270126090000_r72_multipart_browser_upload": "bb32ed56b6827ed864beaa144bfa96c83c0b6e3560bdcc100126280d89925925",
+    "20270126093000_r72_visibility_value_translations": "bd95e5f0617f85a65d0fb805eb6e25af4d262495aff713c1415fd889760a9e00"
   },
-  "signature": "MPADP/UQtS6Vzt510iNDyTgaH9S58vawK1HKPI0hv7b92Skn3gb/j5qcAyHa8BZpH9kuqFx2D+I5TzYCmGs+DA=="
+  "signature": "/vypT2luLLCR56xtCcQm8Z2WRkfzfoSbPp82smNsgXWkFjhHU7uGvXCR8qBqQQ1zH1VdmjdmutR3qnRjwCYpAw=="
 }

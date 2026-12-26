@@ -33,6 +33,19 @@ const uploadInitSchema = z.object({
   object_uuid: z.string().uuid().optional(),
 });
 const objectUuidSchema = z.object({ object_uuid: z.string().uuid() });
+const uploadCompleteSchema = z.object({
+  upload_id: z.string().min(16).max(120),
+  parts: z
+    .array(
+      z.object({
+        part_number: z.preprocess((v) => (typeof v === "bigint" ? Number(v) : v), z.number().int().min(1).max(10000)),
+        etag: z.string().min(8).max(128),
+      }),
+    )
+    .min(1)
+    .max(10000),
+});
+const uploadAbortSchema = z.object({ upload_id: z.string().min(16).max(120) });
 const bulkItemsSchema = z.object({
   // extJsonParse forces every integer token to native bigint on the wire (entity-router
   // canon) — the platform {items:[{uuid,version}]} contract arrives with bigint versions.
@@ -158,9 +171,9 @@ export const filesActionRoutes: RpcRoute[] = [
       cta: { translation_key: "avalon.files.upload", icon: "upload" },
     },
     openapi: {
-      summary: "Mint an upload ticket inside the personal space",
+      summary: "Open a multipart upload session inside the personal space",
       description:
-        "Composes the object key from the current folder prefix and pins the caller's ownership on the ticket — the anonymous byte leg lands the object with the correct owner without ever learning who it is. Returns the single-use upload URL.",
+        "R7.2 multipart-only: composes the object key from the current folder prefix and opens a multipart session — upload_id (the byte-leg capability), the server-declared part size and the part upload URL template. The browser slices the file zero-copy; the proxy buffers ONE part at a time, so memory stays constant whatever the file size. The single-shot upload_url is dead for the browser path.",
       tags: ["files"],
     },
     body: (raw) => uploadInitSchema.parse(raw),
@@ -168,6 +181,64 @@ export const filesActionRoutes: RpcRoute[] = [
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof uploadInitSchema>;
       return filesBrowserService.uploadInit(userUuid, ctx.user?.org_uuid ?? null, input, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_upload_complete",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Complete a multipart upload session",
+      description:
+        "Validates the declared parts against the staged ones (ascending order, etag match, 5 MiB minimum except the last), assembles server-side and funnels the bytes through the SAME scan/quota/versioning gates as every byte ingress — the write-gate re-runs at complete time, never trusting the mint-time state. Parts staging is cleaned up best-effort.",
+      tags: ["files"],
+    },
+    body: (raw) => uploadCompleteSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof uploadCompleteSchema>;
+      return filesBrowserService.uploadComplete(userUuid, ctx.user?.org_uuid ?? null, input.upload_id, input.parts, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_upload_abort",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    openapi: {
+      summary: "Abort a multipart upload session",
+      description: "The user-initiated cancel: drops the staged parts and closes the session. The TTL reaper owns abandonment either way.",
+      tags: ["files"],
+    },
+    body: (raw) => uploadAbortSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof uploadAbortSchema>;
+      return filesBrowserService.uploadAbort(userUuid, input.upload_id, `user:${userUuid}`);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_object_security",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "security_state",
+      cta: { translation_key: "avalon.files.security.action", icon: "shield-check" },
+    },
+    openapi: {
+      summary: "The security read-model of a file",
+      description:
+        "R7.2 'Stato di sicurezza' sheet data plane (hosted, never remote): scan evidence per layer (engine, signatures, timestamps), the stored copies (version chain), retention state, access shape, the quarantine case when one exists. Owner-scoped — cross-user probing is indistinguishable from non-existence.",
+      tags: ["files"],
+    },
+    body: (raw) => objectUuidSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof objectUuidSchema>;
+      return filesBrowserService.objectSecurity(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
     },
   },
   {
