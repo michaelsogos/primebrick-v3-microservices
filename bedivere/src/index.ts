@@ -18,6 +18,7 @@ import {
   BedivereAuthConfigPort,
 } from "./adapters/index.js";
 import { bedivereRouteHandler } from "./service-routes.js";
+import { subscribeToCustodyDeposits } from "./controllers/nats-sub/custody-deposit.js";
 import { BEDIVERE_EVENTS } from "./events-declaration.js";
 
 async function main(): Promise<void> {
@@ -82,8 +83,12 @@ async function main(): Promise<void> {
     endpoints: {},
 
     onReady: async () => {
-      // Wire NATS subscribers (controllers/nats-sub/), config holders and
-      // cron jobs here — see emailsender/job-handler for the patterns.
+      // `bedivere.custody.deposit` — the machine door of the compliance
+      // custody plane (P6, ratifiche D1-A/D2-A): blaise publishes after
+      // delivering compliance-class generations; bedivere custodies the
+      // archive copy in its own protected drive. Post-NATS by construction
+      // — onReady runs after the fabric connection is up.
+      await subscribeToCustodyDeposits();
     },
   });
 }

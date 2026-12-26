@@ -1,3 +1,4 @@
 {
-  "assembly": "registry-federation"
+  "assembly": "registry-federation",
+  "document_class": "compliance"
 }

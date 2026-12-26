@@ -31,6 +31,7 @@ import { actorSession, entityActor } from "../db/entity-repo.js";
 import type { AvalonFileClient } from "./avalon-file-client.js";
 import type { DeliveryNotifier } from "./delivery-notifier.js";
 import type { RegistryFederationAssembler } from "./registry-federation-assembler.js";
+import { publishCustodyDeposit } from "./custody-publisher.js";
 
 const MACHINE_ACTOR = "system:blaise";
 const MAX_ATTEMPTS = 5;
@@ -128,13 +129,14 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
     await updateLog({ status: "taken" });
     try {
       if (!row.template_uuid) throw new Error("generation request carries no template_uuid");
-      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string; source_object_uuid?: string; source_sha256?: string; code: string; assembly?: string }>(
+      const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string; source_object_uuid?: string; source_sha256?: string; code: string; assembly?: string; document_class?: string | null }>(
         [
           Project.field(field(DocumentTemplateEntity, "uuid")),
           Project.field(field(DocumentTemplateEntity, "source_object_uuid")),
           Project.field(field(DocumentTemplateEntity, "source_sha256")),
           Project.field(field(DocumentTemplateEntity, "code")),
           Project.field(field(DocumentTemplateEntity, "assembly")),
+          Project.field(field(DocumentTemplateEntity, "document_class")),
         ],
         { filters: [Filter.fieldValue(field(DocumentTemplateEntity, "uuid"), "=", row.template_uuid)], throwIfNotFound: false },
       );
@@ -215,6 +217,26 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
             actor: MACHINE_ACTOR,
           })
           .catch((error) => logger.warn(`notification step failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
+      }
+      // P6 dual custody (ratifiche D1-A/D2-A): compliance-class documents
+      // carry a second archive copy custodied by bedivere. Fire-and-forget
+      // exactly like the notifier — the user copy is already delivered
+      // truth — but the emission outcome ALWAYS lands on custody_state:
+      // 'emitted' or 'failed' (oversize/publish failure), never silent.
+      if (template.document_class === "compliance" && logRow) {
+        const custodyFileName = deliveredFileName ?? `${row.uuid}.pdf`;
+        void publishCustodyDeposit(
+          {
+            generation_log_uuid: logRow.uuid,
+            template_code: template.code,
+            document_class: template.document_class as string,
+            requester_user_uuid: row.requester_user_uuid ?? null,
+            file_name: custodyFileName,
+            pdfBytes,
+            generated_at: new Date(),
+          },
+          async (state) => updateLog({ custody_state: state }),
+        ).catch((error) => logger.warn(`custody emission step failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
       }
       logger.info(`generation ${row.uuid} done: ${pdfBytes.length} bytes PDF/A-2b in ${duration}ms → ${uploaded.object_uuid}`, { tags: ["generation-worker"] });
     } catch (error) {

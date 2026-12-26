@@ -52,4 +52,11 @@ export class DocumentTemplateEntity extends Deletable(Auditable(EntityBase)) imp
 
   @Column({ pgType: "boolean", nullable: false, defaultSql: "true" })
   enabled!: boolean;
+
+  /** Document class — closed vocabulary in code: 'compliance' triggers the
+   *  dual-custody archive deposit (P6 ratifiche D1-A/D2-A); null/absent is
+   *  an ordinary user-drive document. Never a db CHECK — extension means a
+   *  union member plus redeploy, never a schema redesign. */
+  @Column({ length: 40, nullable: true })
+  document_class?: string;
 }

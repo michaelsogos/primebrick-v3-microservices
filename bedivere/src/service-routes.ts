@@ -20,6 +20,7 @@ import {
 import { OWNED_SCHEMAS } from "./db/dal.js";
 import { configEntryRoutes } from "./controllers/http/config-route.js";
 import { bedivereEntityDecls } from "./controllers/http/entities-route.js";
+import { complianceActionRoutes } from "./controllers/http/compliance-actions-route.js";
 
 export const bedivereRouteHandler = makeServiceRoutes({
   schemas: OWNED_SCHEMAS,
@@ -35,5 +36,5 @@ export const bedivereRouteHandler = makeServiceRoutes({
     ...bedivereEntityDecls.map((d) => ({ name: d.spec?.tag ?? d.entityName, description: d.spec?.label ?? d.entityName })),
   ],
   entities: bedivereEntityDecls,
-  rpc: [configEntryRoutes],
+  rpc: [configEntryRoutes, complianceActionRoutes],
 });

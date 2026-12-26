@@ -27,6 +27,9 @@ import {
 import { SecurityAnomaliesService } from "../../modules/security/security-anomalies.service.js";
 import { securityAnomalyMeta } from "../../modules/security/security-anomaly.meta.js";
 import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../../domain/entities/security_anomaly_entity.js";
+import { ComplianceArtifactsService } from "../../modules/compliance/compliance-artifacts.service.js";
+import { complianceArtifactMeta } from "../../modules/compliance/compliance-artifact.meta.js";
+import { ServiceRegistryRefService, serviceRegistryRefMeta } from "../../modules/compliance/service-registry-ref.service.js";
 
 const P = {
   meta: [Permission.BEDIVERE_SECURITY_ANOMALY_READ_ALL],
@@ -79,6 +82,37 @@ export const bedivereEntityDecls: EntityRouteDecl[] = [
       create: P.create, update: P.update,
       delete: P.delete, restore: P.restore, audit: P.audit,
       bulkDelete: P.bulkDelete, bulkRestore: P.bulkRestore, bulkUpdate: P.bulkUpdate,
+    },
+  },
+  {
+    // The compliance archive custody — READ-ONLY BY CONSTRUCTION: only the
+    // read ops carry permissions, so write routes are never registered
+    // (entity-router.ts:223 "presence registers the route"). Custody rows
+    // are machine-written through the bedivere.custody.deposit intake —
+    // no human write path exists, therefore no write grant exists.
+    entityName: "compliance_artifact",
+    spec: { tag: "compliance_artifacts", label: "compliance artifact" },
+    service: new ComplianceArtifactsService() as unknown as EntityServiceLike,
+    meta: complianceArtifactMeta,
+    permissions: {
+      meta: [Permission.BEDIVERE_COMPLIANCE_ARTIFACT_READ_ALL],
+      list: [Permission.BEDIVERE_COMPLIANCE_ARTIFACT_READ_ALL],
+      get: [Permission.BEDIVERE_COMPLIANCE_ARTIFACT_READ_SINGLE],
+      audit: [Permission.BEDIVERE_COMPLIANCE_ARTIFACT_READ_AUDIT],
+    },
+  },
+  {
+    // The fleet census projection feeding the conformity privacy posture —
+    // read-only by domain truth: public.service_registry is owned by the
+    // mesh itself, writes are unrepresentable here.
+    entityName: "service_registry_ref",
+    spec: { tag: "service_registry_refs", label: "service registry ref" },
+    service: new ServiceRegistryRefService() as unknown as EntityServiceLike,
+    meta: serviceRegistryRefMeta,
+    permissions: {
+      meta: [Permission.BEDIVERE_SERVICE_REGISTRY_REF_READ_ALL],
+      list: [Permission.BEDIVERE_SERVICE_REGISTRY_REF_READ_ALL],
+      get: [Permission.BEDIVERE_SERVICE_REGISTRY_REF_READ_SINGLE],
     },
   },
 ];
