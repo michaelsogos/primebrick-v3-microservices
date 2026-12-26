@@ -48,6 +48,15 @@ TEST_ITEM_META = with_column_constraints(
             # any plaintext column. The end-user contrast with secret_note IS
             # the doctrine: query power is a declaration, never a data shape.
             {"key": "secret_code", "label_key": _f("secret_code"), "type": "text", "order": 50, "default_visible": False},
+            # external_ref — write-once demonstration (W-WMODE.1): declared like
+            # any readable column; the merge injects the derived write_once fact
+            # so the FE knows the field freezes after first set.
+            {"key": "external_ref", "label_key": _f("external_ref"), "type": "text", "order": 60},
+            # pin_code — write-only demonstration: never displayed anywhere (the
+            # service never returns it — list visibility is moot by physics, not
+            # by configuration); the write_only served fact tells the FE the
+            # field is write-never-read, form-only by lifecycle.
+            {"key": "pin_code", "label_key": _f("pin_code"), "type": "text", "order": 70, "default_visible": False},
             # updated_at is NOT declared — auto-derived like every other entity:
             # audited + canonical band order, toggleable in the picker.
         ],

@@ -53,6 +53,20 @@ class TestItemEntity(Auditable, Deletable):
     # the watched field transitions without a riding reason, so a live row
     # never carries a stale WHY.
     deleted_at_reason: str | None = column(length=100, nullable=True, reason_of="deleted_at")
+    # writeMode demonstration fields (W-WMODE.1) — the canonical living example
+    # of the write lifecycles for every python brick author.
+    # external_ref — write-once: the external identifier is assignable once in
+    # the row's lifetime (at create OR later from null); after it holds a value
+    # ANY write touching it is refused typed — same-value resend and null-out
+    # included, atomically (no sibling field moves). The freeze is absolute by
+    # design: no correction path exists through generic writes.
+    external_ref: str | None = column(length=120, nullable=True, write_mode="once")
+    # pin_code — write-only: physically written, NEVER read back through any
+    # generic path — excluded from every write echo and every service
+    # list/get projection, audit keeps the bare fact-of-change with values
+    # never persisted. The only escape is explicit code-authored leaf reads
+    # (e.g. a verification routine) — the declaration IS the disclosure policy.
+    pin_code: str | None = column(nullable=True, write_mode="only")
 
 
 @entity("config_entries", schema="boilerplate")
