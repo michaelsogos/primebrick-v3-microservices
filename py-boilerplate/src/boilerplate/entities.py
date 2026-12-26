@@ -76,6 +76,17 @@ class TestItemEntity(Auditable, Deletable):
     # Orphans degrade to the raw uuid text, never a wrong name; a null ref
     # carries a null name. The declaration IS the join.
     customer_uuid: str | None = column(pg_type="uuid", nullable=True, ref_entity="test_customer")
+    # @IanaOf demonstration pair (W-IANA) — the canonical living example of
+    # the datetime/zone pair atomicity for every python brick author:
+    # `starts_at` the instant, `starts_at_tz` its IANA zone partner. The
+    # binding lives on the ZONE column (iana_of="starts_at") and derives
+    # the served `datetime_iana_toggle` fact on the INSTANT one — the pair
+    # travels together or not at all: a wire entity carrying exactly one of
+    # the two keys is refused typed (`incomplete_pair`), on create and
+    # update alike; both absent, both null, or instant-plus-explicit-null-
+    # zone are all coherent — the rule is KEY-PRESENCE, never value truth.
+    starts_at: str | None = column(pg_type="timestamptz", nullable=True)
+    starts_at_tz: str | None = column(pg_type="text", nullable=True, iana_of="starts_at")
 
 
 @entity("test_customers", schema="boilerplate")

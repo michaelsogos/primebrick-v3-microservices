@@ -1,7 +1,7 @@
 {
  "version": 1,
  "key_id": "dev-python-bricks",
- "issued_at": "2026-12-26T16:22:10.934452Z",
+ "issued_at": "2026-12-26T17:14:31.437120Z",
  "patches": {
   "20261215000000_boilerplate_infra": "a4c04c176728032bdae8ae57bd4248423886871105b725dbf974563488dd3f24",
   "20261215000001_create_boilerplate_config_entries_boilerplate_test_items": "1575cd7b8b20b2fe0ce176556ec97cd78f49c1a786725f08c9bc29fac85ff573",
@@ -14,7 +14,8 @@
   "20261226000000_refjoin_test_customers": "da117713998673b12567c5dfcbe2025aa7d0abe62cd67f52d6e61dfc34a79c10",
   "20261230000000_reasons_test_items": "e89bbc44e76ad96b6af3c5dc1afdb70c0e464008278680a9fdb758df3deca4a1",
   "20261231000000_reasons_companions_dict_shape": "4d946d5d49ff136ed2da0997cfc4244a7841ca3f5dfa1f0d62b9a9ee5a622da3",
-  "20261231010000_wmode_test_items": "5f2db396ae251dc92412a0db16b6eac9e1bc8ac9ce926a1f0772ed040ed3a42c"
+  "20261231010000_wmode_test_items": "5f2db396ae251dc92412a0db16b6eac9e1bc8ac9ce926a1f0772ed040ed3a42c",
+  "20261231020000_iana_test_items": "cf60e40809bf840f8f9b4cb0bb4e0a80138230c8da2005620b6365d9965e0d40"
  },
- "signature": "faosE+ysq3ubi3FmE0rssbmTxK7bPf6DLlEYMFwXxf1jL+98jE5/2zbVOKb5YpycKIZRzwd/1D8D7JUtClANBA=="
+ "signature": "pDiRHUYtw6YQAJceHkEmoP2a9uI4w1NH69XdxrQKPT0U1yP1O5WL8k/Im7e8cYhbPR3WqymDI929RiIPK2goDw=="
 }
