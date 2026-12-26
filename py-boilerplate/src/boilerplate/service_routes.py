@@ -25,8 +25,10 @@ from .dal import OWNED_SCHEMAS
 from .module_assets import MODULE_ASSETS_ROUTES
 from .reason_companions import reason_companion_route_decls
 from .rpc_demo import RPC_DEMO_ROUTES
+from .services.test_customers import make_test_customers_service
 from .services.test_items import make_test_items_service
 from .test_actions import TEST_ACTION_ROUTES
+from .test_customer_meta import TEST_CUSTOMER_META
 from .test_item_meta import TEST_ITEM_META
 
 # permission sentinels — the closed-grammar vocabulary (mirror of the TS
@@ -75,7 +77,27 @@ BOILERPLATE_ENTITY_DECLS = [
             restore=WRITE_PERMS,
             audit=WRITE_PERMS,
         ),
-    )
+    ),
+    # test_customer — the ref-display TARGET demonstration (W-REFJOIN): served
+    # as a plain CRUD entity so the end-user flow is real — create a customer,
+    # point a test_item at it, read the item carrying customer_uuid_name
+    # rendered off THIS entity's display template.
+    EntityRouteDecl(
+        entity_name="test_customer",
+        spec=EntitySpec(tag="test_customers", label="test customer"),
+        service=make_test_customers_service(),
+        meta=TEST_CUSTOMER_META,
+        schemas=EntitySchemas(create_body=entity_body, update_body=entity_body),
+        permissions=EntityPermissions(
+            meta=READ_PERMS,
+            list=READ_PERMS,
+            get=READ_PERMS,
+            create=WRITE_PERMS,
+            update=WRITE_PERMS,
+            delete=WRITE_PERMS,
+            restore=WRITE_PERMS,
+        ),
+    ),
 ]
 
 # @ReasonOf companion surface (W-RSN.2) — the auto-derived dict administration

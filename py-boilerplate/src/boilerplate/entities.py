@@ -53,6 +53,53 @@ class TestItemEntity(Auditable, Deletable):
     # the watched field transitions without a riding reason, so a live row
     # never carries a stale WHY.
     deleted_at_reason: str | None = column(length=100, nullable=True, reason_of="deleted_at")
+    # writeMode demonstration fields (W-WMODE.1) — the canonical living example
+    # of the write lifecycles for every python brick author.
+    # external_ref — write-once: the external identifier is assignable once in
+    # the row's lifetime (at create OR later from null); after it holds a value
+    # ANY write touching it is refused typed — same-value resend and null-out
+    # included, atomically (no sibling field moves). The freeze is absolute by
+    # design: no correction path exists through generic writes.
+    external_ref: str | None = column(length=120, nullable=True, write_mode="once")
+    # pin_code — write-only: physically written, NEVER read back through any
+    # generic path — excluded from every write echo and every service
+    # list/get projection, audit keeps the bare fact-of-change with values
+    # never persisted. The only escape is explicit code-authored leaf reads
+    # (e.g. a verification routine) — the declaration IS the disclosure policy.
+    pin_code: str | None = column(nullable=True, write_mode="only")
+    # @Ref demonstration field (W-REFJOIN) — the canonical living example of a
+    # domain reference for every python brick author: the column physically
+    # carries the target row's uuid, and every composed read projects
+    # `customer_uuid_name` — the target's display template rendered live at
+    # read time (a LEFT JOIN projection, never a stored copy): rename the
+    # customer and every order shows the new name from the first read.
+    # Orphans degrade to the raw uuid text, never a wrong name; a null ref
+    # carries a null name. The declaration IS the join.
+    customer_uuid: str | None = column(pg_type="uuid", nullable=True, ref_entity="test_customer")
+    # @IanaOf demonstration pair (W-IANA) — the canonical living example of
+    # the datetime/zone pair atomicity for every python brick author:
+    # `starts_at` the instant, `starts_at_tz` its IANA zone partner. The
+    # binding lives on the ZONE column (iana_of="starts_at") and derives
+    # the served `datetime_iana_toggle` fact on the INSTANT one — the pair
+    # travels together or not at all: a wire entity carrying exactly one of
+    # the two keys is refused typed (`incomplete_pair`), on create and
+    # update alike; both absent, both null, or instant-plus-explicit-null-
+    # zone are all coherent — the rule is KEY-PRESENCE, never value truth.
+    starts_at: str | None = column(pg_type="timestamptz", nullable=True)
+    starts_at_tz: str | None = column(pg_type="text", nullable=True, iana_of="starts_at")
+
+
+@entity("test_customers", schema="boilerplate")
+class TestCustomerEntity(Auditable, Deletable):
+    """The ref-display TARGET demonstration (W-REFJOIN) — the entity every
+    @Ref demonstration column points at. Its display template
+    ("${ragione_sociale} (${codice})" — declared in the served meta, never
+    restated in the service) is the composite example: two columns and a
+    literal, null tokens rendering empty segments."""
+
+    uuid: UUID = key(pg_type="uuid")
+    ragione_sociale: str = column(length=255, nullable=False)
+    codice: str | None = column(length=50, nullable=True)
 
 
 @entity("config_entries", schema="boilerplate")
@@ -72,5 +119,6 @@ class ConfigEntryEntity(Auditable, Deletable):
 # ARE the derived decls, one per class, exactly as the converged planes
 # expect them.
 TEST_ITEM_DECL = TestItemEntity.__entity_decl__
+TEST_CUSTOMER_DECL = TestCustomerEntity.__entity_decl__
 CONFIG_ENTRY_DECL = ConfigEntryEntity.__entity_decl__
-ENTITY_REGISTRY = [TEST_ITEM_DECL, CONFIG_ENTRY_DECL]
+ENTITY_REGISTRY = [TEST_ITEM_DECL, TEST_CUSTOMER_DECL, CONFIG_ENTRY_DECL]
