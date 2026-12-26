@@ -67,6 +67,28 @@ class TestItemEntity(Auditable, Deletable):
     # never persisted. The only escape is explicit code-authored leaf reads
     # (e.g. a verification routine) — the declaration IS the disclosure policy.
     pin_code: str | None = column(nullable=True, write_mode="only")
+    # @Ref demonstration field (W-REFJOIN) — the canonical living example of a
+    # domain reference for every python brick author: the column physically
+    # carries the target row's uuid, and every composed read projects
+    # `customer_uuid_name` — the target's display template rendered live at
+    # read time (a LEFT JOIN projection, never a stored copy): rename the
+    # customer and every order shows the new name from the first read.
+    # Orphans degrade to the raw uuid text, never a wrong name; a null ref
+    # carries a null name. The declaration IS the join.
+    customer_uuid: str | None = column(pg_type="uuid", nullable=True, ref_entity="test_customer")
+
+
+@entity("test_customers", schema="boilerplate")
+class TestCustomerEntity(Auditable, Deletable):
+    """The ref-display TARGET demonstration (W-REFJOIN) — the entity every
+    @Ref demonstration column points at. Its display template
+    ("${ragione_sociale} (${codice})" — declared in the served meta, never
+    restated in the service) is the composite example: two columns and a
+    literal, null tokens rendering empty segments."""
+
+    uuid: UUID = key(pg_type="uuid")
+    ragione_sociale: str = column(length=255, nullable=False)
+    codice: str | None = column(length=50, nullable=True)
 
 
 @entity("config_entries", schema="boilerplate")
@@ -86,5 +108,6 @@ class ConfigEntryEntity(Auditable, Deletable):
 # ARE the derived decls, one per class, exactly as the converged planes
 # expect them.
 TEST_ITEM_DECL = TestItemEntity.__entity_decl__
+TEST_CUSTOMER_DECL = TestCustomerEntity.__entity_decl__
 CONFIG_ENTRY_DECL = ConfigEntryEntity.__entity_decl__
-ENTITY_REGISTRY = [TEST_ITEM_DECL, CONFIG_ENTRY_DECL]
+ENTITY_REGISTRY = [TEST_ITEM_DECL, TEST_CUSTOMER_DECL, CONFIG_ENTRY_DECL]

@@ -57,6 +57,11 @@ TEST_ITEM_META = with_column_constraints(
             # by configuration); the write_only served fact tells the FE the
             # field is write-never-read, form-only by lifecycle.
             {"key": "pin_code", "label_key": _f("pin_code"), "type": "text", "order": 70, "default_visible": False},
+            # customer_uuid — the @Ref demonstration (W-REFJOIN): declared as a
+            # ref-typed column exactly like the reference fixture meta. The
+            # wire rows carry customer_uuid_name alongside the raw uuid — the
+            # target's display template rendered at read time.
+            {"key": "customer_uuid", "label_key": _f("customer_uuid"), "type": "ref", "order": 80},
             # updated_at is NOT declared — auto-derived like every other entity:
             # audited + canonical band order, toggleable in the picker.
         ],
