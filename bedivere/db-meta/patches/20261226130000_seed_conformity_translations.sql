@@ -1,0 +1,57 @@
+-- Seed bedivere.translations — the conformity surface copy (P6-M5, leaf
+-- bedivere.nav.conformity + page copy keys). Copy enabling-binding (seed Q5):
+-- the surface shows state and evidence — never legal verdicts, never the
+-- word "certified". en-GB is the seeded language per module pattern; it-IT
+-- rides alongside because the operator surface in dev is Italian.
+
+INSERT INTO bedivere.translations (key, language, value, created_by, updated_by)
+VALUES
+  ('bedivere.nav.conformity', 'en-GB', 'Conformity', 'system', 'system'),
+  ('bedivere.nav.compliance_artifacts', 'en-GB', 'Compliance archive', 'system', 'system'),
+  ('bedivere.conformity.title', 'en-GB', 'Conformity', 'system', 'system'),
+  ('bedivere.conformity.subtitle', 'en-GB', 'The operational evidence of the platform compliance posture — what the fleet declares and produces, as measurable fact.', 'system', 'system'),
+  ('bedivere.conformity.archive.title', 'en-GB', 'Compliance documents archive', 'system', 'system'),
+  ('bedivere.conformity.archive.note', 'en-GB', 'Every compliance-class document ever generated, kept in the platform archive beyond individual user drives. Download is authenticated and audited.', 'system', 'system'),
+  ('bedivere.conformity.archive.empty', 'en-GB', 'No compliance documents in the archive yet — they appear here when a compliance-class generation completes.', 'system', 'system'),
+  ('bedivere.conformity.archive.col.file', 'en-GB', 'File', 'system', 'system'),
+  ('bedivere.conformity.archive.col.template', 'en-GB', 'Template', 'system', 'system'),
+  ('bedivere.conformity.archive.col.generated', 'en-GB', 'Generated', 'system', 'system'),
+  ('bedivere.conformity.archive.col.size', 'en-GB', 'Size', 'system', 'system'),
+  ('bedivere.conformity.archive.download', 'en-GB', 'Download', 'system', 'system'),
+  ('bedivere.conformity.posture.title', 'en-GB', 'Privacy posture', 'system', 'system'),
+  ('bedivere.conformity.posture.note', 'en-GB', 'What the fleet declares about its protected personal-data columns at registration — the same source the GDPR registry document is generated from.', 'system', 'system'),
+  ('bedivere.conformity.posture.services', 'en-GB', 'Services declaring protected data', 'system', 'system'),
+  ('bedivere.conformity.posture.entities', 'en-GB', 'Entities with protected columns', 'system', 'system'),
+  ('bedivere.conformity.posture.columns', 'en-GB', 'Protected columns', 'system', 'system'),
+  ('bedivere.conformity.anomalies.title', 'en-GB', 'Security anomaly evidence', 'system', 'system'),
+  ('bedivere.conformity.anomalies.note', 'en-GB', 'Anomalies recorded by the detection pipeline — the operational evidence feeding the security workflow.', 'system', 'system'),
+  ('bedivere.conformity.anomalies.total', 'en-GB', 'Anomalies recorded', 'system', 'system'),
+  ('bedivere.conformity.anomalies.empty', 'en-GB', 'No anomalies recorded.', 'system', 'system'),
+  ('bedivere.conformity.state.loading', 'en-GB', 'Loading…', 'system', 'system'),
+  ('bedivere.conformity.state.denied', 'en-GB', 'Your role does not grant access to this section — ask an administrator for the permission.', 'system', 'system'),
+  ('bedivere.conformity.state.error', 'en-GB', 'This section could not be loaded — retry in a moment.', 'system', 'system'),
+  ('bedivere.nav.conformity', 'it-IT', 'Conformità', 'system', 'system'),
+  ('bedivere.nav.compliance_artifacts', 'it-IT', 'Archivio compliance', 'system', 'system'),
+  ('bedivere.conformity.title', 'it-IT', 'Conformità', 'system', 'system'),
+  ('bedivere.conformity.subtitle', 'it-IT', 'L''evidenza operativa della postura di conformità della piattaforma — ciò che la flotta dichiara e produce, come fatto misurabile.', 'system', 'system'),
+  ('bedivere.conformity.archive.title', 'it-IT', 'Archivio dei documenti di conformità', 'system', 'system'),
+  ('bedivere.conformity.archive.note', 'it-IT', 'Ogni documento di classe compliance mai generato, custodito nell''archivio della piattaforma al di là dei drive personali. Il download è autenticato e tracciato.', 'system', 'system'),
+  ('bedivere.conformity.archive.empty', 'it-IT', 'Nessun documento di conformità in archivio — appariranno qui quando una generazione di classe compliance si completa.', 'system', 'system'),
+  ('bedivere.conformity.archive.col.file', 'it-IT', 'File', 'system', 'system'),
+  ('bedivere.conformity.archive.col.template', 'it-IT', 'Template', 'system', 'system'),
+  ('bedivere.conformity.archive.col.generated', 'it-IT', 'Generato', 'system', 'system'),
+  ('bedivere.conformity.archive.col.size', 'it-IT', 'Dimensione', 'system', 'system'),
+  ('bedivere.conformity.archive.download', 'it-IT', 'Scarica', 'system', 'system'),
+  ('bedivere.conformity.posture.title', 'it-IT', 'Postura privacy', 'system', 'system'),
+  ('bedivere.conformity.posture.note', 'it-IT', 'Ciò che la flotta dichiara sulle proprie colonne di dati personali protette alla registrazione — la stessa fonte da cui viene generato il registro GDPR.', 'system', 'system'),
+  ('bedivere.conformity.posture.services', 'it-IT', 'Servizi che dichiarano dati protetti', 'system', 'system'),
+  ('bedivere.conformity.posture.entities', 'it-IT', 'Entità con colonne protette', 'system', 'system'),
+  ('bedivere.conformity.posture.columns', 'it-IT', 'Colonne protette', 'system', 'system'),
+  ('bedivere.conformity.anomalies.title', 'it-IT', 'Evidenza delle anomalie di sicurezza', 'system', 'system'),
+  ('bedivere.conformity.anomalies.note', 'it-IT', 'Le anomalie registrate dalla pipeline di detection — l''evidenza operativa che alimenta il workflow di sicurezza.', 'system', 'system'),
+  ('bedivere.conformity.anomalies.total', 'it-IT', 'Anomalie registrate', 'system', 'system'),
+  ('bedivere.conformity.anomalies.empty', 'it-IT', 'Nessuna anomalia registrata.', 'system', 'system'),
+  ('bedivere.conformity.state.loading', 'it-IT', 'Caricamento…', 'system', 'system'),
+  ('bedivere.conformity.state.denied', 'it-IT', 'Il tuo ruolo non concede l''accesso a questa sezione — chiedi il permesso a un amministratore.', 'system', 'system'),
+  ('bedivere.conformity.state.error', 'it-IT', 'Questa sezione non è stata caricata — riprova tra un momento.', 'system', 'system')
+ON CONFLICT DO NOTHING;
