@@ -23,6 +23,7 @@ for src, probe in (
         sys.path.insert(0, str(src))
 
 from primebrick_sdk.create_microservice import create_microservice  # noqa: E402
+from primebrick_dal.sequence_runtime import make_sequence_revive_job  # noqa: E402
 
 from .adapters import (  # noqa: E402
     BoilerplateAuthConfigPort,
@@ -85,6 +86,11 @@ async def main() -> None:
         # the bus. The custody port itself threads into entity services at
         # composition time (services/test_items.py), constructed I/O-free.
         mesh_sync_port=sync_boilerplate_mesh,
+        # sequence-revive wiring (W-SEQNOW.2) — mirror of the TS boilerplate
+        # `sequenceRevive: dalMigrations.makeSequenceReviveJob()`: every
+        # dal-backed service fires the generational sweep in-process. The
+        # conn resolver is lazy — the option is built before init_dal runs.
+        sequence_revive=make_sequence_revive_job(OWNED_SCHEMAS[0], lambda: dal_pool().raw),
     )
 
     # stay alive — the service serves until the dev-stack (or the operator)
