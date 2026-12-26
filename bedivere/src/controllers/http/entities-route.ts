@@ -105,6 +105,11 @@ export const bedivereEntityDecls: EntityRouteDecl[] = [
     // The fleet census projection feeding the conformity privacy posture —
     // read-only by domain truth: public.service_registry is owned by the
     // mesh itself, writes are unrepresentable here.
+    // nav:false opt-out — machine census projection, never a leaf: the
+    // conformity page composes it through the entity API, no standalone
+    // UI surface exists for it (and its foreign table name would derive
+    // a singular leaf, correctly rejected at enrollment).
+    nav: false,
     entityName: "service_registry_ref",
     spec: { tag: "service_registry_refs", label: "service registry ref" },
     service: new ServiceRegistryRefService() as unknown as EntityServiceLike,
