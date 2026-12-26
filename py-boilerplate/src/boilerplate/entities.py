@@ -3,6 +3,14 @@ Mirror of the TS boilerplate domain/entities: test_item is the example
 entity (replace on clone); config_entry is the module configuration surface
 every service owns.
 
+@cached(300_000) on TestItemEntity (W-CACHE.2, user-ratified OPT-IN
+2026-12-26) — the canonical living example of the cache decoration for
+every python brick author: one line over the class and single-row reads
+start depositing in redis (5-minute TTL), writes start evicting, the
+key-access door serves cache truth. Entities never marked — test_customers
+is the deliberate contrast — pass through untouched: the decoration IS
+the whole difference.
+
 ONE declaration feeds every plane — the single-declaration convergence:
 the decorated class derives the canonical EntityDecl at class-definition
 time (`__entity_decl__`), and that one object drives the read plane (list
@@ -20,8 +28,10 @@ deletable group → key → domain in declaration order.
 from uuid import UUID
 
 from primebrick_dal.authoring import Auditable, Deletable, column, entity, key
+from primebrick_sdk.cache import cached
 
 
+@cached(300_000)
 @entity("test_items", schema="boilerplate")
 class TestItemEntity(Auditable, Deletable):
     uuid: UUID = key(pg_type="uuid")
