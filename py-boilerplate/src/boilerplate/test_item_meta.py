@@ -62,6 +62,13 @@ TEST_ITEM_META = with_column_constraints(
             # wire rows carry customer_uuid_name alongside the raw uuid — the
             # target's display template rendered at read time.
             {"key": "customer_uuid", "label_key": _f("customer_uuid"), "type": "ref", "order": 80},
+            # starts_at / starts_at_tz — the @IanaOf pair demonstration (W-IANA):
+            # the pair travels together or not at all. The datetime_iana_toggle
+            # served fact is NEVER authored here — it derives on starts_at from
+            # the class binding (iana_of on the zone column); authoring it would
+            # be drift refused at boot.
+            {"key": "starts_at", "label_key": _f("starts_at"), "type": "datetime", "order": 90},
+            {"key": "starts_at_tz", "label_key": _f("starts_at_tz"), "type": "text", "order": 100},
             # updated_at is NOT declared — auto-derived like every other entity:
             # audited + canonical band order, toggleable in the picker.
         ],

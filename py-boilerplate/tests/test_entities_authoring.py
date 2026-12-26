@@ -78,10 +78,14 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # W-REFJOIN intentional evolution (disclosed): customer_uuid
             # joins the inventory — the @Ref demonstration column, declared
             # after the write-modes pair, before the terminal marker.
+            # W-IANA intentional evolution (disclosed): starts_at/starts_at_tz
+            # join the inventory — the datetime/IANA pair atomicity
+            # demonstration, declared after the ref column, before the
+            # terminal marker.
             ["created_at", "created_by", "updated_at", "updated_by", "version",
              "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note",
              "secret_code", "deleted_at_reason", "external_ref", "pin_code", "customer_uuid",
-             "anonymized_at"],
+             "starts_at", "starts_at_tz", "anonymized_at"],
         )
         by = {c.name: c for c in self._cols(decl)}
         # audit pins — stamped by the write path, never domain input
@@ -156,7 +160,7 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # settable while empty, frozen once set — the auto-null on restore
             # re-empties it, so the lifecycle stays coherent across transitions).
             ["name", "note", "enabled", "secret_note", "secret_code", "deleted_at_reason",
-             "external_ref", "pin_code", "customer_uuid"],
+             "external_ref", "pin_code", "customer_uuid", "starts_at", "starts_at_tz"],
         )
 
     def test_config_entry_column_order_and_facts(self):
