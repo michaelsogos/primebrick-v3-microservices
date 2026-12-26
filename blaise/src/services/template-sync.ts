@@ -71,10 +71,17 @@ export class TemplateSyncService extends DomainService<DocumentTemplateEntity & 
           for (const key of Object.keys(declared)) {
             if (key !== "assembly" && key !== "document_class") throw new Error(`${code}.assembly.json carries unknown key: ${key} — the sidecar vocabulary is closed`);
           }
-          if (typeof declared.assembly !== "string" || declared.assembly.length === 0) {
-            throw new Error(`${code}.assembly.json: assembly must be a non-empty string`);
+          // assembly is OPTIONAL (P7 widening): a template carrying only
+          // document_class — the vpat precedent, payload-only data contract —
+          // must never be forced to declare a federation it does not consume.
+          // When present it stays a non-empty string — a typo is loud, never
+          // a silent drop of the census a compliance document depends on.
+          if (declared.assembly !== undefined && declared.assembly !== null) {
+            if (typeof declared.assembly !== "string" || declared.assembly.length === 0) {
+              throw new Error(`${code}.assembly.json: assembly must be a non-empty string when declared`);
+            }
+            assembly = declared.assembly;
           }
-          assembly = declared.assembly;
           // document_class (P6 ratifiche D1-A/D2-A): closed vocabulary in
           // code — 'compliance' triggers the dual-custody archive deposit.
           // Unknown values fail the boot loudly: a typo must never silently
