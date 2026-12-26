@@ -67,4 +67,11 @@ export class GenerationLogEntity extends Deletable(Auditable(EntityBase)) implem
 
   @Column({ nullable: true })
   error?: string;
+
+  /** Custody loud-channel state (P6): null for ordinary documents;
+   *  'emitted' once the custody deposit has been published to bedivere;
+   *  'failed' when the deposit could not even be emitted (oversize transport
+   *  or publish failure) — visible in the generation surface, never silent. */
+  @Column({ length: 20, nullable: true })
+  custody_state?: string;
 }

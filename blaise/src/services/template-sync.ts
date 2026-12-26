@@ -65,35 +65,47 @@ export class TemplateSyncService extends DomainService<DocumentTemplateEntity & 
         // declaration the compliance document depends on.
         const sidecarPath = join(TEMPLATES_DIR, `${code}.assembly.json`);
         let assembly: string | null = null;
+        let documentClass: string | null = null;
         if (existsSync(sidecarPath)) {
           const declared = JSON.parse(readFileSync(sidecarPath, "utf8")) as Record<string, unknown>;
           for (const key of Object.keys(declared)) {
-            if (key !== "assembly") throw new Error(`${code}.assembly.json carries unknown key: ${key} — the sidecar vocabulary is closed`);
+            if (key !== "assembly" && key !== "document_class") throw new Error(`${code}.assembly.json carries unknown key: ${key} — the sidecar vocabulary is closed`);
           }
           if (typeof declared.assembly !== "string" || declared.assembly.length === 0) {
             throw new Error(`${code}.assembly.json: assembly must be a non-empty string`);
           }
           assembly = declared.assembly;
+          // document_class (P6 ratifiche D1-A/D2-A): closed vocabulary in
+          // code — 'compliance' triggers the dual-custody archive deposit.
+          // Unknown values fail the boot loudly: a typo must never silently
+          // strip a document of its legal custody.
+          if (declared.document_class !== undefined && declared.document_class !== null) {
+            if (declared.document_class !== "compliance") {
+              throw new Error(`${code}.assembly.json: document_class must be 'compliance' — the vocabulary is closed, extension is a code change`);
+            }
+            documentClass = "compliance";
+          }
         }
         const existing = await this.svc.find<{ uuid: string; version?: number | bigint; source_sha256?: string; source_object_uuid?: string; assembly?: string | null }>(null, {
           filters: [Filter.fieldValue(field(DocumentTemplateEntity, "code"), "=", code)],
           throwIfNotFound: false,
         });
         const assemblyDrift = (existing?.assembly ?? null) !== assembly;
-        if (existing?.source_sha256 === sha256 && existing?.source_object_uuid && !assemblyDrift) {
+        const classDrift = ((existing as { document_class?: string | null } | null)?.document_class ?? null) !== documentClass;
+        if (existing?.source_sha256 === sha256 && existing?.source_object_uuid && !assemblyDrift && !classDrift) {
           logger.debug(`template unchanged, skip deposit: ${code}`, { tags: ["template-sync"] });
           continue;
         }
-        if (existing?.source_sha256 === sha256 && existing?.source_object_uuid && assemblyDrift) {
+        if (existing?.source_sha256 === sha256 && existing?.source_object_uuid && (assemblyDrift || classDrift)) {
           // Source unchanged, declaration drifted — row-only update, never a
           // spurious avalon version of identical bytes.
-          await this.svc.update(existing.uuid, { version: BigInt(existing.version ?? 0), assembly } as never);
+          await this.svc.update(existing.uuid, { version: BigInt(existing.version ?? 0), assembly, document_class: documentClass } as never);
           logger.info(`template assembly declaration updated: ${code} → ${assembly ?? "(none)"}`, { tags: ["template-sync"] });
           continue;
         }
         const uploaded = await this.files.uploadBytes(`${AVALON_KEY_PREFIX}${file}`, bytes, "text/x-typst");
         if (existing) {
-          await this.svc.update(existing.uuid, { version: BigInt(existing.version ?? 0), source_object_uuid: uploaded.object_uuid, source_sha256: sha256, assembly } as never);
+          await this.svc.update(existing.uuid, { version: BigInt(existing.version ?? 0), source_object_uuid: uploaded.object_uuid, source_sha256: sha256, assembly, document_class: documentClass } as never);
         } else {
           await this.svc.create({
             code,
@@ -104,6 +116,7 @@ export class TemplateSyncService extends DomainService<DocumentTemplateEntity & 
             source_object_uuid: uploaded.object_uuid,
             source_sha256: sha256,
             assembly,
+            document_class: documentClass,
             enabled: true,
           } as never);
         }
