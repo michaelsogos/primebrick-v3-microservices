@@ -19,10 +19,8 @@
  * db-meta/patches/20270103090000_security_rate_limit_config.sql.
  */
 
-import { field, Filter, Project } from "@primebrick/dal-pg";
 import { extJsonParse, logger, setSharedConfig, getSharedConfig } from "@primebrick/sdk";
-import { getDal } from "../../db/dal-gateway.js";
-import { ConfigEntryEntity } from "./config_entry_entity.js";
+import { getConfigEntriesService } from "./services/config-entries.service.js";
 
 export const SECURITY_RATE_LIMIT_KEYS = [
   "security_rate_limit_auth_public_user_points",
@@ -76,11 +74,7 @@ function jsonNumArray(value: string | null): number[] | undefined {
 }
 
 async function readRowsFromDb(): Promise<SecurityRateLimitRows> {
-  const rows = (await getDal().findAll(
-    ConfigEntryEntity,
-    [Project.field(field(ConfigEntryEntity, "key")), Project.field(field(ConfigEntryEntity, "value"))],
-    { filters: [Filter.fieldValue(field(ConfigEntryEntity, "key"), "IN", [...SECURITY_RATE_LIMIT_KEYS])] },
-  )) as { key: string; value: string | null }[];
+  const rows = await getConfigEntriesService().findByKeys(SECURITY_RATE_LIMIT_KEYS);
   const map = new Map<string, string | null>(rows.map((r) => [r.key, r.value]));
   const get = (k: string): string | null => map.get(k) ?? null;
   return {

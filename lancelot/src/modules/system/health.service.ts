@@ -7,7 +7,7 @@
  */
 
 import { extJsonParse, NatsClient, logger, peekVaultSecrets, detectPackageIdentity, type HealthResponse } from "@primebrick/sdk";
-import { getDal } from "../../db/dal-gateway.js";
+import { dalInfra } from "../../db/dal-gateway.js";
 import { isDatabaseUnavailableError } from "../../http/api-errors.js";
 import { getConfigEntriesService } from "../auth/services/config-entries.service.js";
 import { getCachePort, getRedisHealth } from "../../cache/cache-port-holder.js";
@@ -26,7 +26,7 @@ const BACKEND_VERSION = readBackendVersion();
 
 async function checkDb(): Promise<HealthCheckResult> {
   try {
-    const dal = getDal();
+    const dal = dalInfra();
     const { version } = await dal.serverVersion();
     // version() returns e.g. "PostgreSQL 18.0, compiled by Visual C++ ..."
     const versionMatch = version.match(/PostgreSQL\s+([\d.]+)/);

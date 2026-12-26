@@ -1,4 +1,4 @@
-import { logger } from "@primebrick/sdk";
+import { logger, extJsonParse, extJsonStringify } from "@primebrick/sdk";
 /**
  * Casdoor REST API client for admin operations.
  *
@@ -113,7 +113,7 @@ export interface CasdoorMfaInitiateResult {
  * Single serialization point so the external-format choice is explicit.
  */
 function wireBody(payload: unknown): string {
-  return JSON.stringify(payload);
+  return extJsonStringify(payload);
 }
 
 export class CasdoorApiClient {
@@ -163,7 +163,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     if (data.status === "error" || (!data.data && !data.name)) {
       return null;
     }
@@ -239,7 +239,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok" || data.success === true;
   }
 
@@ -267,7 +267,7 @@ export class CasdoorApiClient {
       return { status: "error", msg: text };
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data as { status: string; success?: boolean; msg?: string };
   }
 
@@ -292,7 +292,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     if (data.status !== "ok" && data.success !== true) {
       logger.error(`addUser returned error`, { tags: ["casdoor"], details: data });
       return null;
@@ -345,7 +345,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok" || data.success === true;
   }
 
@@ -369,7 +369,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     if (data.status === "error" || (!data.data && !data.name)) {
       return null;
     }
@@ -408,7 +408,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok" || data.success === true;
   }
 
@@ -433,7 +433,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     if (data.status !== "ok" && data.success !== true) {
       logger.error(`addOrganization returned error`, { tags: ["casdoor"], details: data });
       return null;
@@ -465,7 +465,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok" || data.success === true;
   }
 
@@ -499,7 +499,7 @@ export class CasdoorApiClient {
       return { status: "error", msg: `HTTP ${response.status}` };
     }
 
-    const data = (await response.json()) as { status?: string; msg?: string; data?: string };
+    const data = (extJsonParse(await response.text())) as { status?: string; msg?: string; data?: string };
     return { status: (data.status as "ok" | "error") ?? "error", msg: data.msg ?? data.data };
   }
 
@@ -522,7 +522,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = await response.json() as { status?: string; data?: Record<string, unknown> };
+    const data = extJsonParse(await response.text()) as { status?: string; data?: Record<string, unknown> };
     if (data.status === "error" || !data.data) {
       return null;
     }
@@ -551,7 +551,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = await response.json() as { status?: string; success?: boolean };
+    const data = extJsonParse(await response.text()) as { status?: string; success?: boolean };
     return data.status === "ok" || data.success === true;
   }
 
@@ -576,7 +576,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = (await response.json()) as { status?: string; data?: Record<string, unknown> };
+    const data = (extJsonParse(await response.text())) as { status?: string; data?: Record<string, unknown> };
     if (data.status !== "ok" && data.status !== "done") {
       logger.error(`addApplication returned error`, { tags: ["casdoor"], details: data });
       return null;
@@ -635,7 +635,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     if (data.status === "error" || (!data.data && !data.name)) {
       return null;
     }
@@ -671,7 +671,7 @@ export class CasdoorApiClient {
       return null;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     if (data.status !== "ok" && data.success !== true) {
       logger.error(`addRole returned error`, { tags: ["casdoor"], details: data });
       return null;
@@ -706,7 +706,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok" || data.success === true;
   }
 
@@ -758,7 +758,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok" || data.success === true;
   }
 
@@ -806,7 +806,7 @@ export class CasdoorApiClient {
       throw new Error(`Casdoor mfaSetupInitiate failed: ${response.status} ${text}`);
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     if (data.status === "error") {
       throw new Error(`Casdoor mfaSetupInitiate error: ${data.msg}`);
     }
@@ -861,7 +861,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok";
   }
 
@@ -902,7 +902,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok";
   }
 
@@ -935,7 +935,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok";
   }
 
@@ -968,7 +968,7 @@ export class CasdoorApiClient {
       return false;
     }
 
-    const data = (await response.json()) as CasdoorWire;
+    const data = (extJsonParse(await response.text())) as CasdoorWire;
     return data.status === "ok";
   }
 }

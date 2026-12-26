@@ -39,7 +39,7 @@ import {
 } from "@primebrick/dal-pg";
 import { requireActor } from "@primebrick/sdk";
 import { EntityAuditPort } from "../db/entity-audit-port.js";
-import {getDal} from "../db/dal-gateway.js";
+import {dalInfra} from "../db/dal-gateway.js";
 import { NotFoundError } from "./api-errors.js";
 
 export type {
@@ -80,7 +80,7 @@ export function makeEntityService<TEntity extends Record<string, unknown>>(
   let inner: EntityService<TEntity> | undefined;
   const resolve = (): EntityService<TEntity> => {
     if (!inner) {
-      const dal = getDal();
+      const dal = dalInfra();
       inner = dal.entityService<TEntity>({
         ...cfg,
         // FACTORY form — audit + markers bind the ACTIVE repo, so a

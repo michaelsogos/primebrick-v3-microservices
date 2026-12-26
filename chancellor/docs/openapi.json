@@ -1,0 +1,1971 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Job Handler",
+    "version": "3.6.7",
+    "description": "Scheduled/manual job engine — job_trigger, job_schedule, job_run entity catalog plus schedule-arm and run-stats actions and module FE assets"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3006",
+      "description": "Local development server"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    },
+    {
+      "apiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "job_triggers",
+      "description": "Job trigger definitions"
+    },
+    {
+      "name": "job_schedules",
+      "description": "Armed schedules"
+    },
+    {
+      "name": "job_runs",
+      "description": "Execution history"
+    },
+    {
+      "name": "jobs",
+      "description": "Job actions"
+    },
+    {
+      "name": "config_entries",
+      "description": "Module config entries"
+    },
+    {
+      "name": "module-assets",
+      "description": "Module-owned frontend assets"
+    }
+  ],
+  "paths": {
+    "/api/v1/entities/sequence/meta": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequences_meta",
+        "summary": "Get sequence entity metadata",
+        "description": "Field schema, supported operations and actions for the sequences entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/list": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_sequences",
+        "summary": "List sequences",
+        "description": "Paginated list of sequences. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "sequence list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/export": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "export_sequences",
+        "summary": "Export sequences",
+        "responses": {
+          "200": {
+            "description": "Export file stream"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequence",
+        "summary": "Get a sequence by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "sequence details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_sequence",
+        "summary": "Update a sequence by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "sequence updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_sequence",
+        "summary": "Soft-delete a sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "sequence deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_sequence",
+        "summary": "Create a sequence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "sequence created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_sequence",
+        "summary": "Restore a soft-deleted sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "sequence restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_sequence_audit",
+        "summary": "Audit history for a sequence",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-delete": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_sequences",
+        "summary": "Bulk soft-delete sequences",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-restore": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_sequences",
+        "summary": "Bulk restore sequences",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/sequence/bulk-update": {
+      "post": {
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_sequences",
+        "summary": "Bulk update sequences",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/meta": {
+      "get": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_job_triggers_meta",
+        "summary": "Get job trigger entity metadata",
+        "description": "Field schema, supported operations and actions for the job_triggers entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/list": {
+      "get": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_job_triggers",
+        "summary": "List job_triggers",
+        "description": "Paginated list of job_triggers. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "job trigger list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/{uuid}": {
+      "get": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_job_trigger",
+        "summary": "Get a job trigger by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "job trigger details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "update_job_trigger",
+        "summary": "Update a job trigger by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "job trigger updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_job_trigger",
+        "summary": "Soft-delete a job trigger",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "job trigger deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger": {
+      "post": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "create_job_trigger",
+        "summary": "Create a job trigger",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "job trigger created"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_job_trigger",
+        "summary": "Restore a soft-deleted job trigger",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "job trigger restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_job_trigger_audit",
+        "summary": "Audit history for a job trigger",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/bulk-delete": {
+      "post": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_job_triggers",
+        "summary": "Bulk soft-delete job_triggers",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/bulk-restore": {
+      "post": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_job_triggers",
+        "summary": "Bulk restore job_triggers",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_trigger/bulk-update": {
+      "post": {
+        "tags": [
+          "job_triggers"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_update_job_triggers",
+        "summary": "Bulk update job_triggers",
+        "description": "Apply-to-all patch: the same `set` of column values is applied to every item (per-row optimistic concurrency on `version`). Atomic — all-or-nothing; failures report per-row diagnostics (stale/vanished/incoherent).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "set"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "uuid"
+                      ],
+                      "properties": {
+                        "uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "set": {
+                    "type": "object",
+                    "description": "Columns applied to every item — update-editable columns only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk update result"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Rows vanished"
+          },
+          "409": {
+            "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_schedule/meta": {
+      "get": {
+        "tags": [
+          "job_schedules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_job_schedules_meta",
+        "summary": "Get job schedule entity metadata",
+        "description": "Field schema, supported operations and actions for the job_schedules entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_schedule/list": {
+      "get": {
+        "tags": [
+          "job_schedules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_job_schedules",
+        "summary": "List job_schedules",
+        "description": "Paginated list of job_schedules. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "job schedule list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_schedule/{uuid}": {
+      "get": {
+        "tags": [
+          "job_schedules"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_job_schedule",
+        "summary": "Get a job schedule by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "job schedule details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_run/meta": {
+      "get": {
+        "tags": [
+          "job_runs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_job_runs_meta",
+        "summary": "Get job run entity metadata",
+        "description": "Field schema, supported operations and actions for the job_runs entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_run/list": {
+      "get": {
+        "tags": [
+          "job_runs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_job_runs",
+        "summary": "List job_runs",
+        "description": "Paginated list of job_runs. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "job run list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/job_run/{uuid}": {
+      "get": {
+        "tags": [
+          "job_runs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_job_run",
+        "summary": "Get a job run by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "job run details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-set": {
+      "post": {
+        "operationId": "create_actions_sequence_set",
+        "summary": "Set a sequence counter",
+        "description": "Governed counter re-seed: writes the explicit next-to-emit value for a sequence period/partition (derived from `at`/`sez*`). Requires MFA step-up and pre-dispatch confirmation. Never allocates — allocation is write-path only.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid",
+                  "next"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "integer",
+                    "description": "bigint — ext-json encodes it natively"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string"
+                    },
+                    "period_key": {
+                      "type": "string"
+                    },
+                    "partition_key": {
+                      "type": "string"
+                    },
+                    "counter": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-revive": {
+      "post": {
+        "operationId": "create_actions_sequence_revive",
+        "summary": "Revive a sequence generation",
+        "description": "Operator-triggered revive of one sequence row: runs the same atomic primitive the job fires (successor clone + chained catch-up + grace-windowed switch). A not-due row is a clean no-op report — never a forced generation skip. `revived_by` carries the caller.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revived": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "switched": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-forecast": {
+      "post": {
+        "operationId": "create_actions_sequence_forecast",
+        "summary": "Forecast a sequence's next value",
+        "description": "Read-only probe: renders the value the next claim would emit for the given sequence and sez*/at context. Never creates or mutates the counter.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "period_key": {
+                      "type": "string"
+                    },
+                    "partition_key": {
+                      "type": "string"
+                    },
+                    "counter": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/sequence-analyze": {
+      "post": {
+        "operationId": "create_actions_sequence_analyze",
+        "summary": "Analyze column usage for a sequence",
+        "description": "Read-only pre-check: scans a text column in the module's schema with the pattern-exact regex and reports in-use count, max numeric value, proposed next, collisions and ambiguous sibling sequences. Target derives from a <table>.<field> bound name or explicit table/column. Never mutates state.",
+        "tags": [
+          "sequences"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "uuid"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "table": {
+                    "type": "string"
+                  },
+                  "column": {
+                    "type": "string"
+                  },
+                  "sez": {
+                    "type": "string"
+                  },
+                  "sez2": {
+                    "type": "string"
+                  },
+                  "sez3": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "table": {
+                      "type": "string"
+                    },
+                    "column": {
+                      "type": "string"
+                    },
+                    "in_use": {
+                      "type": "integer"
+                    },
+                    "max_value": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "suggested_start": {
+                      "type": "integer"
+                    },
+                    "next_proposed": {
+                      "type": "string"
+                    },
+                    "next_in_use": {
+                      "type": "boolean"
+                    },
+                    "conflicts_above": {
+                      "type": "integer"
+                    },
+                    "partitions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "ambiguous": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/stop-job": {
+      "post": {
+        "operationId": "create_actions_stop_job",
+        "summary": "Stop a schedule instance (admin)",
+        "description": "Body: { schedule_subject } — purges the live declaration and marks the row `stopped`. TEMPORARY: the owner/engine may re-arm it (trigger refresh, service re-declare). For a permanent stop use disable-schedule.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/pause-schedule": {
+      "post": {
+        "operationId": "create_actions_pause_schedule",
+        "summary": "Pause a schedule — suppressed until resume (admin)",
+        "description": "not soft-deleted, and every re-arm path (refresh, event-match, ctl re-declare, due-lane) is suppressed while `paused`. Survives restarts.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/resume-schedule": {
+      "post": {
+        "operationId": "create_actions_resume_schedule",
+        "summary": "Resume a paused schedule (admin)",
+        "description": "Clears `paused` and re-derives the owning trigger's schedule.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/resume-trigger": {
+      "post": {
+        "operationId": "create_actions_resume_trigger",
+        "summary": "Resume a suspended trigger (admin)",
+        "description": "Body: { uuid } — THE manual resume surface for every trigger shape: the suspension state lives on the trigger, so the resume lives on the trigger (ratified). Clears the system-imposed suspension and re-derives the engine. Rejected for identity_config faults (editing the trigger configuration is the only cure) and for non-suspended triggers.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/enable-schedule": {
+      "post": {
+        "operationId": "create_actions_enable_schedule",
+        "summary": "Enable a schedule — owner-level re-arm (admin)",
+        "description": "Clears the `disarmed`/`paused` hold, then restores the owning trigger and lets the engine re-derive its schedule.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/disable-schedule": {
+      "post": {
+        "operationId": "create_actions_disable_schedule",
+        "summary": "Disable a schedule — owner-level off (admin)",
+        "description": "Cascades to `job_triggers` soft-delete (deleted_at) — the owning trigger disarms on the engine's changed broadcast; only an explicit enable restores.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/disarm-all": {
+      "post": {
+        "operationId": "create_actions_disarm_all",
+        "summary": "Disable every armed schedule (admin, bulk)",
+        "description": "Every armed/stopped mirror's owning trigger soft-deletes; the engine disarms each. Already-suppressed rows are reported as skipped.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/pause-all": {
+      "post": {
+        "operationId": "create_actions_pause_all",
+        "summary": "Pause every armed schedule (admin, bulk)",
+        "description": "Freeze the world: every armed row → `paused` (re-arm suppressed until resume-all/resume).",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/resume-all": {
+      "post": {
+        "operationId": "create_actions_resume_all",
+        "summary": "Resume every paused schedule (admin, bulk)",
+        "description": "Thaw: every `paused` row → `stopped` + re-derive the owning trigger.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/job-run-stats": {
+      "post": {
+        "operationId": "create_actions_job_run_stats",
+        "summary": "Per-schedule execution buckets",
+        "description": "Bucketed run statistics for the sparkline cells of the jobs admin page.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/schedule-drift": {
+      "post": {
+        "operationId": "create_actions_schedule_drift",
+        "summary": "Schedule drift diagnostic (admin)",
+        "description": "Read-only: last boot reconcile report + live declaration enumeration and the rows currently drifting (mirror vs NATS). Never mutates.",
+        "tags": [
+          "jobs",
+          "actions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/meta": {
+      "get": {
+        "operationId": "get_config_entry_meta",
+        "summary": "Config entry entity metadata",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/list": {
+      "get": {
+        "operationId": "get_config_entry_list",
+        "summary": "List config entries",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "config_entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/config_entry/{uuid}": {
+      "get": {
+        "operationId": "get_config_entry_uuid",
+        "summary": "Get a config entry by UUID",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      },
+      "put": {
+        "operationId": "update_config_entry_uuid",
+        "summary": "Update a config entry value by UUID",
+        "tags": [
+          "config_entries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/module-assets/{file*}": {
+      "get": {
+        "operationId": "get_module_assets_file*",
+        "summary": "Serve a module FE asset (remote page chunk)",
+        "description": "Streams a precompiled frontend asset from the module's fe/dist build output. Used by RemotePageMount to load module-owned pages as ESM chunks.",
+        "tags": [
+          "module-assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "OAuth 2.1 Bearer token from the Primebrick backend."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for service-to-service authentication."
+      }
+    }
+  }
+}

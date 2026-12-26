@@ -1,0 +1,59 @@
+---
+title: Create Generation request
+description: Create a new generation request.
+entity: generation_request
+---
+
+Create a new generation request.
+
+The page is visible with the `access.system.blaise.generation_requests.create` grant.
+
+## Pages routes
+
+- `/system/blaise/generation_requests` — List, search and manage all generation requests.
+- `/system/blaise/generation_requests/create` — Create a new generation request. *(this page)*
+
+## What you can do here
+
+### How to create a new generation request
+1. On the **Generation Requests** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Status**, **Attempts**, **payload**.
+3. Click **Save** — the new generation request is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Status** | required | max 32; min 5 |
+| **Template** | optional | — |
+| **Requested by** | optional | — |
+| **Attempts** | required | — |
+| **Error** | optional | — |
+| **Finished** | optional | — |
+| **payload** | required | — |
+| **taken at** | optional | — |
+
+- The **Status** field is a required field that allows up to 32 characters and requires at least 5 characters.
+- The **Template** field is an optional field.
+- The **Requested by** field is an optional field.
+- The **Attempts** field is a required field.
+- The **Error** field is an optional field.
+- The **Finished** field is an optional field.
+- The **payload** field is a required field.
+- The **taken at** field is an optional field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `_authenticated_admin` | Validates the form and creates the generation request | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the generation request and it requires the `_authenticated_admin` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Generation Requests](/docs/user-guide/generated/generation_requests)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

@@ -35,7 +35,7 @@ import {
 import { requireActor, runWithSession, type Session } from "@primebrick/sdk";
 
 import { EntityAuditPort } from "./entity-audit-port.js";
-import { getDal } from "./dal-gateway.js";
+import { dalInfra } from "./dal-gateway.js";
 import { NotFoundError } from "../http/api-errors.js";
 
 /**
@@ -62,7 +62,24 @@ export abstract class DomainService<
 
   protected constructor(cfg: DomainServiceConfig<TEntity>) {
     const { debugCode, ...rest } = cfg;
-    super(rest);
+    // `actor` rides the RAW ctor cfg so `svcFor` (the library's cross-entity
+    // door) inherits it — the library reads `this.cfg.actor` there, while
+    // the main `svc` gets it from `buildConfig()`. The resolver degrades to
+    // "system" when session-less: legitimate background paths (retention
+    // sweeps, enrollment) carry no ALS session, and their honest actor IS
+    // "system" — identical to the library's own fallback, never a silent
+    // loss when a session exists. `buildConfig()` still injects strict
+    // `requireActor` for the service's own entity.
+    super({
+      ...rest,
+      actor: () => {
+        try {
+          return requireActor();
+        } catch {
+          return "system";
+        }
+      },
+    });
     this.debugCode = debugCode;
   }
 
@@ -74,7 +91,7 @@ export abstract class DomainService<
    * audit rows land inside the same transaction.
    */
   protected get auditPort(): EntityAuditPort {
-    return (this._auditPort ??= new EntityAuditPort(getDal()));
+    return (this._auditPort ??= new EntityAuditPort(dalInfra()));
   }
 
   /**

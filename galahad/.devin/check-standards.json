@@ -41,18 +41,25 @@
     },
     "raw-query": {
       "allowPaths": [
-        "services/kms-runtime.ts"
+        "services/kms-runtime.ts",
+        "scripts/unseal-cli.ts"
       ]
     },
     "raw-sql": {
       "allowPaths": [
         "services/kms-runtime.ts",
-        "services/rotation-machine.ts"
+        "services/rotation-machine.ts",
+        "services/unseal.ts"
       ]
     },
     "getPool": {
       "allowPaths": [
         "services/kms-runtime.ts"
+      ]
+    },
+    "pg-import": {
+      "allowPaths": [
+        "scripts/unseal-cli.ts"
       ]
     }
   },

@@ -16,7 +16,7 @@ pnpm install && pnpm test && pnpm dev
 Everything inside is real, current convention: `createMicroservice` boot,
 `DomainService` entity writes, `makeServiceRoutes` single declaration,
 signed `db-meta` patches, `.devin/check-standards.json` governance,
-vitest, `docs/dev-guide` page, Dockerfile, deploy/version-sync scripts.
+bun test, `docs/dev-guide` page, Dockerfile, deploy/version-sync scripts.
 
 Full story: `docs/dev-guide/index.mdx` — checklist:
 `../docs/dev-guide/adding-a-service.mdx`.

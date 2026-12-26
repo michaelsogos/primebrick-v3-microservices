@@ -1,0 +1,2112 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "primebrick-us-herald-docker-licensing",
+  "documentNamespace": "https://primebrick.dev/spdx/us-herald-docker/linux-x64",
+  "creationInfo": {
+    "creators": [
+      "Tool: primebrick-licensing-engine"
+    ],
+    "created": "build-time"
+  },
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Package--babel-code-frame-7.29.7",
+      "name": "@babel/code-frame",
+      "versionInfo": "7.29.7",
+      "downloadLocation": "https://babel.dev/docs/en/next/babel-code-frame",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--babel-helper-validator-identifier-7.29.7",
+      "name": "@babel/helper-validator-identifier",
+      "versionInfo": "7.29.7",
+      "downloadLocation": "https://github.com/babel/babel",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--babel-runtime-7.29.7",
+      "name": "@babel/runtime",
+      "versionInfo": "7.29.7",
+      "downloadLocation": "https://babel.dev/docs/en/next/babel-runtime",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--colordx-core-5.8.0",
+      "name": "@colordx/core",
+      "versionInfo": "5.8.0",
+      "downloadLocation": "https://colordx.dev",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2026 Dmitrii Kriaklin"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-jetstream-3.4.0",
+      "name": "@nats-io/jetstream",
+      "versionInfo": "3.4.0",
+      "downloadLocation": "https://github.com/nats-io/nats.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-nats-core-3.4.0",
+      "name": "@nats-io/nats-core",
+      "versionInfo": "3.4.0",
+      "downloadLocation": "https://github.com/nats-io/nats.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-nkeys-2.0.3",
+      "name": "@nats-io/nkeys",
+      "versionInfo": "2.0.3",
+      "downloadLocation": "https://github.com/nats-io/nkeys.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-nuid-3.0.0",
+      "name": "@nats-io/nuid",
+      "versionInfo": "3.0.0",
+      "downloadLocation": "https://nats.io/nuid.js",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--nats-io-transport-node-3.4.0",
+      "name": "@nats-io/transport-node",
+      "versionInfo": "3.4.0",
+      "downloadLocation": "https://nats.io",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--one-ini-wasm-0.2.1",
+      "name": "@one-ini/wasm",
+      "versionInfo": "0.2.1",
+      "downloadLocation": "https://github.com/one-ini/core",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2019 Jed Mao"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--selderee-plugin-htmlparser2-0.11.0",
+      "name": "@selderee/plugin-htmlparser2",
+      "versionInfo": "0.11.0",
+      "downloadLocation": "https://github.com/mxxii/selderee",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021-2022 KillyMXI <killy@mxii.eu.org>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package--types-relateurl-0.2.33",
+      "name": "@types/relateurl",
+      "versionInfo": "0.2.33",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/relateurl",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Microsoft Corporation."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-abbrev-5.0.0",
+      "name": "abbrev",
+      "versionInfo": "5.0.0",
+      "downloadLocation": "https://github.com/npm/abbrev-js",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Isaac Z. Schlueter and Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ansi-colors-4.1.3",
+      "name": "ansi-colors",
+      "versionInfo": "4.1.3",
+      "downloadLocation": "https://github.com/doowb/ansi-colors",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015-present, Brian Woodward."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ansi-regex-5.0.1",
+      "name": "ansi-regex",
+      "versionInfo": "5.0.1",
+      "downloadLocation": "chalk/ansi-regex",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ansi-styles-4.3.0",
+      "name": "ansi-styles",
+      "versionInfo": "4.3.0",
+      "downloadLocation": "chalk/ansi-styles",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-argparse-2.0.1",
+      "name": "argparse",
+      "versionInfo": "2.0.1",
+      "downloadLocation": "nodeca/argparse",
+      "licenseConcluded": "Python-2.0",
+      "licenseDeclared": "Python-2.0",
+      "copyrightText": "copyright,"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-balanced-match-4.0.4",
+      "name": "balanced-match",
+      "versionInfo": "4.0.4",
+      "downloadLocation": "git://github.com/juliangruber/balanced-match",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright Julian Gruber <julian@juliangruber.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-baseline-browser-mapping-2.11.43",
+      "name": "baseline-browser-mapping",
+      "versionInfo": "2.11.43",
+      "downloadLocation": "https://github.com/web-platform-dx/baseline-browser-mapping",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-boolbase-1.0.0",
+      "name": "boolbase",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "https://github.com/fb55/boolbase",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-brace-expansion-5.1.4",
+      "name": "brace-expansion",
+      "versionInfo": "5.1.4",
+      "downloadLocation": "https://github.com/juliangruber/brace-expansion",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright Julian Gruber <julian@juliangruber.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-browserslist-4.29.6",
+      "name": "browserslist",
+      "versionInfo": "4.29.6",
+      "downloadLocation": "browserslist/browserslist",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2014 Andrey Sitnik <andrey@sitnik.es> and other contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-callsites-3.1.0",
+      "name": "callsites",
+      "versionInfo": "3.1.0",
+      "downloadLocation": "sindresorhus/callsites",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-caniuse-api-3.0.0",
+      "name": "caniuse-api",
+      "versionInfo": "3.0.0",
+      "downloadLocation": "https://github.com/nyalab/caniuse-api.git",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Sébastien Balayn"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-caniuse-lite-1.0.30001832",
+      "name": "caniuse-lite",
+      "versionInfo": "1.0.30001832",
+      "downloadLocation": "browserslist/caniuse-lite",
+      "licenseConcluded": "CC-BY-4.0",
+      "licenseDeclared": "CC-BY-4.0",
+      "copyrightText": "copyright"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cheerio-select-2.1.0",
+      "name": "cheerio-select",
+      "versionInfo": "2.1.0",
+      "downloadLocation": "git://github.com/cheeriojs/cheerio-select",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cheerio-1.0.0",
+      "name": "cheerio",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "https://cheerio.js.org/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 The Cheerio contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cheerio-1.2.0",
+      "name": "cheerio",
+      "versionInfo": "1.2.0",
+      "downloadLocation": "https://cheerio.js.org/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 The Cheerio contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-chokidar-4.0.3",
+      "name": "chokidar",
+      "versionInfo": "4.0.3",
+      "downloadLocation": "https://github.com/paulmillr/chokidar",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012 Paul Miller (https://paulmillr.com), Elan Shanker"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cliui-8.0.1",
+      "name": "cliui",
+      "versionInfo": "8.0.1",
+      "downloadLocation": "yargs/cliui",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) 2015, Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-color-convert-2.0.1",
+      "name": "color-convert",
+      "versionInfo": "2.0.1",
+      "downloadLocation": "Qix-/color-convert",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-color-name-1.1.4",
+      "name": "color-name",
+      "versionInfo": "1.1.4",
+      "downloadLocation": "https://github.com/colorjs/color-name",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 Dmitry Ivanov"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-commander-11.1.0",
+      "name": "commander",
+      "versionInfo": "11.1.0",
+      "downloadLocation": "https://github.com/tj/commander.js",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-commander-12.1.0",
+      "name": "commander",
+      "versionInfo": "12.1.0",
+      "downloadLocation": "https://github.com/tj/commander.js",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-commander-14.0.3",
+      "name": "commander",
+      "versionInfo": "14.0.3",
+      "downloadLocation": "https://github.com/tj/commander.js",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-config-chain-1.1.13",
+      "name": "config-chain",
+      "versionInfo": "1.1.13",
+      "downloadLocation": "http://github.com/dominictarr/config-chain",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 Dominic Tarr"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cosmiconfig-9.0.2",
+      "name": "cosmiconfig",
+      "versionInfo": "9.0.2",
+      "downloadLocation": "https://github.com/cosmiconfig/cosmiconfig#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 David Clark"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-css-declaration-sorter-7.4.0",
+      "name": "css-declaration-sorter",
+      "versionInfo": "7.4.0",
+      "downloadLocation": "https://github.com/Siilwyn/css-declaration-sorter",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-css-select-5.2.2",
+      "name": "css-select",
+      "versionInfo": "5.2.2",
+      "downloadLocation": "git://github.com/fb55/css-select",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-css-select-6.0.0",
+      "name": "css-select",
+      "versionInfo": "6.0.0",
+      "downloadLocation": "git://github.com/fb55/css-select",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-css-tree-2.2.1",
+      "name": "css-tree",
+      "versionInfo": "2.2.1",
+      "downloadLocation": "csstree/csstree",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (C) 2016-2022 by Roman Dvornov"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-css-tree-3.2.1",
+      "name": "css-tree",
+      "versionInfo": "3.2.1",
+      "downloadLocation": "csstree/csstree",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (C) 2016-2026 by Roman Dvornov"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-css-what-6.2.2",
+      "name": "css-what",
+      "versionInfo": "6.2.2",
+      "downloadLocation": "https://github.com/fb55/css-what",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-css-what-7.0.0",
+      "name": "css-what",
+      "versionInfo": "7.0.0",
+      "downloadLocation": "https://github.com/fb55/css-what",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cssesc-3.0.0",
+      "name": "cssesc",
+      "versionInfo": "3.0.0",
+      "downloadLocation": "https://mths.be/cssesc",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cssnano-preset-default-7.0.17",
+      "name": "cssnano-preset-default",
+      "versionInfo": "7.0.17",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cssnano-preset-lite-4.0.6",
+      "name": "cssnano-preset-lite",
+      "versionInfo": "4.0.6",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cssnano-utils-5.0.3",
+      "name": "cssnano-utils",
+      "versionInfo": "5.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Briggs <beneb.info@gmail.com> (http://beneb.info)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cssnano-7.1.9",
+      "name": "cssnano",
+      "versionInfo": "7.1.9",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-csso-5.0.5",
+      "name": "csso",
+      "versionInfo": "5.0.5",
+      "downloadLocation": "css/csso",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (C) 2015-2021 by Roman Dvornov"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-deepmerge-4.3.1",
+      "name": "deepmerge",
+      "versionInfo": "4.3.1",
+      "downloadLocation": "https://github.com/TehShrike/deepmerge",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012 James Halliday, Josh Duff, and other contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-detect-node-2.1.0",
+      "name": "detect-node",
+      "versionInfo": "2.1.0",
+      "downloadLocation": "https://github.com/iliakan/detect-node",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2017 Ilya Kantor"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-dom-serializer-1.4.1",
+      "name": "dom-serializer",
+      "versionInfo": "1.4.1",
+      "downloadLocation": "git://github.com/cheeriojs/dom-renderer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 The cheeriojs contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-dom-serializer-2.0.0",
+      "name": "dom-serializer",
+      "versionInfo": "2.0.0",
+      "downloadLocation": "git://github.com/cheeriojs/dom-serializer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 The cheeriojs contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-domelementtype-2.3.0",
+      "name": "domelementtype",
+      "versionInfo": "2.3.0",
+      "downloadLocation": "git://github.com/fb55/domelementtype",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-domhandler-4.3.1",
+      "name": "domhandler",
+      "versionInfo": "4.3.1",
+      "downloadLocation": "git://github.com/fb55/domhandler",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-domhandler-5.0.3",
+      "name": "domhandler",
+      "versionInfo": "5.0.3",
+      "downloadLocation": "git://github.com/fb55/domhandler",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-domutils-2.8.0",
+      "name": "domutils",
+      "versionInfo": "2.8.0",
+      "downloadLocation": "git://github.com/fb55/domutils",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-domutils-3.2.2",
+      "name": "domutils",
+      "versionInfo": "3.2.2",
+      "downloadLocation": "git://github.com/fb55/domutils",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-dotenv-18.0.8",
+      "name": "dotenv",
+      "versionInfo": "18.0.8",
+      "downloadLocation": "https://github.com/motdotla/dotenv#readme",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) 2015, Scott Motte"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-editorconfig-3.0.2",
+      "name": "editorconfig",
+      "versionInfo": "3.0.2",
+      "downloadLocation": "git://github.com/editorconfig/editorconfig-core-js",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright © 2012 EditorConfig Team"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-electron-to-chromium-1.5.505",
+      "name": "electron-to-chromium",
+      "versionInfo": "1.5.505",
+      "downloadLocation": "https://github.com/Kilian/electron-to-chromium",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright 2018 Kilian Valkhof"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-emoji-regex-8.0.0",
+      "name": "emoji-regex",
+      "versionInfo": "8.0.0",
+      "downloadLocation": "https://mths.be/emoji-regex",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-encoding-sniffer-0.2.1",
+      "name": "encoding-sniffer",
+      "versionInfo": "0.2.1",
+      "downloadLocation": "git://github.com/fb55/encoding-sniffer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 Felix Boehm <me@feedic.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-entities-2.2.0",
+      "name": "entities",
+      "versionInfo": "2.2.0",
+      "downloadLocation": "git://github.com/fb55/entities",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-entities-3.0.1",
+      "name": "entities",
+      "versionInfo": "3.0.1",
+      "downloadLocation": "git://github.com/fb55/entities",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-entities-4.5.0",
+      "name": "entities",
+      "versionInfo": "4.5.0",
+      "downloadLocation": "git://github.com/fb55/entities",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-entities-6.0.1",
+      "name": "entities",
+      "versionInfo": "6.0.1",
+      "downloadLocation": "git://github.com/fb55/entities",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-entities-7.0.1",
+      "name": "entities",
+      "versionInfo": "7.0.1",
+      "downloadLocation": "https://github.com/fb55/entities",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-env-paths-2.2.1",
+      "name": "env-paths",
+      "versionInfo": "2.2.1",
+      "downloadLocation": "sindresorhus/env-paths",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-error-ex-1.3.4",
+      "name": "error-ex",
+      "versionInfo": "1.3.4",
+      "downloadLocation": "qix-/node-error-ex",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 JD Ballard"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-escalade-3.2.0",
+      "name": "escalade",
+      "versionInfo": "3.2.0",
+      "downloadLocation": "lukeed/escalade",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-escape-goat-3.0.0",
+      "name": "escape-goat",
+      "versionInfo": "3.0.0",
+      "downloadLocation": "sindresorhus/escape-goat",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-get-caller-file-2.0.5",
+      "name": "get-caller-file",
+      "versionInfo": "2.0.5",
+      "downloadLocation": "https://github.com/stefanpenner/get-caller-file#readme",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright 2018 Stefan Penner"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-glob-13.0.6",
+      "name": "glob",
+      "versionInfo": "13.0.6",
+      "downloadLocation": "git@github.com:isaacs/node-glob",
+      "licenseConcluded": "BlueOak-1.0.0",
+      "licenseDeclared": "BlueOak-1.0.0",
+      "copyrightText": "Copyright"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-handlebars-4.7.10",
+      "name": "handlebars",
+      "versionInfo": "4.7.10",
+      "downloadLocation": "https://handlebarsjs.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (C) 2011-2019 by Yehuda Katz"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-html-to-text-9.0.5",
+      "name": "html-to-text",
+      "versionInfo": "9.0.5",
+      "downloadLocation": "https://github.com/html-to-text/node-html-to-text",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2019 werk85 <malte@werk85.de>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-htmlnano-3.3.1",
+      "name": "htmlnano",
+      "versionInfo": "3.3.1",
+      "downloadLocation": "https://github.com/maltsev/htmlnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Kirill Maltsev <maltsevkirill@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-htmlparser2-10.1.0",
+      "name": "htmlparser2",
+      "versionInfo": "10.1.0",
+      "downloadLocation": "git://github.com/fb55/htmlparser2",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2010, 2011, Chris Winberry <chris@winberry.net>. All rights reserved."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-htmlparser2-7.2.0",
+      "name": "htmlparser2",
+      "versionInfo": "7.2.0",
+      "downloadLocation": "git://github.com/fb55/htmlparser2",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2010, 2011, Chris Winberry <chris@winberry.net>. All rights reserved."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-htmlparser2-8.0.2",
+      "name": "htmlparser2",
+      "versionInfo": "8.0.2",
+      "downloadLocation": "git://github.com/fb55/htmlparser2",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2010, 2011, Chris Winberry <chris@winberry.net>. All rights reserved."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-htmlparser2-9.1.0",
+      "name": "htmlparser2",
+      "versionInfo": "9.1.0",
+      "downloadLocation": "git://github.com/fb55/htmlparser2",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2010, 2011, Chris Winberry <chris@winberry.net>. All rights reserved."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-iconv-lite-0.6.3",
+      "name": "iconv-lite",
+      "versionInfo": "0.6.3",
+      "downloadLocation": "https://github.com/ashtuchkin/iconv-lite",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 Alexander Shtuchkin"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-import-fresh-3.3.1",
+      "name": "import-fresh",
+      "versionInfo": "3.3.1",
+      "downloadLocation": "sindresorhus/import-fresh",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ini-1.3.8",
+      "name": "ini",
+      "versionInfo": "1.3.8",
+      "downloadLocation": "git://github.com/isaacs/ini",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Isaac Z. Schlueter and Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-is-arrayish-0.2.1",
+      "name": "is-arrayish",
+      "versionInfo": "0.2.1",
+      "downloadLocation": "https://github.com/qix-/node-is-arrayish",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 JD Ballard"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-is-fullwidth-code-point-3.0.0",
+      "name": "is-fullwidth-code-point",
+      "versionInfo": "3.0.0",
+      "downloadLocation": "sindresorhus/is-fullwidth-code-point",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-is-json-2.0.1",
+      "name": "is-json",
+      "versionInfo": "2.0.1",
+      "downloadLocation": "https://github.com/joaquimserafim/is-json",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Joaquim José F. Serafim"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-js-beautify-2.0.3",
+      "name": "js-beautify",
+      "versionInfo": "2.0.3",
+      "downloadLocation": "https://beautifier.io/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2007-2018 Einar Lielmanis, Liam Newman, and contributors."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-js-cookie-3.0.8",
+      "name": "js-cookie",
+      "versionInfo": "3.0.8",
+      "downloadLocation": "git://github.com/js-cookie/js-cookie",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2018 Copyright 2018 Klaus Hartl, Fagner Brack, GitHub Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-js-tokens-4.0.0",
+      "name": "js-tokens",
+      "versionInfo": "4.0.0",
+      "downloadLocation": "lydell/js-tokens",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014, 2015, 2016, 2017, 2018 Simon Lydell"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-js-yaml-4.3.0",
+      "name": "js-yaml",
+      "versionInfo": "4.3.0",
+      "downloadLocation": "nodeca/js-yaml",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (C) 2011-2015 by Vitaly Puzrin"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-json-parse-even-better-errors-2.3.1",
+      "name": "json-parse-even-better-errors",
+      "versionInfo": "2.3.1",
+      "downloadLocation": "https://github.com/npm/json-parse-even-better-errors",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2017 Kat Marchán"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-juice-11.1.1",
+      "name": "juice",
+      "versionInfo": "11.1.1",
+      "downloadLocation": "https://github.com/Automattic/juice",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021 Automattic"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-leac-0.6.0",
+      "name": "leac",
+      "versionInfo": "0.6.0",
+      "downloadLocation": "https://github.com/mxxii/leac",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021-2022 KillyMXI <killy@mxii.eu.org>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lilconfig-3.1.5",
+      "name": "lilconfig",
+      "versionInfo": "3.1.5",
+      "downloadLocation": "https://github.com/antonk52/lilconfig",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2022 Anton Kastritskiy"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lines-and-columns-1.2.4",
+      "name": "lines-and-columns",
+      "versionInfo": "1.2.4",
+      "downloadLocation": "https://github.com/eventualbuddha/lines-and-columns#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 Brian Donovan"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.memoize-4.1.2",
+      "name": "lodash.memoize",
+      "versionInfo": "4.1.2",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright jQuery Foundation and other contributors <https://jquery.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash.uniq-4.5.0",
+      "name": "lodash.uniq",
+      "versionInfo": "4.5.0",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright jQuery Foundation and other contributors <https://jquery.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lodash-4.18.1",
+      "name": "lodash",
+      "versionInfo": "4.18.1",
+      "downloadLocation": "https://lodash.com/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright OpenJS Foundation and other contributors <https://openjsf.org/>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-lru-cache-11.5.2",
+      "name": "lru-cache",
+      "versionInfo": "11.5.2",
+      "downloadLocation": "ssh://git@github.com/isaacs/node-lru-cache",
+      "licenseConcluded": "BlueOak-1.0.0",
+      "licenseDeclared": "BlueOak-1.0.0",
+      "copyrightText": "Copyright"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mdn-data-2.0.28",
+      "name": "mdn-data",
+      "versionInfo": "2.0.28",
+      "downloadLocation": "https://developer.mozilla.org",
+      "licenseConcluded": "CC0-1.0",
+      "licenseDeclared": "CC0-1.0",
+      "copyrightText": "Copyright and Related Rights (defined below) upon the creator and"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mdn-data-2.27.1",
+      "name": "mdn-data",
+      "versionInfo": "2.27.1",
+      "downloadLocation": "https://developer.mozilla.org",
+      "licenseConcluded": "CC0-1.0",
+      "licenseDeclared": "CC0-1.0",
+      "copyrightText": "Copyright and Related Rights (defined below) upon the creator and"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mensch-0.3.4",
+      "name": "mensch",
+      "versionInfo": "0.3.4",
+      "downloadLocation": "https://github.com/brettstimmerman/mensch",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Brett Stimmerman <brettstimmerman@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mime-2.6.0",
+      "name": "mime",
+      "versionInfo": "2.6.0",
+      "downloadLocation": "https://github.com/broofa/mime",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 Benjamin Thomas, Robert Kieffer"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-minimatch-10.2.6",
+      "name": "minimatch",
+      "versionInfo": "10.2.6",
+      "downloadLocation": "git@github.com:isaacs/minimatch",
+      "licenseConcluded": "BlueOak-1.0.0",
+      "licenseDeclared": "BlueOak-1.0.0",
+      "copyrightText": "Copyright"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-minimist-1.2.8",
+      "name": "minimist",
+      "versionInfo": "1.2.8",
+      "downloadLocation": "https://github.com/minimistjs/minimist",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "copyright notice and this permission notice shall be included in all"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-minipass-7.1.3",
+      "name": "minipass",
+      "versionInfo": "7.1.3",
+      "downloadLocation": "https://github.com/isaacs/minipass",
+      "licenseConcluded": "BlueOak-1.0.0",
+      "licenseDeclared": "BlueOak-1.0.0",
+      "copyrightText": "Copyright"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-accordion-5.4.1",
+      "name": "mjml-accordion",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-body-5.4.1",
+      "name": "mjml-body",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-button-5.4.1",
+      "name": "mjml-button",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-carousel-5.4.1",
+      "name": "mjml-carousel",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-cli-5.4.1",
+      "name": "mjml-cli",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-column-5.4.1",
+      "name": "mjml-column",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-core-5.4.1",
+      "name": "mjml-core",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-divider-5.4.1",
+      "name": "mjml-divider",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-group-5.4.1",
+      "name": "mjml-group",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-attributes-5.4.1",
+      "name": "mjml-head-attributes",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-breakpoint-5.4.1",
+      "name": "mjml-head-breakpoint",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-font-5.4.1",
+      "name": "mjml-head-font",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-html-attributes-5.4.1",
+      "name": "mjml-head-html-attributes",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-preview-5.4.1",
+      "name": "mjml-head-preview",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-style-5.4.1",
+      "name": "mjml-head-style",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-title-5.4.1",
+      "name": "mjml-head-title",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-head-5.4.1",
+      "name": "mjml-head",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-hero-5.4.1",
+      "name": "mjml-hero",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-image-5.4.1",
+      "name": "mjml-image",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-navbar-5.4.1",
+      "name": "mjml-navbar",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-parser-xml-5.4.1",
+      "name": "mjml-parser-xml",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-preset-core-5.4.1",
+      "name": "mjml-preset-core",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-raw-5.4.1",
+      "name": "mjml-raw",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-section-5.4.1",
+      "name": "mjml-section",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-social-5.4.1",
+      "name": "mjml-social",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-spacer-5.4.1",
+      "name": "mjml-spacer",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-table-5.4.1",
+      "name": "mjml-table",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-text-5.4.1",
+      "name": "mjml-text",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-validator-5.4.1",
+      "name": "mjml-validator",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-wrapper-5.4.1",
+      "name": "mjml-wrapper",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mjml-5.4.1",
+      "name": "mjml",
+      "versionInfo": "5.4.1",
+      "downloadLocation": "https://mjml.io",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2016 Mailjet SAS, https://mjml.io"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-nanoid-3.3.20",
+      "name": "nanoid",
+      "versionInfo": "3.3.20",
+      "downloadLocation": "ai/nanoid",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-neo-async-2.6.2",
+      "name": "neo-async",
+      "versionInfo": "2.6.2",
+      "downloadLocation": "https://github.com/suguru03/neo-async",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014-2018 Suguru Motegi"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-node-releases-2.0.69",
+      "name": "node-releases",
+      "versionInfo": "2.0.69",
+      "downloadLocation": "https://github.com/chicoxyzzy/node-releases",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2017 Sergey Rubanov (https://github.com/chicoxyzzy)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-nopt-10.0.1",
+      "name": "nopt",
+      "versionInfo": "10.0.1",
+      "downloadLocation": "https://github.com/npm/nopt",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Isaac Z. Schlueter and Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-nth-check-2.1.1",
+      "name": "nth-check",
+      "versionInfo": "2.1.1",
+      "downloadLocation": "https://github.com/fb55/nth-check",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright (c) Felix Böhm"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-parent-module-1.0.1",
+      "name": "parent-module",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "sindresorhus/parent-module",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-parse-json-5.2.0",
+      "name": "parse-json",
+      "versionInfo": "5.2.0",
+      "downloadLocation": "sindresorhus/parse-json",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-parse5-htmlparser2-tree-adapter-7.1.0",
+      "name": "parse5-htmlparser2-tree-adapter",
+      "versionInfo": "7.1.0",
+      "downloadLocation": "https://parse5.js.org",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-parse5-parser-stream-7.1.2",
+      "name": "parse5-parser-stream",
+      "versionInfo": "7.1.2",
+      "downloadLocation": "https://github.com/inikulin/parse5",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-parse5-7.3.0",
+      "name": "parse5",
+      "versionInfo": "7.3.0",
+      "downloadLocation": "https://parse5.js.org",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-parseley-0.12.1",
+      "name": "parseley",
+      "versionInfo": "0.12.1",
+      "downloadLocation": "https://github.com/mxxii/parseley",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021-2022 KillyMXI <killy@mxii.eu.org>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-path-scurry-2.0.2",
+      "name": "path-scurry",
+      "versionInfo": "2.0.2",
+      "downloadLocation": "https://github.com/isaacs/path-scurry",
+      "licenseConcluded": "BlueOak-1.0.0",
+      "licenseDeclared": "BlueOak-1.0.0",
+      "copyrightText": "Copyright"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-peberminta-0.9.0",
+      "name": "peberminta",
+      "versionInfo": "0.9.0",
+      "downloadLocation": "https://github.com/mxxii/peberminta",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021-2022 KillyMXI <killy@mxii.eu.org>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-cloudflare-1.4.1",
+      "name": "pg-cloudflare",
+      "versionInfo": "1.4.1",
+      "downloadLocation": "git://github.com/brianc/node-postgres",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 - 2021 Brian Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-connection-string-2.14.1",
+      "name": "pg-connection-string",
+      "versionInfo": "2.14.1",
+      "downloadLocation": "https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Iced Development"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-int8-1.0.1",
+      "name": "pg-int8",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "https://github.com/charmander/pg-int8",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright © 2017, Charmander <~@charmander.me>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-pool-3.14.0",
+      "name": "pg-pool",
+      "versionInfo": "3.14.0",
+      "downloadLocation": "https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2017 Brian M. Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-protocol-1.16.1",
+      "name": "pg-protocol",
+      "versionInfo": "1.16.1",
+      "downloadLocation": "git://github.com/brianc/node-postgres",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 - 2021 Brian Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-types-2.2.0",
+      "name": "pg-types",
+      "versionInfo": "2.2.0",
+      "downloadLocation": "https://github.com/brianc/node-pg-types",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pg-8.23.1",
+      "name": "pg",
+      "versionInfo": "8.23.1",
+      "downloadLocation": "https://github.com/brianc/node-postgres",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2010 - 2021 Brian Carlson"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-pgpass-1.0.5",
+      "name": "pgpass",
+      "versionInfo": "1.0.5",
+      "downloadLocation": "https://github.com/hoegaarden/pgpass",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-picocolors-1.1.1",
+      "name": "picocolors",
+      "versionInfo": "1.1.1",
+      "downloadLocation": "alexeyraspopov/picocolors",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-calc-10.1.1",
+      "name": "postcss-calc",
+      "versionInfo": "10.1.1",
+      "downloadLocation": "https://github.com/postcss/postcss-calc",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Maxime Thirouin"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-colormin-7.0.10",
+      "name": "postcss-colormin",
+      "versionInfo": "7.0.10",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-convert-values-7.0.12",
+      "name": "postcss-convert-values",
+      "versionInfo": "7.0.12",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-discard-comments-7.0.8",
+      "name": "postcss-discard-comments",
+      "versionInfo": "7.0.8",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-discard-duplicates-7.0.4",
+      "name": "postcss-discard-duplicates",
+      "versionInfo": "7.0.4",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-discard-empty-7.0.3",
+      "name": "postcss-discard-empty",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-discard-overridden-7.0.3",
+      "name": "postcss-discard-overridden",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2016 Justineo <justice360@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-merge-longhand-7.0.7",
+      "name": "postcss-merge-longhand",
+      "versionInfo": "7.0.7",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-merge-rules-7.0.11",
+      "name": "postcss-merge-rules",
+      "versionInfo": "7.0.11",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-minify-font-values-7.0.3",
+      "name": "postcss-minify-font-values",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Bogdan Chadkin <trysound@yandex.ru>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-minify-gradients-7.0.5",
+      "name": "postcss-minify-gradients",
+      "versionInfo": "7.0.5",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-minify-params-7.0.9",
+      "name": "postcss-minify-params",
+      "versionInfo": "7.0.9",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2015 Bogdan Chadkin <trysound@yandex.ru>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-minify-selectors-7.1.2",
+      "name": "postcss-minify-selectors",
+      "versionInfo": "7.1.2",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-charset-7.0.3",
+      "name": "postcss-normalize-charset",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2015 Bogdan Chadkin <trysound@yandex.ru>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-display-values-7.0.3",
+      "name": "postcss-normalize-display-values",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-positions-7.0.4",
+      "name": "postcss-normalize-positions",
+      "versionInfo": "7.0.4",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-repeat-style-7.0.4",
+      "name": "postcss-normalize-repeat-style",
+      "versionInfo": "7.0.4",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-string-7.0.3",
+      "name": "postcss-normalize-string",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-timing-functions-7.0.3",
+      "name": "postcss-normalize-timing-functions",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-unicode-7.0.9",
+      "name": "postcss-normalize-unicode",
+      "versionInfo": "7.0.9",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-url-7.0.3",
+      "name": "postcss-normalize-url",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-normalize-whitespace-7.0.3",
+      "name": "postcss-normalize-whitespace",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-ordered-values-7.0.4",
+      "name": "postcss-ordered-values",
+      "versionInfo": "7.0.4",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-reduce-initial-7.0.9",
+      "name": "postcss-reduce-initial",
+      "versionInfo": "7.0.9",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-reduce-transforms-7.0.3",
+      "name": "postcss-reduce-transforms",
+      "versionInfo": "7.0.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-selector-parser-7.1.4",
+      "name": "postcss-selector-parser",
+      "versionInfo": "7.1.4",
+      "downloadLocation": "https://github.com/postcss/postcss-selector-parser",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-svgo-7.1.3",
+      "name": "postcss-svgo",
+      "versionInfo": "7.1.3",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-unique-selectors-7.0.7",
+      "name": "postcss-unique-selectors",
+      "versionInfo": "7.0.7",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-value-parser-4.2.0",
+      "name": "postcss-value-parser",
+      "versionInfo": "4.2.0",
+      "downloadLocation": "https://github.com/TrySound/postcss-value-parser",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Bogdan Chadkin <trysound@yandex.ru>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postcss-8.5.31",
+      "name": "postcss",
+      "versionInfo": "8.5.31",
+      "downloadLocation": "https://postcss.org/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2013 Andrey Sitnik <andrey@sitnik.es>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-array-2.0.0",
+      "name": "postgres-array",
+      "versionInfo": "2.0.0",
+      "downloadLocation": "bendrucker/postgres-array",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-bytea-1.0.1",
+      "name": "postgres-bytea",
+      "versionInfo": "1.0.1",
+      "downloadLocation": "bendrucker/postgres-bytea",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-date-1.0.7",
+      "name": "postgres-date",
+      "versionInfo": "1.0.7",
+      "downloadLocation": "bendrucker/postgres-date",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-postgres-interval-1.2.0",
+      "name": "postgres-interval",
+      "versionInfo": "1.2.0",
+      "downloadLocation": "bendrucker/postgres-interval",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Ben Drucker <bvdrucker@gmail.com> (bendrucker.me)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-posthtml-parser-0.11.0",
+      "name": "posthtml-parser",
+      "versionInfo": "0.11.0",
+      "downloadLocation": "https://github.com/posthtml/posthtml-parser#readme",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 Ivan Voischev <voischev.ivan@ya.ru>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-posthtml-render-3.1.0",
+      "name": "posthtml-render",
+      "versionInfo": "3.1.0",
+      "downloadLocation": "posthtml/posthtml-render",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2017 Ivan Voischev <voischev.ivan@ya.ru>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-posthtml-0.16.7",
+      "name": "posthtml",
+      "versionInfo": "0.16.7",
+      "downloadLocation": "https://github.com/posthtml/posthtml",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2015 PostHTML"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-proto-list-1.2.4",
+      "name": "proto-list",
+      "versionInfo": "1.2.4",
+      "downloadLocation": "https://github.com/isaacs/proto-list",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Isaac Z. Schlueter and Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-readdirp-4.1.2",
+      "name": "readdirp",
+      "versionInfo": "4.1.2",
+      "downloadLocation": "https://github.com/paulmillr/readdirp",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2019 Thorsten Lorenz, Paul Miller (https://paulmillr.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-reflect-metadata-0.2.2",
+      "name": "reflect-metadata",
+      "versionInfo": "0.2.2",
+      "downloadLocation": "http://rbuckton.github.io/reflect-metadata",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by the copyright owner that is granting the License."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-require-directory-2.1.1",
+      "name": "require-directory",
+      "versionInfo": "2.1.1",
+      "downloadLocation": "https://github.com/troygoode/node-require-directory/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2011 Troy Goode <troygoode@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-resolve-from-4.0.0",
+      "name": "resolve-from",
+      "versionInfo": "4.0.0",
+      "downloadLocation": "sindresorhus/resolve-from",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-safer-buffer-2.1.2",
+      "name": "safer-buffer",
+      "versionInfo": "2.1.2",
+      "downloadLocation": "https://github.com/ChALkeR/safer-buffer",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2018 Nikita Skovoroda <chalkerx@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-sax-1.6.1",
+      "name": "sax",
+      "versionInfo": "1.6.1",
+      "downloadLocation": "ssh://git@github.com/isaacs/sax-js",
+      "licenseConcluded": "BlueOak-1.0.0",
+      "licenseDeclared": "BlueOak-1.0.0",
+      "copyrightText": "Copyright"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-selderee-0.11.0",
+      "name": "selderee",
+      "versionInfo": "0.11.0",
+      "downloadLocation": "https://github.com/mxxii/selderee",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2021-2022 KillyMXI <killy@mxii.eu.org>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-semver-7.8.5",
+      "name": "semver",
+      "versionInfo": "7.8.5",
+      "downloadLocation": "https://github.com/npm/node-semver",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) Isaac Z. Schlueter and Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-slick-1.12.2",
+      "name": "slick",
+      "versionInfo": "1.12.2",
+      "downloadLocation": "https://github.com/kamicane/slick",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT (http://mootools.net/license.txt)",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-source-map-js-1.2.2",
+      "name": "source-map-js",
+      "versionInfo": "1.2.2",
+      "downloadLocation": "https://github.com/7rulnik/source-map-js",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "Copyright (c) 2009-2011, Mozilla Foundation and contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-source-map-0.6.1",
+      "name": "source-map",
+      "versionInfo": "0.6.1",
+      "downloadLocation": "https://github.com/mozilla/source-map",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "Copyright (c) 2009-2011, Mozilla Foundation and contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-split2-4.2.0",
+      "name": "split2",
+      "versionInfo": "4.2.0",
+      "downloadLocation": "https://github.com/mcollina/split2",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) 2014-2018, Matteo Collina <hello@matteocollina.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-string-width-4.2.3",
+      "name": "string-width",
+      "versionInfo": "4.2.3",
+      "downloadLocation": "sindresorhus/string-width",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-strip-ansi-6.0.1",
+      "name": "strip-ansi",
+      "versionInfo": "6.0.1",
+      "downloadLocation": "chalk/strip-ansi",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-stylehacks-7.0.11",
+      "name": "stylehacks",
+      "versionInfo": "7.0.11",
+      "downloadLocation": "https://github.com/cssnano/cssnano",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-svgo-4.1.0",
+      "name": "svgo",
+      "versionInfo": "4.1.0",
+      "downloadLocation": "https://svgo.dev",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Kir Belevich"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-tweetnacl-1.0.3",
+      "name": "tweetnacl",
+      "versionInfo": "1.0.3",
+      "downloadLocation": "https://tweetnacl.js.org",
+      "licenseConcluded": "Unlicense",
+      "licenseDeclared": "Unlicense",
+      "copyrightText": "copyright laws, the author or authors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-typescript-6.0.3",
+      "name": "typescript",
+      "versionInfo": "6.0.3",
+      "downloadLocation": "https://www.typescriptlang.org/",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "copyright owner or entity authorized by the copyright owner that is granting the License."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-uglify-js-3.19.3",
+      "name": "uglify-js",
+      "versionInfo": "3.19.3",
+      "downloadLocation": "mishoo/UglifyJS",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "Copyright 2012-2024 (c) Mihai Bazon <mihai.bazon@gmail.com>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-undici-6.27.0",
+      "name": "undici",
+      "versionInfo": "6.27.0",
+      "downloadLocation": "https://undici.nodejs.org",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Matteo Collina and Undici contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-undici-7.30.1",
+      "name": "undici",
+      "versionInfo": "7.30.1",
+      "downloadLocation": "https://undici.nodejs.org",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Matteo Collina and Undici contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-update-browserslist-db-1.4.0",
+      "name": "update-browserslist-db",
+      "versionInfo": "1.4.0",
+      "downloadLocation": "browserslist/update-db",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2022 Andrey Sitnik <andrey@sitnik.es> and other contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-util-deprecate-1.0.2",
+      "name": "util-deprecate",
+      "versionInfo": "1.0.2",
+      "downloadLocation": "https://github.com/TooTallNate/util-deprecate",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2014 Nathan Rajlich <nathan@tootallnate.net>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-valid-data-url-3.0.1",
+      "name": "valid-data-url",
+      "versionInfo": "3.0.1",
+      "downloadLocation": "https://github.com/killmenot/valid-data-url",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Alexey Kucherenko"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-web-resource-inliner-8.0.0",
+      "name": "web-resource-inliner",
+      "versionInfo": "8.0.0",
+      "downloadLocation": "https://github.com/jrit/web-resource-inliner",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2017 Jarrett Widman, contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-whatwg-encoding-3.1.1",
+      "name": "whatwg-encoding",
+      "versionInfo": "3.1.1",
+      "downloadLocation": "jsdom/whatwg-encoding",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright © Domenic Denicola <d@domenic.me>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-whatwg-mimetype-4.0.0",
+      "name": "whatwg-mimetype",
+      "versionInfo": "4.0.0",
+      "downloadLocation": "jsdom/whatwg-mimetype",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright © Domenic Denicola <d@domenic.me>"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-wordwrap-1.0.0",
+      "name": "wordwrap",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "git://github.com/substack/node-wordwrap",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "copyright notice and this permission notice shall be included in all"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-wrap-ansi-7.0.0",
+      "name": "wrap-ansi",
+      "versionInfo": "7.0.0",
+      "downloadLocation": "chalk/wrap-ansi",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-xtend-4.0.2",
+      "name": "xtend",
+      "versionInfo": "4.0.2",
+      "downloadLocation": "https://github.com/Raynos/xtend",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2012-2014 Raynos."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-y18n-5.0.8",
+      "name": "y18n",
+      "versionInfo": "5.0.8",
+      "downloadLocation": "https://github.com/yargs/y18n",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) 2015, Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-yargs-parser-21.1.1",
+      "name": "yargs-parser",
+      "versionInfo": "21.1.1",
+      "downloadLocation": "https://github.com/yargs/yargs-parser",
+      "licenseConcluded": "ISC",
+      "licenseDeclared": "ISC",
+      "copyrightText": "Copyright (c) 2016, Contributors"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-yargs-17.7.3",
+      "name": "yargs",
+      "versionInfo": "17.7.3",
+      "downloadLocation": "https://yargs.js.org/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com)"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-zod-4.6.7",
+      "name": "zod",
+      "versionInfo": "4.6.7",
+      "downloadLocation": "https://zod.dev",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "Copyright (c) 2025 Colin McDonnell"
+    }
+  ]
+}

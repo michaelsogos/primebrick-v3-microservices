@@ -3,13 +3,13 @@
  *
  * Domain service for the `mcp_oauth_clients` table (McpOauthClientEntity) —
  * RFC 7591 Dynamic Client Registration storage. The ONLY place these rows
- * are read/written; data access is `getDal()` proxies (entity ops,
- * schema-domain guarded) — the MCP controllers never touch a DAL.
+ * are read/written; data access is the governed `svc` pipeline —
+ * the MCP controllers never touch a DAL.
  */
 
 import { field, Filter, Project } from "@primebrick/dal-pg";
 
-import {getDal} from "../../../db/dal-gateway.js";
+import { DomainService } from "../../../db/domain-service.js";
 import { McpOauthClientEntity } from "./mcp_oauth_client_entity.js";
 
 /** RFC 7591 client registration record. */
@@ -47,42 +47,50 @@ function rowToClient(row: Partial<McpOauthClientEntity>): OAuthClient {
   };
 }
 
-export class OAuthClientService {
+export class OAuthClientService extends DomainService<McpOauthClientEntity & Record<string, unknown>> {
+  constructor() {
+    super({
+      entity: McpOauthClientEntity as never,
+      list: {
+        searchableKeys: ["client_id", "client_name"],
+        filterableKeys: new Set(["client_id", "client_name"]),
+      },
+    });
+  }
+
   /** Find a client by client_id. Returns null if not found. */
   async findByClientId(clientId: string): Promise<OAuthClient | null> {
-    const row = await getDal().find<McpOauthClientEntity>(
-      McpOauthClientEntity,
+    const row = await this.svc.find<McpOauthClientEntity>(
       CLIENT_FIELDS,
       {
         filters: [Filter.fieldValue(field(McpOauthClientEntity, "client_id"), "=", clientId)],
         throwIfNotFound: false,
       },
     );
-    return row ? rowToClient(row) : null;
+    return row ? rowToClient(row as Partial<McpOauthClientEntity>) : null;
   }
 
   /** Create a new client registration. */
   async register(client: OAuthClient): Promise<OAuthClient> {
-    const inserted = await getDal().add(McpOauthClientEntity, {
-      client_id: client.client_id,
-      client_secret: client.client_secret,
-      client_name: client.client_name,
-      redirect_uris: client.redirect_uris,
-      grant_types: client.grant_types,
-      response_types: client.response_types,
-      token_endpoint_auth_method: client.token_endpoint_auth_method,
-      scope: client.scope,
-      client_secret_expires_at: client.client_secret_expires_at,
-    }, {
-      // Public DCR write on an auditable entity — the governed actor is the
-      // namespaced system identity (user-ratified Turn 9b, option A): no
-      // ambient session exists on this endpoint, and the audit trail records
-      // exactly which surface created the row.
-      actor: "system:dcr",
-      // `client_id_issued_at` is column-defaulted (clock_timestamp()) — read
-      // the DB stamp back so the registration response carries the real value.
-      returning: [Project.field(field(McpOauthClientEntity, "client_id_issued_at"))],
-    });
+    // Public DCR write on an auditable entity — the governed actor is the
+    // namespaced system identity (user-ratified Turn 9b, option A): no
+    // ambient session exists on this endpoint, so the write runs inside a
+    // synthetic `system:dcr` session and the audit trail records exactly
+    // which surface created the row. RETURNING * already carries
+    // `client_id_issued_at` (column-defaulted clock_timestamp()).
+    const inserted = await this.runAs("system:dcr", () =>
+      this.svc.create({
+        client_id: client.client_id,
+        client_secret: client.client_secret,
+        client_name: client.client_name,
+        redirect_uris: client.redirect_uris,
+        grant_types: client.grant_types,
+        response_types: client.response_types,
+        token_endpoint_auth_method: client.token_endpoint_auth_method,
+        scope: client.scope,
+        client_secret_expires_at: client.client_secret_expires_at,
+      }),
+    );
     client.client_id_issued_at = inserted.client_id_issued_at as Date;
     return client;
   }
@@ -92,20 +100,20 @@ export class OAuthClientService {
     // hardDeleteMany is all-or-nothing with optimistic concurrency — it needs
     // the caller-observed version per row, so the delete reads the row first
     // (a missing row is the not-found branch, no write attempted at all).
-    const row = await getDal().find<McpOauthClientEntity>(
-      McpOauthClientEntity,
-      [Project.field(field(McpOauthClientEntity, "client_id")), Project.field(field(McpOauthClientEntity, "version"))],
+    const row = await this.svc.find<McpOauthClientEntity>(
+      [Project.field(field(McpOauthClientEntity, "uuid")), Project.field(field(McpOauthClientEntity, "version"))],
       {
         filters: [Filter.fieldValue(field(McpOauthClientEntity, "client_id"), "=", clientId)],
         throwIfNotFound: false,
       },
     );
     if (!row) return false;
-    const res = await getDal().hardDeleteMany(
-      McpOauthClientEntity,
-      [{ client_id: clientId, version: row.version }],
-      { matchBy: "client_id", actor: "system:dcr" },
+    // Single-row purge with the caller-observed version — the optimistic-
+    // concurrency contract hardDeleteMany enforced per item, expressed
+    // through the governed single-row door.
+    await this.runAs("system:dcr", () =>
+      this.svc.purge((row as { uuid: string }).uuid, (row as { version?: bigint }).version),
     );
-    return res.affected > 0;
+    return true;
   }
 }

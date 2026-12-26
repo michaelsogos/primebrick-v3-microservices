@@ -28,6 +28,7 @@
     "generated/migrations",
     "generated/templates",
     "generated/translations",
+    "generated/custody",
     "reference/entity-api-catalog",
     "reference/entity-field-reference",
     "reference/filter-operator-reference",

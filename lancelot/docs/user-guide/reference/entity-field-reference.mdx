@@ -85,6 +85,48 @@ reference for the AI assistant when answering questions about entity fields.
 
 **Default sort:** `idp_role` asc
 
+## team_member
+
+**Title key:** `entities.team_member.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `team_uuid` | text | no | no | yes | `system.entities.team_member.fields.team_uuid` |
+| `user_profile_uuid` | text | no | no | yes | `system.entities.team_member.fields.user_profile_uuid` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+| `deleted_at` | datetime | no | no | no | `system.common.fields.deleted_at` |
+| `deleted_by` | ref | no | no | yes | `system.common.fields.deleted_by` |
+
+**Default sort:** `created_at` desc
+
+## team
+
+**Title key:** `entities.team.title`
+**UID field:** `uuid`
+
+| Field | Type | Sortable | Filterable | Searchable | Label Key |
+|-------|------|----------|------------|------------|-----------|
+| `name` | text | no | no | yes | `system.entities.team.fields.name` |
+| `uuid` | text | no | no | yes | `system.common.fields.uuid` |
+| `code` | text | no | no | yes | `system.entities.team.fields.code` |
+| `org_uuid` | text | no | no | yes | `system.entities.team.fields.org_uuid` |
+| `description` | text | no | no | yes | `system.entities.team.fields.description` |
+| `created_at` | datetime | no | no | no | `system.common.fields.created_at` |
+| `created_by` | ref | no | no | yes | `system.common.fields.created_by` |
+| `updated_at` | datetime | no | no | no | `system.common.fields.updated_at` |
+| `updated_by` | ref | no | no | yes | `system.common.fields.updated_by` |
+| `version` | number | no | no | no | `system.common.fields.version` |
+| `deleted_at` | datetime | no | no | no | `system.common.fields.deleted_at` |
+| `deleted_by` | ref | no | no | yes | `system.common.fields.deleted_by` |
+
+**Default sort:** `created_at` desc
+
 ## user_profile
 
 **Title key:** `entities.user_profile.title`

@@ -26,12 +26,13 @@ cd <new-svc>
 #   serviceName + displayName + applicationName, entities' @Entity schema token,
 #   db-meta patches (schema + seed values + filenames), .devin
 #   i18n_namespaces, service-routes serverUrl port, docs/dev-guide/index.mdx
-# pick a free http_port (taken: 3003-3007 — next free 3009+)
+# pick a free http_port — the live census is the dev-stack entries in
+#   primebrick-workspace/scripts/dev-stack.mjs (never trust a hardcoded list)
 # regenerate + sign db-meta against your schema:
 #   pnpm db:meta:compare   # entity snapshot → unsigned patch + manifest refresh
 #   primebrick-db sign --db-meta db-meta --key @<dev-keyfile> --key-id <id>
 # delete the guard block at the top of main() in src/index.ts
-pnpm install && pnpm test            # standards + docs:check + vitest
+pnpm install && pnpm test            # standards + docs:check + bun test
 pnpm dev                             # boots for real — /test routes live
 ```
 
@@ -60,7 +61,7 @@ src/
   domain/entities/          # @Entity classes + ENTITY_REGISTRY
   modules/<domain>/         # DomainService + entity meta per domain
   services/                 # non-entity domain services (empty on template)
-  __tests__/                # vitest — construction/spec contracts, no DB
+  __tests__/                # bun test — construction/spec contracts, no DB
 db-meta/                    # signed patches + keys.json + snapshots
 scripts/                    # database-patch-apply / -compare wrappers
 docs/dev-guide/             # this page — one index.mdx minimum

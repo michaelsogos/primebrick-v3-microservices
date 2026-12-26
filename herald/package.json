@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "primebrick-herald",
-  "version": "1.0.0",
+  "version": "3.6.7",
   "private": true,
   "type": "module",
   "engines": {

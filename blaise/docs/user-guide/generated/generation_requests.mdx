@@ -1,0 +1,100 @@
+---
+title: Generation requests
+description: List, search and manage all generation requests.
+entity: generation_request
+---
+
+List, search and manage all generation requests.
+
+Each row shows the Status, the Template, the Requested by, the Attempts, the Error, the Finished.
+
+The page is visible with the `access.system.blaise.generation_requests` grant.
+
+## Pages routes
+
+- `/system/blaise/generation_requests` — List, search and manage all generation requests. *(this page)*
+- `/system/blaise/generation_requests/create` — Create a new generation request.
+
+## What you can do here
+
+### How to create a new generation request
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Status**, **Attempts**, **payload**.
+3. Click **Save** — the new generation request is created.
+
+### How to delete a generation request
+1. Open the row actions menu on the generation request and click **Delete**.
+2. Confirm the deletion in the dialog — the generation request is soft-deleted and can be restored.
+
+### How to restore a deleted generation request
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the generation request and click **Restore**.
+3. Confirm in the dialog — the generation request is active again.
+
+### How to view the change history of a generation request
+1. Open the row actions menu on the generation request and click **Audit history**.
+2. The version history of the generation request will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Status** | yes | yes | yes |  |
+| **Template** | yes | yes | yes |  |
+| **Requested by** | yes | yes | yes |  |
+| **Attempts** | yes | yes | yes |  |
+| **Error** | yes | yes | yes |  |
+| **Finished** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **payload** | no | yes | yes |  |
+| **taken at** | no | yes | yes |  |
+
+- The Status column is shown by default and can be sorted and filtered.
+- The Template column is shown by default and can be sorted and filtered.
+- The Requested by column is shown by default and can be sorted and filtered.
+- The Attempts column is shown by default and can be sorted and filtered.
+- The Error column is shown by default and can be sorted and filtered.
+- The Finished column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The payload column is hidden by default and can be sorted and filtered.
+- The taken at column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `_authenticated_admin` | Creates a new generation request | no |
+| **update** | DISABLED | `_authenticated_admin` | Opens the generation request for editing | no |
+| **delete** | ENABLED | `_authenticated_admin` | Marks the generation request as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `_authenticated_admin` | Brings a soft-deleted generation request back | no |
+| **purge** | DISABLED | — | Removes the generation request forever | no |
+| **audit history** | ENABLED | `_authenticated_admin` | Shows the change history of the generation request | no |
+
+- Creating a new generation request is available on this page — the create action opens the create form in the same tab and it requires the `_authenticated_admin` permission.
+- Editing a generation request is not available on this page — if enabled, it would require the `_authenticated_admin` permission.
+- Soft-deleting a generation request is available on this page — marks the generation request as deleted but keeps it so it can be restored and it requires the `_authenticated_admin` permission.
+- Restoring a soft-deleted generation request is available on this page — brings a soft-deleted generation request back and it requires the `_authenticated_admin` permission.
+- Permanently deleting a generation request is not available on this page — no permission is declared for it on generation requests.
+- Viewing the change history of a generation request is available on this page — every generation request keeps a full version history and it requires the `_authenticated_admin` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `_authenticated_admin` | Marks the selected generation requests as deleted | no |
+| **restore** | ENABLED | `_authenticated_admin` | Restores the selected generation requests | no |
+| **duplicate** | DISABLED | — | Duplicates the selected generation requests | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected generation requests is available on this page — marks the selected generation requests as deleted and it requires the `_authenticated_admin` permission.
+- Restoring the selected generation requests is available on this page — restores the selected generation requests and it requires the `_authenticated_admin` permission.
+- Duplicating the selected generation requests is not available on this page — no permission is declared for it on generation requests.
+- Exporting the list is not available on this page — no permission is declared for it on generation requests.
+
+## Doc references
+
+- [Generation Requests Create](/docs/user-guide/generated/generation_requests-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

@@ -25,7 +25,7 @@ import { z } from "zod";
 
 import { Permission, checkRbac, checkEntityFields, type EntityMeta } from "@primebrick/sdk";
 import type { Repository } from "@primebrick/dal-pg";
-import {getDal} from "../db/dal-gateway.js";
+import {dalInfra} from "../db/dal-gateway.js";
 
 import { ForbiddenError, ValidationError } from "./api-errors.js";
 
@@ -131,7 +131,7 @@ export async function persistPendingTranslations(
   tx: Repository,
 ): Promise<void> {
   for (const t of rows) {
-    await translationsSvc.create(t.key.split(".")[0], t, {
+    await translationsSvc.createTranslation(t.key.split(".")[0], t, {
       tx,
       onConflict: "ignore",
     });
@@ -173,7 +173,7 @@ export async function runEntityWrite<T>(
     return write();
   }
   const translationsSvc = new TranslationsService();
-  const result = await getDal().transaction(async (tx) => {
+  const result = await dalInfra().transaction(async (tx) => {
     const out = await write(tx);
     await persistPendingTranslations(translationsSvc, translations, tx);
     return out;

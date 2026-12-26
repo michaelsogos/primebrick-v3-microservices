@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-24T11:47:54.271Z",
+  "onlyInEntityTables": [
+    "galahad.sequences",
+    "galahad.sequence_counters"
+  ],
+  "onlyInDatabaseTables": [],
+  "tables": {}
+}

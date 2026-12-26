@@ -51,7 +51,8 @@
     "0003_crm_translations.sql"
   ],
   "i18n_key_ref_exempt": [
-    "0002_seed_config.sql"
+    "0002_seed_config.sql",
+    "20261219154500_config_redis_container.sql"
   ],
   "seed_audit_exempt": [
     "20261107180000_seed_dictionaries.sql",

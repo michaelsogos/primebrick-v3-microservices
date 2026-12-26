@@ -1,0 +1,50 @@
+{
+  "rules": {
+    "dal-access": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts",
+        "db/dal.ts",
+        "db/entity-repo.ts",
+        "index.ts"
+      ]
+    },
+    "layer-repo-import": {
+      "appliesTo": [
+        "controllers/"
+      ]
+    },
+    "panel-footer-chrome": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-toolbar-tools": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-start": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "panel-footer-cta": {
+      "appliesTo": [
+        "fe/src/"
+      ]
+    },
+    "findall-exposure": {
+      "allowPaths": [
+        "adapters/config-repository-adapter.ts"
+      ]
+    }
+  },
+  "i18n_namespaces": [
+    "app",
+    "blaise"
+  ],
+  "i18n_key_ref_exempt": [
+    "20261223141000_seed_blaise_config.sql",
+    "20261223152000_seed_avalon_base_url.sql"
+  ]
+}

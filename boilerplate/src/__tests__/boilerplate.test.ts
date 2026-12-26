@@ -7,7 +7,7 @@
  * No DB/NATS needed: these tests exercise construction-time contracts
  * only — the same guarantee `pnpm build` gives, plus spec shape.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { TestItemsService } from "../modules/test/test-items.service.js";
 import { ConfigEntriesService } from "../modules/config-entries/config-entries.service.js";
 import { testItemMeta } from "../modules/test/test-item.meta.js";

@@ -46,7 +46,7 @@ import { z } from "zod";
 import { makeProtectedRouter } from "./protected-router.js";
 import { registerRoutes, type RouteDef } from "./define-route.js";
 import { asyncHandler } from "./async-handler.js";
-import { validateBody, validateQuery } from "./validation.js";
+import { validateBody, validateQuery, zBoundedInt } from "./validation.js";
 import { ValidationError } from "./api-errors.js";
 import { rbacHandler } from "../modules/auth/rbac.middleware.js";
 import { entityCrudSpec, validateCheckExistsFilters, deriveCheckExistsGroups, type Permission } from "@primebrick/sdk";
@@ -90,9 +90,13 @@ export const validateUuidParam: RequestHandler = (req, _res, next) => {
   next();
 };
 
+// `version` rides the ext-json wire as bigint (every JSON integer hydrates
+// bigint) — z.number() here 400s every real request. zBoundedInt accepts
+// both wire forms and normalizes UP to bigint, the domain type the bulk
+// handlers already declare (`version: bigint` in bulkUpdate below).
 const BulkItemsSchema = z.object({
   items: z
-    .array(z.object({ uuid: z.string().uuid(), version: z.number().int() }))
+    .array(z.object({ uuid: z.string().uuid(), version: zBoundedInt(1, Number.MAX_SAFE_INTEGER) }))
     .min(1)
     .max(100),
 });

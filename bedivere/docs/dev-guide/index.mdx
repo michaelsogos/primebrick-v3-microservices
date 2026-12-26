@@ -1,0 +1,32 @@
+---
+title: Bedivere — Security Service
+description: "Security detection and anomaly custody brick — anomaly records, detection alerting, breach-response workflow support. Dormant-capable per the zero-instance vision."
+---
+
+# Bedivere — Security Service
+
+`bedivere` is the platform brick owning **security detection and anomaly
+custody** (plan `arch-security-detection-alerting-breach-response`):
+
+- **Package:** `primebrick-bedivere`
+- **Service code:** `bedivere`
+- **Runtime:** Bun (`pnpm dev` → `dev-hot`; `bun dist/index.js` in production)
+- **Database:** `bedivere` schema — `config_entries`, `translations`, sequences machinery at birth
+- **Dev port:** 3011 — route namespace `/system/bedivere` (partOf `system`)
+
+## Architecture anchors
+
+- **Dormant-capable** — zero-instance vision: the brick can stay stopped;
+  the waker starts it on demand. Detectors never write to bedivere tables
+  directly — they publish to durable NATS queues (machine-door pattern,
+  precedent `herald.notify`), so asleep bedivere loses nothing.
+- **Anomaly taxonomy** — closed typed vocabulary, extendible by addition
+  never redesign (same doctrine as herald channels). OCSF Detection Finding
+  is the export shape toward external SIEM over the existing OTel/OTLP
+  pipeline.
+- **Export alerting** — mass-export detection lives at the
+  `streamEntityExport` chokepoint in the SDK; threshold (default 250 rows)
+  is config-governed, never a row cap: exports never truncate.
+
+At birth the brick ships the standard service surface only; domain entities
+land with the detection increments, each under its own end-user spec.

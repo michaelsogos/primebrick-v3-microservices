@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-24T19:06:51.293Z",
+  "generatedAt": "2026-12-24T12:04:50.500Z",
   "source": "entities",
   "tables": {
-    "webhook.config_entries": {
+    "kay.config_entries": {
       "kind": "table",
-      "schema": "webhook",
+      "schema": "kay",
       "name": "config_entries",
       "entityClassName": "ConfigEntryEntity",
       "columns": {
@@ -205,9 +205,9 @@
         }
       ]
     },
-    "webhook.sequences": {
+    "kay.sequences": {
       "kind": "table",
-      "schema": "webhook",
+      "schema": "kay",
       "name": "sequences",
       "entityClassName": "SequenceEntity",
       "isAuditable": true,
@@ -422,8 +422,8 @@
         "revive_every": {
           "name": "revive_every",
           "ordinalPosition": 19,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
@@ -433,8 +433,8 @@
         "revive_grace": {
           "name": "revive_grace",
           "ordinalPosition": 20,
-          "dataType": "varchar(30)",
-          "typname": "varchar(30)",
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
           "isPrimaryKey": false,
           "isUnique": false,
           "isPostgresIdentity": false,
@@ -539,9 +539,9 @@
         }
       ]
     },
-    "webhook.sequence_counters": {
+    "kay.sequence_counters": {
       "kind": "table",
-      "schema": "webhook",
+      "schema": "kay",
       "name": "sequence_counters",
       "entityClassName": "SequenceCounterEntity",
       "columns": {

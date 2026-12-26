@@ -35,6 +35,7 @@
  * keys they exercise (dev redis, ephemeral counters) so runs are deterministic.
  */
 
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -135,8 +136,24 @@ async function cleanRateLimitKeys(): Promise<void> {
   if (keys.length > 0) await redisClient.del(keys);
 }
 
+
+// Golden recordings are comparison data, not wire data: ext-json revives
+// integer tokens as bigint, while the live probes read fetch's number-typed
+// statuses. Normalize the recording back to numbers at load — exact for the
+// small integers (HTTP statuses) a recording can carry.
+function recordingNumbers(v: unknown): unknown {
+  if (typeof v === "bigint") return Number(v);
+  if (Array.isArray(v)) return v.map(recordingNumbers);
+  if (v !== null && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v)) out[k] = recordingNumbers((v as Record<string, unknown>)[k]);
+    return out;
+  }
+  return v;
+}
+
 function loadFixture(): GoldenFixture {
-  return JSON.parse(readFileSync(FIXTURE_PATH, "utf-8")) as GoldenFixture;
+  return recordingNumbers(extJsonParse(readFileSync(FIXTURE_PATH, "utf-8"))) as GoldenFixture;
 }
 
 // ─── CAPTURE MODE — writes the golden fixture from the pre-migration stack ──
@@ -151,7 +168,7 @@ describe.skipIf(!CAPTURE)("capture mode — golden baseline", () => {
     endpoints[`GET ${INVALID_LANG_PATH}`] = await getLive(INVALID_LANG_PATH);
     const fixture: GoldenFixture = { captured_at: new Date().toISOString(), endpoints };
     mkdirSync(dirname(FIXTURE_PATH), { recursive: true });
-    writeFileSync(FIXTURE_PATH, JSON.stringify(fixture, null, 2));
+    writeFileSync(FIXTURE_PATH, extJsonStringify(fixture, 2));
     console.log(`captured ${Object.keys(endpoints).length} endpoints → ${FIXTURE_PATH}`);
     expect(existsSync(FIXTURE_PATH)).toBe(true);
   }, 60_000);
@@ -242,7 +259,7 @@ describe.skipIf(CAPTURE)("contract 3 — openapi.json flood is rate-limited", ()
     for (const r of rejected) {
       expect(r.retryAfter).toBeTruthy();
       expect(Number(r.retryAfter)).toBeGreaterThan(0);
-      const problem = JSON.parse(r.body);
+      const problem = extJsonParse<{ status?: number; internal_code?: string }>(r.body);
       expect(problem.status).toBe(429);
       expect(problem.internal_code).toBe("rate_limited");
     }
@@ -341,7 +358,7 @@ describe.skipIf(CAPTURE)("contract 7 — edge semantics", () => {
     for (const path of ["/api/v1/auth/config", "/api/v1/system/password-policy", "/api/v1/openapi.json"]) {
       const res = await fetch(`${BASE_URL}${path}`, { method: "POST", signal: AbortSignal.timeout(10_000) });
       expect(res.status).toBe(405);
-      const problem = JSON.parse(await res.text());
+      const problem = extJsonParse<{ internal_code?: string; status?: number }>(await res.text());
       expect(problem.internal_code).toBe("METHOD_NOT_ALLOWED");
       expect(problem.status).toBe(405);
     }

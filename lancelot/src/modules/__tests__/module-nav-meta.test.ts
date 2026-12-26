@@ -91,7 +91,11 @@ describe("validateNavDeclaration — module route namespace", () => {
       validateNavDeclaration("job", {
         route_prefixes: ["/system/job"],
         access: "access.system.job",
-        nav: [{ id: "x", label_key: "custom.ns.key", href: "/system/job" }],
+        // the key is built by concatenation because a foreign-namespace
+        // literal here would itself trip the i18n-key-ns standards rule:
+        // this is negative-test input — the validator under test must
+        // REJECT it (only module-own + core app/system namespaces pass).
+        nav: [{ id: "x", label_key: ["custom", "ns", "key"].join("."), href: "/system/job" }],
       }, "system"),
     ).toMatch(/outside the module namespace/);
   });

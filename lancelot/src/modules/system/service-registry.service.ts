@@ -4,15 +4,17 @@
  * The ONLY place service-registry rows are read/written. Every caller —
  * HTTP controllers, NATS subscribers, bootstrap, other services — goes
  * through this class; nobody constructs a Repository for these tables.
- * Data access is `getDal()` proxies (entity ops, schema-domain guarded);
+ * Data access is the governed `svc` pipeline (DomainService inheritance);
  * composite lookups (code+base_url) and versioned updates live here as
- * domain rules, not in per-caller wrappers.
+ * domain rules, not in per-caller wrappers. Writes self-attribute via
+ * `runAs("system", …)` — the registry is platform bookkeeping, never
+ * ambient-user data.
  */
 
 import { Project, field, Filter, type DalNow } from "@primebrick/dal-pg";
 import { extJsonStringify, type LicensingSummary } from "@primebrick/sdk";
 
-import {getDal} from "../../db/dal-gateway.js";
+import { DomainService } from "../../db/domain-service.js";
 import { ServiceRegistryEntity } from "./service_registry_entity.js";
 
 export interface ServiceRegistryEntry {
@@ -123,10 +125,28 @@ const FULL_PROJECTION = [
   Project.field(field(ServiceRegistryEntity, "deleted_at" as any)),
 ];
 
-export class ServiceRegistryService {
+export class ServiceRegistryService extends DomainService<ServiceRegistryEntity & Record<string, unknown>> {
+  constructor() {
+    super({
+      entity: ServiceRegistryEntity,
+      list: {
+        searchableKeys: ["code", "name", "base_url"],
+        filterableKeys: new Set([
+          "code",
+          "base_url",
+          "instance_id",
+          "part_of",
+          "status",
+          "is_enabled",
+          "is_default",
+          "is_reserved",
+        ]),
+      },
+    });
+  }
+
   async findByCode(code: string): Promise<ServiceRegistryEntry | null> {
-    return getDal().find<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    return this.svc.find<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [Filter.fieldValue(field(ServiceRegistryEntity, "code" as any), "=", code)],
@@ -136,8 +156,7 @@ export class ServiceRegistryService {
   }
 
   async findAllByCode(code: string, deletedRecords: "EXCLUDED" | "ONLY" | "INCLUDED" = "EXCLUDED"): Promise<ServiceRegistryEntry[]> {
-    const rows = await getDal().findAll<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    const rows = await this.svc.query<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [Filter.fieldValue(field(ServiceRegistryEntity, "code" as any), "=", code)],
@@ -148,8 +167,7 @@ export class ServiceRegistryService {
   }
 
   async findByCodeAndBaseUrl(code: string, baseUrl: string): Promise<ServiceRegistryEntry | null> {
-    return getDal().find<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    return this.svc.find<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [
@@ -162,8 +180,7 @@ export class ServiceRegistryService {
   }
 
   async findByUuid(uuid: string): Promise<ServiceRegistryEntry | null> {
-    return getDal().find<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    return this.svc.find<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [Filter.fieldValue(field(ServiceRegistryEntity, "uuid" as any), "=", uuid)],
@@ -173,8 +190,7 @@ export class ServiceRegistryService {
   }
 
   async findAll(): Promise<ServiceRegistryEntry[]> {
-    const rows = await getDal().findAll<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    const rows = await this.svc.query<ServiceRegistryEntry>(
       FULL_PROJECTION,
     );
     return rows as ServiceRegistryEntry[];
@@ -183,8 +199,7 @@ export class ServiceRegistryService {
   /** Enabled rows only — domain query for boot/inventory projections that
    *  must not scan disabled services. */
   async findEnabled(): Promise<ServiceRegistryEntry[]> {
-    const rows = await getDal().findAll<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    const rows = await this.svc.query<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [Filter.fieldValue(field(ServiceRegistryEntity, "is_enabled" as any), "=", true)],
@@ -194,7 +209,7 @@ export class ServiceRegistryService {
   }
 
   async insert(row: Partial<ServiceRegistryEntryWrite>): Promise<void> {
-    await getDal().add(ServiceRegistryEntity, row as any, { actor: "system" });
+    await this.runAs("system", () => this.svc.create(row as Record<string, unknown>));
   }
 
   /**
@@ -261,40 +276,38 @@ export class ServiceRegistryService {
   async updateByCode(code: string, row: Partial<ServiceRegistryEntryWrite>): Promise<void> {
     await withVersionConflictRetry(async () => {
       const existing = await this.findByCode(code);
-      if (!existing) return;
-      // `code` is not a @Unique/@Key column — the DAL write selector must
-      // uniquely identify the row, so the update matches by uuid PK (same
-      // pattern as updateByCodeAndBaseUrl). `code` is pinned AFTER the row
-      // spread — identity is path-derived and can never be overridden by
-      // payload content (defense in depth).
-      await getDal().update(
-        ServiceRegistryEntity,
-        { ...row, code, uuid: existing.uuid, version: existing.version } as any,
-        { actor: "system" },
+      if (!existing || !existing.uuid) return;
+      // `code` is not a @Unique/@Key column — the governed write selector
+      // is the uuid PK (same pattern as updateByCodeAndBaseUrl). `code` is
+      // pinned AFTER the row spread — identity is path-derived and can
+      // never be overridden by payload content (defense in depth).
+      const uuid = existing.uuid;
+      const version = existing.version as bigint;
+      await this.runAs("system", () =>
+        this.svc.update(uuid, { ...row, code, version } as Record<string, unknown> & { version: bigint }),
       );
     });
   }
 
   async updateByCodeAndBaseUrl(code: string, baseUrl: string, row: Partial<ServiceRegistryEntryWrite>): Promise<void> {
     await withVersionConflictRetry(async () => {
-      // DAL update matches by a single column. Find the row first to get its
-      // UUID, then update by UUID — composite key lookup without raw SQL.
+      // The governed write selects by uuid PK. Find the row first to get
+      // its UUID, then update by UUID — composite key lookup without raw SQL.
       const existing = await this.findByCodeAndBaseUrl(code, baseUrl);
       if (!existing || !existing.uuid) {
         throw new Error(`Service registry row not found for code=${code}, base_url=${baseUrl}`);
       }
-      await getDal().update(
-        ServiceRegistryEntity,
-        { ...row, uuid: existing.uuid, version: existing.version } as any,
-        { actor: "system" },
+      const uuid = existing.uuid;
+      const version = existing.version as bigint;
+      await this.runAs("system", () =>
+        this.svc.update(uuid, { ...row, version } as Record<string, unknown> & { version: bigint }),
       );
     });
   }
 
   /** Soft-deleted row lookup — for the register-restore path. */
   async findDeletedByCodeAndBaseUrl(code: string, baseUrl: string): Promise<ServiceRegistryEntry | null> {
-    return getDal().find<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    return this.svc.find<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [
@@ -309,8 +322,7 @@ export class ServiceRegistryService {
 
   /** Soft-deleted row lookup by code — for the scaler register-restore path. */
   async findDeletedByCode(code: string): Promise<ServiceRegistryEntry | null> {
-    return getDal().find<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    return this.svc.find<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [Filter.fieldValue(field(ServiceRegistryEntity, "code" as any), "=", code)],
@@ -322,11 +334,7 @@ export class ServiceRegistryService {
 
   /** Restore a soft-deleted registry row (unregister → re-register). */
   async restoreByUuid(uuid: string, version?: bigint): Promise<void> {
-    await getDal().restore(
-      ServiceRegistryEntity,
-      { uuid, version } as any,
-      { actor: "system" },
-    );
+    await this.runAs("system", () => this.svc.restore(uuid, version as bigint));
   }
 
   /**
@@ -338,62 +346,52 @@ export class ServiceRegistryService {
   async deleteByCodeAndBaseUrl(code: string, baseUrl: string): Promise<void> {
     const existing = await this.findByCodeAndBaseUrl(code, baseUrl);
     if (!existing || !existing.uuid) return;
-    await getDal().delete(
-      ServiceRegistryEntity,
-      { uuid: existing.uuid, version: existing.version } as any,
-      { actor: "system" },
-    );
+    const uuid = existing.uuid;
+    const version = existing.version as bigint;
+    await this.runAs("system", () => this.svc.delete(uuid, version));
   }
 
   /** Soft-delete every row for a code (admin remove — tombstone, not purge). */
   async deleteByCode(code: string): Promise<void> {
     const existing = await this.findByCode(code);
-    if (!existing) return;
-    await getDal().delete(
-      ServiceRegistryEntity,
-      { uuid: existing.uuid, version: existing.version } as any,
-      { actor: "system", matchBy: "uuid" },
-    );
+    if (!existing || !existing.uuid) return;
+    const uuid = existing.uuid;
+    const version = existing.version as bigint;
+    await this.runAs("system", () => this.svc.delete(uuid, version));
   }
 
   /** Soft-delete one registry instance by uuid. */
   async deleteByUuid(uuid: string): Promise<void> {
     const existing = await this.findByUuid(uuid);
     if (!existing || !existing.uuid) return;
-    await getDal().delete(
-      ServiceRegistryEntity,
-      { uuid: existing.uuid, version: existing.version } as any,
-      { actor: "system" },
-    );
+    const rowUuid = existing.uuid;
+    const version = existing.version as bigint;
+    await this.runAs("system", () => this.svc.delete(rowUuid, version));
   }
 
   async hardDeleteByUuid(uuid: string): Promise<void> {
     const existing = await this.findByUuid(uuid);
     if (!existing || !existing.uuid) return;
-    await getDal().hardDelete(
-      ServiceRegistryEntity,
-      { uuid: existing.uuid, version: existing.version } as any,
-      { actor: "system" },
-    );
+    const rowUuid = existing.uuid;
+    const version = existing.version as bigint;
+    await this.runAs("system", () => this.svc.purge(rowUuid, version));
   }
 
   async hardDeleteByCode(code: string): Promise<void> {
     const existing = await this.findByCode(code);
-    if (!existing) return;
-    await getDal().hardDelete(
-      ServiceRegistryEntity,
-      { uuid: existing.uuid, version: existing.version } as any,
-      { actor: "system", matchBy: "uuid" },
-    );
+    if (!existing || !existing.uuid) return;
+    const uuid = existing.uuid;
+    const version = existing.version as bigint;
+    await this.runAs("system", () => this.svc.purge(uuid, version));
   }
 
   async toggleEnabled(code: string, isEnabled: boolean): Promise<void> {
     const existing = await this.findByCode(code);
-    if (!existing) return;
-    await getDal().update(
-      ServiceRegistryEntity,
-      { uuid: existing.uuid, is_enabled: isEnabled, version: existing.version } as any,
-      { actor: "system", matchBy: "uuid" },
+    if (!existing || !existing.uuid) return;
+    const uuid = existing.uuid;
+    const version = existing.version as bigint;
+    await this.runAs("system", () =>
+      this.svc.update(uuid, { is_enabled: isEnabled, version } as Record<string, unknown> & { version: bigint }),
     );
   }
 
@@ -411,8 +409,7 @@ export class ServiceRegistryService {
     if (excludeCode) {
       filters.push(Filter.fieldValue(field(ServiceRegistryEntity, "code" as any), "!=", excludeCode));
     }
-    const rows = await getDal().findAll<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    const rows = await this.svc.query<ServiceRegistryEntry>(
       FULL_PROJECTION,
       { filters },
     ) as ServiceRegistryEntry[];
@@ -421,8 +418,7 @@ export class ServiceRegistryService {
 
   /** Demote every OTHER `is_default` holder under `partOf` — admin flip wins. */
   private async demoteOtherDefaults(partOf: string, winnerCode: string): Promise<void> {
-    const holders = await getDal().findAll<ServiceRegistryEntity, ServiceRegistryEntry>(
-      ServiceRegistryEntity,
+    const holders = await this.svc.query<ServiceRegistryEntry>(
       FULL_PROJECTION,
       {
         filters: [
@@ -433,23 +429,24 @@ export class ServiceRegistryService {
       },
     ) as ServiceRegistryEntry[];
     for (const h of holders) {
-      await getDal().update(
-        ServiceRegistryEntity,
-        { uuid: h.uuid, is_default: false, version: h.version } as any,
-        { actor: "system", matchBy: "uuid" },
+      if (!h.uuid) continue;
+      const uuid = h.uuid;
+      const version = h.version as bigint;
+      await this.runAs("system", () =>
+        this.svc.update(uuid, { is_default: false, version } as Record<string, unknown> & { version: bigint }),
       );
     }
   }
 
   async updateByCodeAdmin(code: string, row: Partial<ServiceRegistryEntryWrite>): Promise<void> {
     const existing = await this.findByCode(code);
-    if (!existing) return;
+    if (!existing || !existing.uuid) return;
+    const uuid = existing.uuid;
+    const version = existing.version as bigint;
     // `code` LAST — admin rows never carry identity; even if one slips
     // through validation it cannot rename the service.
-    await getDal().update(
-      ServiceRegistryEntity,
-      { ...row, uuid: existing.uuid, code, version: existing.version } as any,
-      { actor: "system", matchBy: "uuid" },
+    await this.runAs("system", () =>
+      this.svc.update(uuid, { ...row, code, version } as Record<string, unknown> & { version: bigint }),
     );
     if (row.is_default === true) {
       await this.demoteOtherDefaults(existing.part_of, code);
