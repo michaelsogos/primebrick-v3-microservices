@@ -29,19 +29,27 @@
     "db:check": "bun scripts/database-patch-check.ts",
     "db:meta:compare": "bun scripts/database-patch-compare.ts",
     "deploy": "node ../scripts/deploy-service.mjs bedivere",
-    "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/bedivere --artifact us-bedivere-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out ."
+    "generate:licenses": "bun ./node_modules/@primebrick/sdk/tools/licensing/cli.ts --lockfile ../../primebrick-workspace/pnpm-lock.yaml --importer ../primebrick-us-v3/bedivere --artifact us-bedivere-docker --os linux --cpu x64 --node-modules ../../primebrick-workspace/node_modules --out .",
+    "fe:build": "vite build fe",
+    "fe:check": "cd fe && svelte-check"
   },
   "dependencies": {
     "@primebrick/dal-pg": "workspace:*",
     "@primebrick/sdk": "workspace:*",
     "dotenv": "18.0.8",
     "pg": "8.23.1",
-    "reflect-metadata": "0.2.2"
+    "reflect-metadata": "0.2.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "24.13.3",
     "@types/pg": "8.23.1",
     "bun-types": "1.4.5",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "@primebrick/ui": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "svelte": "5.57.2",
+    "svelte-check": "4.3.4",
+    "vite": "8.3.4"
   }
 }

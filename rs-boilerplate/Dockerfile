@@ -1,0 +1,50 @@
+# syntax=docker/dockerfile:1
+# rs-boilerplate — ONE multi-stage Dockerfile (lane dev-container doctrine).
+#
+# DEV stage: the pinned rust toolchain (same baseline as the library repos)
+# plus git — the brick sources are bind-mounted at runtime, cargo builds
+# inside the container with the target dir volume-cached (virtiofs small-file
+# IO over a Windows bind mount would otherwise dominate the dev loop).
+# The /ws parent mount makes the path dependencies resolve byte-identically
+# to the host layout.
+#
+# PROD stage: multi-stage release build — builder compiles with the exact
+# same pinned toolchain, runtime carries ONLY the static-ish binary on slim
+# debian (rust links everything but glibc statically; ca-certificates for
+# outbound TLS). Build context must be the workspace root because the path
+# dependencies reach sibling repos — exact-pin crates.io packaging is
+# RS-HARDENING scope, never improvised here.
+
+# -- runtime -- production baseline ------------------------------------------
+FROM debian:trixie-slim AS runtime
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=builder /out/rs-boilerplate /app/rs-boilerplate
+ENV DATABASE_URL=""
+# the brick reads its port from config_entries — the process binds whatever
+# the seed declares; EXPOSE is documentation-only and must match the seed.
+EXPOSE 3021
+ENTRYPOINT ["/app/rs-boilerplate"]
+
+# -- builder -- release compile over the workspace-root context --------------
+FROM rust:1.100.1-slim-trixie AS builder
+WORKDIR /ws
+COPY primebrick-v3-core-rs/ primebrick-v3-core-rs/
+COPY primebrick-decimal-rs/ primebrick-decimal-rs/
+COPY primebrick-v3-dal-rs/ primebrick-v3-dal-rs/
+COPY primebrick-v3-sdk-rs/ primebrick-v3-sdk-rs/
+COPY primebrick-us-v3/rs-boilerplate/ primebrick-us-v3/rs-boilerplate/
+WORKDIR /ws/primebrick-us-v3/rs-boilerplate
+RUN cargo build --release --locked \
+ && cp target/release/rs-boilerplate /out/rs-boilerplate
+
+# -- dev -- additive layer: toolchain + watcher, sources mounted at runtime --
+FROM rust:1.100.1-slim-trixie AS dev
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /ws/primebrick-us-v3/rs-boilerplate
+# no ENTRYPOINT here — the invoker (dev-stack entry, operator) carries the
+# command; an entrypoint would concatenate with cmd into a broken argv.

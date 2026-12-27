@@ -307,6 +307,26 @@ export class ConfigEntriesService extends DomainService<
     );
   }
 
+  /** Prefix read — ONE query for dynamic key families whose names are not
+   *  known at boot (e.g. `security_rate_limit_route_<key>_*` route-override
+   *  rows, keyed by the declaring route's limit_key). Rows projected
+   *  key+value only. Underscores in the prefix are LIKE-escaped so the
+   *  perimeter is exact, never wildcard-broadened. */
+  async findByKeyPrefix(prefix: string): Promise<{ key: string; value: string | null }[]> {
+    const escaped = prefix.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+    return this.svc.query<{ key: string; value: string | null }>(
+      [
+        Project.field(field(ConfigEntryEntity, "key" as any)),
+        Project.field(field(ConfigEntryEntity, "value" as any)),
+      ],
+      {
+        filters: [
+          Filter.fieldValue(field(ConfigEntryEntity, "key" as any), "LIKE", `${escaped}%`),
+        ],
+      }
+    );
+  }
+
   /** Find a single config row by uuid. Returns `null` if not found. */
   async findByUuid(uuid: string): Promise<ConfigEntryEntity | null> {
     return this.svc.get(uuid, { throwIfNotFound: false }) as Promise<ConfigEntryEntity | null>;
@@ -868,6 +888,9 @@ export class ConfigEntriesService extends DomainService<
       // SDK in-process holder (read by the factory chain on every request).
       const { refreshSecurityRateLimitConfig } = await import("../security-rate-limit-config.js");
       await refreshSecurityRateLimitConfig();
+      // Detection config rows (mass-export threshold, …) ride the same hook.
+      const { refreshSecurityDetectionConfig } = await import("../security-detection-config.js");
+      await refreshSecurityDetectionConfig();
     } catch (err) {
       logger.warn(
         "Failed to reload auth config cache after write. " +

@@ -56,6 +56,18 @@ export class ConfigEntriesService extends DomainService<ConfigEntryT> {
   }
 
   /** All entries in the wire projection. */
+  /** Read a config value by key; missing key returns null — callers decide
+   *  whether absence is fatal (never invent a fallback value for
+   *  infrastructure endpoints: a wrong guess is worse than a loud failure).
+   *  Same internal-read contract as the blaise bytepath precedent. */
+  async configValue(key: string): Promise<string | null> {
+    const row = await this.svc.find<{ value?: string }>(null, {
+      filters: [Filter.fieldValue(field(ConfigEntryEntity, "key"), "=", key)],
+      throwIfNotFound: false,
+    });
+    return (row as { value?: string } | null)?.value ?? null;
+  }
+
   async listEntries(): Promise<ConfigEntryEntity[]> {
     return this.svc.query<ConfigEntryEntity>(configProjection);
   }

@@ -18,7 +18,7 @@ import asyncio
 from primebrick_dal.entity_service import make_entity_service
 
 from ..dal import dal_pool, mesh_custody
-from ..entities import TEST_ITEM_DECL
+from ..entities import TEST_ITEM_DECL, TestItemEntity
 from ..test_item_meta import TEST_ITEM_META
 
 # actor honesty (pilot scope, plan §13.71): the TS reference resolves the
@@ -42,6 +42,7 @@ def _entity_service():
         # composition time exactly like the reference initDal-time assignment.
         # None before wiring: writes are eventless by construction.
         from primebrick_sdk.nats_events import get_entity_event_port
+        from primebrick_sdk.cache import cache_integration_for
 
         _svc = make_entity_service(
             dal_pool().raw,
@@ -54,6 +55,11 @@ def _entity_service():
             # consult it (zero-cost presence).
             fle_custody=mesh_custody(),
             event_port=get_entity_event_port(),
+            # cache plane (W-CACHE.2) — the decoration-driven integration:
+            # TestItemEntity carries @cached(300_000), so reads populate
+            # redis and writes evict. None when redis is unwired — the
+            # service never changes behavior (best-effort contract).
+            cache_integration=cache_integration_for(TestItemEntity),
             entity_api_name="test_item",
         )
     return _svc

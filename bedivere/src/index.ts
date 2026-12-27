@@ -18,7 +18,10 @@ import {
   BedivereAuthConfigPort,
 } from "./adapters/index.js";
 import { bedivereRouteHandler } from "./service-routes.js";
+import { subscribeToAnomalyReports } from "./controllers/nats-sub/anomaly-report.js";
+import { subscribeToCustodyDeposits } from "./controllers/nats-sub/custody-deposit.js";
 import { BEDIVERE_EVENTS } from "./events-declaration.js";
+import { BEDIVERE_NAV } from "./nav-declaration.js";
 
 async function main(): Promise<void> {
 
@@ -35,6 +38,11 @@ async function main(): Promise<void> {
 
     // Root level — system module: route prefix /system/bedivere.
     partOf: "system",
+
+    // Module self-declaration — persisted in service_registry.endpoints.nav.
+    // P6-M5: bedivere is the conformity home — the conformity page is a
+    // module-owned remote surface composing the standard entity APIs.
+    nav: BEDIVERE_NAV,
 
     // Emitted-event vocabulary (empty on the template) — declare your
     // subjects in events-declaration.ts.
@@ -82,8 +90,17 @@ async function main(): Promise<void> {
     endpoints: {},
 
     onReady: async () => {
-      // Wire NATS subscribers (controllers/nats-sub/), config holders and
-      // cron jobs here — see emailsender/job-handler for the patterns.
+      // `bedivere.anomaly.report` — the machine door of the anomaly plane:
+      // detectors in every service's export chokepoint publish here (never
+      // cross-schema writes). Post-NATS by construction — onReady runs
+      // after the fabric connection is up.
+      await subscribeToAnomalyReports();
+      // `bedivere.custody.deposit` — the machine door of the compliance
+      // custody plane (P6, ratifiche D1-A/D2-A): blaise publishes after
+      // delivering compliance-class generations; bedivere custodies the
+      // archive copy in its own protected drive. Post-NATS by construction
+      // — onReady runs after the fabric connection is up.
+      await subscribeToCustodyDeposits();
     },
   });
 }

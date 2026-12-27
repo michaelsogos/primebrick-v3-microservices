@@ -2,6 +2,7 @@
   "pages": [
     "overview",
     "architecture",
+    "document-generation",
     "conventions",
     "adding-a-service",
     "docker-images",
