@@ -53,7 +53,7 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
   /** Accept a generation trigger: persist the row (taken-charge semantics —
    *  the ack means durably queued, never executed) then kick the sweeper
    *  asynchronously. Returns the request uuid for correlation. */
-  async accept(templateCode: string, payload: Record<string, unknown>, requesterUserUuid: string | null, actorId?: string): Promise<string> {
+  async accept(templateCode: string, payload: Record<string, unknown>, requesterUserUuid: string | null, actorId?: string, generationUuid?: string): Promise<string> {
     return runWithSession(actorSession(actorId ?? MACHINE_ACTOR), async () => {
       const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string }>(null, {
         filters: [
@@ -64,6 +64,10 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       });
       if (!template) throw new Error(`unknown or disabled template: ${templateCode}`);
       const row = await this.svc.create({
+        // Caller-minted identity (P8): the owner brick mints the uuid so its
+        // 202 ack is truthful before the publish round-trip — idempotency key
+        // by construction. Absent: the row mints its own as always.
+        ...(generationUuid ? { uuid: generationUuid } : {}),
         template_uuid: template.uuid,
         requester_user_uuid: requesterUserUuid,
         payload,
@@ -142,8 +146,14 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         ],
         { filters: [Filter.fieldValue(field(DocumentTemplateEntity, "uuid"), "=", row.template_uuid)], throwIfNotFound: false },
       );
-      if (!template?.source_object_uuid) throw new Error(`template ${row.template_uuid} carries no deposited source`);
-      const sourceBytes = await this.files.downloadBytes(template.source_object_uuid);
+      // Export payloads (P8): the layout template is OWNER truth pulled over
+      // the signed internal channel at render time — the blaise-side template
+      // row is the nominal envelope (identity, document class), its source is
+      // never consumed. Typst payloads: source re-read from avalon as always.
+      if (!template) throw new Error(`template ${row.template_uuid} not found — the row the request references does not exist`);
+      const isExport = isEntityExportPayload(row.payload);
+      if (!isExport && !template.source_object_uuid) throw new Error(`template ${row.template_uuid} carries no deposited source`);
+      const sourceBytes = template.source_object_uuid ? await this.files.downloadBytes(template.source_object_uuid) : Buffer.alloc(0);
       const source = sourceBytes.toString("utf8");
       await updateLog({ status: "rendering" });
       // Federation hook (P5 — the template decides, the brick assembles):
@@ -201,7 +211,12 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       await updateLog({ status: "delivering" });
       if (row.requester_user_uuid) {
         const day = new Date().toISOString().slice(0, 10);
-        deliveredFileName = `${template.code}-${day}.${artifact.extension}`;
+        // Export payloads name the entity, not the envelope — the file in the
+        // user drive says what it contains (customer-export-2026-12-27.csv),
+        // never the machinery name.
+        deliveredFileName = isExport && typeof (row.payload as { entity?: unknown }).entity === "string"
+          ? `${(row.payload as { entity: string }).entity}-export-${day}.${artifact.extension}`
+          : `${template.code}-${day}.${artifact.extension}`;
         deliveredKey = `Downloads/${deliveredFileName}`;
         uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, deliveredKey, artifactBytes, artifact.mime);
         deliveryChannel = "user-drive";
