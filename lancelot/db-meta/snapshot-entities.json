@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T18:26:58.827Z",
+  "generatedAt": "2026-12-27T20:36:14.496Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
@@ -116,6 +116,18 @@
         "duration": "12 months"
       },
       "indexes": [
+        {
+          "name": "auth_events_ip_address_event_at_idx",
+          "columns": [
+            "ip_address",
+            "event_at"
+          ],
+          "using": "btree",
+          "sort": [
+            "asc",
+            "desc"
+          ]
+        },
         {
           "name": "auth_events_attempted_username_event_at_idx",
           "columns": [
