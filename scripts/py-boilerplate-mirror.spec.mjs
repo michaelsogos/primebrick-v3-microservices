@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // <X>/primebrick-us-v3/scripts → constellation root <X> — lane or machine alike.
-const CONSTELLATION = resolve(HERE, "..", "..", "..").replace(/\\/g, "/");
+const CONSTELLATION = resolve(HERE, "..", "..").replace(/\\/g, "/");
 const USV3 = resolve(HERE, "..").replace(/\\/g, "/");
 const BRICK_DIR = `${USV3}/py-boilerplate`;
 const DEV_STACK = process.env.DEV_STACK
@@ -162,8 +162,8 @@ await check("registry: riga boilerplate ONLINE, codice PURO, instance_id = conta
 });
 
 await check("registry: nessun suffisso lane nel codice servizio (inversione ratificata)", async () => {
-  const rows = psql("select count(*) from service_registry where service_code like 'boilerplate!_%' escape '!' or service_code like 'boilerplate\_%'");
-  assert.equal(rows.trim(), "0", "codice servizio con suffisso — pattern legacy ucciso ieri");
+  const rows = psql("select distinct service_code from service_registry where service_code like 'boilerplate%'").split("\n").filter(Boolean);
+  for (const code of rows) assert.equal(code.trim(), "boilerplate", `codice servizio con suffisso: ${code} — pattern legacy ucciso ieri`);
 });
 
 await check("health intra-fabric risponde col proprio instance_id", async () => {
@@ -174,12 +174,33 @@ await check("health intra-fabric risponde col proprio instance_id", async () => 
   assert.equal(health.instance_id, IID, `health.instance_id ${health.instance_id} != ${IID}`);
 });
 
+// ── fase 2.5: autenticazione end-user reale — attore effimero mintato con la
+// macchina sanctioned fe-v3 (mai credenziali statiche), login POST come il
+// form del browser, cookie di sessione. L'attore muore a fine spec.
+let COOKIE = "";
+const WORKER_IDX = 77;
+const FE_DIR = CONSTELLATION + "/primebrick-fe-v3";
+await check("attore e2e effimero mintato + login reale → cookie di sessione", async () => {
+  const mint = spawnSync("bun", ["-e",
+    `const m = await import("./src/e2e/helpers/test-users.ts"); const a = await m.createE2eWorkerAdminActor(${WORKER_IDX}); console.log(JSON.stringify(a));`],
+    { encoding: "utf8", cwd: FE_DIR, timeout: 60000 });
+  assert.equal(mint.status, 0, `mint fallito: ${(mint.stderr ?? "").slice(0, 240)}`);
+  const creds = JSON.parse((mint.stdout ?? "").trim().split("\n").pop());
+  const login = spawnSync("curl", ["-s", "-D", "-", "-o", "NUL", "--max-time", "8",
+    "-H", "content-type: application/json",
+    "-d", JSON.stringify({ username: creds.username, password: creds.password }),
+    `${EDGE}/api/v1/auth/login`], { encoding: "utf8" });
+  const setCookies = [...(login.stdout ?? "").matchAll(/^set-cookie: ([^;]+)/gim)].map((m) => m[1]);
+  assert.ok(setCookies.length > 0, `login senza Set-Cookie — body headers: ${(login.stdout ?? "").slice(0, 200)}`);
+  COOKIE = setCookies.join("; ");
+});
+
 // ── fase 3: instance-pin end-to-end attraverso il proxy fabric ─────────────
 // Il cammino utente vero: host → edge lancelot → selezione esatta → brick.
 // Mai porte host: l'unica porta e' quella dell'edge, come in produzione.
 await check("pin end-to-end: header x-pb-instance-pin consegna ESATTAMENTE alla mia istanza (2 volte — elimina fortuna round-robin)", async () => {
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID });
+    const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
     assert.equal(r.status, 200, `tentativo ${attempt}: status ${r.status} — body: ${r.body.slice(0, 160)}`);
     const health = JSON.parse(r.body);
     assert.equal(health.instance_id, IID, `tentativo ${attempt}: servito da ${health.instance_id} invece di ${IID} — il pin non instrada`);
@@ -187,7 +208,7 @@ await check("pin end-to-end: header x-pb-instance-pin consegna ESATTAMENTE alla 
 });
 
 await check("pin bogus → 502 esplicito PIN_INSTANCE_UNAVAILABLE, mai fallback silenzioso", async () => {
-  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": "000000000000" });
+  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": "000000000000", cookie: COOKIE });
   assert.equal(r.status, 502, `status ${r.status} — un bogus pin DEVE fallire forte`);
   assert.ok(r.body.includes("PIN_INSTANCE_UNAVAILABLE"), `internal_code mancante: ${r.body.slice(0, 160)}`);
 });
@@ -214,12 +235,12 @@ await check("multi-replica: un gemello convive col proprio instance_id e il pin 
   assert.ok(TWINIID, `gemello ${twinShort} mai registrato online entro 60s`);
   assert.notEqual(TWINIID, IID, "il gemello condivide l'instance_id — impossibile per costruzione docker, verifica");
 
-  const rMine = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID });
+  const rMine = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
   assert.equal(JSON.parse(rMine.body).instance_id, IID, "pin al primario deviato dopo l'arrivo del gemello");
-  const rTwin = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID });
+  const rTwin = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID, cookie: COOKIE });
   assert.equal(JSON.parse(rTwin.body).instance_id, TWINIID, "pin al gemello non lo raggiunge");
 
-  const unpinned = await httpGet(`${EDGE}/svc/boilerplate/health`);
+  const unpinned = await httpGet(`${EDGE}/svc/boilerplate/health`, { cookie: COOKIE });
   assert.equal(unpinned.status, 200, "herd unpinned rotta con due repliche");
   assert.ok([IID, TWINIID].includes(JSON.parse(unpinned.body).instance_id), "unpinned servita fuori dalla mandria");
 });
@@ -227,10 +248,10 @@ await check("multi-replica: un gemello convive col proprio instance_id e il pin 
 await check("spegnimento gemello → herd sopravvive e il pin al primario resta esatto", async () => {
   docker(["rm", "-f", TWIN], true);
   await sleep(2000);
-  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID });
+  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
   assert.equal(r.status, 200, `pin al primario rotto dopo morte gemello: ${r.status}`);
   assert.equal(JSON.parse(r.body).instance_id, IID);
-  const rDead = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID });
+  const rDead = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID, cookie: COOKIE });
   assert.equal(rDead.status, 502, "pin a istanza morta deve dare 502 — mai riconsegna silenziosa");
 });
 
@@ -251,6 +272,13 @@ await check("hot reload: edit di un file sorgente della lane riavvia il brick", 
     spawnSync("node", ["-e", `require('fs').rmSync(${JSON.stringify(sentinel)},{force:true})`]);
   }
 });
+
+// teardown attore effimero — la macchina sanctioned inverte il mint
+try {
+  spawnSync("bun", ["-e",
+    `const m = await import("./src/e2e/helpers/test-users.ts"); await m.destroyE2eWorkerAdminActor(${WORKER_IDX});`],
+    { encoding: "utf8", cwd: FE_DIR, timeout: 60000 });
+} catch { /* attore effimero per design — residuo innocuo, mai segreto */ }
 
 // ── esito ────────────────────────────────────────────────────────────────────
 console.log(`\n=== esito: ${passed} ok, ${failed} falliti ===`);
