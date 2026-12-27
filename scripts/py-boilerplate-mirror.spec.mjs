@@ -116,14 +116,13 @@ await check("dev-stack start boilerplate produce il container in esecuzione", as
 });
 
 // ── fase 1: la forma geometrica della convergenza ───────────────────────────
-await check("UN SOLO bind mount, radice costellazione al path virtiofs byte-identico", async () => {
+await check("UN SOLO bind mount, radice costellazione a /ws — forma identica al mondo convergente", async () => {
   const raw = docker(["inspect", CONTAINER]);
   const cfg = JSON.parse(raw)[0];
   const binds = cfg.Mounts.filter((m) => m.Type === "bind");
   assert.equal(binds.length, 1, `atteso 1 bind, trovati ${binds.length}: ${binds.map((b) => `${b.Source}->${b.Destination}`).join(" ; ")}`);
   const dest = binds[0].Destination;
-  assert.ok(dest.endsWith(CONSTELLATION.split("/").slice(-2).join("/")) || dest.includes(CONSTELLATION.replace(/\\/g, "/").replace(/^d:/i, "d")),
-    `destinazione ${dest} non specchia la costellazione`);
+  assert.equal(dest, "/ws", `destinazione ${dest} — la forma convergente e' /ws come il precedente rs ratificato`);
   assert.ok(!dest.endsWith("/app"), "monta ancora /app bespoke — geometria vecchia");
 });
 
@@ -218,12 +217,15 @@ let TWINIID;
 await check("multi-replica: un gemello convive col proprio instance_id e il pin li distingue", async () => {
   // Il gemello e' un carico di misura: gruppo specs, stesso codice servizio
   // puro — esattamente lo scenario della flotta reale (UAT + dev di lane).
-  const vroot = "/" + CONSTELLATION.replace(/^([A-Za-z]):/, (m, d) => `mnt/host/${d.toLowerCase()}`).replace(/\\/g, "/");
   docker(["run", "-d", "--name", TWIN,
-    "--label", `primebrick.group=${GROUP_SPECS}`,
+    "--label", `com.docker.compose.project=${GROUP_SPECS}`,
     "--network", "primebrick-infra-net",
-    "-v", `${CONSTELLATION}:${vroot}:rw`,
-    "-w", `${vroot}/primebrick-us-v3/py-boilerplate/src`,
+    "-v", `${CONSTELLATION}:/ws:rw`,
+    "-w", "/ws/primebrick-us-v3/py-boilerplate",
+    "-e", "DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick",
+    "-e", `PRIMEBRICK_ADVERTISE_URL=http://${TWIN}:3020`,
+    "-e", "PYTHONPATH=/ws/primebrick-us-v3/py-boilerplate/src",
+    "-e", "PYTHONUNBUFFERED=1",
     IMAGE,
     "python", "-m", "boilerplate"], false);
   const twinShort = docker(["inspect", "-f", "{{.Id}}", TWIN]).slice(0, 12);
