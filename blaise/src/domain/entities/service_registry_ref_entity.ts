@@ -14,7 +14,7 @@ import { Column, Entity, Key, Unique } from "@primebrick/dal-pg";
  * Legality by platform construction: `public.service_registry` sits in the
  * built-in PLATFORM_SHARED_TABLES exemption (dal-pg meta/schema-domain.ts),
  * the same contract `UserDirectoryRefEntity` enjoys for delivery recipient
- * resolution. Four columns, read-only, never in ENTITY_REGISTRY (the patch
+ * resolution. Five columns, read-only, never in ENTITY_REGISTRY (the patch
  * tooling must never manage a foreign-schema table from this brick).
  */
 @Entity("service_registry", "public")
@@ -26,6 +26,9 @@ export class ServiceRegistryRefEntity {
 
   @Column({ length: 120, nullable: false })
   code!: string;
+
+  @Column({ length: 500, nullable: true })
+  base_url?: string;
 
   @Column({ pgType: "jsonb", nullable: true })
   endpoints?: Record<string, unknown>;

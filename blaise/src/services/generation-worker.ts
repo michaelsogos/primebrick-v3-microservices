@@ -32,6 +32,8 @@ import type { AvalonFileClient } from "./avalon-file-client.js";
 import type { DeliveryNotifier } from "./delivery-notifier.js";
 import type { RegistryFederationAssembler } from "./registry-federation-assembler.js";
 import { publishCustodyDeposit } from "./custody-publisher.js";
+import { renderEntityExport, isEntityExportPayload } from "./export-renderer.js";
+import { ServiceRegistryRefEntity } from "../domain/entities/service_registry_ref_entity.js";
 
 const MACHINE_ACTOR = "system:blaise";
 const MAX_ATTEMPTS = 5;
@@ -150,17 +152,38 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       // the brick-internal assembler of that name. The vocabulary is closed:
       // unknown keys fail the generation loudly, never silently skip.
       let federationInput = "null";
-      if (template.assembly) {
+      if (template.assembly && !isEntityExportPayload(row.payload)) {
         if (template.assembly !== "registry-federation" || !this.federationAssembler) {
           throw new Error(`unknown assembler vocabulary key: ${template.assembly}`);
         }
         federationInput = extJsonStringify(await this.federationAssembler.assemble());
       }
-      const pdf = this.compiler.pdf(
-        { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}), federation: federationInput } },
-        { pdfStandard: PdfStandard.A_2b },
-      );
-      const pdfBytes = Buffer.from(pdf);
+      // Artifact production — TWO engines, one custody/delivery pipeline.
+      // The payload discriminator decides: `kind:"entity_export"` is the P8
+      // choreography (Blaise pulls the rows from the owner and renders the
+      // export template); anything else is the typst compile path. Both
+      // produce the same artifact triple — bytes/mime/extension — and share
+      // everything downstream: delivery, log truth, notification, custody.
+      let artifact: { bytes: Buffer; mime: string; extension: string };
+      if (isEntityExportPayload(row.payload)) {
+        const descriptor = row.payload;
+        const owner = await this.svcFor(ServiceRegistryRefEntity as never).find<{ base_url?: string }>(null, {
+          filters: [Filter.fieldValue(field(ServiceRegistryRefEntity, "code"), "=", descriptor.service)],
+          throwIfNotFound: false,
+        });
+        if (!owner?.base_url) {
+          throw new Error(`export owner '${descriptor.service}' carries no reachable base_url in the mesh census — the pull has no destination`);
+        }
+        const rendered = await renderEntityExport(descriptor, owner.base_url, sourceBytes);
+        artifact = { bytes: rendered.bytes, mime: rendered.mime, extension: rendered.extension };
+      } else {
+        const pdf = this.compiler.pdf(
+          { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}), federation: federationInput } },
+          { pdfStandard: PdfStandard.A_2b },
+        );
+        artifact = { bytes: Buffer.from(pdf), mime: "application/pdf", extension: "pdf" };
+      }
+      const artifactBytes = artifact.bytes;
       // Delivery (T4 — "il documento deve essere AVUTO"): a generation asked
       // FOR a user lands in that user's personal drive under Downloads/ —
       // owner-stamped so the recipient reads it through the ordinary user
@@ -178,13 +201,13 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       await updateLog({ status: "delivering" });
       if (row.requester_user_uuid) {
         const day = new Date().toISOString().slice(0, 10);
-        deliveredFileName = `${template.code}-${day}.pdf`;
+        deliveredFileName = `${template.code}-${day}.${artifact.extension}`;
         deliveredKey = `Downloads/${deliveredFileName}`;
-        uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, deliveredKey, pdfBytes, "application/pdf");
+        uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, deliveredKey, artifactBytes, artifact.mime);
         deliveryChannel = "user-drive";
         deliveryState = "delivered";
       } else {
-        uploaded = await this.files.uploadBytes(`generated/${row.uuid}.pdf`, pdfBytes, "application/pdf");
+        uploaded = await this.files.uploadBytes(`generated/${row.uuid}.${artifact.extension}`, artifactBytes, artifact.mime);
         deliveryChannel = "brick-drive-staging";
         deliveryState = "staged";
       }
@@ -200,7 +223,7 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         delivery_channel: deliveryChannel,
         delivery_state: deliveryState,
         file_path: deliveredKey,
-        bytes: BigInt(pdfBytes.length),
+        bytes: BigInt(artifactBytes.length),
         duration_ms: duration,
       });
       await this.svc.update(row.uuid, { ...chainVersion(), status: "done", finished_at: new Date() } as never);
@@ -232,13 +255,13 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
             document_class: template.document_class as string,
             requester_user_uuid: row.requester_user_uuid ?? null,
             file_name: custodyFileName,
-            pdfBytes,
+            pdfBytes: artifactBytes,
             generated_at: new Date(),
           },
           async (state) => updateLog({ custody_state: state }),
         ).catch((error) => logger.warn(`custody emission step failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
       }
-      logger.info(`generation ${row.uuid} done: ${pdfBytes.length} bytes PDF/A-2b in ${duration}ms → ${uploaded.object_uuid}`, { tags: ["generation-worker"] });
+      logger.info(`generation ${row.uuid} done: ${artifactBytes.length} bytes ${artifact.mime} in ${duration}ms → ${uploaded.object_uuid}`, { tags: ["generation-worker"] });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const attempts = row.attempts + 1;
