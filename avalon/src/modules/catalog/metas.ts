@@ -310,7 +310,12 @@ export const fileMeta: EntityMeta = withColumnConstraints({
   translation_key: "file",
   entities_ns: "avalon",
   uid: "uuid",
-  display_field: "key",
+  // R7.3 — the finder/explorer identity law (user verbatim): the file NAME
+  // is the row identity — pinned first, never hideable, always visible.
+  // display_field:"key" was the pre-R7.2 inheritance and produced the
+  // never-visible-never-toggleable pinned key column the dal now refuses
+  // at construction (measured: ObjectEntity boot throw, 2026-12-27).
+  display_field: "name",
   columns: [
     { key: "entity_table", label_key: F_file("entity_table"), type: "text", order: 900, hidden: true },
     { key: "entity_uuid", label_key: F_file("entity_uuid"), type: "text", order: 901, hidden: true },
@@ -323,7 +328,7 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
-    { key: "name", label_key: F_file("name"), type: "text", order: 10, kind: "virtual" },
+    { key: "name", label_key: F_file("name"), type: "text", order: 10, kind: "virtual", sticky: true, hideable: false },
     { key: "key", label_key: F_file("key"), type: "text", order: 15, default_visible: false },
     { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "virtual" },
     { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "virtual" },
