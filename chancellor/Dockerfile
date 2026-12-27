@@ -4,7 +4,7 @@
 #   docker build -f primebrick-us-v3/chancellor/Dockerfile <primebrick>/temp/deploy-out/chancellor
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS runtime
 
 WORKDIR /app
 
