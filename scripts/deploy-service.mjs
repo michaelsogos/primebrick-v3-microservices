@@ -48,6 +48,12 @@ const DEPLOY_CONTEXT_ENTRIES = [
   "licenses",
 ];
 
+// Brick-specific payload is optional: the fleet census measured 2026-12-27
+// that only blaise ships a templates/ tree — requiring it universally made
+// the deploy path fail for every other brick. COPY-when-present is the
+// correct contract (syncDeployContextEntries already skips absent entries).
+const OPTIONAL_CONTEXT_ENTRIES = new Set(["templates"]);
+
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 // ─── Container self-forwarding (arch-dynamic-port-fabric R.20, user decision
@@ -232,12 +238,6 @@ function normalizeNodeModulesLinks(nodeModulesDir, artifactDir, sourceDir) {
   walk(root);
   console.log(`normalized ${normalized} absolute node_modules symlinks`);
 }
-
-// Brick-specific payload is optional: the fleet census measured 2026-12-27
-// that only blaise ships a templates/ tree — requiring it universally made
-// the deploy path fail for every other brick. COPY-when-present is the
-// correct contract (syncDeployContextEntries already skips absent entries).
-const OPTIONAL_CONTEXT_ENTRIES = new Set(["templates"]);
 
 function assertDeployContext(dir) {
   for (const rel of DEPLOY_CONTEXT_ENTRIES) {
