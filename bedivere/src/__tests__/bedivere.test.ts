@@ -15,6 +15,8 @@ import { SecurityAnomaliesService } from "../modules/security/security-anomalies
 import { bedivereEntityDecls } from "../controllers/http/entities-route.js";
 import { securityAnomalyMeta } from "../modules/security/security-anomaly.meta.js";
 import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../domain/entities/security_anomaly_entity.js";
+import { AnomalyReportSchema, buildDedupFilters, resolveDedupMinutes } from "../controllers/nats-sub/anomaly-report.js";
+import { setSharedConfig } from "@primebrick/sdk";
 
 // `makeServiceRoutes` pulls builtin entity decls whose construction
 // requires the module's owned schema — it flows via
@@ -87,5 +89,79 @@ describe("bedivere wiring", () => {
       expect(r.auth ?? "user").toBe("user");
       expect(r.permissions?.length).toBeGreaterThan(0);
     }
+  });
+
+  it("anomaly-report machine door schema mirrors the wire contract", () => {
+    const valid = {
+      anomaly_type: "MASS_EXPORT",
+      severity: "MEDIUM",
+      evidence: { entity: "customer", rows_exported: 398 },
+      actor: "user-uuid",
+      ip: "10.0.0.1",
+      subject: "customer",
+      service_code: "crm",
+      detected_at: new Date().toISOString(),
+    };
+    expect(() => AnomalyReportSchema.parse(valid)).not.toThrow();
+    // foreign vocabulary rejected at the boundary — never at the db layer
+    expect(() => AnomalyReportSchema.parse({ ...valid, anomaly_type: "INVENTED" })).toThrow();
+    expect(() => AnomalyReportSchema.parse({ ...valid, severity: "MEH" })).toThrow();
+    // detected_at must be a real ISO instant
+    expect(() => AnomalyReportSchema.parse({ ...valid, detected_at: "yesterday" })).toThrow();
+    // optional dimensions may be absent — detectors report what they know
+    const minimal = {
+      anomaly_type: "RATE_LIMIT_DEGRADED",
+      severity: "LOW",
+      evidence: {},
+      detected_at: new Date().toISOString(),
+    };
+    expect(() => AnomalyReportSchema.parse(minimal)).not.toThrow();
+  });
+
+  it("anomaly-report schema covers every ratified seed type", () => {
+    for (const t of ANOMALY_TYPES) {
+      expect(() =>
+        AnomalyReportSchema.parse({
+          anomaly_type: t,
+          severity: "HIGH",
+          evidence: {},
+          detected_at: new Date().toISOString(),
+        }),
+      ).not.toThrow();
+    }
+  });
+
+  it("dedup filters key on (type, ip, actor, subject) + cooldown window", () => {
+    const since = new Date();
+    const filters = buildDedupFilters(
+      { anomaly_type: "BRUTEFORCE_DISTRIBUTED", ip: null, actor: null, subject: "target-user" },
+      since,
+    ) as Array<{ kind: string; op: string; right: unknown }>;
+    expect(filters).toHaveLength(5);
+    const byOp = Object.fromEntries(filters.map((f) => [f.op + ":" + String(f.right), f]));
+    // null dimensions compile through the IS operator — `= null` never matches in SQL
+    const nullKeys = filters.filter((f) => f.right === null).map((f) => f.op);
+    expect(nullKeys).toEqual(["IS", "IS"]); // ip + actor null for distributed bruteforce
+    // non-null dimensions use equality
+    const eqCount = filters.filter((f) => f.op === "=").length;
+    expect(eqCount).toBe(2); // anomaly_type + subject
+    // the window predicate closes the key
+    expect(filters.some((f) => f.op === ">=" && f.right === since)).toBe(true);
+    expect(byOp).toBeDefined();
+  });
+
+  it("dedup cooldown resolves from SharedConfig with bigint boundary conversion", () => {
+    const prev = resolveDedupMinutes;
+    // wire truth: integers cross the fabric as bigint — conversion at the boundary
+    setSharedConfig({ security_anomaly_dedup_minutes: 30n as unknown as number });
+    expect(resolveDedupMinutes()).toBe(30);
+    setSharedConfig({ security_anomaly_dedup_minutes: 45 });
+    expect(resolveDedupMinutes()).toBe(45);
+    // missing/invalid rows fall back to the ratified default 60
+    setSharedConfig({ security_anomaly_dedup_minutes: undefined });
+    expect(resolveDedupMinutes()).toBe(60);
+    setSharedConfig({ security_anomaly_dedup_minutes: -5 });
+    expect(resolveDedupMinutes()).toBe(60);
+    expect(typeof prev).toBe("function");
   });
 });
