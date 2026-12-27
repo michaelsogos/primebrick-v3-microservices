@@ -1,5 +1,6 @@
 {
   "pages": [
+    "documents-and-exports",
     "generated/document_templates",
     "generated/document_templates-create",
     "generated/generation_logs",

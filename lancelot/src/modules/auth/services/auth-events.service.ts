@@ -243,6 +243,47 @@ export class AuthEventsService extends DomainService<AuthEventDto> {
 
     return { results, total };
   }
+
+  /**
+   * Failure signals for the batch security detectors (arch-security-detection,
+   * task 15): every failed auth event at-or-after `windowStart`, projected to
+   * the detection dimensions only (uuid, ip, username, instant). The distinct
+   * aggregation runs IN CODE in the detector — the ratified design: the DSL
+   * aggregate cannot express COUNT(DISTINCT …), and the in-window volume is
+   * mechanically bounded by the per-username rate-limit budget (5/300s, so a
+   * targeted account can never contribute more than a handful of rows per
+   * window). Reads ride the DAL DSL — every value a bound parameter.
+   */
+  async listFailureSignalsInWindow(windowStart: Date): Promise<
+    Array<{
+      uuid: string;
+      ip_address: string | null;
+      attempted_username: string | null;
+      event_at: Date;
+    }>
+  > {
+    const rows = await this.svc.query<Record<string, unknown>>(
+      [
+        Project.field(field(AuthEventEntity, "uuid" as never)),
+        Project.field(field(AuthEventEntity, "ip_address" as never)),
+        Project.field(field(AuthEventEntity, "attempted_username" as never)),
+        Project.field(field(AuthEventEntity, "event_at" as never)),
+      ],
+      {
+        filters: [
+          Filter.fieldValue(field(AuthEventEntity, "success" as never), "=", false),
+          Filter.fieldValue(field(AuthEventEntity, "event_at" as never), ">=", windowStart),
+        ],
+        sorting: [Sort.by(field(AuthEventEntity, "event_at" as never), "ASC")],
+      },
+    );
+    return rows.map((row) => ({
+      uuid: String(row.uuid),
+      ip_address: (row.ip_address as string | null) ?? null,
+      attempted_username: (row.attempted_username as string | null) ?? null,
+      event_at: row.event_at instanceof Date ? row.event_at : new Date(String(row.event_at)),
+    }));
+  }
 }
 
 let instance: AuthEventsService | undefined;

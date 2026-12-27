@@ -29,6 +29,10 @@ import {
 @Index({ name: "auth_events_user_profile_uuid_event_at_idx", columns: ["user_profile_uuid", { name: "event_at", sort: "desc" }] })
 @Index({ name: "auth_events_event_type_event_at_idx", columns: ["event_type", { name: "event_at", sort: "desc" }] })
 @Index({ name: "auth_events_attempted_username_event_at_idx", columns: ["attempted_username", { name: "event_at", sort: "desc" }] })
+// "failures from one ip in the window" — the CREDENTIAL_SPRAYING detector
+// scan key (security-detection batch job, task 15): group-by ip over the
+// sliding window must never seq-scan the auth audit log.
+@Index({ name: "auth_events_ip_address_event_at_idx", columns: ["ip_address", { name: "event_at", sort: "desc" }] })
 export class AuthEventEntity {
   @Key()
   @Column({ pgType: "uuid" })

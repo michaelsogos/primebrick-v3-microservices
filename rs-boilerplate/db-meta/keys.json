@@ -1,0 +1,8 @@
+[
+  {
+    "key_id": "dev-rust-bricks",
+    "algo": "ed25519",
+    "public_key": "MCowBQYDK2VwAyEA6JtjtNQW9KLmAc0Hzm96YMGt+GLNwSdtWHg0ef8tC8Q=",
+    "trust": "dev"
+  }
+]
