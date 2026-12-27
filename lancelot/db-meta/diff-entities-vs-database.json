@@ -1,10 +1,7 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-20T18:26:59.128Z",
-  "onlyInEntityTables": [
-    "public.teams",
-    "public.team_members"
-  ],
+  "generatedAt": "2026-12-27T20:36:14.704Z",
+  "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
   "tables": {}
 }

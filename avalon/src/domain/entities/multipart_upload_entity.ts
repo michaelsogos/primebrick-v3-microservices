@@ -35,4 +35,10 @@ export class MultipartUploadEntity extends Deletable(Auditable(EntityBase)) impl
 
   @Column({ pgType: "uuid", nullable: true })
   completed_object_uuid?: UUID;
+
+  // R7.2: the mime the uploader declared at init — threaded into the ingest
+  // funnel at complete time. NULL on machine-path sessions (the S3 surface
+  // never carried it): the byte-magic sniff is the fallback authority.
+  @Column({ nullable: true })
+  declared_mime?: string;
 }

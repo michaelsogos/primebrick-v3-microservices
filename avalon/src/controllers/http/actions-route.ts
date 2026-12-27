@@ -78,6 +78,37 @@ export const bytepathActionRoutes: RpcRoute[] = [
     },
   },
   {
+    method: "PUT",
+    path: "/api/v1/actions/upload_part",
+    auth: "public",
+    traffic: { ip_only: true },
+    body_format: "binary",
+    openapi: {
+      summary: "Upload one part of a multipart session",
+      description:
+        "R7.2 browser multipart byte leg: public-but-capability-required — the upload_id IS the capability (256-bit random, TTL-bound, scoped to the one session). Body is the raw part bytes, bounded by the server-declared slice size: the proxy buffers ONE part at a time, so memory stays constant whatever the file size. Returns the part etag (sha256 hex) the complete call must echo.",
+      tags: ["avalon-bytepath"],
+    },
+    body: (raw) => {
+      if (!Buffer.isBuffer(raw) || raw.length === 0) {
+        throw new Error("binary body required — raw part bytes");
+      }
+      return raw;
+    },
+    handler: async (ctx) => {
+      const uploadId = ctx.query.get("upload_id") ?? "";
+      if (!uploadId) {
+        throw new BytepathError(403, "UPLOAD_ID_REQUIRED", "query parameter 'upload_id' is required");
+      }
+      const partRaw = ctx.query.get("part") ?? "";
+      const partNumber = Number.parseInt(partRaw, 10);
+      if (!Number.isInteger(partNumber) || partNumber < 1) {
+        throw new BytepathError(422, "PART_NUMBER_REQUIRED", "query parameter 'part' must be a positive integer");
+      }
+      return bytepathService.performUploadPart(uploadId, partNumber, ctx.body as unknown as Buffer);
+    },
+  },
+  {
     method: "POST",
     path: "/api/v1/actions/create_presigned_download_url",
     permissions: [Permission.AVALON_DOWNLOAD],

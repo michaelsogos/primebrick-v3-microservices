@@ -1,25 +1,25 @@
 ---
-title: Create Published asset
-description: Create a new published asset.
+title: Create Public asset
+description: Create a new public asset.
 entity: public_asset
 ---
 
-Create a new published asset.
+Create a new public asset.
 
 The page is visible with the `access.avalon.create` grant.
 
 ## Pages routes
 
-- `/avalon/public_assets` — List, search and manage all published assets.
+- `/avalon/public_assets` — List, search and manage all public assets.
 - `/avalon/public_assets/create` — Create a new public asset. *(this page)*
 - `/avalon/public_assets/{uuid}` — View and edit an existing public asset.
 
 ## What you can do here
 
-### How to create a new published asset
+### How to create a new public asset
 1. On the **Public Assets** list page, click **New** in the toolbar.
 2. Fill in the fields below — required: **object uuid**, **object version uuid**, **Asset**, **Public address**, **sha256**, **Status**.
-3. Click **Save** — the new published asset is created.
+3. Click **Save** — the new public asset is created.
 
 ## Fields
 
@@ -43,10 +43,10 @@ The page is visible with the `access.avalon.create` grant.
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **Save** | ENABLED | `avalon.public_asset.create.single` | Validates the form and creates the published asset | no |
+| **Save** | ENABLED | `avalon.public_asset.create.single` | Validates the form and creates the public asset | no |
 | **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
 
-- The **Save** action is available on this page — validates the form and creates the published asset and it requires the `avalon.public_asset.create.single` permission.
+- The **Save** action is available on this page — validates the form and creates the public asset and it requires the `avalon.public_asset.create.single` permission.
 - The **Cancel** action is available on this page — discards changes and returns to the previous page.
 
 ## Doc references
