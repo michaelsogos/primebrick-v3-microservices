@@ -13,7 +13,13 @@ from pathlib import Path
 # sibling-checkout source resolution — the python bricks consume the
 # product libraries (core/dal/sdk) from their workspace checkouts, exactly
 # like the conformance harness does. On clone nothing changes here.
-_LIBS = Path(__file__).resolve().parents[3]
+# Sibling-constellation resolution: this file lives at
+# <constellation>/primebrick-us-v3/py-boilerplate/src/boilerplate/__main__.py — parents[4]
+# is the constellation root in every layout (host machine, lane worktree, /ws mirror
+# container), so the product libraries resolve with zero mounts and zero PYTHONPATH
+# injection. (parents[3] — the original value — computed the us-v3 repo root, where the
+# probes NEVER exist: the mechanism was dead since birth and only PYTHONPATH saved the boot.)
+_LIBS = Path(__file__).resolve().parents[4]
 for src, probe in (
     (_LIBS / "primebrick-v3-sdk-py" / "src", "primebrick_sdk/create_microservice.py"),
     (_LIBS / "primebrick-v3-dal-py" / "src", "primebrick_dal/executor.py"),
