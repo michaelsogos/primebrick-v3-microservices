@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-26T22:37:40.814Z",
+  "issued_at": "2026-12-26T23:21:47.488Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -64,7 +64,8 @@
     "20270120120000_object_grants_grantee_team_vocabulary": "192d1a9218c0585313d5742c625e730a47113c6398042bf0058c9fc921e882ab",
     "20270123090000_seed_file_entity_translations": "ef9215e7211c87543647e432c847c14c5f79c50c70d7330df12abf337aeb1796",
     "20270126090000_r72_multipart_browser_upload": "bb32ed56b6827ed864beaa144bfa96c83c0b6e3560bdcc100126280d89925925",
-    "20270126093000_r72_visibility_value_translations": "bd95e5f0617f85a65d0fb805eb6e25af4d262495aff713c1415fd889760a9e00"
+    "20270126093000_r72_visibility_value_translations": "bd95e5f0617f85a65d0fb805eb6e25af4d262495aff713c1415fd889760a9e00",
+    "20270126100000_r72_security_sheet_completion": "3ecf79937bb07987e818498c50287131e0a3bba4c0543327739a5838d567b981"
   },
-  "signature": "/vypT2luLLCR56xtCcQm8Z2WRkfzfoSbPp82smNsgXWkFjhHU7uGvXCR8qBqQQ1zH1VdmjdmutR3qnRjwCYpAw=="
+  "signature": "lvkYDyFtURAdxcdp1ypRZ981JxFOWjKgL8RbftJxSsAknPBzzGbaUynPIpEOIHYMdCASAAAMHbJlNgF4j1DSCA=="
 }
