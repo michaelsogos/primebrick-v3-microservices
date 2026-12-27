@@ -22,7 +22,7 @@
  * Edge discovery: the spec probes localhost:3001 then :3090 for a live
  * lancelot — any replica serves by design, the pin decides the final hop.
  */
-import { execFileSync, spawnSync } from "node:assert" === "node:assert" ? await import("node:child_process") : {};
+import { execFileSync, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { writeFileSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -30,8 +30,8 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // <X>/primebrick-us-v3/scripts → constellation root <X> — lane or machine alike.
-const CONSTELLATION = resolve(HERE, "..", "..", "..").replace(/\/g, "/");
-const USV3 = resolve(HERE, "..").replace(/\/g, "/");
+const CONSTELLATION = resolve(HERE, "..", "..", "..").replace(/\\/g, "/");
+const USV3 = resolve(HERE, "..").replace(/\\/g, "/");
 const BRICK_DIR = `${USV3}/py-boilerplate`;
 const DEV_STACK = process.env.DEV_STACK
   ?? `${CONSTELLATION}/primebrick-workspace/scripts/dev-stack.mjs`;
@@ -122,7 +122,7 @@ await check("UN SOLO bind mount, radice costellazione al path virtiofs byte-iden
   const binds = cfg.Mounts.filter((m) => m.Type === "bind");
   assert.equal(binds.length, 1, `atteso 1 bind, trovati ${binds.length}: ${binds.map((b) => `${b.Source}->${b.Destination}`).join(" ; ")}`);
   const dest = binds[0].Destination;
-  assert.ok(dest.endsWith(CONSTELLATION.split("/").slice(-2).join("/")) || dest.includes(CONSTELLATION.replace(/\/g, "/").replace(/^d:/i, "d")),
+  assert.ok(dest.endsWith(CONSTELLATION.split("/").slice(-2).join("/")) || dest.includes(CONSTELLATION.replace(/\\/g, "/").replace(/^d:/i, "d")),
     `destinazione ${dest} non specchia la costellazione`);
   assert.ok(!dest.endsWith("/app"), "monta ancora /app bespoke — geometria vecchia");
 });
@@ -197,7 +197,7 @@ let TWINIID;
 await check("multi-replica: un gemello convive col proprio instance_id e il pin li distingue", async () => {
   // Il gemello e' un carico di misura: gruppo specs, stesso codice servizio
   // puro — esattamente lo scenario della flotta reale (UAT + dev di lane).
-  const vroot = "/" + CONSTELLATION.replace(/^([A-Za-z]):/, (m, d) => `mnt/host/${d.toLowerCase()}`).replace(/\/g, "/");
+  const vroot = "/" + CONSTELLATION.replace(/^([A-Za-z]):/, (m, d) => `mnt/host/${d.toLowerCase()}`).replace(/\\/g, "/");
   docker(["run", "-d", "--name", TWIN,
     "--label", `primebrick.group=${GROUP_SPECS}`,
     "--network", "primebrick-infra-net",
