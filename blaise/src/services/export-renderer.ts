@@ -29,7 +29,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { internalFetch, consumeEntityPull, exportDataWithTemplateToStream, logger } from "@primebrick/sdk";
+import { internalFetch, consumeEntityPull, exportDataWithTemplateToStream, logger, extJsonStringify } from "@primebrick/sdk";
 import type { ExportFileType } from "@primebrick/sdk";
 
 export interface EntityExportDescriptor {
@@ -106,7 +106,7 @@ export async function renderEntityExport(
         ...descriptor.user_headers,
         "content-type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: extJsonStringify(body),
     });
     if (!response.ok) {
       const text = await response.text().catch(() => "");
