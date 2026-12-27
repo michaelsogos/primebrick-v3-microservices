@@ -130,6 +130,29 @@ export class TemplateSyncService extends DomainService<DocumentTemplateEntity & 
         deposited++;
         logger.info(`template deposited: ${code} → object ${uploaded.object_uuid} (${bytes.length} bytes)`, { tags: ["template-sync"] });
       }
+      // P8 — the entity-export envelope: a nominal template row for the async
+      // export channel. NEVER carries a deposited source by design — the layout
+      // template is owner-brick truth pulled over the signed internal channel
+      // at render time (architettura ratificata 2026-12-27). The row exists so
+      // accept() resolves the identity, the generation log names it, and the
+      // file naming/document-class machinery has its anchor. Idempotent:
+      // created once, never rewritten.
+      const exportEnvelope = await this.svc.find<{ uuid: string }>(null, {
+        filters: [Filter.fieldValue(field(DocumentTemplateEntity, "code"), "=", "entity-export")],
+        throwIfNotFound: false,
+      });
+      if (!exportEnvelope) {
+        await this.svc.create({
+          code: "entity-export",
+          language_iso: "en-GB",
+          name: "Entity export (async document channel)",
+          description:
+            "Nominal envelope for P8 entity exports — the layout template is pulled from the owning brick at render time; this row intentionally carries no deposited source.",
+          variables: {},
+          enabled: true,
+        } as never);
+        logger.info("entity-export envelope template row created", { tags: ["template-sync"] });
+      }
       return deposited;
     });
   }

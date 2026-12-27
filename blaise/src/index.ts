@@ -121,7 +121,7 @@ async function main(): Promise<void> {
 
         const worker = new GenerationWorkerService(files, new DeliveryNotifier(config), new RegistryFederationAssembler(config));
         await subscribeToGenerateDocument((request, actorId) =>
-          worker.accept(request.template_code, request.payload, request.requester_user_uuid ?? null, actorId),
+          worker.accept(request.template_code, request.payload, request.requester_user_uuid ?? null, actorId, request.generation_uuid),
         );
         // Sweeper cadence — the backstop for retries and anything the
         // kick-on-accept missed (restart mid-flight, requeued rows). Work is

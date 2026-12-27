@@ -91,7 +91,28 @@ export async function renderEntityExport(
   const tempDir = await mkdtemp(join(tmpdir(), "blaise-export-"));
   const templatePath = join(tempDir, `template-${randomUUID()}.${templateExtension}`);
   try {
-    await writeFile(templatePath, templateBytes);
+    // P8 template truth: the layout template is OWNER-owned — pulled over the
+    // same signed machine-to-machine channel as the rows, never transported
+    // in the generation payload (metadata-only contract), never detoured
+    // through avalon. Owner edits go live at the next render. The worker-passed
+    // bytes are the blaise envelope's and are never consumed for exports.
+    void templateBytes;
+    const tplResponse = await internalFetch(`${ownerBaseUrl}/api/v1/entities/${encodeURIComponent(descriptor.entity)}/internal/export-template`, {
+      method: "POST",
+      headers: {
+        ...descriptor.user_headers,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ file_type: fileType }),
+    });
+    if (!tplResponse.ok) {
+      const text = await tplResponse.text().catch(() => "");
+      throw new Error(
+        `template door answered ${tplResponse.status} — the owner carries no usable export layout for '${descriptor.entity}': ${text.slice(0, 300)}`,
+      );
+    }
+    const ownerTemplateBytes = Buffer.from(await tplResponse.arrayBuffer());
+    await writeFile(templatePath, ownerTemplateBytes);
 
     const url = `${ownerBaseUrl}/api/v1/entities/${encodeURIComponent(descriptor.entity)}/internal/stream`;
     const body = {
