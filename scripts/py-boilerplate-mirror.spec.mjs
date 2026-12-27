@@ -1,0 +1,258 @@
+#!/usr/bin/env node
+/**
+ * SPEC — py-boilerplate mirror-geometry citizenship (W-CONV.1).
+ *
+ * The END-USER contract of the python brick convergence, measured on the
+ * live fleet — never on mechanism assumptions:
+ *
+ *   1. `dev-stack start boilerplate` boots the brick in the SAME mirror
+ *      geometry every TS brick uses: ONE bind mount of the constellation
+ *      root at its byte-identical virtiofs path. Zero /libs mounts, zero
+ *      /app bespoke layout, zero PYTHONPATH library injection — the brick's
+ *      own bootstrap resolves the sibling product libraries.
+ *   2. The container is a fleet citizen of the new world: named
+ *      `boilerplate-py` in group `prime-bricks-dev`, persistent, registered
+ *      with the PURE service code `boilerplate` and its instance_id.
+ *   3. HTTP citizenship is pin-testable end-to-end through the fabric edge:
+ *      unpinned lands in the herd, a pin lands EXACTLY on the pinned
+ *      instance, a bogus pin is an explicit 502 — never a silent reroute.
+ *   4. Hot reload is alive: editing a watched source file restarts the brick.
+ *
+ * Run: node scripts/py-boilerplate-mirror.spec.mjs   (host; docker + edge up)
+ * Edge discovery: the spec probes localhost:3001 then :3090 for a live
+ * lancelot — any replica serves by design, the pin decides the final hop.
+ */
+import { execFileSync, spawnSync } from "node:assert" === "node:assert" ? await import("node:child_process") : {};
+import assert from "node:assert/strict";
+import { writeFileSync, readFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+// <X>/primebrick-us-v3/scripts → constellation root <X> — lane or machine alike.
+const CONSTELLATION = resolve(HERE, "..", "..", "..").replace(/\/g, "/");
+const USV3 = resolve(HERE, "..").replace(/\/g, "/");
+const BRICK_DIR = `${USV3}/py-boilerplate`;
+const DEV_STACK = process.env.DEV_STACK
+  ?? `${CONSTELLATION}/primebrick-workspace/scripts/dev-stack.mjs`;
+const CONTAINER = "boilerplate-py";
+const TWIN = "spec-boilerplate-twin";
+const IMAGE = "primebrick-py-boilerplate:dev";
+const GROUP_DEV = "prime-bricks-dev";
+const GROUP_SPECS = "prime-bricks-specs";
+
+function shq(bin, args, opts = {}) {
+  return execFileSync(bin, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000, ...opts }).trim();
+}
+function docker(args, allowFail = false) {
+  try { return shq("docker", args); } catch (e) {
+    if (allowFail) return null;
+    throw new Error(`docker ${args.join(" ")}: ${(e.stderr ?? e.message).slice(0, 300)}`);
+  }
+}
+function psql(sql) {
+  return shq("docker", ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql]);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let passed = 0, failed = 0;
+const failures = [];
+async function check(name, fn) {
+  try { await fn(); passed++; console.log(`  ok ${passed + failed}. ${name}`); }
+  catch (e) { failed++; failures.push(`${name}: ${e.message}`); console.log(`  FAIL ${name} — ${e.message.split("\n")[0]}`); }
+}
+
+async function edgeBase() {
+  for (const port of [3001, 3090]) {
+    try {
+      const r = spawnSync("curl", ["-s", "-o", "NUL", "-w", "%{http_code}", "--max-time", "3", `http://localhost:${port}/health`], { encoding: "utf8" });
+      if ((r.stdout ?? "").trim().startsWith("2") || (r.stdout ?? "").trim() === "401" || (r.stdout ?? "").trim() === "404") return `http://localhost:${port}`;
+    } catch { /* next */ }
+  }
+  throw new Error("nessun edge lancelot vivo su localhost:3001 ne' :3090 — il pin passa dal proxy, avvia un lancelot qualunque (ogni replica serve per design)");
+}
+
+async function httpGet(url, headers = {}) {
+  const args = ["-s", "-w", "\n%{http_code}", "--max-time", "6"];
+  for (const [k, v] of Object.entries(headers)) args.push("-H", `${k}: ${v}`);
+  args.push(url);
+  const r = spawnSync("curl", args, { encoding: "utf8" });
+  const out = (r.stdout ?? "").trimEnd();
+  const idx = out.lastIndexOf("\n");
+  return { body: out.slice(0, idx), status: parseInt(out.slice(idx + 1), 10) };
+}
+
+console.log("=== py-boilerplate mirror-geometry citizenship spec (W-CONV.1) ===");
+console.log(`constellation: ${CONSTELLATION}`);
+
+// ── fase 0: preflight + boot through the governed entry ─────────────────────
+let EDGE;
+await check("edge lancelot raggiungibile (qualunque replica)", async () => {
+  EDGE = await edgeBase();
+  console.log(`    edge: ${EDGE}`);
+});
+
+await check("immagine dev del brick presente (rimedio stampato se manca)", async () => {
+  const img = docker(["image", "inspect", IMAGE], true);
+  assert.ok(img, `immagine ${IMAGE} mancante — buildare: docker build --target dev -t ${IMAGE} ${BRICK_DIR}`);
+});
+
+// teardown gentile del container target preesistente (idempotenza della spec);
+// il vecchio legacy primebrick-py-boilerplate NON viene toccato qui — la sua
+// migrazione e' un atto della wave, non un effetto collaterale della misura.
+docker(["rm", "-f", CONTAINER], true);
+docker(["rm", "-f", TWIN], true);
+
+await check("dev-stack start boilerplate produce il container in esecuzione", async () => {
+  const r = spawnSync("node", [DEV_STACK, "start", "boilerplate"], { encoding: "utf8", timeout: 120000 });
+  const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+  assert.equal(r.status, 0, `dev-stack start fallito: ${out.split("\n").slice(-4).join(" | ")}`);
+  for (let i = 0; i < 30; i++) {
+    const running = docker(["inspect", "-f", "{{.State.Running}}", CONTAINER], true);
+    if (running === "true") return;
+    await sleep(1000);
+  }
+  throw new Error(`${CONTAINER} non in esecuzione entro 30s dal boot`);
+});
+
+// ── fase 1: la forma geometrica della convergenza ───────────────────────────
+await check("UN SOLO bind mount, radice costellazione al path virtiofs byte-identico", async () => {
+  const raw = docker(["inspect", CONTAINER]);
+  const cfg = JSON.parse(raw)[0];
+  const binds = cfg.Mounts.filter((m) => m.Type === "bind");
+  assert.equal(binds.length, 1, `atteso 1 bind, trovati ${binds.length}: ${binds.map((b) => `${b.Source}->${b.Destination}`).join(" ; ")}`);
+  const dest = binds[0].Destination;
+  assert.ok(dest.endsWith(CONSTELLATION.split("/").slice(-2).join("/")) || dest.includes(CONSTELLATION.replace(/\/g, "/").replace(/^d:/i, "d")),
+    `destinazione ${dest} non specchia la costellazione`);
+  assert.ok(!dest.endsWith("/app"), "monta ancora /app bespoke — geometria vecchia");
+});
+
+await check("zero /libs nei mount e zero PYTHONPATH-libraries nell'env", async () => {
+  const cfg = JSON.parse(docker(["inspect", CONTAINER]))[0];
+  const mountStr = JSON.stringify(cfg.Mounts);
+  assert.ok(!mountStr.includes("/libs"), `mount /libs sopravvissuto: ${mountStr.slice(0, 200)}`);
+  const env = cfg.Config.Env.filter((e) => e.startsWith("PYTHONPATH"));
+  const pyPath = env.length ? env[0] : "";
+  assert.ok(!pyPath.includes("/libs"), `PYTHONPATH porta ancora /libs: ${pyPath}`);
+});
+
+await check("il container porta il gruppo prime-bricks-dev e il nome convergente", async () => {
+  const cfg = JSON.parse(docker(["inspect", CONTAINER]))[0];
+  const group = cfg.Config.Labels?.["primebrick.group"] ?? cfg.Config.Labels?.["com.docker.compose.project"] ?? "";
+  assert.equal(group, GROUP_DEV, `gruppo '${group}' — atteso '${GROUP_DEV}'`);
+});
+
+await check("nessuna porta host pubblicata — traffico solo via proxy fabric", async () => {
+  const cfg = JSON.parse(docker(["inspect", CONTAINER]))[0];
+  const pubs = Object.entries(cfg.HostConfig.PortBindings ?? {}).filter(([, v]) => v && v.length);
+  assert.equal(pubs.length, 0, `porte host pubblicate: ${pubs.map(([k]) => k).join(",")} — viola la dottrina internal-never-publish`);
+});
+
+// ── fase 2: cittadinanza fabric — registrazione pura + identita' ────────────
+let IID;
+await check("registry: riga boilerplate ONLINE, codice PURO, instance_id = container id", async () => {
+  const shortId = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
+  for (let i = 0; i < 40; i++) {
+    const rows = psql("select instance_id, online from service_registry where service_code='boilerplate' and instance_id is not null").split("\n").filter(Boolean);
+    const mine = rows.find((r) => r.split("|")[0] === shortId);
+    if (mine && mine.split("|")[1] === "t") { IID = shortId; return; }
+    await sleep(1500);
+  }
+  throw new Error(`nessuna riga registry online per instance ${shortId} entro 60s — il brick non si e' registrato`);
+});
+
+await check("registry: nessun suffisso lane nel codice servizio (inversione ratificata)", async () => {
+  const rows = psql("select count(*) from service_registry where service_code like 'boilerplate!_%' escape '!' or service_code like 'boilerplate\_%'");
+  assert.equal(rows.trim(), "0", "codice servizio con suffisso — pattern legacy ucciso ieri");
+});
+
+await check("health intra-fabric risponde col proprio instance_id", async () => {
+  const r = spawnSync("docker", ["exec", CONTAINER, "python", "-c",
+    "import urllib.request,sys;print(urllib.request.urlopen('http://localhost:3020/health',timeout=5).read().decode())"],
+    { encoding: "utf8", timeout: 15000 });
+  const health = JSON.parse((r.stdout ?? "").trim());
+  assert.equal(health.instance_id, IID, `health.instance_id ${health.instance_id} != ${IID}`);
+});
+
+// ── fase 3: instance-pin end-to-end attraverso il proxy fabric ─────────────
+// Il cammino utente vero: host → edge lancelot → selezione esatta → brick.
+// Mai porte host: l'unica porta e' quella dell'edge, come in produzione.
+await check("pin end-to-end: header x-pb-instance-pin consegna ESATTAMENTE alla mia istanza (2 volte — elimina fortuna round-robin)", async () => {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID });
+    assert.equal(r.status, 200, `tentativo ${attempt}: status ${r.status} — body: ${r.body.slice(0, 160)}`);
+    const health = JSON.parse(r.body);
+    assert.equal(health.instance_id, IID, `tentativo ${attempt}: servito da ${health.instance_id} invece di ${IID} — il pin non instrada`);
+  }
+});
+
+await check("pin bogus → 502 esplicito PIN_INSTANCE_UNAVAILABLE, mai fallback silenzioso", async () => {
+  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": "000000000000" });
+  assert.equal(r.status, 502, `status ${r.status} — un bogus pin DEVE fallire forte`);
+  assert.ok(r.body.includes("PIN_INSTANCE_UNAVAILABLE"), `internal_code mancante: ${r.body.slice(0, 160)}`);
+});
+
+// ── fase 4: multi-replica — il gemello entra nella mandria ──────────────────
+let TWINIID;
+await check("multi-replica: un gemello convive col proprio instance_id e il pin li distingue", async () => {
+  // Il gemello e' un carico di misura: gruppo specs, stesso codice servizio
+  // puro — esattamente lo scenario della flotta reale (UAT + dev di lane).
+  const vroot = "/" + CONSTELLATION.replace(/^([A-Za-z]):/, (m, d) => `mnt/host/${d.toLowerCase()}`).replace(/\/g, "/");
+  docker(["run", "-d", "--name", TWIN,
+    "--label", `primebrick.group=${GROUP_SPECS}`,
+    "--network", "primebrick-infra-net",
+    "-v", `${CONSTELLATION}:${vroot}:rw`,
+    "-w", `${vroot}/primebrick-us-v3/py-boilerplate/src`,
+    IMAGE,
+    "python", "-m", "boilerplate"], false);
+  const twinShort = docker(["inspect", "-f", "{{.Id}}", TWIN]).slice(0, 12);
+  for (let i = 0; i < 40; i++) {
+    const rows = psql("select instance_id from service_registry where service_code='boilerplate' and online=true").split("\n").filter(Boolean);
+    if (rows.includes(twinShort)) { TWINIID = twinShort; break; }
+    await sleep(1500);
+  }
+  assert.ok(TWINIID, `gemello ${twinShort} mai registrato online entro 60s`);
+  assert.notEqual(TWINIID, IID, "il gemello condivide l'instance_id — impossibile per costruzione docker, verifica");
+
+  const rMine = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID });
+  assert.equal(JSON.parse(rMine.body).instance_id, IID, "pin al primario deviato dopo l'arrivo del gemello");
+  const rTwin = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID });
+  assert.equal(JSON.parse(rTwin.body).instance_id, TWINIID, "pin al gemello non lo raggiunge");
+
+  const unpinned = await httpGet(`${EDGE}/svc/boilerplate/health`);
+  assert.equal(unpinned.status, 200, "herd unpinned rotta con due repliche");
+  assert.ok([IID, TWINIID].includes(JSON.parse(unpinned.body).instance_id), "unpinned servita fuori dalla mandria");
+});
+
+await check("spegnimento gemello → herd sopravvive e il pin al primario resta esatto", async () => {
+  docker(["rm", "-f", TWIN], true);
+  await sleep(2000);
+  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID });
+  assert.equal(r.status, 200, `pin al primario rotto dopo morte gemello: ${r.status}`);
+  assert.equal(JSON.parse(r.body).instance_id, IID);
+  const rDead = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID });
+  assert.equal(rDead.status, 502, "pin a istanza morta deve dare 502 — mai riconsegna silenziosa");
+});
+
+// ── fase 5: hot reload — il watcher della geometria specchio ───────────────
+await check("hot reload: edit di un file sorgente della lane riavvia il brick", async () => {
+  const sentinel = `${BRICK_DIR}/src/boilerplate/__reload_sentinel__.py`;
+  const logsBefore = docker(["logs", "--since", "5m", CONTAINER], true) ?? "";
+  writeFileSync(sentinel, "# hot-reload probe — cancellata dalla spec\n");
+  try {
+    let restarted = false;
+    for (let i = 0; i < 20; i++) {
+      await sleep(1000);
+      const logs = docker(["logs", "--since", "5m", CONTAINER], true) ?? "";
+      if (logs.length > logsBefore.length && /restart|watch|boot/i.test(logs.slice(logsBefore.length))) { restarted = true; break; }
+    }
+    assert.ok(restarted, "nessun segnale di restart nei log entro 20s dall'edit — il watcher non vede la lane");
+  } finally {
+    spawnSync("node", ["-e", `require('fs').rmSync(${JSON.stringify(sentinel)},{force:true})`]);
+  }
+});
+
+// ── esito ────────────────────────────────────────────────────────────────────
+console.log(`\n=== esito: ${passed} ok, ${failed} falliti ===`);
+if (failures.length) { for (const f of failures) console.log(`  FAIL — ${f}`); process.exit(1); }
+console.log("cittadinanza specchio del brick python: PROVATA");
