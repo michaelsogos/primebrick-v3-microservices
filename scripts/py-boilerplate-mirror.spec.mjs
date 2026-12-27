@@ -153,16 +153,16 @@ let IID;
 await check("registry: riga boilerplate ONLINE, codice PURO, instance_id = container id", async () => {
   const shortId = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
   for (let i = 0; i < 40; i++) {
-    const rows = psql("select instance_id, online from service_registry where service_code='boilerplate' and instance_id is not null").split("\n").filter(Boolean);
+    const rows = psql("select instance_id, status from service_registry where code='boilerplate' and instance_id is not null").split("\n").filter(Boolean);
     const mine = rows.find((r) => r.split("|")[0] === shortId);
-    if (mine && mine.split("|")[1] === "t") { IID = shortId; return; }
+    if (mine && mine.split("|")[1] === "online") { IID = shortId; return; }
     await sleep(1500);
   }
   throw new Error(`nessuna riga registry online per instance ${shortId} entro 60s — il brick non si e' registrato`);
 });
 
 await check("registry: nessun suffisso lane nel codice servizio (inversione ratificata)", async () => {
-  const rows = psql("select distinct service_code from service_registry where service_code like 'boilerplate%'").split("\n").filter(Boolean);
+  const rows = psql("select distinct code from service_registry where code like 'boilerplate%'").split("\n").filter(Boolean);
   for (const code of rows) assert.equal(code.trim(), "boilerplate", `codice servizio con suffisso: ${code} — pattern legacy ucciso ieri`);
 });
 
@@ -179,7 +179,7 @@ await check("health intra-fabric risponde col proprio instance_id", async () => 
 // form del browser, cookie di sessione. L'attore muore a fine spec.
 let COOKIE = "";
 const WORKER_IDX = 77;
-const FE_DIR = CONSTELLATION + "/primebrick-fe-v3";
+const FE_DIR = process.env.FE_V3_DIR ?? "D:/git/primebrick/primebrick-fe-v3";
 await check("attore e2e effimero mintato + login reale → cookie di sessione", async () => {
   const mint = spawnSync("bun", ["-e",
     `const m = await import("./src/e2e/helpers/test-users.ts"); const a = await m.createE2eWorkerAdminActor(${WORKER_IDX}); console.log(JSON.stringify(a));`],
@@ -228,7 +228,7 @@ await check("multi-replica: un gemello convive col proprio instance_id e il pin 
     "python", "-m", "boilerplate"], false);
   const twinShort = docker(["inspect", "-f", "{{.Id}}", TWIN]).slice(0, 12);
   for (let i = 0; i < 40; i++) {
-    const rows = psql("select instance_id from service_registry where service_code='boilerplate' and online=true").split("\n").filter(Boolean);
+    const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);
     if (rows.includes(twinShort)) { TWINIID = twinShort; break; }
     await sleep(1500);
   }
