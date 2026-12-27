@@ -26,6 +26,11 @@
       "allowPaths": [
         "db/vault-custody-probe.ts"
       ]
+    },
+    "ext-json": {
+      "allowPaths": [
+        "controllers/http/__tests__/entity-router-bulk-extjson.spec.ts"
+      ]
     }
   },
   "i18n_namespaces": [
