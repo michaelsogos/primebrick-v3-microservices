@@ -38,6 +38,9 @@ export type QuotaPolicyRow = {
   warn_remaining_pct_notice: number | null;
   warn_remaining_pct_warning: number | null;
   warn_remaining_pct_critical: number | null;
+  // R7.2 (D4): the per-disk upload size cap — admin governance riding the
+  // same policy row. NULL = no disk-specific limit.
+  max_upload_bytes?: bigint | number | null;
 };
 
 export type NamespaceUsage = {

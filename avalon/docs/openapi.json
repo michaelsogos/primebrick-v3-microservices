@@ -5500,6 +5500,31 @@
         }
       }
     },
+    "/api/v1/actions/upload_part": {
+      "put": {
+        "operationId": "update_actions_upload_part",
+        "summary": "Upload one part of a multipart session",
+        "description": "R7.2 browser multipart byte leg: public-but-capability-required — the upload_id IS the capability (256-bit random, TTL-bound, scoped to the one session). Body is the raw part bytes, bounded by the server-declared slice size: the proxy buffers ONE part at a time, so memory stays constant whatever the file size. Returns the part etag (sha256 hex) the complete call must echo.",
+        "tags": [
+          "avalon-bytepath"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
     "/api/v1/actions/create_presigned_download_url": {
       "post": {
         "operationId": "create_actions_create_presigned_download_url",
@@ -6645,8 +6670,113 @@
     "/api/v1/actions/files_upload_init": {
       "post": {
         "operationId": "create_actions_files_upload_init",
-        "summary": "Mint an upload ticket inside the personal space",
-        "description": "Composes the object key from the current folder prefix and pins the caller's ownership on the ticket — the anonymous byte leg lands the object with the correct owner without ever learning who it is. Returns the single-use upload URL.",
+        "summary": "Open a multipart upload session inside the personal space",
+        "description": "R7.2 multipart-only: composes the object key from the current folder prefix and opens a multipart session — upload_id (the byte-leg capability), the server-declared part size and the part upload URL template. The browser slices the file zero-copy; the proxy buffers ONE part at a time, so memory stays constant whatever the file size. The single-shot upload_url is dead for the browser path.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_upload_complete": {
+      "post": {
+        "operationId": "create_actions_files_upload_complete",
+        "summary": "Complete a multipart upload session",
+        "description": "Validates the declared parts against the staged ones (ascending order, etag match, 5 MiB minimum except the last), assembles server-side and funnels the bytes through the SAME scan/quota/versioning gates as every byte ingress — the write-gate re-runs at complete time, never trusting the mint-time state. Parts staging is cleaned up best-effort.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_upload_abort": {
+      "post": {
+        "operationId": "create_actions_files_upload_abort",
+        "summary": "Abort a multipart upload session",
+        "description": "The user-initiated cancel: drops the staged parts and closes the session. The TTL reaper owns abandonment either way.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_object_security": {
+      "post": {
+        "operationId": "create_actions_files_object_security",
+        "summary": "The security read-model of a file",
+        "description": "R7.2 'Stato di sicurezza' sheet data plane (hosted, never remote): scan evidence per layer (engine, signatures, timestamps), the stored copies (version chain), retention state, access shape, the quarantine case when one exists. Owner-scoped — cross-user probing is indistinguishable from non-existence.",
         "tags": [
           "files"
         ],

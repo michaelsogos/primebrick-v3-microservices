@@ -82,6 +82,15 @@ const meMeta: EntityMeta = withColumnConstraints({
   // (which would default `display_name` to `"${" + display_field + "}"`).
   display_name: "${display_name}",
   columns: [
+    // R7.3 — the pinned-identity visibility contract (dal-pg construction
+    // error, user directive 2026-12-27) forbids the never-visible pin the
+    // derivation used to synthesize here: display_field named no served
+    // column, so the pipeline materialized display_name invisible and then
+    // pinned it. The /me form is hardcoded and already edits display_name
+    // — serving the column is not a product-visible change, it only makes
+    // the meta structurally correct (canonical pin shape, as the
+    // user-profiles admin meta authors it).
+    { key: "display_name", label_key: "system.entities.user_profile.fields.display_name", type: "text", order: -2, default_visible: true, sticky: true, hideable: false },
     { key: "idp_is_admin", label_key: "system.entities.user_profile.fields.is_admin", type: "boolean", order: 0, tooltip: "system.entities.user_profile.hints.is_admin", tooltip_priority: "WARNING", tooltip_title: "system.entities.user_profile.hints.is_admin_title", show_form_tooltip: true },
     { key: "idp_is_verified", label_key: "system.entities.user_profile.fields.is_verified", type: "boolean", order: 1, tooltip: "system.entities.user_profile.hints.is_verified", tooltip_priority: "HINT", tooltip_title: "system.entities.user_profile.hints.is_verified_title", show_form_tooltip: true },
     { key: "idp_email_verified", label_key: "system.entities.user_profile.fields.email_verified", type: "boolean", order: 2, tooltip: "system.entities.user_profile.hints.email_verified", tooltip_priority: "HINT", tooltip_title: "system.entities.user_profile.hints.email_verified_title", show_form_tooltip: true },

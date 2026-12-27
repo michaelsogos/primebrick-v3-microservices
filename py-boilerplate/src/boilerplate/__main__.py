@@ -13,14 +13,27 @@ from pathlib import Path
 # sibling-checkout source resolution — the python bricks consume the
 # product libraries (core/dal/sdk) from their workspace checkouts, exactly
 # like the conformance harness does. On clone nothing changes here.
-_LIBS = Path(__file__).resolve().parents[3]
-for src, probe in (
-    (_LIBS / "primebrick-v3-sdk-py" / "src", "primebrick_sdk/create_microservice.py"),
-    (_LIBS / "primebrick-v3-dal-py" / "src", "primebrick_dal/executor.py"),
-    (_LIBS / "primebrick-v3-core-py" / "src", "primebrick_core/ext_json.py"),
-):
-    if (src / probe).exists():
-        sys.path.insert(0, str(src))
+# Sibling-constellation resolution: this file lives at
+# <constellation>/primebrick-us-v3/py-boilerplate/src/boilerplate/__main__.py — parents[4]
+# is the constellation root in every layout (host machine, lane worktree, /ws mirror
+# container), so the product libraries resolve with zero mounts and zero PYTHONPATH
+# injection. (parents[3] — the original value — computed the us-v3 repo root, where the
+# probes NEVER exist: the mechanism was dead since birth and only PYTHONPATH saved the boot.)
+# Depth guard: in the production image this file sits at
+# /app/src/boilerplate/__main__.py — only four parents exist, so parents[4]
+# would raise IndexError and kill the boot. There the vendored libraries are
+# carried by PYTHONPATH (the Dockerfile seam) and the sibling resolution must
+# no-op exactly as documented — never crash.
+_here = Path(__file__).resolve()
+if len(_here.parents) > 4:
+    _LIBS = _here.parents[4]
+    for src, probe in (
+        (_LIBS / "primebrick-v3-sdk-py" / "src", "primebrick_sdk/create_microservice.py"),
+        (_LIBS / "primebrick-v3-dal-py" / "src", "primebrick_dal/executor.py"),
+        (_LIBS / "primebrick-v3-core-py" / "src", "primebrick_core/ext_json.py"),
+    ):
+        if (src / probe).exists():
+            sys.path.insert(0, str(src))
 
 from primebrick_sdk.create_microservice import create_microservice  # noqa: E402
 from primebrick_dal.sequence_runtime import make_sequence_revive_job  # noqa: E402
