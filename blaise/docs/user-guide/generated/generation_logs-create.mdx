@@ -17,13 +17,14 @@ The page is visible with the `access.system.blaise.generation_logs.create` grant
 
 ### How to create a new generation log entry
 1. On the **Generation Logs** list page, click **New** in the toolbar.
-2. Fill in the fields below — required: **Delivery state**.
+2. Fill in the fields below — required: **Status**, **Delivery state**.
 3. Click **Save** — the new generation log entry is created.
 
 ## Fields
 
 | Field | Required | Notes |
 |-------|----------|-------|
+| **Status** | required | max 32 |
 | **Template** | optional | — |
 | **Template fingerprint** | optional | max 64 |
 | **Delivery channel** | optional | max 32 |
@@ -31,11 +32,14 @@ The page is visible with the `access.system.blaise.generation_logs.create` grant
 | **Pages** | optional | — |
 | **Duration (ms)** | optional | — |
 | **Error** | optional | — |
+| **File** | optional | — |
 | **request uuid** | optional | — |
+| **Requested by** | optional | — |
 | **template version** | optional | — |
 | **output object uuid** | optional | — |
 | **bytes** | optional | — |
 
+- The **Status** field is a required field that allows up to 32 characters.
 - The **Template** field is an optional field.
 - The **Template fingerprint** field is an optional field that allows up to 64 characters.
 - The **Delivery channel** field is an optional field that allows up to 32 characters.
@@ -43,7 +47,9 @@ The page is visible with the `access.system.blaise.generation_logs.create` grant
 - The **Pages** field is an optional field.
 - The **Duration (ms)** field is an optional field.
 - The **Error** field is an optional field.
+- The **File** field is an optional field.
 - The **request uuid** field is an optional field.
+- The **Requested by** field is an optional field.
 - The **template version** field is an optional field.
 - The **output object uuid** field is an optional field.
 - The **bytes** field is an optional field.

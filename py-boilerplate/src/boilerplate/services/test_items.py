@@ -186,6 +186,14 @@ class TestItemsService:
     table_name = TEST_ITEM_DECL.table
     auditable = True
 
+    def register_ref_display(self, display):
+        """The W-REFJOIN sink — the route composition feeds the materialized
+        display template here at module load, before any service build.
+        I/O-free by construction: the registry is a process-local map."""
+        from primebrick_dal.entity_registry import register_entity_service
+
+        register_entity_service(TEST_ITEM_DECL, display, key="test_item")
+
     async def list(self, query):
         return await list_items(query)
 

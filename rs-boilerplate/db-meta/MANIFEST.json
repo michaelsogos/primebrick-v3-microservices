@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "key_id": "dev-rust-bricks",
+  "issued_at": "2026-12-27T15:34:16.346Z",
+  "patches": {
+    "20261227000000_rs_boilerplate_infra": "ddbe25bcb901a9e8e1c325c3b56b67f5eadf6cf7bed582d8d402752069da3b46",
+    "20261227000001_create_rs_boilerplate_config_entries": "9a2867a9b4bae0258d855a88063f2050b736770e0d8272378fadf2cd5c38091c",
+    "20261227900000_seed_rs_boilerplate_config": "4584c95707d286f7915bb7adb45af17694267822a99187a2eb14c89cef178674"
+  },
+  "signature": "6tZ23bRfoOGMTt43Pc1ck/k6Z0WUeHgbMex0dVWhiNJZVY9IVnQ/FXcE4h4tI+XOHGDzkdAUkQzdaV9tXxQ/Bg=="
+}

@@ -6,7 +6,7 @@ entity: generation_log
 
 List, search and manage all generation log.
 
-Each row shows the Template, the Template fingerprint, the Delivery channel, the Delivery state, the Pages, the Duration (ms), the Error.
+Each row shows the Status, the Template, the Template fingerprint, the Delivery channel, the Delivery state, the Pages, the Duration (ms), the Error, the File.
 
 The page is visible with the `access.system.blaise.generation_logs` grant.
 
@@ -19,7 +19,7 @@ The page is visible with the `access.system.blaise.generation_logs` grant.
 
 ### How to create a new generation log entry
 1. Click **New** in the toolbar.
-2. Fill in the form — required: **Delivery state**.
+2. Fill in the form — required: **Status**, **Delivery state**.
 3. Click **Save** — the new generation log entry is created.
 
 ### How to delete a generation log entry
@@ -39,6 +39,7 @@ The page is visible with the `access.system.blaise.generation_logs` grant.
 
 | Column | Visible | Sortable | Filterable | Notes |
 |--------|---------|----------|------------|-------|
+| **Status** | yes | yes | yes |  |
 | **Template** | yes | yes | yes |  |
 | **Template fingerprint** | yes | yes | yes |  |
 | **Delivery channel** | yes | yes | yes |  |
@@ -46,12 +47,15 @@ The page is visible with the `access.system.blaise.generation_logs` grant.
 | **Pages** | yes | yes | yes |  |
 | **Duration (ms)** | yes | yes | yes |  |
 | **Error** | yes | yes | yes |  |
+| **File** | yes | yes | yes |  |
 | **UUID** | no | yes | yes |  |
 | **request uuid** | no | yes | yes |  |
+| **Requested by** | no | yes | yes |  |
 | **template version** | no | yes | yes |  |
 | **output object uuid** | no | yes | yes |  |
 | **bytes** | no | yes | yes |  |
 
+- The Status column is shown by default and can be sorted and filtered.
 - The Template column is shown by default and can be sorted and filtered.
 - The Template fingerprint column is shown by default and can be sorted and filtered.
 - The Delivery channel column is shown by default and can be sorted and filtered.
@@ -59,8 +63,10 @@ The page is visible with the `access.system.blaise.generation_logs` grant.
 - The Pages column is shown by default and can be sorted and filtered.
 - The Duration (ms) column is shown by default and can be sorted and filtered.
 - The Error column is shown by default and can be sorted and filtered.
+- The File column is shown by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
 - The request uuid column is hidden by default and can be sorted and filtered.
+- The Requested by column is hidden by default and can be sorted and filtered.
 - The template version column is hidden by default and can be sorted and filtered.
 - The output object uuid column is hidden by default and can be sorted and filtered.
 - The bytes column is hidden by default and can be sorted and filtered.

@@ -38,6 +38,25 @@ export class DocumentTemplateEntity extends Deletable(Auditable(EntityBase)) imp
   @Column({ length: 64, nullable: true })
   source_sha256?: string;
 
+  /**
+   * Assembler vocabulary key — WHEN set, the generation worker runs the
+   * named brick-internal assembler before render and passes its output to
+   * the template as the `federation` sys.input. NULL means a plain template:
+   * renders only what the caller payload carries. The vocabulary is a
+   * closed brick-owned set (never caller-controlled input): the template
+   * artifact itself declares which platform truth it consumes, via the
+   * `<code>.assembly.json` sidecar the boot deposit reads.
+   */
+  @Column({ length: 80, nullable: true })
+  assembly?: string;
+
   @Column({ pgType: "boolean", nullable: false, defaultSql: "true" })
   enabled!: boolean;
+
+  /** Document class — closed vocabulary in code: 'compliance' triggers the
+   *  dual-custody archive deposit (P6 ratifiche D1-A/D2-A); null/absent is
+   *  an ordinary user-drive document. Never a db CHECK — extension means a
+   *  union member plus redeploy, never a schema redesign. */
+  @Column({ length: 40, nullable: true })
+  document_class?: string;
 }

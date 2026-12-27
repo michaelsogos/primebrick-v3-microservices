@@ -1,0 +1,66 @@
+---
+title: Documents and exports
+description: What happens when you export data or request a document — why it arrives by email, where to find it, how to follow its progress
+---
+
+# Documents and exports
+
+Whenever you ask Primebrick for a document — exporting a table to Excel or
+CSV, or requesting a compliance document like the GDPR registry or the
+accessibility statement — the document is **prepared for you in the
+background** and delivered when ready. This page explains what happens and
+why.
+
+## What happens when you click Export
+
+1. **Immediate confirmation.** The moment you click, the platform checks that
+   you are allowed to export and registers your request. You can keep
+   working — there is nothing to wait for on screen.
+2. **Preparation in the background.** A dedicated service collects exactly
+   the rows you are allowed to see — the same data, the same columns you
+   would see in the table, never more — and builds the file in the format
+   you chose.
+3. **Delivery.** The finished file appears in your personal files, inside the
+   **Downloads** folder, and you receive an **email** with a link to it.
+4. **Tracking at any time.** The *Generation logs* page lists every document
+   you requested, its progress, and lets you download it again whenever you
+   need.
+
+<Mermaid chart={`%%{init: {"flowchart": {"curve": "bumpX"}}}%%
+flowchart TD
+  A([You click Export]) --> B[Request confirmed<br/>immediately]
+  B --> C[Document prepared<br/>in the background]
+  C --> D([File in your Downloads<br/>+ email with the link])
+  C -. follow progress .-> E[Generation logs page]
+`} />
+
+## Why the email instead of an instant download
+
+Your data protection is the reason. An instant download would mean that
+anyone sitting at an unlocked computer could empty whole tables onto the
+screen in seconds. Because the file is prepared asynchronously and the link
+requires you to be signed in, a passing stranger cannot use your open session
+to walk away with the company's data: the document takes time to prepare,
+arrives in *your* inbox, and opening it still requires *your* identity.
+
+## What exactly ends up in the file
+
+Precisely what you are allowed to see. If a column is hidden from you in the
+table — because your role does not include it — it will not be in the export
+either. The export is your view of the data, in a file: same rows, same
+columns, same filters you had applied.
+
+## Re-downloading and regenerating
+
+Every document you request stays listed in the generation logs with its
+status. Files in your Downloads folder can be downloaded again at any time;
+generating the same document again on the same day creates a new version of
+the same file, so nothing is silently overwritten.
+
+## Compliance documents are also archived
+
+Some documents — the GDPR registry, accessibility conformance reports — are
+not just files for you: they are evidence for auditors. Those are delivered
+to you exactly like any export **and** preserved in the platform's compliance
+archive, where administrators with the appropriate grant can retrieve them
+even years later.

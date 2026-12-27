@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-23T14:35:14.468Z",
+  "generatedAt": "2026-12-24T18:45:10.397Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -444,6 +444,19 @@
           "isNullable": false,
           "isPrimaryKey": false,
           "defaultSql": "true"
+        },
+        "source_sha256": {
+          "name": "source_sha256",
+          "ordinalPosition": 16,
+          "dataType": "varchar",
+          "typname": "varchar",
+          "typeOid": 1043,
+          "typcategory": "S",
+          "formatType": "character varying(64)",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
         }
       },
       "indexes": [
@@ -940,8 +953,58 @@
           "numericScale": null,
           "isNullable": true,
           "isPrimaryKey": false
+        },
+        "owner_user_uuid": {
+          "name": "owner_user_uuid",
+          "ordinalPosition": 20,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "typeOid": 2950,
+          "typcategory": "U",
+          "formatType": "uuid",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
+        },
+        "status": {
+          "name": "status",
+          "ordinalPosition": 21,
+          "dataType": "varchar",
+          "typname": "varchar",
+          "typeOid": 1043,
+          "typcategory": "S",
+          "formatType": "character varying(32)",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": false,
+          "isPrimaryKey": false
+        },
+        "file_path": {
+          "name": "file_path",
+          "ordinalPosition": 22,
+          "dataType": "text",
+          "typname": "text",
+          "typeOid": 25,
+          "typcategory": "S",
+          "formatType": "text",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
         }
-      }
+      },
+      "indexes": [
+        {
+          "name": "generation_logs_owner_user_uuid_idx",
+          "using": "btree",
+          "isUnique": false,
+          "columns": [
+            "owner_user_uuid"
+          ],
+          "definition": "CREATE INDEX generation_logs_owner_user_uuid_idx ON blaise.generation_logs USING btree (owner_user_uuid)"
+        }
+      ]
     },
     "blaise.sequences": {
       "kind": "table",

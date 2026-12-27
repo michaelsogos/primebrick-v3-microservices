@@ -263,6 +263,31 @@ class TestBulkCreatePlane(unittest.TestCase):
         found = self._db("SELECT uuid FROM boilerplate.test_items WHERE name = %s", (self._name("t6b"),))
         self.assertEqual(str(found[0][0]), injected, "a valid app-injected uuid rides the insert verbatim")
 
+    # ── 6c. mixed-null batch — first-row explicit null never drops siblings ──
+
+    def test_06c_first_row_explicit_null_never_drops_sibling_values(self):
+        """Regression of the silent-corruption divergence found by the
+        W-UQCOMP.1 prova del 9: the reference derives the staged key set as
+        `Object.keys(first)` filtered on `!== undefined` — an explicitly-null
+        value IS a present key (repository.ts:4703). The python port filtered
+        on `is not None`, silently dropping the key from the WHOLE batch when
+        the first row carried None — sibling rows lost their real values in
+        the physical write (measured: partition_key 'wh-1' landed NULL)."""
+        rows = [
+            {"name": self._name("t6c-a"), "note": None},
+            {"name": self._name("t6c-b"), "note": f"real-note-{SUFFIX}"},
+        ]
+        result = self._svc().bulk_create(rows)
+        self.assertEqual(result.get("affected"), 2, "both rows land")
+        found = self._db("SELECT note FROM boilerplate.test_items WHERE name = %s", (self._name("t6c-b"),))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(
+            found[0][0], f"real-note-{SUFFIX}",
+            "the sibling's real value physically lands — an explicit null in the first row never drops it",
+        )
+        null_row = self._db("SELECT note FROM boilerplate.test_items WHERE name = %s", (self._name("t6c-a"),))
+        self.assertIsNone(null_row[0][0], "the explicit null itself writes NULL — reference-faithful both ways")
+
     # ── 7. events — thin, batch-correlated, complete ───────────────────────
 
     def test_07_events_thin_batch_correlated_complete(self):

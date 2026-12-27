@@ -71,9 +71,21 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # W-RSN.1 intentional evolution (disclosed): deleted_at_reason
             # joins the inventory — the @ReasonOf demonstration binding,
             # declared after the FLE pair, before the terminal marker.
+            # W-WMODE.1 intentional evolution (disclosed): external_ref
+            # (write-once) and pin_code (write-only) join the inventory — the
+            # write-modes demonstration pair, declared after the reason
+            # binding, before the terminal marker.
+            # W-REFJOIN intentional evolution (disclosed): customer_uuid
+            # joins the inventory — the @Ref demonstration column, declared
+            # after the write-modes pair, before the terminal marker.
+            # W-IANA intentional evolution (disclosed): starts_at/starts_at_tz
+            # join the inventory — the datetime/IANA pair atomicity
+            # demonstration, declared after the ref column, before the
+            # terminal marker.
             ["created_at", "created_by", "updated_at", "updated_by", "version",
              "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note",
-             "secret_code", "deleted_at_reason", "anonymized_at"],
+             "secret_code", "deleted_at_reason", "external_ref", "pin_code", "customer_uuid",
+             "starts_at", "starts_at_tz", "anonymized_at"],
         )
         by = {c.name: c for c in self._cols(decl)}
         # audit pins — stamped by the write path, never domain input
@@ -118,6 +130,25 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertTrue(by["anonymized_at"].nullable)
         self.assertTrue(by["anonymized_at"].write_once)
         self.assertEqual(by["anonymized_at"].js_type, "instant")
+        # the write-modes demonstration pair (W-WMODE.1) — external_ref
+        # write-once (assignable once, frozen after first set), pin_code
+        # write-only (physically written, never echoed/projected)
+        self.assertEqual(by["external_ref"].pg_type, "varchar")
+        self.assertEqual(by["external_ref"].length, 120)
+        self.assertTrue(by["external_ref"].nullable)
+        self.assertEqual(by["external_ref"].write_mode, "once")
+        self.assertTrue(by["external_ref"].write_once)
+        self.assertEqual(by["pin_code"].pg_type, "text")
+        self.assertTrue(by["pin_code"].nullable)
+        self.assertEqual(by["pin_code"].write_mode, "only")
+        self.assertFalse(by["pin_code"].write_once)
+        # the @Ref demonstration column (W-REFJOIN) — physically a plain
+        # nullable uuid; the ref_entity fact is the join declaration: every
+        # composed read projects customer_uuid_name off the target's display
+        # template, never a stored copy.
+        self.assertEqual(by["customer_uuid"].pg_type, "uuid")
+        self.assertTrue(by["customer_uuid"].nullable)
+        self.assertEqual(by["customer_uuid"].ref_entity, "test_customer")
 
     def test_test_item_domain_composition(self):
         from boilerplate.entities import TestItemEntity
@@ -128,7 +159,8 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # by auto-derivation (the reference entity-decorators.ts:1509 pin:
             # settable while empty, frozen once set — the auto-null on restore
             # re-empties it, so the lifecycle stays coherent across transitions).
-            ["name", "note", "enabled", "secret_note", "secret_code", "deleted_at_reason"],
+            ["name", "note", "enabled", "secret_note", "secret_code", "deleted_at_reason",
+             "external_ref", "pin_code", "customer_uuid", "starts_at", "starts_at_tz"],
         )
 
     def test_config_entry_column_order_and_facts(self):
@@ -168,17 +200,22 @@ class TestDerivedDeclByteParity(unittest.TestCase):
 
     def test_module_exports_stay_compatible(self):
         """TEST_ITEM_DECL / CONFIG_ENTRY_DECL / ENTITY_REGISTRY keep existing —
-        consumers never rewire; the objects ARE the derived decls."""
+        consumers never rewire; the objects ARE the derived decls.
+        W-REFJOIN intentional evolution (disclosed): TEST_CUSTOMER_DECL joins
+        the module surface — the ref-display target demonstration entity."""
         from boilerplate.entities import (
             CONFIG_ENTRY_DECL,
             ENTITY_REGISTRY,
+            TEST_CUSTOMER_DECL,
             TEST_ITEM_DECL,
             ConfigEntryEntity,
+            TestCustomerEntity,
             TestItemEntity,
         )
         self.assertIs(TEST_ITEM_DECL, TestItemEntity.__entity_decl__)
         self.assertIs(CONFIG_ENTRY_DECL, ConfigEntryEntity.__entity_decl__)
-        self.assertEqual(ENTITY_REGISTRY, [TEST_ITEM_DECL, CONFIG_ENTRY_DECL])
+        self.assertIs(TEST_CUSTOMER_DECL, TestCustomerEntity.__entity_decl__)
+        self.assertEqual(ENTITY_REGISTRY, [TEST_ITEM_DECL, TEST_CUSTOMER_DECL, CONFIG_ENTRY_DECL])
 
 
 if __name__ == "__main__":
