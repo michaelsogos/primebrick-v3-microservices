@@ -61,8 +61,10 @@ impl SqlVaultPoolPort for ProbeVaultPool {
 async fn http_get(
     host: &str,
     port: u16,
+    method: &str,
     path: &str,
     headers: &[(String, String)],
+    body: Option<&str>,
 ) -> Result<(u16, String), String> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let mut stream = tokio::net::TcpStream::connect((host, port))
@@ -137,10 +139,16 @@ fn decode_chunked(input: &str) -> String {
 async fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(url), pin) = (args.next(), args.next()) else {
-        eprintln!("usage: fabric-http <url> [pin-instance-id]");
+        eprintln!("usage: fabric-http <url> [pin-instance-id] [headers-json] [method] [body]");
         std::process::exit(2);
     };
     let pin = pin.filter(|p| !p.is_empty());
+    let extra_headers_json = args.next().filter(|h| !h.is_empty());
+    let method = args
+        .next()
+        .filter(|m| !m.is_empty())
+        .unwrap_or_else(|| "GET".to_string());
+    let body = args.next().filter(|b| !b.is_empty());
 
     // url decomposition — plaintext host:port/path only, by probe doctrine.
     let stripped = url.strip_prefix("http://").unwrap_or(&url);
@@ -198,8 +206,35 @@ async fn main() {
 
     // sign exactly like the brick's own outbound client — service identity is
     // the brick's own code, same as the reference currentServiceCode().
-    let signed = match sign_internal_request("rs_boilerplate", "GET", &path, None, None, None, None)
-    {
+    // user-context assertions (x-user-*) are sensitive headers — they ride
+    // the sealed provenance blob, never the plaintext envelope: the verify
+    // side deserializes them only inside a validly-signed request.
+    let sensitive: Vec<(String, String)> = match extra_headers_json.as_deref() {
+        Some(json) => match primebrick_core::ext_json_parse(json) {
+            Ok(v) => v
+                .as_object()
+                .map(|o| {
+                    o.iter()
+                        .filter_map(|(k, val)| val.as_str().map(|s| (k.to_string(), s.to_string())))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            Err(e) => {
+                eprintln!("fabric-http failed: headers-json parse: {e}");
+                std::process::exit(2);
+            }
+        },
+        None => Vec::new(),
+    };
+    let signed = match sign_internal_request(
+        "rs_boilerplate",
+        &method,
+        &path,
+        body.as_deref().map(str::as_bytes),
+        Some(&sensitive),
+        None,
+        None,
+    ) {
         Ok(h) => h,
         Err(e) => {
             eprintln!("fabric-http failed: signing: {}", e.message);
@@ -215,7 +250,7 @@ async fn main() {
         headers.push(("x-pb-instance-pin".to_string(), pin));
     }
 
-    match http_get(&host, port, &path, &headers).await {
+    match http_get(&host, port, &method, &path, &headers, body.as_deref()).await {
         Ok((status, body)) => {
             println!("{status}");
             println!("{body}");

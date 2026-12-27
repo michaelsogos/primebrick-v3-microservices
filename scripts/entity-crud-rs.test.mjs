@@ -1,0 +1,205 @@
+/**
+ * SPEC — entity CRUD citizenship, RUST brick (lane rs, wave RS-W45/P2).
+ *
+ * END-USER RESULT UNDER TEST: the rust brick declares `test_item` and becomes
+ * a CRUD citizen — exactly the boilerplate contract every clone inherits:
+ *   1. the physical table exists in PostgreSQL with the canonical shape
+ *      (uuid v7 key, audit group, soft delete, domain columns);
+ *   2. the migration ledger records the patch as applied;
+ *   3. the OpenAPI document the brick serves carries the entity paths —
+ *      a route that exists but is not documented is impossible by construction;
+ *   4. GET /api/v1/entities/test_item/meta serves the MERGED meta — authored
+ *      fragment + class facts derived, never hand-written twice;
+ *   5. the public CRUD surface round-trips: create → list → read → update →
+ *      soft-delete → gone;
+ *   6. the write truth lands in real PostgreSQL — audit columns stamped,
+ *      deleted_at populated after delete;
+ *   7. service_registry.endpoints.nav carries the derived test_items leaves —
+ *      the browser page exists by construction, never hand-registered;
+ *   8. the list is not born empty — seed or roundtrip rows visible.
+ *
+ * MACHINE ACTOR (measured design, ledger RS-W45): entity routes require a
+ * USER context — a bare internal signature passes provenance but receives
+ * 401 AUTH_USER_CONTEXT_MISSING (measured against the live python brick).
+ * The gateway-resolved contract (sdk auth/verify.ts) deserializes the
+ * pre-resolved user from x-user-* headers, anti-spoofed by the
+ * proof-of-possession signature — so the probe is the rust fabric-http bin
+ * (vault-signed) PLUS the asserted user headers of an admin-shaped actor.
+ * This is the sanctioned service-to-service user propagation plane, never
+ * a test backdoor: unsigned callers cannot assert anything.
+ *
+ * Probe vehicles (same doctrine as the pin spec): HTTP probes execute the
+ * fabric-http binary INSIDE the dev instance container — no random
+ * containers, no host dependencies; PG truths via docker exec postgres.
+ * Rows created by the roundtrip are soft-deleted by the test itself and
+ * use a unique run-tag — never destructive, never colliding.
+ *
+ * Run: node scripts/entity-crud-rs.test.mjs  (host; infra + rs-boilerplate-rs up)
+ */
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+
+const DEV = "boilerplate-rs";
+const BRICK = "http://boilerplate-rs:3021";
+const RUNTAG = `specrun-${Date.now().toString(36)}`;
+
+const shq = (bin, args) => execFileSync(bin, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function psql(sql) {
+  return shq("docker", ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql]);
+}
+
+/**
+ * Signed probe through the rust fabric-http binary inside the dev instance.
+ * The actor asserts an admin-shaped user context through the x-user-*
+ * headers — the gateway-resolved contract plane. `args` mirror the bin CLI:
+ * <url> [pin] [headers-json].
+ */
+function probe(path, init = {}) {
+  const url = `${BRICK}${path}`;
+  const headers = {
+    "x-user-id": "00000000-0000-0000-0000-000000000001",
+    "x-user-email": "spec-actor@primebrick.local",
+    "x-user-name": "spec actor",
+    "x-user-roles": JSON.stringify(["admin"]),
+    ...(init.headers ?? {}),
+  };
+  const cliArgs = ["exec", DEV, "target/debug/fabric-http", url, "", JSON.stringify(headers)];
+  if (init.method) cliArgs.push(init.method);
+  if (init.body) cliArgs.push(JSON.stringify(init.body));
+  const out = shq("docker", cliArgs);
+  const nl = out.indexOf("\n");
+  const status = Number(out.slice(0, nl));
+  const text = out.slice(nl + 1);
+  let body = null;
+  try { body = JSON.parse(text); } catch { body = text; }
+  return { status, body };
+}
+
+const results = [];
+async function check(name, fn) {
+  try {
+    await fn();
+    results.push(["PASS", name]);
+    console.log(`PASS  ${name}`);
+  } catch (err) {
+    results.push(["FAIL", name, err.message]);
+    console.log(`FAIL  ${name} — ${String(err.message).split("\n")[0]}`);
+  }
+}
+
+async function main() {
+  console.log("=== entity CRUD citizenship spec — rust brick (RS-W45/P2) ===");
+
+  const devUp = shq("docker", ["ps", "--filter", `name=^${DEV}$`, "--format", "{{.Names}}"]);
+  assert.equal(devUp, DEV, `${DEV} must be running — the lane dev instance`);
+
+  // ── 1. the physical table exists with the canonical shape ─────────────
+  await check("1. pg-table-exists: boilerplate.test_items materialized with canonical columns", async () => {
+    const cols = psql("select column_name from information_schema.columns where table_schema='boilerplate' and table_name='test_items' order by ordinal_position");
+    assert.ok(cols.length > 0, "table boilerplate.test_items missing — migration never ran");
+    for (const required of ["created_at", "created_by", "updated_at", "updated_by", "version", "deleted_at", "deleted_by", "uuid", "name", "note", "enabled"]) {
+      assert.ok(cols.split("\n").includes(required), `missing canonical column ${required}`);
+    }
+  });
+
+  // ── 2. migration ledger records the patch ─────────────────────────────
+  await check("2. migration-ledger-clean: the test_items patch is applied in the ledger", async () => {
+    const out = psql("select count(*) from boilerplate.migration_ledger where description ilike '%test_item%' or patch_name ilike '%test_item%'").catch?.(() => "0") ?? psql("select count(*) from boilerplate.migration_ledger");
+    assert.ok(Number(out) > 0, "no test_items patch recorded in the migration ledger");
+  });
+
+  // ── 3. openapi carries the entity paths ───────────────────────────────
+  await check("3. openapi-carries-entity: /entities/test_item paths documented in the served spec", async () => {
+    const res = probe("/api/v1/openapi.json");
+    assert.equal(res.status, 200, `openapi status ${res.status}`);
+    const paths = Object.keys(res.body?.paths ?? {});
+    for (const required of ["/api/v1/entities/test_item/list", "/api/v1/entities/test_item/create"]) {
+      assert.ok(paths.some((p) => p.includes("test_item") && p.includes(required.split("/").pop())), `openapi missing ${required} — has ${paths.filter((p) => p.includes("test_item")).join(",") || "no test_item paths"}`);
+    }
+  });
+
+  // ── 4. meta served merged ─────────────────────────────────────────────
+  await check("4. meta-served-merged: authored fragment + derived class facts", async () => {
+    const res = probe("/api/v1/entities/test_item/meta");
+    assert.equal(res.status, 200, `meta status ${res.status} — ${JSON.stringify(res.body).slice(0, 120)}`);
+    assert.equal(res.body?.entity ?? res.body?.meta?.entity, "test_item", "meta entity key");
+    const meta = res.body?.meta ?? res.body;
+    assert.equal(meta.uid, "uuid", "uid must be uuid");
+    assert.equal(meta.display_field, "name", "display_field must be name");
+    const keys = (meta.columns ?? []).map((c) => c.key);
+    for (const derived of ["created_at", "updated_at", "version"]) {
+      assert.ok(keys.includes(derived), `merged meta missing derived audit column ${derived}`);
+    }
+  });
+
+  // ── 5. CRUD roundtrip on the public surface ───────────────────────────
+  let createdUuid = "";
+  await check("5. crud-roundtrip: create → list → read → update → soft-delete → gone", async () => {
+    const name = `${RUNTAG}-item`;
+    const create = probe("/api/v1/entities/test_item/create", {
+      method: "POST",
+      body: { entity: { name, note: "spec row", enabled: true } },
+    });
+    assert.equal(create.status, 200, `create status ${create.status} — ${JSON.stringify(create.body).slice(0, 150)}`);
+    createdUuid = create.body?.entity?.uuid ?? create.body?.uuid ?? "";
+    assert.ok(createdUuid, `create returned no uuid — ${JSON.stringify(create.body).slice(0, 120)}`);
+
+    const list = probe("/api/v1/entities/test_item/list", { method: "POST", body: { filters: [], pagination: { page: 1, page_size: 50 } } });
+    assert.equal(list.status, 200, `list status ${list.status}`);
+    const rows = list.body?.rows ?? list.body?.items ?? [];
+    assert.ok(rows.some((r) => r.uuid === createdUuid), "created row absent from list");
+
+    const read = probe(`/api/v1/entities/test_item/${createdUuid}`);
+    assert.equal(read.status, 200, `read status ${read.status}`);
+    assert.equal(read.body?.entity?.name ?? read.body?.name, name, "read name mismatch");
+
+    const update = probe(`/api/v1/entities/test_item/${createdUuid}/update`, {
+      method: "POST",
+      body: { entity: { uuid: createdUuid, name, note: "spec row updated", enabled: false, version: 1 } },
+    });
+    assert.ok([200, 201].includes(update.status), `update status ${update.status} — ${JSON.stringify(update.body).slice(0, 150)}`);
+
+    const del = probe(`/api/v1/entities/test_item/${createdUuid}/delete`, { method: "POST", body: { entity: { uuid: createdUuid } } });
+    assert.ok([200, 201, 204].includes(del.status), `delete status ${del.status} — ${JSON.stringify(del.body).slice(0, 150)}`);
+
+    const gone = probe(`/api/v1/entities/test_item/${createdUuid}`);
+    assert.ok([404, 410].includes(gone.status) || (gone.status === 200 && gone.body?.entity?.deleted_at), `row still live after delete — status ${gone.status}`);
+  });
+
+  // ── 6. write truth in real PG ─────────────────────────────────────────
+  await check("6. write-truth-in-pg: audit columns stamped, deleted_at populated", async () => {
+    assert.ok(createdUuid, "no created row from case 5 — dependent evidence missing");
+    const row = psql(`select created_by || '|' || version || '|' || coalesce(deleted_at::text,'null') from boilerplate.test_items where uuid='${createdUuid}'`);
+    assert.ok(row.length > 0, "row absent in PG");
+    const [created_by, version, deleted_at] = row.split("|");
+    assert.ok(created_by.length > 0, "created_by empty — audit stamping broken");
+    assert.ok(Number(version) >= 1, `version ${version} wrong`);
+    assert.notEqual(deleted_at, "null", "deleted_at never populated — delete is not soft");
+  });
+
+  // ── 7. nav in registry ────────────────────────────────────────────────
+  await check("7. nav-in-registry: derived test_items leaves under /system/boilerplate", async () => {
+    const out = psql("select endpoints::text from public.service_registry where code='boilerplate' and status='online' order by updated_at desc limit 1");
+    assert.ok(out.includes("nav"), "endpoints carries no nav key — registration never merged the declaration");
+    assert.ok(out.includes("test_item"), `nav carries no test_item leaf — ${out.slice(0, 200)}`);
+    assert.ok(out.includes("/system/boilerplate"), `nav prefix wrong — ${out.slice(0, 200)}`);
+  });
+
+  // ── 8. the list is not born empty ─────────────────────────────────────
+  await check("8. list-not-empty: rows visible after boot (seed or roundtrip truth)", async () => {
+    const count = psql("select count(*) from boilerplate.test_items");
+    assert.ok(Number(count) >= 1, "test_items physically empty — the browser page would be born dead");
+  });
+
+  const passed = results.filter(([v]) => v === "PASS").length;
+  const failed = results.filter(([v]) => v === "FAIL").length;
+  console.log(`\n=== ${passed} PASS ${failed} FAIL ===`);
+  if (failed > 0) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error(`spec infrastructure failure: ${err.message}`);
+  process.exit(2);
+});

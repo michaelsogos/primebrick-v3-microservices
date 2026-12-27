@@ -83,7 +83,9 @@ pub async fn load_auth_config_value() -> primebrick_core::Value {
             .and_then(|r| r.get::<_, Option<String>>(1))
     };
     let opt = |k: &str| get(k).map(Value::string).unwrap_or(Value::Null);
-    let mode = get("auth_mode").unwrap_or_else(|| "GATEWAY".to_string()).to_uppercase();
+    let mode = get("auth_mode")
+        .unwrap_or_else(|| "GATEWAY".to_string())
+        .to_uppercase();
     Value::object([
         ("mode".to_string(), Value::string(mode)),
         (
@@ -95,9 +97,15 @@ pub async fn load_auth_config_value() -> primebrick_core::Value {
             "gateway".to_string(),
             Value::object([
                 ("secret".to_string(), opt("service_client_shield_secret")),
-                ("secret_header_name".to_string(), opt("service_client_shield_secret_header")),
+                (
+                    "secret_header_name".to_string(),
+                    opt("service_client_shield_secret_header"),
+                ),
                 ("public_secret".to_string(), opt("gateway_public_secret")),
-                ("public_secret_header_name".to_string(), opt("gateway_public_secret_header")),
+                (
+                    "public_secret_header_name".to_string(),
+                    opt("gateway_public_secret_header"),
+                ),
                 (
                     "headers".to_string(),
                     Value::object([
@@ -107,15 +115,24 @@ pub async fn load_auth_config_value() -> primebrick_core::Value {
                         ("roles".to_string(), Value::string("x-user-roles")),
                         ("idp_code".to_string(), Value::string("x-user-idp-code")),
                         ("idp_org".to_string(), Value::string("x-user-idp-org")),
-                        ("idp_username".to_string(), Value::string("x-user-idp-username")),
-                        ("permissions".to_string(), Value::string("x-user-permissions")),
+                        (
+                            "idp_username".to_string(),
+                            Value::string("x-user-idp-username"),
+                        ),
+                        (
+                            "permissions".to_string(),
+                            Value::string("x-user-permissions"),
+                        ),
                         ("is_admin".to_string(), Value::string("x-user-is-admin")),
                         ("is_system".to_string(), Value::string("x-user-is-system")),
                     ]),
                 ),
             ]),
         ),
-        ("enable_email_verification_check".to_string(), Value::Bool(false)),
+        (
+            "enable_email_verification_check".to_string(),
+            Value::Bool(false),
+        ),
         ("enable_webauthn".to_string(), Value::Bool(false)),
         ("passkey_required".to_string(), Value::Bool(false)),
         ("enable_mfa".to_string(), Value::Bool(false)),
