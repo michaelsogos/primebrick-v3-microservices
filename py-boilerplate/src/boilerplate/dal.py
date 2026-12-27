@@ -91,6 +91,27 @@ async def sync_boilerplate_mesh():
         print(f"[fle] mesh sync failed — custody stays fail-closed until a sync succeeds: {err}", flush=True)
 
 
+def cached_repository():
+    """The key-access cache door — python mirror of the reference repoDecorator
+    wiring (dal-gateway.ts:50-66, withCache applied at the dal bootstrap):
+    a Repository facade wrapped with_cache over the process cache port.
+    Brick authors consume it for hot key-access reads — find_by_uuid is the
+    ONE cache-reading finder (the entity get wire stays DB-first by design,
+    freshness-critical exactly like the reference); writes through it
+    invalidate. When redis was never wired the door degrades to the bare
+    repository — pass-through by construction, the cache is a feature never
+    a requirement."""
+    from primebrick_dal.repository import Repository
+    from primebrick_sdk.cache import get_cache_port, with_cache
+    from primebrick_sdk.logger import logger
+
+    repo = Repository(_conn)
+    port = get_cache_port()
+    if port is None:
+        return repo
+    return with_cache(repo, port, logger)
+
+
 def init_dal():
     """Open the psycopg connection — first boot side effect, sync by design
     (the boot orchestrator calls it before the event loop serves traffic).
