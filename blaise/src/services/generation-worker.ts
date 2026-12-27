@@ -177,12 +177,15 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       let artifact: { bytes: Buffer; mime: string; extension: string };
       if (isEntityExportPayload(row.payload)) {
         const descriptor = row.payload;
-        const owner = await this.svcFor(ServiceRegistryRefEntity as never).find<{ base_url?: string }>(null, {
-          filters: [Filter.fieldValue(field(ServiceRegistryRefEntity, "code"), "=", descriptor.service)],
-          throwIfNotFound: false,
-        });
+        const ownerRows = (await this.svcFor(ServiceRegistryRefEntity as never).query(null, {
+          filters: [
+            Filter.fieldValue(field(ServiceRegistryRefEntity, "code"), "=", descriptor.service),
+            Filter.fieldValue(field(ServiceRegistryRefEntity, "status"), "=", "online"),
+          ],
+        })) as unknown as Array<{ base_url?: string }>;
+        const owner = ownerRows[0];
         if (!owner?.base_url) {
-          throw new Error(`export owner '${descriptor.service}' carries no reachable base_url in the mesh census — the pull has no destination`);
+          throw new Error(`export owner '${descriptor.service}' carries no ONLINE instance in the mesh census — the pull has no destination`);
         }
         const rendered = await renderEntityExport(descriptor, owner.base_url, sourceBytes);
         artifact = { bytes: rendered.bytes, mime: rendered.mime, extension: rendered.extension };

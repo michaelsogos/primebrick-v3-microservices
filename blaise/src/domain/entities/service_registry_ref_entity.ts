@@ -35,4 +35,10 @@ export class ServiceRegistryRefEntity {
 
   @Column({ pgType: "boolean", nullable: true })
   is_enabled?: boolean;
+
+  @Column({ length: 40, nullable: true })
+  status?: string;
+
+  @Column({ length: 120, nullable: true })
+  instance_id?: string;
 }
