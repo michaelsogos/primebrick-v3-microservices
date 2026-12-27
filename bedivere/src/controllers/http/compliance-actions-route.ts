@@ -50,7 +50,7 @@ export const complianceActionRoutes = [
         // Existence-hiding — the probe learns exactly what a nonexistent
         // artifact teaches, indistinguishable either way.
         ctx.res.writeHead(404, { "Content-Type": "application/problem+json" });
-        ctx.res.end(JSON.stringify({ type: "https://primebrick.io/errors/NOT_FOUND", title: "Not Found", status: 404 }));
+        ctx.res.end(extJsonStringify({ type: "https://primebrick.io/errors/NOT_FOUND", title: "Not Found", status: 404 }));
         return;
       }
       const row = artifact as unknown as { object_uuid: string; sha256: string; file_name: string };
@@ -151,7 +151,7 @@ export const complianceActionRoutes = [
       const scanJson = extJsonStringify(ctx.body.scan);
       if (Buffer.byteLength(scanJson, "utf8") > SCAN_CAP_BYTES) {
         ctx.res.writeHead(413, { "Content-Type": "application/problem+json" });
-        ctx.res.end(JSON.stringify({
+        ctx.res.end(extJsonStringify({
           type: "https://primebrick.io/errors/SCAN_OVERSIZE",
           title: "Scan payload oversize",
           status: 413,
@@ -170,7 +170,7 @@ export const complianceActionRoutes = [
         tags: ["compliance-actions"],
       });
       ctx.res.writeHead(202, { "Content-Type": "application/json" });
-      ctx.res.end(JSON.stringify({ accepted: true, template_code: "vpat" }));
+      ctx.res.end(extJsonStringify({ accepted: true, template_code: "vpat" }));
     },
   },
 ];

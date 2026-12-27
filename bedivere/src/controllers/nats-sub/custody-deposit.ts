@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ComplianceArtifactsService } from "../../modules/compliance/compliance-artifacts.service.js";
 import { ConfigEntriesService } from "../../modules/config-entries/config-entries.service.js";
 import { AvalonFileClient } from "../../services/avalon-file-client.js";
-import { actorSession } from "../../db/entity-repo.js";
+import { actorSession } from "../../modules/shared/actor-session.js";
 
 /**
  * `bedivere.custody.deposit` — the MACHINE door of the compliance custody

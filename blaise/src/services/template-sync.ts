@@ -23,7 +23,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, basename } from "node:path";
 import { DomainService, Filter, field, Project } from "@primebrick/dal-pg";
-import { logger, runWithSession } from "@primebrick/sdk";
+import { logger, runWithSession, extJsonParse } from "@primebrick/sdk";
 import { DocumentTemplateEntity } from "../domain/entities/registry.js";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import type { AvalonFileClient } from "./avalon-file-client.js";
@@ -67,7 +67,7 @@ export class TemplateSyncService extends DomainService<DocumentTemplateEntity & 
         let assembly: string | null = null;
         let documentClass: string | null = null;
         if (existsSync(sidecarPath)) {
-          const declared = JSON.parse(readFileSync(sidecarPath, "utf8")) as Record<string, unknown>;
+          const declared = extJsonParse(readFileSync(sidecarPath, "utf8")) as Record<string, unknown>;
           for (const key of Object.keys(declared)) {
             if (key !== "assembly" && key !== "document_class") throw new Error(`${code}.assembly.json carries unknown key: ${key} — the sidecar vocabulary is closed`);
           }
