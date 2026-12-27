@@ -233,8 +233,15 @@ function normalizeNodeModulesLinks(nodeModulesDir, artifactDir, sourceDir) {
   console.log(`normalized ${normalized} absolute node_modules symlinks`);
 }
 
+// Brick-specific payload is optional: the fleet census measured 2026-12-27
+// that only blaise ships a templates/ tree — requiring it universally made
+// the deploy path fail for every other brick. COPY-when-present is the
+// correct contract (syncDeployContextEntries already skips absent entries).
+const OPTIONAL_CONTEXT_ENTRIES = new Set(["templates"]);
+
 function assertDeployContext(dir) {
   for (const rel of DEPLOY_CONTEXT_ENTRIES) {
+    if (OPTIONAL_CONTEXT_ENTRIES.has(rel)) continue;
     if (!existsSync(join(dir, rel))) {
       console.error(`invalid deploy context: missing ${rel} — Dockerfile expects COPY ${rel}`);
       process.exit(1);
