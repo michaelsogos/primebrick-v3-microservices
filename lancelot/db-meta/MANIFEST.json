@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha-3",
-  "issued_at": "2026-12-26T23:03:33.190Z",
+  "issued_at": "2026-12-27T14:49:09.128Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -132,7 +132,8 @@
     "20270108090100_auth_events_ip_index": "1525d8969da32f9e60245e7eacd2f0552834a0983cb460a79f56378fe261b44a",
     "20270108090200_security_detection_callable_i18n": "6450b8ec1430964e6a76e103bd14dc7446faeec62324bf5b6e212f9addd2fa8a",
     "20270109090000_security_rate_limit_surface2_config": "172ea89c1f246a6781ce884c265d9cdd8092de540d82127219a27fef72262df9",
-    "20270109090100_security_rate_limit_surface2_uuidv7_correction": "58fa2f5e00090386c6744ec8d35751ec28ad02c7dcd70be54b5764d332517ee5"
+    "20270109090100_security_rate_limit_surface2_uuidv7_correction": "58fa2f5e00090386c6744ec8d35751ec28ad02c7dcd70be54b5764d332517ee5",
+    "20270109090200_security_rate_limit_login_uuidv7_correction": "6eae8102c1479273c7d2a7e1fd5c0b68ea8e654c2947489fc13028252a45b383"
   },
-  "signature": "JmI72soJl7nag4SVecRkr1TBLWqUMT9YnWduW9yxq5bwYjYtPiZPew+G7r4O5VNtJ6iBxxL0eJlSvXyil+gHDg=="
+  "signature": "p+bLnPWwJS42k5ciUlXwq9yBv/kJchbe4WWa9+hvfE2eqUCU40ZGr2myiHEadxVU9tRnSjtkUYc0lTzCgfnEDg=="
 }
