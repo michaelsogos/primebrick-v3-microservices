@@ -125,18 +125,19 @@ machine, mail included, is out of perimeter — that is not what this defends.)
 flowchart TD
   U([User clicks export]) --> FE[Frontend]
   FE -->|POST entity export| OWN[Owning brick<br/>crm — the data owner]
-  OWN -->|RBAC: export permission<br/>401 or 403 refuse| GATE{permitted?}
-  GATE -->|yes, ack 202 immediate| FE2[User informed:<br/>export in preparation]
+  OWN --> GATE{permitted?}
+  GATE -->|no| REFUSE[401 / 403<br/>nothing exists]
+  GATE -->|yes — ack 202 immediate| FE2[User informed:<br/>export in preparation]
   OWN -->|event: METADATA ONLY<br/>entity, filters, locale,<br/>file type, requester| CH[Chancellor<br/>orchestration]
   CH -->|route generation request| BL[Blaise wakes<br/>document domain]
   BL -->|CHOREOGRAPHY: signed direct pull<br/>machine door + requester context| OWN2[Owning brick<br/>evaluates as the user]
-  OWN2 -->|stream rows — unbounded,<br/>FLE-filtered, never staged| BL
-  BL --> TPL[(Template from<br/>protected-blaise drive)]
-  BL -->|render csv / xlsx / html / pdf| AV[Avalon object storage]
-  AV -->|file lands in<br/>user Downloads/| DRV[(User personal drive)]
-  BL -->|compliance-class only:<br/>second custody copy| BED[(Bedivere<br/>compliance archive)]
-  BL -->|close generation log<br/>with delivery truth| LOG[(Generation log<br/>user-visible)]
-  BL -->|document ready event| HER[Herald]
+  OWN2 -->|stream rows — unbounded,<br/>FLE-filtered, never staged| BLR[Blaise renders<br/>csv / xlsx / html / pdf]
+  TPL[(template custody<br/>protected-blaise drive)] -.->|owning module deposits at boot| BLR
+  BLR -->|rendered artifact| AV[Avalon object storage]
+  AV -->|file lands in user Downloads/| DRV[(User personal drive)]
+  BLR -->|compliance-class only:<br/>second custody copy| BED[(Bedivere<br/>compliance archive)]
+  BLR -->|close generation log<br/>with delivery truth| LOG[(Generation log<br/>user-visible)]
+  BLR -->|document ready| HER[Herald]
   HER -->|mail with link to the<br/>authenticated zone| U2([User opens mail])
   U2 -->|link requires session| DL[Download inside<br/>Primebrick]
 `} />
