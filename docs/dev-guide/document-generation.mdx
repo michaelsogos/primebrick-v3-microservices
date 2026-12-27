@@ -1,0 +1,165 @@
+---
+title: Document generation channel
+description: How every document and export is born, travels, and arrives — domains, orchestration vs choreography, the pull contract, delivery posture
+---
+
+# Document generation channel
+
+Every document in Primebrick — an entity export (csv/xlsx/html/pdf), a GDPR
+registry, a VPAT, any future document — is produced by **one architecture**.
+This page is the contract: who owns what, how the request travels, how the
+data moves, how the result arrives. It is written for developers; the
+user-facing journey lives in the Blaise user guide.
+
+## The domain map — who owns what
+
+| brick | domain | what it never does |
+|---|---|---|
+| **Blaise** | Documents: owns every document template (custody), renders every document, owns the generation log, delivers | orchestrate, query other services' databases |
+| **Herald** | Transactional communications: mail/SMS/push templates and dispatch | render documents |
+| **Bedivere** | Vigilance & compliance: scan intake, anomaly store, conformity surface, custody archive | templates, rendering, orchestration |
+| **Chancellor** | Orchestration: triggers route events between bricks | render, own domain data |
+| **every module service** (crm, kay, …) | Its own data — the only legitimate reader of its tables | render documents, expose `findAll` routes |
+
+The deep reason is **machine shape**, not just purity. Rendering documents
+(PDF, xlsx) is the most memory-intensive work in the platform. Blaise is a
+heavyweight machine that sleeps when idle and wakes on demand — power when
+needed, zero cost otherwise. Every other brick is a small specialized brain:
+crm, kay, bedivere, lancelot are never expected to run long memory-intensive
+jobs. Rendering inside crm would violate both the domain and the machine it
+runs on.
+
+## The two halves of the flow
+
+**Orchestration** — Chancellor routes *intent*. When a user requests an
+export, the owning brick emits one architectural event; the trigger system
+delivers it to Blaise. This half is centralised by design: one router,
+declarative, identical for every module.
+
+**Choreography** — Blaise fetches *data* itself. From the event metadata it
+knows which service owns the rows, which entity, which filters, which locale,
+who the requester is. It contacts the owning service **directly**,
+service-to-service over signed HTTP (`internalFetch` — the same trust fabric
+the custody path already uses toward avalon). Never back through NATS, never
+back through Chancellor: the answer to a generation request is not an event,
+it is a stream of work between two parties that know each other by contract.
+
+## The event contract — metadata only, never data
+
+The event carries **no rows**. Ever. It carries the descriptor: template,
+entity, service, active filters, file type, locale, requester identity.
+Two independent reasons:
+
+1. The NATS transport has a hard ceiling (~1MB per message). Export rows are
+   unbounded by ratification — they physically cannot travel as a payload.
+2. Data at rest in messages is data copied outside its owner's custody.
+
+Anything that needs to move bulk content moves either as a **stream pulled
+from the owner** (live transactional data) or as a **custodied artifact
+reference** (a finished measurement like the VPAT scan, which legitimately
+lives in bedivere's custody — Blaise fetches the bytes from custody, the
+payload carries only the reference).
+
+## The single unbounded channel — `service.stream()`
+
+Exactly one mechanism in the platform moves unbounded data: the entity
+service's `stream(query)` async iterator, sharing the *same* filter contract
+as `list`. No `findAll` route exists anywhere (dropdowns paginate; a dropdown
+needing more than 100 entries is a UX bug, not a capability gap). The pull
+door is therefore **one shape built once in the SDK**, inherited identically
+by every entity of every module — never per-module ad-hoc endpoints.
+
+## The pull door — the sensitive point, honestly
+
+When Blaise pulls, the rows must be filtered as the **requesting user** would
+see them: field-level security (FLE) and row-level grants apply. Blaise is
+not that user and never becomes it. The door shape follows the ratified
+precedent of avalon's `machine_user_upload_init` (a machine-authenticated
+door that acts in a declared user's context): the owning service exposes a
+machine door that accepts the requester's uuid and evaluates the query *as
+that user*, inside the owner, where the grants live.
+
+The two barriers stay distinct:
+
+1. **RBAC at the brick edge** — the user's click is validated first: without
+   the export permission the request dies before any work exists (401/403).
+2. **Data filtering in the pull** — the requester's security context travels
+   as a verified parameter; the owner evaluates it. A user who cannot see a
+   secured column in the list must never find it in the export file.
+
+## Templates — custody Blaise, authorship module
+
+Blaise governs document templates exactly like Herald governs communication
+templates. But an entity's xlsx layout is module knowledge and must evolve in
+the same commit as the entity's columns. Resolution: template files are
+build artifacts versioned in the module repos; **at boot the module deposits
+them to Blaise** through a template-intake machine door (same precedent as
+the scan intake in bedivere). Blaise custodies them in its own drive
+(`protected-blaise`, folder `templates`) and serves them at render time.
+Authorship stays with the module; the template itself belongs to Blaise.
+
+## Delivery — why the mail, why the link
+
+The file never downloads in real time from the clicking browser. When the
+render completes:
+
+1. The artifact lands in the requester's personal drive under `Downloads/`
+   (same-key regeneration mints a new avalon version — history is preserved).
+2. Compliance-class documents (GDPR registry, VPAT, breach reports) also land
+   in the bedivere custody archive — double custody, retention-infinite
+   posture — while a plain data export is single-custody (user drive only).
+3. The generation log row closes with the delivery truth (object identity,
+   path, bytes, duration) — users see their generations and re-download.
+4. Herald mails the requester a **link into the authenticated zone** of
+   Primebrick — never a bearer magic link: opening it requires a session.
+
+The posture exists to mitigate real-time database exfiltration: someone with
+brief access to an unlocked machine cannot click export and watch the data
+pour onto the screen. The file arrives asynchronously, by mail, and opening
+it still requires identity. (An attacker with durable full access to the
+machine, mail included, is out of perimeter — that is not what this defends.)
+
+## The flow, end to end
+
+<Mermaid chart={`%%{init: {"flowchart": {"curve": "bumpX"}}}%%
+flowchart TD
+  U([User clicks export]) --> FE[Frontend]
+  FE -->|POST entity export| OWN[Owning brick<br/>crm — the data owner]
+  OWN -->|RBAC: export permission<br/>401 or 403 refuse| GATE{permitted?}
+  GATE -->|yes, ack 202 immediate| FE2[User informed:<br/>export in preparation]
+  OWN -->|event: METADATA ONLY<br/>entity, filters, locale,<br/>file type, requester| CH[Chancellor<br/>orchestration]
+  CH -->|route generation request| BL[Blaise wakes<br/>document domain]
+  BL -->|CHOREOGRAPHY: signed direct pull<br/>machine door + requester context| OWN2[Owning brick<br/>evaluates as the user]
+  OWN2 -->|stream rows — unbounded,<br/>FLE-filtered, never staged| BL
+  BL --> TPL[(Template from<br/>protected-blaise drive)]
+  BL -->|render csv / xlsx / html / pdf| AV[Avalon object storage]
+  AV -->|file lands in<br/>user Downloads/| DRV[(User personal drive)]
+  BL -->|compliance-class only:<br/>second custody copy| BED[(Bedivere<br/>compliance archive)]
+  BL -->|close generation log<br/>with delivery truth| LOG[(Generation log<br/>user-visible)]
+  BL -->|document ready event| HER[Herald]
+  HER -->|mail with link to the<br/>authenticated zone| U2([User opens mail])
+  U2 -->|link requires session| DL[Download inside<br/>Primebrick]
+`} />
+
+Read the two halves in the chart: everything down to Blaise is
+**orchestration** (intent routed by Chancellor, metadata only); the arrow
+back to the owning brick is **choreography** (Blaise pulls the data itself,
+directly, in stream). The render is long-running by nature — that is exactly
+what Blaise's machine shape exists for, and why no other brick may do it.
+
+## What dies
+
+The synchronous export endpoint: today the browser hangs on a streaming HTTP
+response while the backend renders. Under this architecture the click returns
+an immediate ack (`202` + generation identity) and the file arrives when
+ready. The old sync path has no replacement and no compatibility shim.
+
+## Invariants that specs measure
+
+- the event payload never contains row values (size-bounded descriptor)
+- export content equals exactly what the requester sees in list — never more
+- a user without export permission gets 403 before any work exists
+- delivery lands in `Downloads/` of the requester, re-downloadable from the
+  generation log surface
+- compliance-class documents exist in both custodies
+- the mail link requires authentication — no bearer download exists
