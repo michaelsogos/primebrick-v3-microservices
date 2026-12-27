@@ -50,12 +50,13 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY libs ./libs
 COPY src ./src
 COPY db-meta ./db-meta
+COPY fe ./fe
 COPY dev_watch.py ./
 
 # The brick + the product libraries as source trees. The __main__.py
 # bootstrap's host-workspace resolution no-ops here (those paths do not
 # exist in the image) — this env is the single source of truth.
-ENV PYTHONPATH=/app/src:/libs/sdk/src:/libs/dal/src:/libs/core/src
+ENV PYTHONPATH=/app/src:/app/libs/sdk/src:/app/libs/dal/src:/app/libs/core/src
 
 # Internal port — comes from <schema>.config_entries (seed), never ENV.
 # Host mapping is the orchestrator's concern.
@@ -63,6 +64,10 @@ EXPOSE 3020
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:3020/health', timeout=5).status == 200 else 1)" || exit 1
+
+# Syntax enforcement at construction: a source tree that does not compile
+# must never become an image — the build dies here, never the boot.
+RUN python -m compileall -q src libs
 
 CMD ["python", "-m", "boilerplate"]
 
