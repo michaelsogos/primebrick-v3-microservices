@@ -1,25 +1,25 @@
 ---
-title: Create Object
-description: Create a new object.
+title: Create File
+description: Create a new file.
 entity: object
 ---
 
-Create a new object.
+Create a new file.
 
 The page is visible with the `access.avalon.create` grant.
 
 ## Pages routes
 
-- `/avalon/objects` — List, search and manage all objects.
+- `/avalon/objects` — List, search and manage all files.
 - `/avalon/objects/create` — Create a new object. *(this page)*
 - `/avalon/objects/{uuid}` — View and edit an existing object.
 
 ## What you can do here
 
-### How to create a new object
+### How to create a new file
 1. On the **Objects** list page, click **New** in the toolbar.
 2. Fill in the fields below — required: **Path**, **Namespace**, **Visibility**.
-3. Click **Save** — the new object is created.
+3. Click **Save** — the new file is created.
 
 ## Fields
 
@@ -45,10 +45,10 @@ The page is visible with the `access.avalon.create` grant.
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **Save** | ENABLED | `avalon.object.create.single` | Validates the form and creates the object | no |
+| **Save** | ENABLED | `avalon.object.create.single` | Validates the form and creates the file | no |
 | **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
 
-- The **Save** action is available on this page — validates the form and creates the object and it requires the `avalon.object.create.single` permission.
+- The **Save** action is available on this page — validates the form and creates the file and it requires the `avalon.object.create.single` permission.
 - The **Cancel** action is available on this page — discards changes and returns to the previous page.
 
 ## Doc references

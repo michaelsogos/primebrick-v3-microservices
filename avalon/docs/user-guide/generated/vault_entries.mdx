@@ -1,10 +1,10 @@
 ---
 title: Vault entries
-description: List, search and manage all vault entrys.
+description: List, search and manage all vault entries.
 entity: vault_entry
 ---
 
-List, search and manage all vault entrys.
+List, search and manage all vault entries.
 
 Each row shows the Scope, the Key, the Revision.
 
@@ -12,7 +12,7 @@ The page is visible with the `access.avalon.vault_entries` grant.
 
 ## Pages routes
 
-- `/avalon/vault_entries` — List, search and manage all vault entrys. *(this page)*
+- `/avalon/vault_entries` — List, search and manage all vault entries. *(this page)*
 - `/avalon/vault_entries/create` — Create a new vault entry.
 - `/avalon/vault_entries/{uuid}` — View and edit an existing vault entry.
 
@@ -65,24 +65,24 @@ The page is visible with the `access.avalon.vault_entries` grant.
 
 - Creating a new vault entry is available on this page — the create action opens the create form in the same tab.
 - Editing a vault entry is available on this page — the row action opens the record in the same tab.
-- Soft-deleting a vault entry is not available on this page — no permission is declared for it on vault entrys.
-- Restoring a soft-deleted vault entry is not available on this page — no permission is declared for it on vault entrys.
-- Permanently deleting a vault entry is not available on this page — no permission is declared for it on vault entrys.
+- Soft-deleting a vault entry is not available on this page — no permission is declared for it on vault entries.
+- Restoring a soft-deleted vault entry is not available on this page — no permission is declared for it on vault entries.
+- Permanently deleting a vault entry is not available on this page — no permission is declared for it on vault entries.
 - Viewing the change history of a vault entry is available on this page — every vault entry keeps a full version history and it requires the `avalon.vault_entry.read.audit` permission.
 
 ### Bulk actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **delete** | DISABLED | — | Marks the selected vault entrys as deleted | no |
-| **restore** | DISABLED | — | Restores the selected vault entrys | no |
-| **duplicate** | DISABLED | — | Duplicates the selected vault entrys | no |
+| **delete** | DISABLED | — | Marks the selected vault entries as deleted | no |
+| **restore** | DISABLED | — | Restores the selected vault entries | no |
+| **duplicate** | DISABLED | — | Duplicates the selected vault entries | no |
 | **export** | DISABLED | — | Exports the list | no |
 
-- Soft-deleting the selected vault entrys is not available on this page — no permission is declared for it on vault entrys.
-- Restoring the selected vault entrys is not available on this page — no permission is declared for it on vault entrys.
-- Duplicating the selected vault entrys is not available on this page — no permission is declared for it on vault entrys.
-- Exporting the list is not available on this page — no permission is declared for it on vault entrys.
+- Soft-deleting the selected vault entries is not available on this page — no permission is declared for it on vault entries.
+- Restoring the selected vault entries is not available on this page — no permission is declared for it on vault entries.
+- Duplicating the selected vault entries is not available on this page — no permission is declared for it on vault entries.
+- Exporting the list is not available on this page — no permission is declared for it on vault entries.
 
 ## Doc references
 
