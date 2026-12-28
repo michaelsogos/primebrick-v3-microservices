@@ -187,7 +187,7 @@ async function burstUser() {
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
       recordRequest(r.status);
-      if (r.status === 200) rows = (await r.json())?.items?.length ?? 0;
+      if (r.status === 200) { const body = await r.json(); rows = body?.rows?.length ?? body?.items?.length ?? 0; }
     } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     burstReport.actions_by_kind[label] = (burstReport.actions_by_kind[label] ?? 0) + 1;
     return rows;
@@ -208,7 +208,9 @@ async function burstUser() {
     }
     if (cycles % 4 === 0 && Date.now() < deadline) {
       // bulk export: il BROWSER enumera a velocita' macchina e SI FERMA all'ultima
-      // pagina (items < page_size) — mai oltre, pena 400 Page-out-of-range misurato.
+      // pagina (rows < page_size) — mai oltre, pena 400 Page-out-of-range misurato.
+      // fix 2026-12-28: il campo wire e' rows NON items (misurato live: {rows,page,page_size,total})
+      // — il parsing items degenerava l'enumerazione a 1 pagina/export, bug di misura.
       // dev DB ~398 righe = 4 pagine/export; 25 export di fila approssimano il volume
       // di UN export tenant-10k-righe (100 pagine) — approssimazione dichiarata.
       for (let e = 0; e < 25 && Date.now() < deadline; e++) {
