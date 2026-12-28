@@ -39,13 +39,13 @@ const art = JSON.parse(fs.readFileSync('out/proposal-tradeoff.json', 'utf8'));
 
 // W1 — sweep analysis per tutti e 6 gli attori da timeline reali + separazione fisica
 {
-  const s = art.sweep_analysis_300x300 ?? {};
+  const s = art.sweep_analysis_canonical ?? {};
   const actors = ['bot_sequential_reference', 'smartbot', 'user_x1', 'user_x2', 'user_x3', 'user_x4'];
   const missing = actors.filter((a) => typeof s[a]?.escape_probability !== 'number' || s[a]?.phases !== 60);
   check('W1a sweep analysis: tutti e 6 gli attori con escape_probability da sweep 60 fasi su timeline reale', missing.length === 0, `mancano: ${missing}`);
   const botBlocked = s.bot_sequential_reference?.blocked_phases === 60;
   const x1Free = s.user_x1?.blocked_phases === 0;
-  check('W1b separazione fisica a 300/300: bot bloccato in TUTTE le fasi, umano realistico x1 in NESSUNA', botBlocked && x1Free,
+  check('W1b separazione fisica al canonico live: bot bloccato in TUTTE le fasi, umano realistico x1 in NESSUNA', botBlocked && x1Free,
     `bot blocked_phases=${s.bot_sequential_reference?.blocked_phases} x1 blocked_phases=${s.user_x1?.blocked_phases}`);
 }
 
@@ -99,7 +99,8 @@ const art = JSON.parse(fs.readFileSync('out/proposal-tradeoff.json', 'utf8'));
   const t = art.verdict_on_canonical?.recommendation_text_it ?? '';
   check('W5a recommendation italiana presente e sostanziosa (>300 char)', t.length > 300, `len=${t.length}`);
   check('W5b la recommendation cita evidenza numerica e la lotteria di fase', /\d+/.test(t) && /fase|allineament/i.test(t) && /%/.test(t), t.slice(0, 120));
-  check('W5c verdetto esplicito sul canonico 300/300 con valutazione', /300/.test(t) && /validat|discussione|lasch|strett|conferm/i.test(t), t.slice(0, 120));
+  const canonPts = String(art.canonical?.points ?? '');
+  check('W5c verdetto esplicito sul canonico LIVE (points dal DB via artifact) con valutazione', canonPts.length > 0 && t.includes(canonPts) && /validat|discussione|lasch|strett|conferm/i.test(t), `canonPts=${canonPts} — ` + t.slice(0, 100));
   check('W5d il verdetto dichiara la pollution iter2 quando presente', /pollut|invalid|avvelenat/i.test(t), t.slice(-160));
 }
 

@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-28T18:27:03.829Z",
+  "semantics": "lag end-to-end write-path canonica → applicazione nel brick crm, misurato via TTL chiave bucket fresca (delete+consume ogni 20s). TTL~finestra attiva in quel momento — il brick dichiara la config che sta usando col suo stesso comportamento",
+  "flips": [
+    {
+      "direction": "60→55",
+      "lag_sec": 3,
+      "timeout": false
+    },
+    {
+      "direction": "55→60",
+      "lag_sec": 3,
+      "timeout": false
+    }
+  ],
+  "final_db_value": "60",
+  "restored": true,
+  "samples": [
+    {
+      "label": "flip-60-to-55",
+      "elapsed_sec": 3,
+      "ttl": 53
+    },
+    {
+      "label": "flip-55-to-60",
+      "elapsed_sec": 3,
+      "ttl": 58
+    }
+  ],
+  "verdict": "fast-path broadcast VIVO — propagazione in secondi"
+}
