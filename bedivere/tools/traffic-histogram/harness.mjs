@@ -13,9 +13,11 @@ const DURATION_SEC = Number(args["duration-sec"] ?? 60);
 const WAVES = Number(args["burst-waves"] ?? 4);
 const WAVE_SIZE = Number(args["wave-size"] ?? 30);
 const OUT = args.out ?? "out/artifact.json";
-const REDIS_HOST = "primebrick-redis";
-const GATEWAY = "http://host.docker.internal:3001";
+const MODE = args.mode ?? "auth-public";
+const REDIS_HOST = process.env.HARNESS_REDIS_HOST ?? "primebrick-redis";
+const GATEWAY = process.env.HARNESS_GATEWAY ?? "http://host.docker.internal:3001";
 const LOGIN_PATH = "/api/v1/auth/login";
+const LIST_PATH = "/svc/crm/api/v1/entities/customer";
 const ANALYSIS_BUCKET_MS = 5000;
 
 // --- RESP client minimale (SCAN/MGET) ---------------------------------------
@@ -94,17 +96,52 @@ class RedisRaw {
 
 // --- C2 burst driver ---------------------------------------------------------
 const burstReport = { requests_sent: 0, responses_observed: 0, status_counts: {}, errors: 0 };
+const cleanupReport = { actor_destroyed: false, actor_name: null };
+let actorCookie = null;
+let actorName = null;
+let actorPassword = null;
+
+async function mintAndLogin() {
+  const { mintEphemeralAdminActor, loginActor } = await import(
+    new URL("../../../../primebrick-workspace/scripts/test-auth-actor.mjs", import.meta.url).href
+  );
+  const suffix = Math.random().toString(36).slice(2, 8);
+  const actor = await mintEphemeralAdminActor(`harness-cal-${suffix}`);
+  actorName = actor.username;
+  actorPassword = actor.password;
+  const session = await loginActor({ username: actor.username, password: actor.password });
+  actorCookie = session.cookie;
+  burstReport.actor_login = true;
+}
+
+async function destroyActor() {
+  if (!actorName) return;
+  try {
+    const { destroyEphemeralActor } = await import(
+      new URL("../../../../primebrick-workspace/scripts/test-auth-actor.mjs", import.meta.url).href
+    );
+    await destroyEphemeralActor(actorName);
+    cleanupReport.actor_destroyed = true;
+    cleanupReport.actor_name = actorName;
+  } catch { /* best effort — ledgered in artifact */ }
+}
+
 async function burst() {
   for (let w = 0; w < WAVES; w++) {
     const jobs = [];
     for (let i = 0; i < WAVE_SIZE; i++) {
       burstReport.requests_sent++;
+      const req = MODE === "authed"
+        ? fetch(`${GATEWAY}${LIST_PATH}?page_size=50&page=${(i % 3) + 1}`, {
+            headers: { cookie: actorCookie },
+          })
+        : fetch(`${GATEWAY}${LOGIN_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ username: "harness-probe", password: "wrong-on-purpose" }),
+          });
       jobs.push(
-        fetch(`${GATEWAY}${LOGIN_PATH}`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ username: "harness-probe", password: "wrong-on-purpose" }),
-        }).then((r) => {
+        req.then((r) => {
           burstReport.responses_observed++;
           burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
         }).catch(() => { burstReport.errors++; })
@@ -145,6 +182,7 @@ async function main() {
     }
   };
 
+  if (MODE === "authed") await mintAndLogin();
   const sampler = (async () => { while (sampling) { try { await sampleTick(); } catch {} await new Promise((r) => setTimeout(r, 400)); } })();
   const driver = burst();
   await new Promise((r) => setTimeout(r, DURATION_SEC * 1000));
@@ -152,6 +190,7 @@ async function main() {
   await Promise.allSettled([sampler, driver]);
   await sampleTick();
   redis.sock.end();
+  if (MODE === "authed") await destroyActor();
 
   const parseKey = (key) => {
     const p = key.split(":");
@@ -185,14 +224,17 @@ async function main() {
     denominator: {
       perimeter_covered: "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
       perimeter_not_covered: "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
-      traffic_type: `guidato — burst auth-public forma H3: ${WAVES} ondate x ${WAVE_SIZE} richieste login a velocita' macchina, identita' singola (harness-probe)`,
+      traffic_type: MODE === "authed"
+        ? `guidato — burst authed forma H3: ${WAVES} ondate x ${WAVE_SIZE} letture list paginate a velocita' macchina, attore effimero random-suffixed (${actorName ?? "?"})`
+        : `guidato — burst auth-public forma H3: ${WAVES} ondate x ${WAVE_SIZE} richieste login a velocita' macchina, identita' singola (harness-probe)`,
       measurement_window_sec: DURATION_SEC,
       analysis_bucket_ms: ANALYSIS_BUCKET_MS,
       windows_alignment: "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
       stack: "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
       generated_at: new Date().toISOString(),
     },
-    burst_report: burstReport,
+    burst_report: { ...burstReport, mode: MODE },
+    cleanup: cleanupReport,
     totals: {
       consumption_events_observed: consumptionEvents,
       keys_observed: keysSeen.size,
