@@ -363,6 +363,8 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       });
       if (!terminal) {
         logger.debug(`generation ${row.uuid} requeued (attempt ${attempts}/${MAX_ATTEMPTS}): ${message}`, { tags: ["generation-worker"] });
+      } else {
+        logger.warn(`generation ${row.uuid} terminally failed after ${attempts} attempts: ${message}`, { tags: ["generation-worker"] });
       }
     }
   }

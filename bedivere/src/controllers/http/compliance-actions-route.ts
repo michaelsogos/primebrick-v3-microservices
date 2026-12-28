@@ -188,7 +188,7 @@ export const complianceActionRoutes = [
         tags: ["compliance-actions"],
       });
       res.writeHead(202, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ accepted: true, template_code: "vpat" }));
+      res.end(JSON.stringify({ accepted: true, template_code: "vpat", generation_uuid: generationUuid }));
     },
   },
   {
