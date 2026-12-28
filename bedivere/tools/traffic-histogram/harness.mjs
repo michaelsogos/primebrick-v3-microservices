@@ -1,8 +1,28 @@
 /**
- * Harness misura istogrammi rate-limit — slice 4 (security-lane).
+ * Harness misura istogrammi rate-limit — security-lane.
  * C1 sampler: contatori Redis campionati a cadenza sub-window (RESP raw, zero deps).
- * C2 burst-driver: traffico guidato forma H3 (raffica a velocita' macchina) via gateway reale.
+ * C2 driver: traffico guidato via gateway reale, nella forma dichiarata da --shape.
  * C3 aggregatore: istogrammi per classe + artifact con denominatore dichiarato.
+ *
+ * LA FAMIGLIA DELLE CURVE (frame canonico security-rate-limit-baseline-thresholds.md):
+ * la soglia di rate-limit e' un TRADE-OFF tra curve misurate — blocca il 10x bot,
+ * mai tocca il 3x utente. Le shape implementate sono gli attori di quella famiglia:
+ *
+ *   waves/h3  — BOT PURO: velocita' macchina senza delay. NON PERDERE queste shape:
+ *               un giorno evolveranno in STRESS TEST — N attori simultanei che il
+ *               rate limiting blocca tutti, ma che nel frattempo generano carico:
+ *               la misura di quanto l'infrastruttura regge sotto attacco reale.
+ *   smartbot  — il bot AI-era che si crede umano: ~1 azione/secondo sostenuta con
+ *               jitter, nessuna pausa vera. I bot moderni auto-inseriscono delay per
+ *               passare sotto le soglie semplici — non ci proteggiamo del tutto,
+ *               ma lo misuriamo per mitigare il piu' possibile.
+ *   user      — l'umano realistico: think-time tra le azioni, pause di lettura,
+ *               e DENTRO il flusso i micro-burst macchina che il browser genera
+ *               per lui (bulk export = enumerazione a velocita' macchina anche per
+ *               l'utente paziente — useBulkActions.svelte.ts:123-126, page_size 200).
+ *               --x N accelera lo scenario comprimendo i think-time: X=1 umano
+ *               realistico, X=2/3/4 utenti sempre piu' veloci — il punto in cui
+ *               la curva incrocia lo smartbot e' la linea del trade-off.
  */
 import net from "node:net";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -15,6 +35,7 @@ const WAVE_SIZE = Number(args["wave-size"] ?? 30);
 const OUT = args.out ?? "out/artifact.json";
 const MODE = args.mode ?? "auth-public";
 const SHAPE = args.shape ?? "waves";
+const X = Number(args["x"] ?? 1);
 const REDIS_HOST = process.env.HARNESS_REDIS_HOST ?? "primebrick-redis";
 const GATEWAY = process.env.HARNESS_GATEWAY ?? "http://host.docker.internal:3001";
 const LOGIN_PATH = "/api/v1/auth/login";
@@ -127,8 +148,88 @@ async function destroyActor() {
   } catch { /* best effort — ledgered in artifact */ }
 }
 
+/** USER — l'umano realistico (frame canonico piano). Scenario: navigazione lista,
+ *  paginazione, sort/filter con think-time umani divisi per X; ogni 4 cicli un
+ *  bulk export — enumerazione a velocita' MACCHINA perche' e' il browser a guidarla
+ *  (useBulkActions page_size 200, 10k righe = 50 richieste), mai compressa da X,
+ *  seguita dalla pausa lunga dell'attesa. Superficie misurata: list endpoint
+ *  variants — mix meta/detail NON coperto in questa versione, dichiarato onesto. */
+async function burstUser() {
+  burstReport.shape = "user-realistic";
+  burstReport.concurrency = 1;
+  burstReport.think_time_model = `base X=1: azioni ogni 2-6s in attivita', pause lettura 5-12s, pausa lunga 20-30s post-export; think-time divisi per X (questa corsa X=${X}), burst macchina mai compressi`;
+  burstReport.actions_by_kind = {};
+  const rnd = (min, max) => min + Math.random() * (max - min);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const deadline = Date.now() + DURATION_SEC * 1000;
+  const fire = async (label, query) => {
+    burstReport.requests_sent++;
+    try {
+      const r = await fetch(`${GATEWAY}${LIST_PATH}?${query}`, { headers: { cookie: actorCookie } });
+      burstReport.responses_observed++;
+      burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+    } catch { burstReport.errors++; }
+    burstReport.actions_by_kind[label] = (burstReport.actions_by_kind[label] ?? 0) + 1;
+  };
+  let cycles = 0;
+  while (Date.now() < deadline) {
+    cycles++;
+    await fire("navigate_first_page", "page_size=50&page=1");
+    await sleep(rnd(3000, 6000) / X);
+    const pages = 1 + Math.floor(Math.random() * 3);
+    for (let p = 0; p < pages && Date.now() < deadline; p++) {
+      await fire("paginate", `page_size=50&page=${p + 2}`);
+      await sleep(rnd(2000, 5000) / X);
+    }
+    if (Math.random() < 0.6 && Date.now() < deadline) {
+      await fire("sort_or_filter", "page_size=50&page=1&sort=name");
+      await sleep(rnd(3000, 7000) / X);
+    }
+    if (cycles % 4 === 0 && Date.now() < deadline) {
+      // bulk export: il BROWSER enumera a velocita' macchina — X non comprime mai
+      for (let i = 0; i < 50 && Date.now() < deadline; i++) {
+        await fire("bulk_export_enumeration", `page_size=200&page=${(i % 5) + 1}`);
+      }
+      await sleep(rnd(20000, 30000) / X);
+    } else if (Date.now() < deadline) {
+      await sleep(rnd(5000, 12000) / X);
+    }
+  }
+  burstReport.scenario = {
+    cycles_completed: cycles,
+    multiplier_x: X,
+    duration_sec: DURATION_SEC,
+    bulk_burst: "50 richieste page_size=200 a velocita' macchina ogni 4 cicli — enumerazione 10k righe guidata dal browser",
+    surface_scope: "list endpoint variants — meta/detail non coperti in questa versione",
+  };
+}
+
+/** SMARTBOT — il bot AI-era che mimica l'umano: ritmo sostenuto ~1 azione/secondo
+ *  con jitter, zero pause vere, zero think-time. Sotto una soglia ingenua questo
+ *  ritmo passa (300 req/finestra < 600): la misura serve a quantificare quanto
+ *  volume uno smart bot estrae restando invisibile al rate limiting puro —
+ *  motivazione della anomaly detection comportamentale, mai del muro solo. */
+async function burstSmartbot() {
+  burstReport.shape = "smartbot-human-mimic";
+  burstReport.concurrency = 1;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const deadline = Date.now() + DURATION_SEC * 1000;
+  while (Date.now() < deadline) {
+    burstReport.requests_sent++;
+    try {
+      const r = await fetch(`${GATEWAY}${LIST_PATH}?page_size=50&page=${(burstReport.requests_sent % 3) + 1}`, { headers: { cookie: actorCookie } });
+      burstReport.responses_observed++;
+      burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+    } catch { burstReport.errors++; }
+    await sleep(1000 * (0.8 + Math.random() * 0.4));
+  }
+  burstReport.scenario = { rate: "~1 azione/secondo jitter 20%, zero pause — il bot che si crede umano", duration_sec: DURATION_SEC };
+}
+
 async function burst() {
   if (SHAPE === "h3") return burstH3();
+  if (SHAPE === "user") return burstUser();
+  if (SHAPE === "smartbot") return burstSmartbot();
   burstReport.shape = "parallel-waves";
   burstReport.concurrency = WAVE_SIZE;
   for (let w = 0; w < WAVES; w++) {
