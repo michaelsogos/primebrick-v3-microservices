@@ -125,7 +125,7 @@ export async function subscribeToCustodyDeposits(
               object_uuid: uploaded.object_uuid,
               file_path: key,
               sha256: request.sha256,
-              bytes: bytes.length,
+              bytes: BigInt(bytes.length),
               file_name: request.file_name,
               generated_at: new Date(request.generated_at),
             } as Record<string, unknown>);
