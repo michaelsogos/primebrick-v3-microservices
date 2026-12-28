@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T18:45:10.377Z",
+  "generatedAt": "2026-12-28T00:37:22.299Z",
   "source": "entities",
   "tables": {
     "blaise.config_entries": {
@@ -405,6 +405,17 @@
           "propertyKey": "enabled",
           "isNullable": false,
           "defaultSql": "true"
+        },
+        "document_class": {
+          "name": "document_class",
+          "ordinalPosition": 18,
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "document_class",
+          "isNullable": true
         }
       },
       "indexes": [
@@ -866,6 +877,17 @@
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "error",
+          "isNullable": true
+        },
+        "custody_state": {
+          "name": "custody_state",
+          "ordinalPosition": 23,
+          "dataType": "varchar(20)",
+          "typname": "varchar(20)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "custody_state",
           "isNullable": true
         }
       }
