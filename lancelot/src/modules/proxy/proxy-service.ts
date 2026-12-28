@@ -69,6 +69,12 @@ const FORWARDED_REQUEST_HEADERS = [
   // proxy never second-guesses it. Without this hop the upstream SSE
   // Accept-guard (rpc-router) can never see the real client intent.
   "accept",
+  // x-pb-instance-pin: the proxy CONSUMES the pin for exact routing but
+  // must also FORWARD it (arch-dynamic-port-fabric S7) — the brick
+  // captures its presence to activate the pin-chain propagation on every
+  // outbound publish of the request chain. The routing answer and the
+  // chain activation are the same signal, never two.
+  "x-pb-instance-pin",
 ] as const;
 
 /** Response headers forwarded US→FE (in addition to status + body). */
