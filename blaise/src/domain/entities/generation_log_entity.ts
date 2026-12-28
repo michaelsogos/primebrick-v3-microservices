@@ -74,4 +74,22 @@ export class GenerationLogEntity extends Deletable(Auditable(EntityBase)) implem
    *  or publish failure) — visible in the generation surface, never silent. */
   @Column({ length: 20, nullable: true })
   custody_state?: string;
+
+  /** Open-tracking magic code (P9 — ratifica utente 2026-12-28): a random
+   *  unguessable token minted at row birth, carried by the mail deep-link as
+   *  `?oc=<token>` — same mechanics as UTM campaign codes, never a magic
+   *  link (the URL is ours and authentication is still required). Random v4
+   *  by design: the row uuid is v7 time-ordered and partially guessable,
+   *  never usable as a forgery barrier. NULL only for rows born before the
+   *  P9 patch. */
+  @Column({ pgType: "uuid", nullable: true })
+  tracking_token?: UUID;
+
+  /** The final delivery bubble (P9): the instant the owner first landed on
+   *  the authenticated explorer through the tracked link. NULL = not yet
+   *  opened — itself a reportistica/compliance fact (requested but never
+   *  collected). Written once, never overwritten: the FIRST open is the
+   *  delivery truth. */
+  @Column({ jsType: "instant", nullable: true })
+  opened_at?: Date;
 }

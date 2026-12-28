@@ -20,6 +20,7 @@ import {
 import { OWNED_SCHEMAS } from "./db/dal.js";
 import { blaiseEntityDecls } from "./controllers/http/entities-route.js";
 import { configEntryRoutes } from "./controllers/http/config-route.js";
+import { documentActionRoutes } from "./controllers/http/actions-route.js";
 
 export const blaiseRouteHandler = makeServiceRoutes({
   schemas: OWNED_SCHEMAS,
@@ -37,5 +38,5 @@ export const blaiseRouteHandler = makeServiceRoutes({
     { name: "config_entries", description: "Module configuration key-value entries" },
   ],
   entities: blaiseEntityDecls,
-  rpc: [configEntryRoutes],
+  rpc: [configEntryRoutes, documentActionRoutes],
 });

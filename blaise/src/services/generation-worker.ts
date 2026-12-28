@@ -23,9 +23,9 @@
  *      must carry
  */
 import { DomainService, Filter, field, Project } from "@primebrick/dal-pg";
-import { logger, runWithSession, extJsonStringify } from "@primebrick/sdk";
+import { internalFetch, logger, runWithSession, extJsonStringify } from "@primebrick/sdk";
 import { NodeCompiler, PdfStandard } from "@myriaddreamin/typst-ts-node-compiler";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } from "../domain/entities/registry.js";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import type { AvalonFileClient } from "./avalon-file-client.js";
@@ -53,7 +53,7 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
   /** Accept a generation trigger: persist the row (taken-charge semantics —
    *  the ack means durably queued, never executed) then kick the sweeper
    *  asynchronously. Returns the request uuid for correlation. */
-  async accept(templateCode: string, payload: Record<string, unknown>, requesterUserUuid: string | null, actorId?: string): Promise<string> {
+  async accept(templateCode: string, payload: Record<string, unknown>, requesterUserUuid: string | null, actorId?: string, generationUuid?: string): Promise<string> {
     return runWithSession(actorSession(actorId ?? MACHINE_ACTOR), async () => {
       const template = await this.svcFor(DocumentTemplateEntity as never).find<{ uuid: string }>(null, {
         filters: [
@@ -64,6 +64,10 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       });
       if (!template) throw new Error(`unknown or disabled template: ${templateCode}`);
       const row = await this.svc.create({
+        // Caller-minted identity (P8): the owner brick mints the uuid so its
+        // 202 ack is truthful before the publish round-trip — idempotency key
+        // by construction. Absent: the row mints its own as always.
+        ...(generationUuid ? { uuid: generationUuid } : {}),
         template_uuid: template.uuid,
         requester_user_uuid: requesterUserUuid,
         payload,
@@ -81,6 +85,11 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         template_uuid: template.uuid,
         owner_user_uuid: requesterUserUuid,
         status: "queued",
+        // P9 open-tracking (ratifica utente 2026-12-28): random v4, never the
+        // row uuid (v7 time-ordered, partially guessable) — the mail deep-link
+        // carries it as `?oc=` and the owner-only landing records the FIRST
+        // open as the final delivery bubble.
+        tracking_token: randomUUID(),
       } as never);
       setImmediate(() => {
         void this.sweep().catch((error) => logger.warn(`sweep kick failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
@@ -118,10 +127,10 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
     // by request correlation. The update chain observes optimistic locking
     // exactly like the request row: every write chains the version the
     // PREVIOUS write returned.
-    const logRow = (await this.svcFor(GenerationLogEntity as never).find<{ uuid: string; version: number | bigint }>(
-      [Project.field(field(GenerationLogEntity, "uuid")), Project.field(field(GenerationLogEntity, "version"))],
+    const logRow = (await this.svcFor(GenerationLogEntity as never).find<{ uuid: string; version: number | bigint; tracking_token?: string | null }>(
+      [Project.field(field(GenerationLogEntity, "uuid")), Project.field(field(GenerationLogEntity, "version")), Project.field(field(GenerationLogEntity, "tracking_token"))],
       { filters: [Filter.fieldValue(field(GenerationLogEntity, "request_uuid"), "=", row.uuid)], throwIfNotFound: false },
-    )) as { uuid: string; version: number | bigint } | null;
+    )) as { uuid: string; version: number | bigint; tracking_token?: string | null } | null;
     let logVersion = logRow ? BigInt(logRow.version) : null;
     const updateLog = async (body: Record<string, unknown>): Promise<void> => {
       if (!logRow || logVersion === null) return;
@@ -142,8 +151,14 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         ],
         { filters: [Filter.fieldValue(field(DocumentTemplateEntity, "uuid"), "=", row.template_uuid)], throwIfNotFound: false },
       );
-      if (!template?.source_object_uuid) throw new Error(`template ${row.template_uuid} carries no deposited source`);
-      const sourceBytes = await this.files.downloadBytes(template.source_object_uuid);
+      // Export payloads (P8): the layout template is OWNER truth pulled over
+      // the signed internal channel at render time — the blaise-side template
+      // row is the nominal envelope (identity, document class), its source is
+      // never consumed. Typst payloads: source re-read from avalon as always.
+      if (!template) throw new Error(`template ${row.template_uuid} not found — the row the request references does not exist`);
+      const isExport = isEntityExportPayload(row.payload);
+      if (!isExport && !template.source_object_uuid) throw new Error(`template ${row.template_uuid} carries no deposited source`);
+      const sourceBytes = template.source_object_uuid ? await this.files.downloadBytes(template.source_object_uuid) : Buffer.alloc(0);
       const source = sourceBytes.toString("utf8");
       await updateLog({ status: "rendering" });
       // Federation hook (P5 — the template decides, the brick assembles):
@@ -167,16 +182,82 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       let artifact: { bytes: Buffer; mime: string; extension: string };
       if (isEntityExportPayload(row.payload)) {
         const descriptor = row.payload;
-        const owner = await this.svcFor(ServiceRegistryRefEntity as never).find<{ base_url?: string }>(null, {
-          filters: [Filter.fieldValue(field(ServiceRegistryRefEntity, "code"), "=", descriptor.service)],
-          throwIfNotFound: false,
-        });
-        if (!owner?.base_url) {
-          throw new Error(`export owner '${descriptor.service}' carries no reachable base_url in the mesh census — the pull has no destination`);
+        const ownerRows = (await this.svcFor(ServiceRegistryRefEntity as never).query(null, {
+          filters: [
+            Filter.fieldValue(field(ServiceRegistryRefEntity, "code"), "=", descriptor.service),
+            Filter.fieldValue(field(ServiceRegistryRefEntity, "status"), "=", "online"),
+          ],
+        })) as unknown as Array<{ base_url?: string }>;
+        if (!ownerRows[0]?.base_url) {
+          throw new Error(`export owner '${descriptor.service}' carries no ONLINE instance in the mesh census — the pull has no destination`);
         }
-        const rendered = await renderEntityExport(descriptor, owner.base_url, sourceBytes);
+        // Instances are interchangeable by production construction — the pull
+        // iterates the online census until one serves, the exact scan-pull
+        // symmetric (see below): a mixed-version dev mesh simply means the
+        // first row may not carry the internal doors yet. Every non-serving
+        // answer (transport failure, 404 door-missing) advances to the next
+        // candidate; a serving instance's own error is the honest failure.
+        let rendered: Awaited<ReturnType<typeof renderEntityExport>> | null = null;
+        let lastPullError: unknown = null;
+        for (const candidate of ownerRows) {
+          try {
+            rendered = await renderEntityExport(descriptor, candidate.base_url as string, sourceBytes);
+            break;
+          } catch (error) {
+            lastPullError = error;
+          }
+        }
+        if (!rendered) throw lastPullError instanceof Error ? lastPullError : new Error(String(lastPullError));
         artifact = { bytes: rendered.bytes, mime: rendered.mime, extension: rendered.extension };
       } else {
+        // P8/M7 — reference hydration: payloads carry REFERENCES, never heavy
+        // content (dottrina file + metadata-only generation contract). A
+        // `scan_ref` in the payload means the scan truth was custodied by the
+        // owning brick (bedivere) at deposit time; Blaise pulls the bytes
+        // back over the signed machine-to-machine channel — the exact
+        // symmetric of the entity-export pull — evaluated AS the depositor
+        // whose serialized context travels in payload.user_headers. The
+        // hydrated scan lives ONLY in memory for the compile: the persisted
+        // payload stays reference-only forever. Instances are interchangeable
+        // by production construction, so the pull iterates the online census
+        // until one serves — a mixed-version dev mesh simply means the first
+        // row may not carry the door yet.
+        const scanRef = (row.payload as { scan_ref?: { object_uuid?: unknown } } | null)?.scan_ref;
+        if (scanRef && typeof scanRef.object_uuid === "string") {
+          const ownerRows = (await this.svcFor(ServiceRegistryRefEntity as never).query(null, {
+            filters: [
+              Filter.fieldValue(field(ServiceRegistryRefEntity, "code"), "=", "bedivere"),
+              Filter.fieldValue(field(ServiceRegistryRefEntity, "status"), "=", "online"),
+            ],
+          })) as unknown as Array<{ base_url?: string }>;
+          const userHeaders = (row.payload as { user_headers?: Record<string, string> }).user_headers ?? {};
+          let scanBytes: Buffer | null = null;
+          let lastError: unknown = null;
+          for (const owner of ownerRows) {
+            if (!owner.base_url) continue;
+            try {
+              const pullResp = await internalFetch(`${owner.base_url}/api/v1/internal/compliance-scan-pull`, {
+                method: "POST",
+                headers: { ...userHeaders, "content-type": "application/json" },
+                body: JSON.stringify({ object_uuid: scanRef.object_uuid }),
+              });
+              if (!pullResp.ok) {
+                lastError = new Error(`scan pull from ${owner.base_url}: HTTP ${pullResp.status}`);
+                continue;
+              }
+              scanBytes = Buffer.from(await pullResp.arrayBuffer());
+              break;
+            } catch (err) {
+              lastError = err;
+            }
+          }
+          if (!scanBytes) {
+            throw new Error(
+              `scan_ref hydration impossible: no online bedivere instance served object ${scanRef.object_uuid} — last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`,
+            );
+          }
+          (row.payload as Record<string, unknown>).scan = JSON.parse(scanBytes.toString("utf8"));
+        }
         const pdf = this.compiler.pdf(
           { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}), federation: federationInput } },
           { pdfStandard: PdfStandard.A_2b },
@@ -201,7 +282,12 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       await updateLog({ status: "delivering" });
       if (row.requester_user_uuid) {
         const day = new Date().toISOString().slice(0, 10);
-        deliveredFileName = `${template.code}-${day}.${artifact.extension}`;
+        // Export payloads name the entity, not the envelope — the file in the
+        // user drive says what it contains (customer-export-2026-12-27.csv),
+        // never the machinery name.
+        deliveredFileName = isExport && typeof (row.payload as { entity?: unknown }).entity === "string"
+          ? `${(row.payload as { entity: string }).entity}-export-${day}.${artifact.extension}`
+          : `${template.code}-${day}.${artifact.extension}`;
         deliveredKey = `Downloads/${deliveredFileName}`;
         uploaded = await this.files.uploadBytesForUser(row.requester_user_uuid, deliveredKey, artifactBytes, artifact.mime);
         deliveryChannel = "user-drive";
@@ -238,6 +324,8 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
             generated_at: new Date(),
             request_uuid: row.uuid,
             actor: MACHINE_ACTOR,
+            file_path: deliveredKey,
+            tracking_token: logRow?.tracking_token ?? null,
           })
           .catch((error) => logger.warn(`notification step failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
       }
@@ -282,6 +370,8 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
       });
       if (!terminal) {
         logger.debug(`generation ${row.uuid} requeued (attempt ${attempts}/${MAX_ATTEMPTS}): ${message}`, { tags: ["generation-worker"] });
+      } else {
+        logger.warn(`generation ${row.uuid} terminally failed after ${attempts} attempts: ${message}`, { tags: ["generation-worker"] });
       }
     }
   }

@@ -55,6 +55,15 @@ export class DeliveryNotifier extends DomainService<GenerationRequestEntity & Re
     generated_at: Date;
     request_uuid: string;
     actor: string;
+    /** Explorer path of the delivered file (`Downloads/<name>`) — the mail
+     *  deep-links INTO the explorer at that file (T7 `?path=` contract),
+     *  never the generic drive root (P9 ratifica utente 2026-12-28). */
+    file_path?: string | null;
+    /** The open-tracking magic code minted at row birth — carried as `?oc=`
+     *  in the deep-link (UTM mechanics: the URL is ours, authentication is
+     *  still required, the code only records the first owner landing as the
+     *  final delivery bubble). */
+    tracking_token?: string | null;
   }): Promise<void> {
     const mode = await this.config.configValue("document_delivery_mode");
     if (mode !== "email-link") {
@@ -79,13 +88,23 @@ export class DeliveryNotifier extends DomainService<GenerationRequestEntity & Re
         logger.warn("NATS disconnected — notification publish skipped, sender_log will show the silence", { tags: ["delivery-notifier"] });
         return;
       }
+      // P9 deep-link (ratifica): the mail lands the owner ON the delivered
+      // file inside the authenticated explorer — `?path=` is the ratified T7
+      // deep-link contract, `?oc=` the open-tracking magic code. Both are
+      // query-encoded: a file name with spaces or unicode must survive the
+      // round trip byte-exact.
+      const params = new URLSearchParams();
+      if (input.file_path) params.set("path", input.file_path);
+      if (input.tracking_token) params.set("oc", input.tracking_token);
+      const qs = params.toString();
+      const filesLink = `${frontendUrl}/avalon/files/personal${qs ? `?${qs}` : ""}`;
       const request = {
         request_id: crypto.randomUUID(),
         template_code: "document_ready",
         to: [email],
         variables: {
           file_name: input.file_name,
-          files_link: `${frontendUrl}/avalon/files/personal`,
+          files_link: filesLink,
           generated_at: input.generated_at.toISOString().slice(0, 10),
         },
         entity_table: "generation_requests",
