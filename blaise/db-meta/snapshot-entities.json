@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-28T00:37:22.299Z",
+  "generatedAt": "2026-12-28T18:27:40.892Z",
   "source": "entities",
   "tables": {
     "blaise.config_entries": {
@@ -888,6 +888,28 @@
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "custody_state",
+          "isNullable": true
+        },
+        "tracking_token": {
+          "name": "tracking_token",
+          "ordinalPosition": 24,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "tracking_token",
+          "isNullable": true
+        },
+        "opened_at": {
+          "name": "opened_at",
+          "ordinalPosition": 25,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "opened_at",
           "isNullable": true
         }
       }
