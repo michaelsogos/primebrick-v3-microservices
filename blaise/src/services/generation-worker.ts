@@ -183,11 +183,26 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
             Filter.fieldValue(field(ServiceRegistryRefEntity, "status"), "=", "online"),
           ],
         })) as unknown as Array<{ base_url?: string }>;
-        const owner = ownerRows[0];
-        if (!owner?.base_url) {
+        if (!ownerRows[0]?.base_url) {
           throw new Error(`export owner '${descriptor.service}' carries no ONLINE instance in the mesh census — the pull has no destination`);
         }
-        const rendered = await renderEntityExport(descriptor, owner.base_url, sourceBytes);
+        // Instances are interchangeable by production construction — the pull
+        // iterates the online census until one serves, the exact scan-pull
+        // symmetric (see below): a mixed-version dev mesh simply means the
+        // first row may not carry the internal doors yet. Every non-serving
+        // answer (transport failure, 404 door-missing) advances to the next
+        // candidate; a serving instance's own error is the honest failure.
+        let rendered: Awaited<ReturnType<typeof renderEntityExport>> | null = null;
+        let lastPullError: unknown = null;
+        for (const candidate of ownerRows) {
+          try {
+            rendered = await renderEntityExport(descriptor, candidate.base_url as string, sourceBytes);
+            break;
+          } catch (error) {
+            lastPullError = error;
+          }
+        }
+        if (!rendered) throw lastPullError instanceof Error ? lastPullError : new Error(String(lastPullError));
         artifact = { bytes: rendered.bytes, mime: rendered.mime, extension: rendered.extension };
       } else {
         // P8/M7 — reference hydration: payloads carry REFERENCES, never heavy
