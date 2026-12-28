@@ -32,9 +32,12 @@ const REBUILD = process.argv.includes('--rebuild');
 
 const CLAMAV_VOLUME = 'primebrick-clamav-db';
 const AVSCAN_IMAGE = 'primebrick-avscan:dev';
-const AVSCAN_CONTAINER = 'primebrick-avscan';
+// plain fleet naming (prime-infra reshape 2026-12-28): containers are
+// compose-declared as avscan/waker — provisioning must CONVERGE on them,
+// never spawn legacy-named duplicates that steal wake tokens.
+const AVSCAN_CONTAINER = 'avscan';
 const WAKER_IMAGE = 'primebrick-waker:dev';
-const WAKER_CONTAINER = 'primebrick-waker';
+const WAKER_CONTAINER = 'waker';
 
 const run = (cmd, args, opts = {}) => {
   console.log(`+ ${cmd} ${args.join(' ')}`);

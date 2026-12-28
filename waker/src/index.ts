@@ -27,7 +27,11 @@ const DOCKER_API_VERSION = "v1.43";
 /** Hardcoded wake allowlist — token → exact container name. New entries are
  *  code changes, reviewed like every other security boundary. */
 const WAKE_ALLOWLIST: Readonly<Record<string, string>> = {
-  avscan: "primebrick-avscan",
+  // plain fleet naming (prime-infra reshape 2026-12-28 — compose declares
+  // container_name: avscan): the legacy primebrick- prefix survives only in
+  // IMAGE names. Misaligned once measured live: every wake errored
+  // "docker start failed" and the scan pipeline silently died at idle.
+  avscan: "avscan",
 };
 
 function log(level: "info" | "warn" | "error", msg: string, meta?: Record<string, unknown>): void {
