@@ -23,7 +23,7 @@
  *      must carry
  */
 import { DomainService, Filter, field, Project } from "@primebrick/dal-pg";
-import { logger, runWithSession, extJsonStringify } from "@primebrick/sdk";
+import { internalFetch, logger, runWithSession, extJsonStringify } from "@primebrick/sdk";
 import { NodeCompiler, PdfStandard } from "@myriaddreamin/typst-ts-node-compiler";
 import { createHash } from "node:crypto";
 import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } from "../domain/entities/registry.js";
@@ -190,6 +190,54 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         const rendered = await renderEntityExport(descriptor, owner.base_url, sourceBytes);
         artifact = { bytes: rendered.bytes, mime: rendered.mime, extension: rendered.extension };
       } else {
+        // P8/M7 — reference hydration: payloads carry REFERENCES, never heavy
+        // content (dottrina file + metadata-only generation contract). A
+        // `scan_ref` in the payload means the scan truth was custodied by the
+        // owning brick (bedivere) at deposit time; Blaise pulls the bytes
+        // back over the signed machine-to-machine channel — the exact
+        // symmetric of the entity-export pull — evaluated AS the depositor
+        // whose serialized context travels in payload.user_headers. The
+        // hydrated scan lives ONLY in memory for the compile: the persisted
+        // payload stays reference-only forever. Instances are interchangeable
+        // by production construction, so the pull iterates the online census
+        // until one serves — a mixed-version dev mesh simply means the first
+        // row may not carry the door yet.
+        const scanRef = (row.payload as { scan_ref?: { object_uuid?: unknown } } | null)?.scan_ref;
+        if (scanRef && typeof scanRef.object_uuid === "string") {
+          const ownerRows = (await this.svcFor(ServiceRegistryRefEntity as never).query(null, {
+            filters: [
+              Filter.fieldValue(field(ServiceRegistryRefEntity, "code"), "=", "bedivere"),
+              Filter.fieldValue(field(ServiceRegistryRefEntity, "status"), "=", "online"),
+            ],
+          })) as unknown as Array<{ base_url?: string }>;
+          const userHeaders = (row.payload as { user_headers?: Record<string, string> }).user_headers ?? {};
+          let scanBytes: Buffer | null = null;
+          let lastError: unknown = null;
+          for (const owner of ownerRows) {
+            if (!owner.base_url) continue;
+            try {
+              const pullResp = await internalFetch(`${owner.base_url}/api/v1/internal/compliance-scan-pull`, {
+                method: "POST",
+                headers: { ...userHeaders, "content-type": "application/json" },
+                body: JSON.stringify({ object_uuid: scanRef.object_uuid }),
+              });
+              if (!pullResp.ok) {
+                lastError = new Error(`scan pull from ${owner.base_url}: HTTP ${pullResp.status}`);
+                continue;
+              }
+              scanBytes = Buffer.from(await pullResp.arrayBuffer());
+              break;
+            } catch (err) {
+              lastError = err;
+            }
+          }
+          if (!scanBytes) {
+            throw new Error(
+              `scan_ref hydration impossible: no online bedivere instance served object ${scanRef.object_uuid} — last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`,
+            );
+          }
+          (row.payload as Record<string, unknown>).scan = JSON.parse(scanBytes.toString("utf8"));
+        }
         const pdf = this.compiler.pdf(
           { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}), federation: federationInput } },
           { pdfStandard: PdfStandard.A_2b },
