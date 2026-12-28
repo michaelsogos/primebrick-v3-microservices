@@ -162,7 +162,10 @@ function runHarness(shape, x, out, durationSec) {
     try {
       execFileSync('bun', args, {
         encoding: 'utf8', timeout: 420000, stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env },
+        // redis e' pubblicato su loopback host (docker port redis: 6379->127.0.0.1) —
+        // il nome container NON risolve sull'host dalla migrazione naked-names
+        // (prime-infra 2026-12-28): ENOTFOUND misurato al primo run TASK 22.
+        env: { ...process.env, HARNESS_REDIS_HOST: process.env.HARNESS_REDIS_HOST ?? '127.0.0.1' },
       });
       return JSON.parse(fs.readFileSync(out, 'utf8'));
     } catch (e) { lastErr = e; if (!String(e?.code ?? '').includes('ETIMEDOUT')) throw e; }
