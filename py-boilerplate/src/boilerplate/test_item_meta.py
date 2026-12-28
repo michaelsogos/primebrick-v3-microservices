@@ -69,6 +69,14 @@ TEST_ITEM_META = with_column_constraints(
             # be drift refused at boot.
             {"key": "starts_at", "label_key": _f("starts_at"), "type": "datetime", "order": 90},
             {"key": "starts_at_tz", "label_key": _f("starts_at_tz"), "type": "text", "order": 100},
+            # doc_number — the @SequenceField demonstration (W-SEQDER.1): declared
+            # like any readable column. The merge injects the derived facts —
+            # format:"sequence", system_generated, seq.uuid/seq.name — never
+            # authored here (authoring them is a boot-refused construction error,
+            # column-constraints.ts:683-704). The FE reads the facts and renders
+            # the field disabled with the next-number ghost preview; the write
+            # transaction allocates on omission.
+            {"key": "doc_number", "label_key": _f("doc_number"), "type": "text", "order": 110},
             # updated_at is NOT declared — auto-derived like every other entity:
             # audited + canonical band order, toggleable in the picker.
         ],
