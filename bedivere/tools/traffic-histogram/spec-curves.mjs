@@ -55,7 +55,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { readBrickLogs, parseWouldBlockEvents, harvestForActor } from './would-block-harvest.mjs';
+import { readBrickLogs, readBrickLogsAllInstances, parseWouldBlockEvents, harvestForActor } from './would-block-harvest.mjs';
 
 let pass = 0, fail = 0;
 async function check(name, fn) {
@@ -154,7 +154,7 @@ async function propagationProbe() {
         if (bad.length) throw new Error(`probe batch ${batch}: ${bad.length} status non-200 — shadow deve passare tutto`);
       }
       await new Promise((r) => setTimeout(r, 3000)); // flush log
-      const events = parseWouldBlockEvents(readBrickLogs('crm', startedAt)).filter((e) => e.user_key === uuid);
+      const events = parseWouldBlockEvents(readBrickLogsAllInstances('crm', startedAt).text).filter((e) => e.user_key === uuid);
       if (events.length > 0) {
         console.log(`[P0] probe VERDE: ${events.length} eventi would-block per l'attore sonda — la flotta USA la config ${TARGET_POINTS}/${TARGET_DURATION_SEC} (tentativo ${attempt + 1})`);
         return true;
@@ -203,7 +203,7 @@ function runHarness(shape, x, out, durationSec) {
 function attachWouldBlock(art) {
   if (!art?.actor_uuid || !art?.burst_started_at) { art.would_block = null; art.would_block_error = 'artifact senza actor_uuid/burst_started_at — harness non aggiornato'; return art; }
   const since = new Date(art.burst_started_epoch_ms - 5000).toISOString();
-  const events = parseWouldBlockEvents(readBrickLogs('crm', since));
+  const events = parseWouldBlockEvents(readBrickLogsAllInstances('crm', since).text);
   art.would_block = harvestForActor({
     events,
     actorUuid: art.actor_uuid,

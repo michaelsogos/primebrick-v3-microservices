@@ -29,6 +29,29 @@ export function readBrickLogs(container, sinceIso) {
   return ((r.stdout ?? '') + (r.stderr ?? '')).replace(ANSI, '');
 }
 
+/** Discovery delle istanze vive del brick — la flotta dev porta piu' repliche
+ *  dello stesso servizio (misurato 2026-12-28 sera: crm E crm-compliance della
+ *  lane compliance, ENTRAMBE servono /svc/crm via service discovery lancelot).
+ *  Il bucket redis e' condiviso ma gli EVENTI would-block nascono nei log
+ *  dell'istanza che ha servito il consume — leggere un solo container e' cecita'
+ *  di misura dimostrata: x3 iter3 ha emesso 139 eventi TUTTI in crm-compliance,
+ *  il harvest crm-only aveva dichiarato MAI BLOCCATO (falso negativo). */
+export function discoverBrickInstances(brick) {
+  const r = spawnSync('docker', ['ps', '--format', '{{.Names}}'], { encoding: 'utf8', timeout: 10000 });
+  const names = (r.stdout ?? '').split('\n').map((n) => n.trim()).filter(Boolean);
+  return names.filter((n) => n === brick || n.startsWith(`${brick}-`));
+}
+
+/** Log concatenati di TUTTE le istanze del brick — gli eventi vengono
+ *  riordinati per epoch dal consumer (harvestForActor prende il minimo). */
+export function readBrickLogsAllInstances(brick, sinceIso) {
+  const instances = discoverBrickInstances(brick);
+  return {
+    instances,
+    text: instances.map((c) => readBrickLogs(c, sinceIso)).join('\n'),
+  };
+}
+
 /** Parse dei blocchi would-block: ogni evento = riga timestamp con il messaggio
  *  seguita da righe indentate coi campi. Ritorna [{epoch_ms, user_key, retry_after_sec, route_pattern}]. */
 export function parseWouldBlockEvents(logText) {
