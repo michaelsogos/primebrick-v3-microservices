@@ -14,6 +14,7 @@ const WAVES = Number(args["burst-waves"] ?? 4);
 const WAVE_SIZE = Number(args["wave-size"] ?? 30);
 const OUT = args.out ?? "out/artifact.json";
 const MODE = args.mode ?? "auth-public";
+const SHAPE = args.shape ?? "waves";
 const REDIS_HOST = process.env.HARNESS_REDIS_HOST ?? "primebrick-redis";
 const GATEWAY = process.env.HARNESS_GATEWAY ?? "http://host.docker.internal:3001";
 const LOGIN_PATH = "/api/v1/auth/login";
@@ -127,6 +128,9 @@ async function destroyActor() {
 }
 
 async function burst() {
+  if (SHAPE === "h3") return burstH3();
+  burstReport.shape = "parallel-waves";
+  burstReport.concurrency = WAVE_SIZE;
   for (let w = 0; w < WAVES; w++) {
     const jobs = [];
     for (let i = 0; i < WAVE_SIZE; i++) {
@@ -150,6 +154,40 @@ async function burst() {
     await Promise.all(jobs);
     await new Promise((r) => setTimeout(r, 800));
   }
+}
+
+/** H3 — la forma vera del burst legittimo (arch-security-detection :1106,
+ *  useBulkActions.svelte.ts:107-132): loop paginato SEQUENZIALE await-per-pagina
+ *  a velocita' macchina dentro il browser. concurrency 1 per costruzione;
+ *  il rate emergente e' quello del round-trip fabric, mai inventato.
+ *  Il loop copre l'intera finestra di misura — enumerazioni back-to-back come
+ *  un operatore che esporta piu' entita' di fila. */
+async function burstH3() {
+  burstReport.shape = "h3-sequential-loop";
+  burstReport.concurrency = 1;
+  const gaps = [];
+  let page = 1;
+  const deadline = Date.now() + DURATION_SEC * 1000;
+  while (Date.now() < deadline) {
+    burstReport.requests_sent++;
+    const t0 = Date.now();
+    try {
+      const r = await fetch(`${GATEWAY}${LIST_PATH}?page_size=50&page=${page}`, {
+        headers: { cookie: actorCookie },
+      });
+      burstReport.responses_observed++;
+      burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+    } catch { burstReport.errors++; }
+    gaps.push(Date.now() - t0);
+    page = page % 3 + 1;
+  }
+  gaps.sort((a, b) => a - b);
+  burstReport.round_trip_ms = {
+    min: gaps[0] ?? null,
+    median: gaps[Math.floor(gaps.length / 2)] ?? null,
+    p90: gaps[Math.floor(gaps.length * 0.9)] ?? null,
+    max: gaps[gaps.length - 1] ?? null,
+  };
 }
 
 // --- C1 sampler + C3 aggregatore ---------------------------------------------
@@ -221,12 +259,15 @@ async function main() {
 
   const artifact = {
     generated_at: new Date().toISOString(),
+    duration_sec: DURATION_SEC,
     denominator: {
       perimeter_covered: "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
       perimeter_not_covered: "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
       traffic_type: MODE === "authed"
-        ? `guidato — burst authed forma H3: ${WAVES} ondate x ${WAVE_SIZE} letture list paginate a velocita' macchina, attore effimero random-suffixed (${actorName ?? "?"})`
-        : `guidato — burst auth-public forma H3: ${WAVES} ondate x ${WAVE_SIZE} richieste login a velocita' macchina, identita' singola (harness-probe)`,
+        ? SHAPE === "h3"
+          ? `guidato — h3 forma browser reale: loop paginato SEQUENZIALE await-per-request a velocita' macchina (useBulkActions.svelte.ts:107-132), enumerazioni back-to-back per tutta la finestra, attore effimero random-suffixed (${actorName ?? "?"})`
+          : `guidato — burst authed: ${WAVES} ondate x ${WAVE_SIZE} letture list paginate parallele, attore effimero random-suffixed (${actorName ?? "?"})`
+        : `guidato — burst auth-public: ${WAVES} ondate x ${WAVE_SIZE} richieste login a velocita' macchina, identita' singola (harness-probe)`,
       measurement_window_sec: DURATION_SEC,
       analysis_bucket_ms: ANALYSIS_BUCKET_MS,
       windows_alignment: "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
