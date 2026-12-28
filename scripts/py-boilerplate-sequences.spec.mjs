@@ -30,7 +30,7 @@ function sh(cmd, args, opts = {}) {
   return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}`, stdout: r.stdout || '' };
 }
 function psql(sql) {
-  const r = sh('docker', ['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-Atc', sql]);
+  const r = sh('docker', ['exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-Atc', sql]);
   return r.stdout.trim();
 }
 

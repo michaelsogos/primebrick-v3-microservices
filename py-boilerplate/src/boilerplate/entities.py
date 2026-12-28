@@ -97,6 +97,16 @@ class TestItemEntity(Auditable, Deletable):
     # zone are all coherent — the rule is KEY-PRESENCE, never value truth.
     starts_at: str | None = column(pg_type="timestamptz", nullable=True)
     starts_at_tz: str | None = column(pg_type="text", nullable=True, iana_of="starts_at")
+    # @SequenceField demonstration field (W-SEQDER.1) — the canonical living
+    # example of a governed auto-numbered business code for every python brick
+    # author: the served meta carries format:"sequence" + system_generated +
+    # the deterministic bound identity (seq.uuid/seq.name derivati dalla
+    # dichiarazione, mai authored — column-constraints.ts:185-194); the write
+    # transaction allocates the next number on omission (W-SEQNOW.1 runtime),
+    # a raw literal is refused typed — mai stringa libera, solo la direttiva
+    # risolta nella transazione. Nullable fisicamente perche' e' il sistema a
+    # riempirla: mai required, mai client-supplied (entity-meta.ts:650-661).
+    doc_number: str | None = column(length=30, nullable=True, sequence={"pattern": "DOC-{seq:5}", "step": 1, "start": 1})
 
 
 @entity("test_customers", schema="boilerplate")
