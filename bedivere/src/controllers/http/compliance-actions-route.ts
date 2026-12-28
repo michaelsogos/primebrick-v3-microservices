@@ -15,6 +15,7 @@
  * integrity is not an archive. Mismatch is a loud 500-class failure, never
  * silently served bytes.
  */
+import type { RpcRoute } from "@primebrick/sdk";
 import { Permission, ValidationError, logger, NatsClient, systemAuthUser, buildNatsAuthHeaders, getAuthConfig, extJsonStringify } from "@primebrick/sdk";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -30,7 +31,7 @@ const downloadBody = (raw: unknown): { uuid: string } => {
   return parsed.data;
 };
 
-export const complianceActionRoutes = [
+export const complianceActionRoutes: RpcRoute[] = [
   {
     method: "POST" as const,
     path: "/api/v1/actions/compliance_artifact_download",
@@ -44,8 +45,9 @@ export const complianceActionRoutes = [
     },
     body: (raw: unknown) => downloadBody(raw),
     handler: async (ctx) => {
+      const body = ctx.body as { uuid: string };
       const service = new ComplianceArtifactsService();
-      const artifact = await service.get(ctx.body.uuid).catch(() => null);
+      const artifact = await service.get(body.uuid).catch(() => null);
       if (!artifact) {
         // Existence-hiding — the probe learns exactly what a nonexistent
         // artifact teaches, indistinguishable either way.
@@ -65,7 +67,7 @@ export const complianceActionRoutes = [
       if (actualSha !== row.sha256) {
         // The archive that cannot prove integrity is not an archive —
         // loud failure, never silently served bytes.
-        logger.error(`custody integrity mismatch at serve for artifact ${ctx.body.uuid}: custody ${row.sha256} != stored ${actualSha}`, {
+        logger.error(`custody integrity mismatch at serve for artifact ${body.uuid}: custody ${row.sha256} != stored ${actualSha}`, {
           tags: ["compliance-actions"],
         });
         throw new Error("custody integrity mismatch — the stored bytes do not hash to the custody digest");
@@ -148,7 +150,8 @@ export const complianceActionRoutes = [
       // transport ceiling; a scan outgrowing it is a design conversation,
       // never a silent truncation.
       const SCAN_CAP_BYTES = 600 * 1024;
-      const scanJson = extJsonStringify(ctx.body.scan);
+      const body = ctx.body as { scan: Record<string, unknown> };
+      const scanJson = extJsonStringify(body.scan);
       if (Buffer.byteLength(scanJson, "utf8") > SCAN_CAP_BYTES) {
         ctx.res.writeHead(413, { "Content-Type": "application/problem+json" });
         ctx.res.end(extJsonStringify({
@@ -161,7 +164,7 @@ export const complianceActionRoutes = [
       }
       const trigger = {
         template_code: "vpat",
-        payload: { scan: ctx.body.scan },
+        payload: { scan: body.scan },
         requester_user_uuid: ctx.user?.id ?? null,
       };
       const authHeaders = buildNatsAuthHeaders(systemAuthUser("system:bedivere"), await getAuthConfig());
