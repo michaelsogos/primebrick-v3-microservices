@@ -143,6 +143,7 @@ pub fn test_item_router_service() -> RouterEntityService {
     let create_svc = StdArc::clone(&svc);
     let update_svc = StdArc::clone(&svc);
     let delete_svc = StdArc::clone(&svc);
+    let check_exists_svc = StdArc::clone(&svc);
     RouterEntityService {
         list: Some(StdArc::new(move |q: Value| {
             let svc = StdArc::clone(&list_svc);
@@ -181,6 +182,13 @@ pub fn test_item_router_service() -> RouterEntityService {
                     >
             },
         )),
+        check_exists: Some(StdArc::new(move |filters: Value| {
+            let svc = StdArc::clone(&check_exists_svc);
+            Box::pin(async move { svc.check_exists(&filters).await.map_err(to_router_error) })
+                as std::pin::Pin<
+                    Box<dyn std::future::Future<Output = Result<Value, RouterError>> + Send>,
+                >
+        })),
         clonable: false,
         auditable: true,
         ..Default::default()

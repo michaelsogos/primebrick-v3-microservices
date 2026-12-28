@@ -47,7 +47,20 @@ const shq = (bin, args) => execFileSync(bin, args, { encoding: "utf8", stdio: ["
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function psql(sql) {
-  return shq("docker", ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql]);
+  return shq("docker", ["exec", pgContainer(), "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql]);
+}
+
+/** The postgres container name is fleet-volatile (measured 2026-12-28:
+ *  `primebrick-postgres-18` retired, `postgres` serving) — resolve the live
+ *  one by name match, never hardcode. */
+let pgName = "";
+function pgContainer() {
+  if (!pgName) {
+    const names = shq("docker", ["ps", "--format", "{{.Names}}"]).split("\n");
+    pgName = names.find((n) => n === "postgres") ?? names.find((n) => n.includes("postgres")) ?? "";
+    if (!pgName) throw new Error("no running postgres container in the fleet");
+  }
+  return pgName;
 }
 
 /**
@@ -209,6 +222,81 @@ async function main() {
   await check("8. list-not-empty: rows visible after boot (seed or roundtrip truth)", async () => {
     const count = psql("select count(*) from boilerplate.test_items");
     assert.ok(Number(count) >= 1, "test_items physically empty — the browser page would be born dead");
+  });
+
+  // ── 9. check-exists unique probe (RS-W50) ─────────────────────────────
+  // canonical contract (primebrick-v3-sdk/src/http/check-exists.ts — the doc
+  // mdx is silent, the reference implementation IS the contract): derived
+  // route GET check-exists answering {available} INVERTED (available = not
+  // exists); member filters exact-match only, the equality field set must
+  // match one unique group exactly, the sole extra filter allowed is the
+  // uid `!=` self-exclusion of update surfaces. End-user meaning: the create
+  // form's uniqueness precheck works — measured RED in the browser RS-W49
+  // (T3-NET 400: the unregistered route fell into the /:uuid capture and
+  // "check-exists" failed uuid validation).
+  await check("9. check-exists: availability probe serves the inverted contract, validation fail-closed", async () => {
+    const qs = (filters) =>
+      filters
+        .map((f, i) => {
+          const enc = (s) => encodeURIComponent(s);
+          return `filters%5B${i}%5D%5Bfield%5D=${enc(f.field)}&filters%5B${i}%5D%5Bop%5D=${enc(f.op)}&filters%5B${i}%5D%5Bvalue%5D=${enc(String(f.value))}`;
+        })
+        .join("&");
+
+    // REFERENCE-LEVEL DRIFT (measured RS-W50, written to the coordination
+    // channel): the typescript entityCrudSpec NEVER emits check-exists in the
+    // served openapi (primebrick-v3-sdk/src/http/openapi.ts:165-261 — the ops
+    // vocabulary carries no check_exists entry) — the reference itself violates
+    // the anti-drift doctrine for this one derived route. The rust lane mirrors
+    // the reference byte-exact, drift included; the contract under test here is
+    // BEHAVIORAL (the probe serves), never the documentation gap. When the
+    // platform fixes the reference emission, every lane follows.
+
+    // a live row to probe against — created and soft-deleted inside this check.
+    const probeName = `${RUNTAG}-probe`;
+    const create = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name: probeName, note: "check-exists probe row", enabled: true } },
+    });
+    assert.equal(create.status, 201, `probe-row create status ${create.status}`);
+    const probeUuid = create.body?.entity?.uuid ?? create.body?.uuid ?? "";
+    assert.ok(probeUuid, "probe row carries no uuid");
+
+    // absent name → available true (the inverted contract).
+    const absent = probe(`/api/v1/entities/test_item/check-exists?${qs([{ field: "name", op: "=", value: `${RUNTAG}-never-existed` }])}`);
+    assert.equal(absent.status, 200, `absent-name probe status ${absent.status} — ${JSON.stringify(absent.body).slice(0, 150)}`);
+    assert.equal(absent.body?.available, true, "absent name must be available");
+
+    // existing name → available false.
+    const taken = probe(`/api/v1/entities/test_item/check-exists?${qs([{ field: "name", op: "=", value: probeName }])}`);
+    assert.equal(taken.status, 200, `taken-name probe status ${taken.status}`);
+    assert.equal(taken.body?.available, false, "taken name must be unavailable");
+
+    // update self-exclusion: same name + uid != own uuid → available true
+    // (the row itself never counts against its own edit surface).
+    const selfExcl = probe(
+      `/api/v1/entities/test_item/check-exists?${qs([
+        { field: "name", op: "=", value: probeName },
+        { field: "uuid", op: "!=", value: probeUuid },
+      ])}`,
+    );
+    assert.equal(selfExcl.status, 200, `self-exclusion probe status ${selfExcl.status} — ${JSON.stringify(selfExcl.body).slice(0, 150)}`);
+    assert.equal(selfExcl.body?.available, true, "self-excluded probe must be available");
+
+    // fail-closed validation: member filter with op != is a 400.
+    const badOp = probe(`/api/v1/entities/test_item/check-exists?${qs([{ field: "name", op: "!=", value: probeName }])}`);
+    assert.equal(badOp.status, 400, `member op != must be 400 — got ${badOp.status}`);
+
+    // fail-closed validation: a field set matching no unique group is a 400
+    // (note carries no uniques).
+    const badSet = probe(`/api/v1/entities/test_item/check-exists?${qs([{ field: "note", op: "=", value: "x" }])}`);
+    assert.equal(badSet.status, 400, `non-group field set must be 400 — got ${badSet.status}`);
+
+    // cleanup — the probe row soft-deletes itself.
+    const current = probe(`/api/v1/entities/test_item/${probeUuid}`);
+    const version = current.body?.entity?.version ?? current.body?.version;
+    const del = probe(`/api/v1/entities/test_item/${probeUuid}?version=${version}`, { method: "DELETE" });
+    assert.ok([200, 201, 204].includes(del.status), `probe-row cleanup delete status ${del.status}`);
   });
 
   const passed = results.filter(([v]) => v === "PASS").length;
