@@ -125,9 +125,19 @@ async function propagationProbe() {
       const token = await loginActor({ username: actor.username, password: actor.password });
       const uuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username = '${actor.username}'`);
       const cookie = `access_token=${token}`;
-      for (let i = 0; i < 150; i++) {
-        const r = await fetch(`${GATEWAY}/svc/crm/api/v1/entities/customer/list?page_size=50&page=1`, { headers: { cookie } });
-        if (r.status !== 200) throw new Error(`probe request ${i}: status ${r.status} — shadow deve passare tutto`);
+      // fuoco parallelo batch 20: la raffica SEQUENZIALE sotto carico virtiofs misura
+      // ~2 req/s e scivola oltre il confine dei 60s — la finestra si resetta e il probe
+      // fallisce SPURIO (misurato 2026-12-28 sera: probe1 zero eventi pur con flotta live,
+      // probe2 15 eventi su ~29 attesi — entrambi i sintomi dello stesso race). La finestra
+      // redis conta i consume atomici, la concorrenza non falsi nulla: serve superare 120
+      // dentro UN minuto, non in ordine.
+      for (let batch = 0; batch < 8; batch++) {
+        const results = await Promise.all(Array.from({ length: 20 }, () =>
+          fetch(`${GATEWAY}/svc/crm/api/v1/entities/customer/list?page_size=50&page=1`, { headers: { cookie } })
+            .then((r) => r.status).catch(() => 0)
+        ));
+        const bad = results.filter((s) => s !== 200);
+        if (bad.length) throw new Error(`probe batch ${batch}: ${bad.length} status non-200 — shadow deve passare tutto`);
       }
       await new Promise((r) => setTimeout(r, 3000)); // flush log
       const events = parseWouldBlockEvents(readBrickLogs('crm', startedAt)).filter((e) => e.user_key === uuid);
