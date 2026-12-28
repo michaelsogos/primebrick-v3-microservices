@@ -1,9 +1,7 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-23T15:53:24.707Z",
-  "onlyInEntityTables": [
-    "bedivere.security_anomalies"
-  ],
+  "generatedAt": "2026-12-28T00:48:34.268Z",
+  "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
   "tables": {}
 }
