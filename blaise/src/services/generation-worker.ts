@@ -25,7 +25,7 @@
 import { DomainService, Filter, field, Project } from "@primebrick/dal-pg";
 import { internalFetch, logger, runWithSession, extJsonStringify } from "@primebrick/sdk";
 import { NodeCompiler, PdfStandard } from "@myriaddreamin/typst-ts-node-compiler";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } from "../domain/entities/registry.js";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import type { AvalonFileClient } from "./avalon-file-client.js";
@@ -85,6 +85,11 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
         template_uuid: template.uuid,
         owner_user_uuid: requesterUserUuid,
         status: "queued",
+        // P9 open-tracking (ratifica utente 2026-12-28): random v4, never the
+        // row uuid (v7 time-ordered, partially guessable) — the mail deep-link
+        // carries it as `?oc=` and the owner-only landing records the FIRST
+        // open as the final delivery bubble.
+        tracking_token: randomUUID(),
       } as never);
       setImmediate(() => {
         void this.sweep().catch((error) => logger.warn(`sweep kick failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
@@ -122,10 +127,10 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
     // by request correlation. The update chain observes optimistic locking
     // exactly like the request row: every write chains the version the
     // PREVIOUS write returned.
-    const logRow = (await this.svcFor(GenerationLogEntity as never).find<{ uuid: string; version: number | bigint }>(
-      [Project.field(field(GenerationLogEntity, "uuid")), Project.field(field(GenerationLogEntity, "version"))],
+    const logRow = (await this.svcFor(GenerationLogEntity as never).find<{ uuid: string; version: number | bigint; tracking_token?: string | null }>(
+      [Project.field(field(GenerationLogEntity, "uuid")), Project.field(field(GenerationLogEntity, "version")), Project.field(field(GenerationLogEntity, "tracking_token"))],
       { filters: [Filter.fieldValue(field(GenerationLogEntity, "request_uuid"), "=", row.uuid)], throwIfNotFound: false },
-    )) as { uuid: string; version: number | bigint } | null;
+    )) as { uuid: string; version: number | bigint; tracking_token?: string | null } | null;
     let logVersion = logRow ? BigInt(logRow.version) : null;
     const updateLog = async (body: Record<string, unknown>): Promise<void> => {
       if (!logRow || logVersion === null) return;
@@ -319,6 +324,8 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
             generated_at: new Date(),
             request_uuid: row.uuid,
             actor: MACHINE_ACTOR,
+            file_path: deliveredKey,
+            tracking_token: logRow?.tracking_token ?? null,
           })
           .catch((error) => logger.warn(`notification step failed: ${error?.message ?? error}`, { tags: ["generation-worker"] }));
       }
