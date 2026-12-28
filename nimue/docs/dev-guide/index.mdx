@@ -325,7 +325,7 @@ The LLM provider is pluggable — any OpenAI-compatible endpoint works
 
 ### Prerequisites
 
-1. PostgreSQL with pgvector (from `infra/docker-compose.postgres.yml`)
+1. PostgreSQL with pgvector (from `primebrick-workspace/infra/docker-compose.postgres.yml` — infra family canonical home)
 2. LLM container (from `infra/docker-compose.ai-llm.yml`) or a cloud LLM
 3. Backend running on port 3001 — needed for service registration and for
    the caller-driven tool loop (`/system/mcp/*`); the AI itself no longer
