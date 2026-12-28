@@ -46,7 +46,7 @@ async function flipDuration(actorCookie, uuidRow, newValue) {
   return Date.now();
 }
 
-async function measureLag({ cookie, uuid, writeEpoch, label, expectOld, expectNew, samples }) {
+async function measureLag({ cookie, uuid, writeEpoch, label, expectOld, expectNew, detect, samples }) {
   const keyPattern = `primebrick:security_rate_limit:class:authed:${uuid}`;
   for (let elapsed = 0; elapsed <= 480; elapsed += 20) {
     // delete + 1 consume: la chiave rinasce con la config attiva ORA
@@ -60,7 +60,7 @@ async function measureLag({ cookie, uuid, writeEpoch, label, expectOld, expectNe
     const off = Math.round((Date.now() - writeEpoch) / 1000);
     samples.push({ label, elapsed_sec: off, ttl });
     console.log(`  [${label}] t+${off}s: TTL=${ttl}s (vecchia ~${expectOld}, nuova ~${expectNew})`);
-    if (ttl <= expectNew) {
+    if (detect(ttl)) {
       return { lag_sec: off, samples };
     }
     await new Promise((rs) => setTimeout(rs, 19200));
@@ -84,12 +84,15 @@ try {
 
   console.log('--- flip 1: duration 60 → 55, misura lag ---');
   const t0a = await flipDuration(cookie, rowUuid, 55);
-  const r1 = await measureLag({ cookie, uuid, writeEpoch: t0a, label: 'flip-60-to-55', expectOld: 60, expectNew: 55, samples });
+  // detection per prossimita': TTL fresco = expectNew - ~1s (lettura ~0.8-1.5s dopo la
+  // creazione). flip in discesa: ttl <= 55.5; flip in salita: ttl > 55.5 — mid-point split,
+  // la distanza 5s tra le due finestre rende la separazione non ambigua.
+  const r1 = await measureLag({ cookie, uuid, writeEpoch: t0a, label: 'flip-60-to-55', expectOld: 60, expectNew: 55, detect: (ttl) => ttl <= 55.5, samples });
   report.flips.push({ direction: '60→55', lag_sec: r1.lag_sec, timeout: r1.timeout ?? false });
 
   console.log('--- flip 2: restore 55 → 60, seconda misura lag ---');
   const t0b = await flipDuration(cookie, rowUuid, 60);
-  const r2 = await measureLag({ cookie, uuid, writeEpoch: t0b, label: 'flip-55-to-60', expectOld: 55, expectNew: 60, samples });
+  const r2 = await measureLag({ cookie, uuid, writeEpoch: t0b, label: 'flip-55-to-60', expectOld: 55, expectNew: 60, detect: (ttl) => ttl > 55.5, samples });
   report.flips.push({ direction: '55→60', lag_sec: r2.lag_sec, timeout: r2.timeout ?? false });
 
   const finalVal = psql("SELECT value FROM system.config_entries WHERE key='security_rate_limit_authed_user_duration_sec' AND deleted_at IS NULL");
