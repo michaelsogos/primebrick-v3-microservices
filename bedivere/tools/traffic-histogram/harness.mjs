@@ -25,6 +25,7 @@
  *               la curva incrocia lo smartbot e' la linea del trade-off.
  */
 import net from "node:net";
+import { spawnSync } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -118,6 +119,19 @@ class RedisRaw {
 
 // --- C2 burst driver ---------------------------------------------------------
 const burstReport = { requests_sent: 0, responses_observed: 0, status_counts: {}, errors: 0 };
+// timeline empirica per-richiesta [offsetMs_da_burst_start, status] — la materia
+// prima per contare le richieste emesse fino al primo would-block (TASK 22):
+// matching empirico contro i log piattaforma, MAI aritmetica derivata.
+const requestTimeline = [];
+let burstEpochStart = 0;
+let actorUuid = null;
+function recordRequest(status) {
+  requestTimeline.push([Date.now() - burstEpochStart, status]);
+}
+function psqlQuery(sql) {
+  const r = spawnSync('docker', ['exec', '-i', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-qAt', '-c', sql], { encoding: 'utf8', timeout: 15000 });
+  return (r.stdout ?? '').trim();
+}
 const cleanupReport = { actor_destroyed: false, actor_name: null };
 let actorCookie = null;
 let actorName = null;
@@ -134,6 +148,9 @@ async function mintAndLogin() {
   const token = await loginActor({ username: actor.username, password: actor.password });
   actorCookie = `access_token=${token}`;
   burstReport.actor_login = true;
+  // user_key del rate limiter = uuid user_profiles — la chiave di matching
+  // empirica degli eventi rate_limit_would_block nei log del brick.
+  actorUuid = psqlQuery(`SELECT uuid FROM public.user_profiles WHERE idp_username = '${actor.username}'`) || null;
 }
 
 async function destroyActor() {
@@ -169,6 +186,7 @@ async function burstUser() {
       const r = await fetch(`${GATEWAY}${LIST_PATH}?${query}`, { headers: { cookie: actorCookie } });
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+      recordRequest(r.status);
       if (r.status === 200) rows = (await r.json())?.items?.length ?? 0;
     } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     burstReport.actions_by_kind[label] = (burstReport.actions_by_kind[label] ?? 0) + 1;
@@ -229,6 +247,7 @@ async function burstSmartbot() {
       const r = await fetch(`${GATEWAY}${LIST_PATH}?page_size=50&page=${(burstReport.requests_sent % 3) + 1}`, { headers: { cookie: actorCookie } });
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+      recordRequest(r.status);
     } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     await sleep(1000 * (0.8 + Math.random() * 0.4));
   }
@@ -287,6 +306,7 @@ async function burstH3() {
       });
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+      recordRequest(r.status);
     } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     gaps.push(Date.now() - t0);
     page = page % 3 + 1;
@@ -332,6 +352,7 @@ async function main() {
 
   if (MODE === "authed") await mintAndLogin();
   const sampler = (async () => { while (sampling) { try { await sampleTick(); } catch {} await new Promise((r) => setTimeout(r, 400)); } })();
+  burstEpochStart = Date.now();
   const driver = burst();
   await new Promise((r) => setTimeout(r, DURATION_SEC * 1000));
   sampling = false;
@@ -370,6 +391,9 @@ async function main() {
   const artifact = {
     generated_at: new Date().toISOString(),
     duration_sec: DURATION_SEC,
+    actor_uuid: actorUuid,
+    burst_started_at: new Date(burstEpochStart).toISOString(),
+    burst_started_epoch_ms: burstEpochStart,
     denominator: {
       perimeter_covered: "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
       perimeter_not_covered: "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
@@ -388,7 +412,7 @@ async function main() {
       stack: "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
       generated_at: new Date().toISOString(),
     },
-    burst_report: { ...burstReport, mode: MODE },
+    burst_report: { ...burstReport, mode: MODE, request_timeline: requestTimeline },
     cleanup: cleanupReport,
     totals: {
       consumption_events_observed: consumptionEvents,
