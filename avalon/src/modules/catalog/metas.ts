@@ -285,12 +285,26 @@ const F_file = (c: string) => `avalon.entities.file.fields.${c}`;
 // heterogeneous badge objects in the same columns array explode TS generic
 // inference on withColumnConstraints (empirically measured); the explicit
 // type annotation pins the shape once, the entries stay readable.
+// Icon-badge extension (user-ratified 2026-12-28): the verbose scan_state
+// badge carries the icon inside the pill at the label's left — the complete
+// form. The security synthesis column below is the icon-ONLY form of the
+// same truth: no label, the bare shield token-colored — the icon IS the badge.
 const fileScanStateBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
   values: {
-    clean: { label_key: "avalon.files.scan_state.clean", color: "emerald-300" },
-    pending: { label_key: "avalon.files.scan_state.pending", color: "amber-300" },
-    infected: { label_key: "avalon.files.scan_state.infected", color: "red-300" },
-    error: { label_key: "avalon.files.scan_state.error", color: "zinc-400" },
+    clean: { label_key: "avalon.files.scan_state.clean", color: "emerald-300", icon: "shield-check" },
+    pending: { label_key: "avalon.files.scan_state.pending", color: "amber-300", icon: "shield-ellipsis" },
+    infected: { label_key: "avalon.files.scan_state.infected", color: "red-300", icon: "shield-x" },
+    error: { label_key: "avalon.files.scan_state.error", color: "zinc-400", icon: "shield-question-mark" },
+  },
+};
+// The icon-only security badge — stroke-readable shades (500-family), never
+// the pill-suited 300s: in the icon-only form the token colors the ICON.
+const fileSecurityBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
+  values: {
+    clean: { color: "emerald-500", icon: "shield-check" },
+    pending: { color: "amber-500", icon: "shield-ellipsis" },
+    infected: { color: "red-500", icon: "shield-x" },
+    error: { color: "zinc-400", icon: "shield-question-mark" },
   },
 };
 const fileVisibilityBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
@@ -320,14 +334,15 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     { key: "entity_table", label_key: F_file("entity_table"), type: "text", order: 900, hidden: true },
     { key: "entity_uuid", label_key: F_file("entity_uuid"), type: "text", order: 901, hidden: true },
     // R7.2 (D3 opzione-D ratificata): the security synthesis column — narrow,
-    // first position, always visible. Computed client-side from scan_state:
-    // the shield icon whose stroke color carries the state (green tick =
-    // verified safe …). Custom renderer type resolved by the explorer cell
-    // adapter — the machine never knows what a shield is.
+    // first position, always visible. CONVERGED 2026-12-28 (user verbatim):
+    // no longer a private renderer type — the canonical badge machine in its
+    // icon-only form. The value mirrors scan_state server-side (one composi-
+    // tion point), the caption hides (header_label_hidden) because the glyph
+    // shield identifies the column — hideable:false like name, it never leaves.
     // E3a (user verbatim 2026-12-28): sticky at order 0 — the table opens
     // shield-first at the extreme left, inside the sticky identity chain
     // uuid(-1) → security(0) → name(1).
-    { key: "security", label_key: F_file("security"), type: "security_icon", order: 0, kind: "virtual", sortable: false, sticky: true },
+    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, icon: "shield", header_label_hidden: true, badge: fileSecurityBadge },
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
