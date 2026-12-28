@@ -227,7 +227,7 @@ async fn main() {
         None => Vec::new(),
     };
     let signed = match sign_internal_request(
-        "rs_boilerplate",
+        "boilerplate",
         &method,
         &path,
         body.as_deref().map(str::as_bytes),

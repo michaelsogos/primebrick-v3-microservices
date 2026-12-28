@@ -11,6 +11,9 @@
 //! one leaf flags default:true — the derivation never invents defaults.
 
 use primebrick_core::{Value, ext_json_parse};
+use primebrick_dal_pg::meta::PrimebrickEntity;
+
+use crate::entities::TestItemEntity;
 
 pub fn boilerplate_nav() -> Value {
     ext_json_parse(r#"{
@@ -29,20 +32,31 @@ pub fn boilerplate_nav() -> Value {
     }"#).expect("boilerplate nav declaration is literal-authored — a parse failure is a compile-time class bug")
 }
 
-/// Wire-shaped entity decl projections for the nav derivation — pure data
-/// projected from the SAME declarations that serve the routes (entity name,
-/// physical table, meta), never a second inventory. The derivation reads
-/// service.table_name for the leaf identity and meta.navigation for group
-/// placement; facets absent mean a standard entity.
+/// Wire-shaped entity decl projections for the nav derivation — projected
+/// from the SAME declarations that serve the routes, never a restated
+/// inventory: the physical table is the macro-emitted truth, the meta is
+/// the entity's merged wire object (the derivation reads meta.columns for
+/// the create form fields — an empty meta starves the create surface,
+/// measured 2026-12-28), the permissions are the route declaration's own
+/// sentinels. Facets absent mean a standard entity.
 pub fn nav_decls() -> Vec<Value> {
-    vec![
-        ext_json_parse(
-            r#"{
-      "entity_name": "test_item",
-      "service": {"table_name": "test_items"},
-      "meta": {}
-    }"#,
-        )
-        .expect("nav decl projection is literal-authored"),
-    ]
+    let perms = |list: &[&str]| Value::Array(list.iter().map(|s| Value::string(*s)).collect());
+    vec![Value::object([
+        ("entity_name".to_string(), Value::string("test_item")),
+        (
+            "service".to_string(),
+            Value::object([(
+                "table_name".to_string(),
+                Value::string(TestItemEntity::META.table),
+            )]),
+        ),
+        (
+            "permissions".to_string(),
+            Value::object([
+                ("list".to_string(), perms(&crate::service_routes::READ_PERMS)),
+                ("create".to_string(), perms(&crate::service_routes::WRITE_PERMS)),
+            ]),
+        ),
+        ("meta".to_string(), crate::entities::test_item_meta()),
+    ])]
 }

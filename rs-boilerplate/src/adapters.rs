@@ -9,14 +9,17 @@ use primebrick_sdk::secret_vault::{SqlVaultPoolPort, VaultGenerationRow};
 
 use crate::dal::client;
 
-/// Reads config rows from rs_boilerplate.config_entries at boot.
+/// Reads config rows from the brick schema config_entries at boot —
+/// the schema is the OWNED_SCHEMAS declaration, never a restated literal
+/// (measured 2026-12-28: the hardcoded pre-rename schema survived the
+/// brick rename and served the orphan rows — wrong port, wrong urls).
 pub struct ConfigRepositoryAdapter;
 
 impl ConfigRepositoryPort for ConfigRepositoryAdapter {
     async fn find_all(&self) -> Result<Vec<ConfigRow>, String> {
         let rows = client()
             .query(
-                "SELECT \"key\", \"value\" FROM \"rs_boilerplate\".\"config_entries\"",
+                &format!("SELECT \"key\", \"value\" FROM \"{}\".\"config_entries\"", crate::dal::OWNED_SCHEMAS[0]),
                 &[],
             )
             .await
@@ -72,7 +75,7 @@ pub async fn load_auth_config_value() -> primebrick_core::Value {
     use primebrick_core::Value;
     let rows = client()
         .query(
-            "SELECT \"key\", \"value\" FROM \"rs_boilerplate\".\"config_entries\"",
+            &format!("SELECT \"key\", \"value\" FROM \"{}\".\"config_entries\"", crate::dal::OWNED_SCHEMAS[0]),
             &[],
         )
         .await

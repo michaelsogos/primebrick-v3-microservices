@@ -22,9 +22,10 @@ use crate::entities::test_item_router_service;
 
 /// permission sentinels — the closed-grammar vocabulary (mirror of the
 /// reference `_authenticated_user` / `_authenticated_admin`): read surface
-/// open to any authenticated user, writes admin-only.
-const READ_PERMS: [&str; 1] = ["_authenticated_user"];
-const WRITE_PERMS: [&str; 1] = ["_authenticated_admin"];
+/// open to any authenticated user, writes admin-only. pub(crate): the nav
+/// decl projection carries the SAME sentinels — one vocabulary, one home.
+pub(crate) const READ_PERMS: [&str; 1] = ["_authenticated_user"];
+pub(crate) const WRITE_PERMS: [&str; 1] = ["_authenticated_admin"];
 
 fn perms(list: &[&str]) -> Option<Vec<String>> {
     Some(list.iter().map(|s| s.to_string()).collect())
