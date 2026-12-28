@@ -105,7 +105,7 @@ export const AVALON_NAV: ModuleNavDeclaration = {
       icon: "user-round",
       order: 10,
       children: [
-        { id: "files_personal", label_key: "avalon.nav.files_personal", href: "/avalon/files/personal", icon: "folder-open", order: 10, default: true },
+        { id: "files_personal", label_key: "avalon.nav.files_personal", href: "/avalon/files/personal", icon: "folder-user", order: 10, default: true },
         { id: "vault_personal", label_key: "avalon.nav.vault_personal", href: "/avalon/vault/personal", icon: "key-round", order: 20 },
       ],
     },
