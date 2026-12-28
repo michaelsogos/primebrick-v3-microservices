@@ -1,0 +1,100 @@
+---
+title: Security anomalies List
+description: List, search and manage all security anomalies.
+entity: security_anomaly
+---
+
+List, search and manage all security anomalies.
+
+Each row shows the Type, the Severity, the Actor, the IP address, the Subject, the Detecting service, the Detected at.
+
+The page is visible with the `access.system.bedivere.security_anomalies` grant.
+
+## Pages routes
+
+- `/system/bedivere/security_anomalies` — List, search and manage all security anomalies. *(this page)*
+- `/system/bedivere/security_anomalies/create` — Create a new security anomaly.
+
+## What you can do here
+
+### How to create a new security anomaly
+1. Click **New** in the toolbar.
+2. Fill in the form — required: **Type**, **Severity**, **Detected at**, **evidence**.
+3. Click **Save** — the new security anomaly is created.
+
+### How to delete a security anomaly
+1. Open the row actions menu on the security anomaly and click **Delete**.
+2. Confirm the deletion in the dialog — the security anomaly is soft-deleted and can be restored.
+
+### How to restore a deleted security anomaly
+1. Set the deleted-records filter to **Deleted only** or **All records** to show recoverable records.
+2. Open the row actions menu on the security anomaly and click **Restore**.
+3. Confirm in the dialog — the security anomaly is active again.
+
+### How to view the change history of a security anomaly
+1. Open the row actions menu on the security anomaly and click **Audit history**.
+2. The version history of the security anomaly will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Type** | yes | yes | yes |  |
+| **Severity** | yes | yes | yes |  |
+| **Actor** | yes | yes | yes |  |
+| **IP address** | yes | yes | yes |  |
+| **Subject** | yes | yes | yes |  |
+| **Detecting service** | yes | yes | yes |  |
+| **Detected at** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **evidence** | no | yes | yes |  |
+
+- The Type column is shown by default and can be sorted and filtered.
+- The Severity column is shown by default and can be sorted and filtered.
+- The Actor column is shown by default and can be sorted and filtered.
+- The IP address column is shown by default and can be sorted and filtered.
+- The Subject column is shown by default and can be sorted and filtered.
+- The Detecting service column is shown by default and can be sorted and filtered.
+- The Detected at column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The evidence column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | ENABLED | `bedivere.security_anomaly.create.single` | Creates a new security anomaly | no |
+| **update** | DISABLED | `bedivere.security_anomaly.update.single` | Opens the security anomaly for editing | no |
+| **delete** | ENABLED | `bedivere.security_anomaly.delete.single` | Marks the security anomaly as deleted but keeps it so it can be restored | no |
+| **restore** | ENABLED | `bedivere.security_anomaly.restore.single` | Brings a soft-deleted security anomaly back | no |
+| **purge** | DISABLED | — | Removes the security anomaly forever | no |
+| **audit history** | ENABLED | `bedivere.security_anomaly.read.audit` | Shows the change history of the security anomaly | no |
+
+- Creating a new security anomaly is available on this page — the create action opens the create form in the same tab and it requires the `bedivere.security_anomaly.create.single` permission.
+- Editing a security anomaly is not available on this page — if enabled, it would require the `bedivere.security_anomaly.update.single` permission.
+- Soft-deleting a security anomaly is available on this page — marks the security anomaly as deleted but keeps it so it can be restored and it requires the `bedivere.security_anomaly.delete.single` permission.
+- Restoring a soft-deleted security anomaly is available on this page — brings a soft-deleted security anomaly back and it requires the `bedivere.security_anomaly.restore.single` permission.
+- Permanently deleting a security anomaly is not available on this page — no permission is declared for it on security anomalies.
+- Viewing the change history of a security anomaly is available on this page — every security anomaly keeps a full version history and it requires the `bedivere.security_anomaly.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | ENABLED | `bedivere.security_anomaly.delete.bulk` | Marks the selected security anomalies as deleted | no |
+| **restore** | ENABLED | `bedivere.security_anomaly.restore.bulk` | Restores the selected security anomalies | no |
+| **duplicate** | DISABLED | — | Duplicates the selected security anomalies | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected security anomalies is available on this page — marks the selected security anomalies as deleted and it requires the `bedivere.security_anomaly.delete.bulk` permission.
+- Restoring the selected security anomalies is available on this page — restores the selected security anomalies and it requires the `bedivere.security_anomaly.restore.bulk` permission.
+- Duplicating the selected security anomalies is not available on this page — no permission is declared for it on security anomalies.
+- Exporting the list is not available on this page — no permission is declared for it on security anomalies.
+
+## Doc references
+
+- [Security Anomalies Create](/docs/user-guide/generated/security_anomalies-create)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

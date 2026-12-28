@@ -1,0 +1,84 @@
+---
+title: Compliance archive
+description: List, search and manage all compliance artifacts.
+entity: compliance_artifact
+---
+
+List, search and manage all compliance artifacts.
+
+Each row shows the file name, the template code, the document class, the file path, the bytes, the sha256, the generated at, the created at.
+
+The page is visible with the `access.system.bedivere.compliance_artifacts` grant.
+
+## What you can do here
+
+### How to view the change history of a compliance artifact
+1. Open the row actions menu on the compliance artifact and click **Audit history**.
+2. The version history of the compliance artifact will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **file name** | yes | yes | yes |  |
+| **template code** | yes | yes | yes |  |
+| **document class** | yes | yes | yes |  |
+| **file path** | yes | yes | yes |  |
+| **bytes** | yes | yes | yes |  |
+| **sha256** | yes | yes | yes |  |
+| **generated at** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **generation log uuid** | no | yes | yes |  |
+| **requester user uuid** | no | yes | yes |  |
+| **object uuid** | no | yes | yes |  |
+
+- The file name column is shown by default and can be sorted and filtered.
+- The template code column is shown by default and can be sorted and filtered.
+- The document class column is shown by default and can be sorted and filtered.
+- The file path column is shown by default and can be sorted and filtered.
+- The bytes column is shown by default and can be sorted and filtered.
+- The sha256 column is shown by default and can be sorted and filtered.
+- The generated at column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The generation log uuid column is hidden by default and can be sorted and filtered.
+- The requester user uuid column is hidden by default and can be sorted and filtered.
+- The object uuid column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | DISABLED | — | Creates a new compliance artifact | no |
+| **update** | DISABLED | — | Opens the compliance artifact for editing | no |
+| **delete** | DISABLED | — | Marks the compliance artifact as deleted but keeps it so it can be restored | no |
+| **restore** | DISABLED | — | Brings a soft-deleted compliance artifact back | no |
+| **purge** | DISABLED | — | Removes the compliance artifact forever | no |
+| **audit history** | ENABLED | `bedivere.compliance_artifact.read.audit` | Shows the change history of the compliance artifact | no |
+
+- Creating a new compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
+- Editing a compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
+- Soft-deleting a compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
+- Restoring a soft-deleted compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
+- Permanently deleting a compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
+- Viewing the change history of a compliance artifact is available on this page — every compliance artifact keeps a full version history and it requires the `bedivere.compliance_artifact.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected compliance artifacts as deleted | no |
+| **restore** | DISABLED | — | Restores the selected compliance artifacts | no |
+| **duplicate** | DISABLED | — | Duplicates the selected compliance artifacts | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected compliance artifacts is not available on this page — no permission is declared for it on compliance artifacts.
+- Restoring the selected compliance artifacts is not available on this page — no permission is declared for it on compliance artifacts.
+- Duplicating the selected compliance artifacts is not available on this page — no permission is declared for it on compliance artifacts.
+- Exporting the list is not available on this page — no permission is declared for it on compliance artifacts.
+
+## Doc references
+
+- [Entities Crud](/docs/dev-guide/entities-crud)
+
