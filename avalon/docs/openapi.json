@@ -4910,6 +4910,179 @@
         }
       }
     },
+    "/api/v1/entities/file/list": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_files",
+        "summary": "List files",
+        "description": "Paginated list of files. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "file list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/{uuid}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_file",
+        "summary": "Get a file by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "file details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_file",
+        "summary": "Soft-delete a file",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "file deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_file",
+        "summary": "Restore a soft-deleted file",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "file restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/bulk-delete": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_files",
+        "summary": "Bulk soft-delete files",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/bulk-restore": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_files",
+        "summary": "Bulk restore files",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
     "/api/v1/actions/sequence-set": {
       "post": {
         "operationId": "create_actions_sequence_set",

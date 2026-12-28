@@ -350,16 +350,27 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
-    { key: "name", label_key: F_file("name"), type: "text", order: 1, kind: "virtual", sticky: true, hideable: false },
+    // slice S: name/folder_path/size_bytes/mime/versions_count/scan_state are
+    // REAL calculated columns on ObjectEntity (plan §2-S1) — kind:"calculated"
+    // is the machine contract (column-constraints validates the @Calculated
+    // prop and injects nullable/pg_type from the class). `security` alone
+    // stays virtual (client-composed).
+    { key: "name", label_key: F_file("name"), type: "text", order: 1, kind: "calculated", sticky: true, hideable: false },
     { key: "key", label_key: F_file("key"), type: "text", order: 15, default_visible: false },
-    { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "virtual" },
-    { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "virtual" },
-    { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "virtual" },
+    // slice S: the folder filter target — exact-equality selects exactly one
+    // level. NOT hidden:true — the machine strips hidden columns from the
+    // served meta entirely (never filterable, column-constraints.ts:119);
+    // off-default keeps it wire-filterable/sortable, picker-available for
+    // power users, invisible in the default table (plan §27 S-T5-AMEND).
+    { key: "folder_path", label_key: F_file("folder_path"), type: "text", order: 16, kind: "calculated", default_visible: false },
+    { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "calculated" },
+    { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "calculated" },
+    { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "calculated" },
     // scan_state/visibility hidden by default (the constant-noise repair) —
     // present in the column picker, humanized through the badge values when
     // the user turns them on. The security truth surfaces through the icon
     // column and the sheet, never through a column of repeated constants.
-    { key: "scan_state", label_key: F_file("scan_state"), type: "badge", order: 40, kind: "virtual", default_visible: false, badge: fileScanStateBadge },
+    { key: "scan_state", label_key: F_file("scan_state"), type: "badge", order: 40, kind: "calculated", default_visible: false, badge: fileScanStateBadge },
     { key: "visibility", label_key: F_file("visibility"), type: "badge", order: 50, default_visible: false, badge: fileVisibilityBadge },
     { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60 },
     { key: "updated_at", label_key: F_file("updated_at"), type: "datetime", order: 70 },
