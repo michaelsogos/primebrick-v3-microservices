@@ -186,7 +186,7 @@ export const complianceActionRoutes: RpcRoute[] = [
         tags: ["compliance-actions"],
       });
       ctx.res.writeHead(202, { "Content-Type": "application/json" });
-      ctx.res.end(extJsonStringify({ accepted: true, template_code: "vpat" }));
+      ctx.res.end(extJsonStringify({ accepted: true, template_code: "vpat", generation_uuid: generationUuid }));
     },
   },
   {
