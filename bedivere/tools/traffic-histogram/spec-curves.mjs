@@ -1,6 +1,9 @@
 /**
- * SPEC — la famiglia delle curve sotto shadow limiter 120/1min (security-lane,
+ * SPEC — la famiglia delle curve sotto shadow limiter configurabile (security-lane,
  * TASK 22 piano — 2026-12-28, ordine utente verbatim).
+ * ITERAZIONE CORRENTE: 300 points / 300s window — ordine verbatim 2026-12-28 sera:
+ * "adesso rifacciamo lo stesso identico giro, ma con 300 per 5 minuti".
+ * Iterazioni chiuse: 120/60 (artefatti in out-120x60-archive/).
  *
  * ORDINE UTENTE: "il nostro nuovo rate limit sempre shadow da adesso passa da
  * 600/5 a 120/1, e vediamo rifacendo cosa succede, perche la matematica non
@@ -67,18 +70,28 @@ function psql(sql) {
 
 const GATEWAY = 'http://127.0.0.1:3001';
 
+// --- config under test: UNICA fonte nella spec — iterazione 300/5min.
+// Il probe deriva il volume dal budget: fire = budget x 1.3 — sotto 120/60
+// bastavano 160 richieste parallele, sotto 300/300 le stesse 160 NON superano
+// e il probe fallirebbe spurio (stessa classe del race sequenziale ledgered —
+// mai un volume di probe indipendente dalla config in test).
+const TARGET_POINTS = 300;
+const TARGET_DURATION_SEC = 300;
+const PROBE_FIRE = Math.ceil(TARGET_POINTS * 1.3);
+const PROBE_BATCH = 20;
+
 // --- P0: config ensure + propagation probe (gate duro, mai misurare sotto config sbagliata)
-async function ensureConfig120x60() {
+async function ensureConfigTarget() {
   const rows = psql("SELECT key || '|' || uuid || '|' || version || '|' || value FROM system.config_entries WHERE key IN ('security_rate_limit_authed_user_points','security_rate_limit_authed_user_duration_sec') AND deleted_at IS NULL");
   const map = Object.fromEntries(rows.split('\n').filter(Boolean).map((l) => { const p = l.split('|'); return [p[0], { uuid: p[1], version: Number(p[2]), value: p[3] }]; }));
   const pts = map.security_rate_limit_authed_user_points;
   const dur = map.security_rate_limit_authed_user_duration_sec;
   if (!pts || !dur) throw new Error('righe config authed mancanti nel DB');
-  if (pts.value === '120' && dur.value === '60') {
-    console.log('[P0] config gia 120/60 — flip non necessario');
+  if (pts.value === String(TARGET_POINTS) && dur.value === String(TARGET_DURATION_SEC)) {
+    console.log(`[P0] config gia ${TARGET_POINTS}/${TARGET_DURATION_SEC} — flip non necessario`);
     return;
   }
-  console.log(`[P0] flip canonico config: points ${pts.value}->120, duration ${dur.value}->60 via PUT singola {entity} — write-path provata S2-B`);
+  console.log(`[P0] flip canonico config: points ${pts.value}->${TARGET_POINTS}, duration ${dur.value}->${TARGET_DURATION_SEC} via PUT singola {entity} — write-path provata S2-B`);
   const { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } = await import(
     new URL('../../../../primebrick-workspace/scripts/test-auth-actor.mjs', import.meta.url).href
   );
@@ -89,7 +102,7 @@ async function ensureConfig120x60() {
     // PUT singola {entity:{...row,value}} — la write-path PROVATA della prova S2-B
     // (surface2-s2b-prova/prova.mjs:104): spread della riga completa letta via GET,
     // value come stringa. Mai bulk-update: shape non provata, respinta 400 in smoke.
-    for (const [row, value] of [[pts, '120'], [dur, '60']]) {
+    for (const [row, value] of [[pts, String(TARGET_POINTS)], [dur, String(TARGET_DURATION_SEC)]]) {
       const cur = await fetch(`${GATEWAY}/api/v1/entities/config_entry/${row.uuid}`, { headers: { cookie } });
       if (!cur.ok) throw new Error(`GET row ${cur.status}`);
       const curJson = await cur.json();
@@ -105,14 +118,14 @@ async function ensureConfig120x60() {
     await destroyEphemeralActor(actor.username).catch(() => {});
   }
   const after = psql("SELECT key || '=' || value FROM system.config_entries WHERE key IN ('security_rate_limit_authed_user_points','security_rate_limit_authed_user_duration_sec') AND deleted_at IS NULL");
-  if (!after.includes('security_rate_limit_authed_user_points=120') || !after.includes('security_rate_limit_authed_user_duration_sec=60')) {
+  if (!after.includes(`security_rate_limit_authed_user_points=${TARGET_POINTS}`) || !after.includes(`security_rate_limit_authed_user_duration_sec=${TARGET_DURATION_SEC}`)) {
     throw new Error(`flip non riuscito, DB legge: ${after}`);
   }
-  console.log('[P0] DB aggiornato 120/60 — il broadcast config.changed propaga live (reconcile self-heal 5min worst case)');
+  console.log(`[P0] DB aggiornato ${TARGET_POINTS}/${TARGET_DURATION_SEC} — il broadcast config.changed propaga live (misurato 3s end-to-end in iter2, reconcile self-heal 5min worst case)`);
 }
 
 /** probe empirico: attore fresco a velocita' macchina — se la flotta USA la config
- *  120/60, gli eventi would-block appaiono nei log crm dopo la richiesta ~121. */
+ *  target, gli eventi would-block appaiono nei log crm dopo la richiesta ~budget+1. */
 async function propagationProbe() {
   const { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } = await import(
     new URL('../../../../primebrick-workspace/scripts/test-auth-actor.mjs', import.meta.url).href
@@ -131,8 +144,9 @@ async function propagationProbe() {
       // probe2 15 eventi su ~29 attesi — entrambi i sintomi dello stesso race). La finestra
       // redis conta i consume atomici, la concorrenza non falsi nulla: serve superare 120
       // dentro UN minuto, non in ordine.
-      for (let batch = 0; batch < 8; batch++) {
-        const results = await Promise.all(Array.from({ length: 20 }, () =>
+      const batches = Math.ceil(PROBE_FIRE / PROBE_BATCH);
+      for (let batch = 0; batch < batches; batch++) {
+        const results = await Promise.all(Array.from({ length: PROBE_BATCH }, () =>
           fetch(`${GATEWAY}/svc/crm/api/v1/entities/customer/list?page_size=50&page=1`, { headers: { cookie } })
             .then((r) => r.status).catch(() => 0)
         ));
@@ -142,7 +156,7 @@ async function propagationProbe() {
       await new Promise((r) => setTimeout(r, 3000)); // flush log
       const events = parseWouldBlockEvents(readBrickLogs('crm', startedAt)).filter((e) => e.user_key === uuid);
       if (events.length > 0) {
-        console.log(`[P0] probe VERDE: ${events.length} eventi would-block per l'attore sonda — la flotta USA la config 120/60 (tentativo ${attempt + 1})`);
+        console.log(`[P0] probe VERDE: ${events.length} eventi would-block per l'attore sonda — la flotta USA la config ${TARGET_POINTS}/${TARGET_DURATION_SEC} (tentativo ${attempt + 1})`);
         return true;
       }
     } finally {
@@ -152,8 +166,8 @@ async function propagationProbe() {
   return false;
 }
 
-console.log('--- P0: config ensure 120/60 + propagation probe ---');
-await ensureConfig120x60();
+console.log(`--- P0: config ensure ${TARGET_POINTS}/${TARGET_DURATION_SEC} + propagation probe ---`);
+await ensureConfigTarget();
 const probeOk = await propagationProbe();
 if (!probeOk) {
   console.log('SPEC RED (0 pass, 1 fail) — FAIL W1-config-live: la flotta non mostra would-block sotto raffica probe — config non propagata o machinery rotta: MAI misurare sotto config non verificata');
@@ -220,10 +234,10 @@ for (const [name, art] of Object.entries(runs)) {
 }
 
 // --- i check -----------------------------------------------------------------
-await check('W1-config-live-120x60', async () => {
+await check('W1-config-live-target', async () => {
   const rows = psql("SELECT key || '=' || value FROM system.config_entries WHERE key IN ('security_rate_limit_authed_user_points','security_rate_limit_authed_user_duration_sec','security_rate_limit_authed_enforce') AND deleted_at IS NULL");
-  assert.ok(rows.includes('security_rate_limit_authed_user_points=120'), `points: ${rows}`);
-  assert.ok(rows.includes('security_rate_limit_authed_user_duration_sec=60'), `duration: ${rows}`);
+  assert.ok(rows.includes(`security_rate_limit_authed_user_points=${TARGET_POINTS}`), `points: ${rows}`);
+  assert.ok(rows.includes(`security_rate_limit_authed_user_duration_sec=${TARGET_DURATION_SEC}`), `duration: ${rows}`);
   assert.ok(rows.includes('security_rate_limit_authed_enforce=false'), `enforce DEVE restare shadow: ${rows}`);
   assert.ok(probeOk, 'probe propagazione senza eventi — la flotta non usa la config');
 });
@@ -241,7 +255,7 @@ await check('W2-first-would-block-data-integrity', async () => {
 });
 
 await check('W4-bot-puro-would-blocks-sanity-anchor', async () => {
-  assert.ok(runs.bot_puro.would_block !== null, 'bot puro SENZA would-block sotto 120/60 — machinery rotta o misura falsa, mai un risultato');
+  assert.ok(runs.bot_puro.would_block !== null, `bot puro SENZA would-block sotto ${TARGET_POINTS}/${TARGET_DURATION_SEC} — machinery rotta o misura falsa, mai un risultato`);
   assert.ok(runs.bot_puro.would_block.after_requests <= 200, `bot puro would-block troppo tardi per un attore a velocita' macchina: dopo ${runs.bot_puro.would_block.after_requests} richieste`);
 });
 
