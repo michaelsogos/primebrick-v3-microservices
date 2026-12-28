@@ -168,7 +168,7 @@ async function burstUser() {
       const r = await fetch(`${GATEWAY}${LIST_PATH}?${query}`, { headers: { cookie: actorCookie } });
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
-    } catch { burstReport.errors++; }
+    } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     burstReport.actions_by_kind[label] = (burstReport.actions_by_kind[label] ?? 0) + 1;
   };
   let cycles = 0;
@@ -187,8 +187,8 @@ async function burstUser() {
     }
     if (cycles % 4 === 0 && Date.now() < deadline) {
       // bulk export: il BROWSER enumera a velocita' macchina — X non comprime mai
-      for (let i = 0; i < 50 && Date.now() < deadline; i++) {
-        await fire("bulk_export_enumeration", `page_size=200&page=${(i % 5) + 1}`);
+      for (let i = 0; i < 100 && Date.now() < deadline; i++) {
+        await fire("bulk_export_enumeration", `page_size=100&page=${(i % 5) + 1}`);
       }
       await sleep(rnd(20000, 30000) / X);
     } else if (Date.now() < deadline) {
@@ -199,7 +199,7 @@ async function burstUser() {
     cycles_completed: cycles,
     multiplier_x: X,
     duration_sec: DURATION_SEC,
-    bulk_burst: "50 richieste page_size=200 a velocita' macchina ogni 4 cicli — enumerazione 10k righe guidata dal browser",
+    bulk_burst: "100 richieste page_size=100 (cap wire misurato <=100) a velocita' macchina ogni 4 cicli — enumerazione 10k righe guidata dal browser",
     surface_scope: "list endpoint variants — meta/detail non coperti in questa versione",
   };
 }
@@ -220,7 +220,7 @@ async function burstSmartbot() {
       const r = await fetch(`${GATEWAY}${LIST_PATH}?page_size=50&page=${(burstReport.requests_sent % 3) + 1}`, { headers: { cookie: actorCookie } });
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
-    } catch { burstReport.errors++; }
+    } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     await sleep(1000 * (0.8 + Math.random() * 0.4));
   }
   burstReport.scenario = { rate: "~1 azione/secondo jitter 20%, zero pause — il bot che si crede umano", duration_sec: DURATION_SEC };
@@ -278,7 +278,7 @@ async function burstH3() {
       });
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
-    } catch { burstReport.errors++; }
+    } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     gaps.push(Date.now() - t0);
     page = page % 3 + 1;
   }
@@ -364,11 +364,15 @@ async function main() {
     denominator: {
       perimeter_covered: "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
       perimeter_not_covered: "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
-      traffic_type: MODE === "authed"
-        ? SHAPE === "h3"
-          ? `guidato — h3 forma browser reale: loop paginato SEQUENZIALE await-per-request a velocita' macchina (useBulkActions.svelte.ts:107-132), enumerazioni back-to-back per tutta la finestra, attore effimero random-suffixed (${actorName ?? "?"})`
-          : `guidato — burst authed: ${WAVES} ondate x ${WAVE_SIZE} letture list paginate parallele, attore effimero random-suffixed (${actorName ?? "?"})`
-        : `guidato — burst auth-public: ${WAVES} ondate x ${WAVE_SIZE} richieste login a velocita' macchina, identita' singola (harness-probe)`,
+      traffic_type: MODE !== "authed"
+        ? `guidato — burst auth-public: ${WAVES} ondate x ${WAVE_SIZE} richieste login a velocita' macchina, identita' singola (harness-probe)`
+        : SHAPE === "h3"
+          ? `guidato — h3 BOT PURO sequential: loop paginato await-per-request a velocita' macchina, enumerazioni back-to-back per tutta la finestra, attore effimero random-suffixed (${actorName ?? "?"})`
+          : SHAPE === "user"
+            ? `guidato — user X${X} umano realistico: navigate/paginate/sort con think-time divisi per X, bulk export burst macchina 50x page_size 200 mai compresso, attore effimero random-suffixed (${actorName ?? "?"})`
+            : SHAPE === "smartbot"
+              ? `guidato — smartbot human-mimic: ~1 azione/secondo jittered zero pause vere — il bot AI-era che si crede umano, attore effimero random-suffixed (${actorName ?? "?"})`
+              : `guidato — BOT PURO waves: ${WAVES} ondate x ${WAVE_SIZE} letture list paginate parallele, attore effimero random-suffixed (${actorName ?? "?"})`,
       measurement_window_sec: DURATION_SEC,
       analysis_bucket_ms: ANALYSIS_BUCKET_MS,
       windows_alignment: "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",

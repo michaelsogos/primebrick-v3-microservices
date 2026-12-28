@@ -74,7 +74,7 @@ await check('U1-user-shape-declared-scenario', async () => {
 
 await check('U2-user-x1-realistic-volume', async () => {
   const n = runs.user_x1.burst_report?.responses_observed ?? 0;
-  assert.ok(n >= 15 && n <= 150, `volume X1 fuori banda umana realistica (15-150): ${n}`);
+  assert.ok(n >= 80 && n <= 800, `volume X1 fuori banda umana realistica (80-800 — enumerazione 10k costa 100 req al cap wire 100, due burst per finestra sono il caso pesante realistico): ${n}`);
 });
 
 await check('U3-multipliers-accelerate', async () => {
