@@ -8,6 +8,7 @@
     "docker-images",
     "kms",
     "job-failure-budget",
-    "email-authoring"
+    "email-authoring",
+    "python-brick-authoring"
   ]
 }
