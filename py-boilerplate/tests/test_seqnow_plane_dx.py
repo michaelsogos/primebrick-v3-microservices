@@ -82,10 +82,15 @@ CREATE TABLE IF NOT EXISTS boilerplate.seqnow_invoices (
 );
 """
 
+# W-SEQDER.1 hardening: the sequences catalog/counters are SHARED BRICK
+# INFRASTRUCTURE since the test_items binding exists (patch-guaranteed,
+# populated by every brick write) — never drop them: a teardown DROP poisons
+# the live brick and every later suite run on this database (measured:
+# relation-does-not-exist failure storm across the whole suite). The spec
+# owns only its invoice table; catalog/counter state resets are scoped to
+# its own binding namespace in setUp.
 FIXTURE_DROP = """
 DROP TABLE IF EXISTS boilerplate.seqnow_invoices;
-DROP TABLE IF EXISTS boilerplate.sequence_counters;
-DROP TABLE IF EXISTS boilerplate.sequences;
 """
 
 
@@ -159,8 +164,11 @@ class TestSeqnowPlane(unittest.TestCase):
         conn = brick_dal.dal_pool().raw
         cur = conn.cursor()
         cur.execute("TRUNCATE boilerplate.seqnow_invoices")
-        cur.execute("TRUNCATE boilerplate.sequence_counters")
-        cur.execute("DELETE FROM boilerplate.sequences")
+        cur.execute(
+            "DELETE FROM boilerplate.sequence_counters WHERE sequence_uuid IN"
+            " (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%')"
+        )
+        cur.execute("DELETE FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%'")
         conn.commit()
         cur.close()
 
@@ -187,7 +195,7 @@ class TestSeqnowPlane(unittest.TestCase):
             "omission on create renders the first code from start",
         )
         seq_rows = self._db(
-            "SELECT uuid::text, name, pattern, step, start, tz, binding_key FROM boilerplate.sequences"
+            "SELECT uuid::text, name, pattern, step, start, tz, binding_key FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%'"
         )
         self.assertEqual(len(seq_rows), 1, "the catalog row materializes on first use")
         seq_uuid, name, pattern, step, start, tz, binding_key = seq_rows[0]
@@ -201,7 +209,7 @@ class TestSeqnowPlane(unittest.TestCase):
         )
         counters = self._db(
             "SELECT sequence_uuid::text, period_key, partition_key, counter, last_alloc_count"
-            " FROM boilerplate.sequence_counters"
+            " FROM boilerplate.sequence_counters WHERE sequence_uuid IN (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%')"
         )
         self.assertEqual(len(counters), 1)
         self.assertEqual(counters[0][0], seq_uuid)
@@ -240,7 +248,7 @@ class TestSeqnowPlane(unittest.TestCase):
             row.get("numero"), "BRK-00002",
             "the uuid directive allocates on the same counter namespace",
         )
-        seq_count = self._db("SELECT count(*) FROM boilerplate.sequences")
+        seq_count = self._db("SELECT count(*) FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%'")
         self.assertEqual(seq_count[0][0], 1, "no duplicate series materializes")
 
     # ── 5. expr directive materializes + honors step/start ───────────────
@@ -273,7 +281,7 @@ class TestSeqnowPlane(unittest.TestCase):
             }},
         })
         self.assertEqual(row.get("numero"), "FAT-2024-0001")
-        counters = self._db("SELECT period_key FROM boilerplate.sequence_counters")
+        counters = self._db("SELECT period_key FROM boilerplate.sequence_counters WHERE sequence_uuid IN (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%')")
         self.assertEqual(counters[0][0], "2024", "the counter period follows the business date")
 
     # ── 7. update never re-allocates ─────────────────────────────────────
@@ -284,7 +292,7 @@ class TestSeqnowPlane(unittest.TestCase):
         row = svc.create({"note": "first"})
         updated = svc.update(row["uuid"], {"note": "edited", "version": row["version"]})
         self.assertEqual(updated.get("numero"), "BRK-00001", "the stored value survives untouched")
-        counters = self._db("SELECT counter, last_alloc_count FROM boilerplate.sequence_counters")
+        counters = self._db("SELECT counter, last_alloc_count FROM boilerplate.sequence_counters WHERE sequence_uuid IN (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%')")
         self.assertEqual(counters[0][0], 2, "no claim consumed by the update")
 
     # ── 8. atomicity — failing write rolls the counter back ──────────────
@@ -297,7 +305,7 @@ class TestSeqnowPlane(unittest.TestCase):
             svc.create({"note": None, "numero": {"seq": _numero_uuid()}})
         except Exception:
             pass
-        counters = self._db("SELECT counter FROM boilerplate.sequence_counters")
+        counters = self._db("SELECT counter FROM boilerplate.sequence_counters WHERE sequence_uuid IN (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%')")
         self.assertEqual(
             counters[0][0], 2,
             "the rolled-back claim returns the range — next-to-emit stays 2, no holes",
@@ -320,7 +328,7 @@ class TestSeqnowPlane(unittest.TestCase):
         # after the call by construction — the rendered codes included.
         numeros = [r.get("numero") for r in rows]
         self.assertEqual(numeros, ["BRK-00001", "BRK-00002", "BRK-00003"])
-        counters = self._db("SELECT counter, last_alloc_count FROM boilerplate.sequence_counters")
+        counters = self._db("SELECT counter, last_alloc_count FROM boilerplate.sequence_counters WHERE sequence_uuid IN (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow_invoices%%')")
         self.assertEqual(counters[0][0], 4, "one contiguous claim of 3 — next-to-emit 4")
         self.assertEqual(counters[0][1], 3, "last_alloc_count records the group claim size")
 
