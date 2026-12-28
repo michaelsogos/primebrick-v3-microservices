@@ -9,6 +9,7 @@
 import { NatsClient } from "@primebrick/sdk";
 
 const windowSecs = Number(process.argv[2] ?? 70);
+await NatsClient.getConnection(process.env.FABRIC_PROBE_NATS_URL ?? "nats://primebrick-nats:4222");
 
 void NatsClient.jetstreamSubscribe({
   stream: "PROBE_NEVEREXIST_STREAM",
