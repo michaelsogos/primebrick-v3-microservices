@@ -1,0 +1,208 @@
+/**
+ * Harness misura istogrammi rate-limit — slice 4 (security-lane).
+ * C1 sampler: contatori Redis campionati a cadenza sub-window (RESP raw, zero deps).
+ * C2 burst-driver: traffico guidato forma H3 (raffica a velocita' macchina) via gateway reale.
+ * C3 aggregatore: istogrammi per classe + artifact con denominatore dichiarato.
+ */
+import net from "node:net";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+
+const args = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, a) => { if (v.startsWith("--")) acc.push([v.slice(2), a[i + 1]]); return acc; }, []));
+const DURATION_SEC = Number(args["duration-sec"] ?? 60);
+const WAVES = Number(args["burst-waves"] ?? 4);
+const WAVE_SIZE = Number(args["wave-size"] ?? 30);
+const OUT = args.out ?? "out/artifact.json";
+const REDIS_HOST = "primebrick-redis";
+const GATEWAY = "http://host.docker.internal:3001";
+const LOGIN_PATH = "/api/v1/auth/login";
+const ANALYSIS_BUCKET_MS = 5000;
+
+// --- RESP client minimale (SCAN/MGET) ---------------------------------------
+function respEncode(parts) {
+  let out = `*${parts.length}\r\n`;
+  for (const p of parts) out += `$${Buffer.byteLength(p)}\r\n${p}\r\n`;
+  return out;
+}
+class RedisRaw {
+  constructor() { this.buf = Buffer.alloc(0); this.waiters = []; }
+  connect(host, port) {
+    return new Promise((resolve, reject) => {
+      this.sock = net.connect(port, host, () => resolve());
+      this.sock.on("error", reject);
+      this.sock.on("data", (chunk) => {
+        this.buf = Buffer.concat([this.buf, chunk]);
+        while (true) {
+          const parsed = this.tryParse(this.buf, 0);
+          if (!parsed) break;
+          const [value, consumed] = parsed;
+          this.buf = this.buf.subarray(consumed);
+          const w = this.waiters.shift();
+          if (w) w(value); else break;
+        }
+      });
+    });
+  }
+  tryParse(buf, off) {
+    if (buf.length <= off) return null;
+    const type = String.fromCharCode(buf[off]);
+    const eol = buf.indexOf("\r\n", off);
+    if (eol === -1) return null;
+    const line = buf.subarray(off + 1, eol).toString();
+    if (type === "+") return [line, eol + 2 - off];
+    if (type === "-") return [new Error(line), eol + 2 - off];
+    if (type === ":") return [Number(line), eol + 2 - off];
+    if (type === "$") {
+      const len = Number(line);
+      if (len === -1) return [null, eol + 2 - off];
+      const start = eol + 2;
+      if (buf.length < start + len + 2) return null;
+      return [buf.subarray(start, start + len).toString(), start + len + 2 - off];
+    }
+    if (type === "*") {
+      const n = Number(line);
+      if (n === -1) return [null, eol + 2 - off];
+      const items = [];
+      let pos = eol + 2;
+      for (let i = 0; i < n; i++) {
+        const r = this.tryParse(buf, pos);
+        if (!r) return null;
+        items.push(r[0]);
+        pos += r[1];
+      }
+      return [items, pos - off];
+    }
+    throw new Error(`RESP type sconosciuto: ${type}`);
+  }
+  cmd(...parts) {
+    return new Promise((resolve) => {
+      this.waiters.push(resolve);
+      this.sock.write(respEncode(parts.map(String)));
+    });
+  }
+  async scanAll(match) {
+    const keys = [];
+    let cursor = "0";
+    do {
+      const reply = await this.cmd("SCAN", cursor, "MATCH", match, "COUNT", 500);
+      cursor = reply[0];
+      keys.push(...reply[1]);
+    } while (cursor !== "0");
+    return keys;
+  }
+}
+
+// --- C2 burst driver ---------------------------------------------------------
+const burstReport = { requests_sent: 0, responses_observed: 0, status_counts: {}, errors: 0 };
+async function burst() {
+  for (let w = 0; w < WAVES; w++) {
+    const jobs = [];
+    for (let i = 0; i < WAVE_SIZE; i++) {
+      burstReport.requests_sent++;
+      jobs.push(
+        fetch(`${GATEWAY}${LOGIN_PATH}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "harness-probe", password: "wrong-on-purpose" }),
+        }).then((r) => {
+          burstReport.responses_observed++;
+          burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+        }).catch(() => { burstReport.errors++; })
+      );
+    }
+    await Promise.all(jobs);
+    await new Promise((r) => setTimeout(r, 800));
+  }
+}
+
+// --- C1 sampler + C3 aggregatore ---------------------------------------------
+async function main() {
+  const startedAt = Date.now();
+  const redis = new RedisRaw();
+  await redis.connect(REDIS_HOST, 6379);
+
+  const keyState = new Map();
+  const keysSeen = new Set();
+  let consumptionEvents = 0;
+  let sampling = true;
+
+  const sampleTick = async () => {
+    const keys = await redis.scanAll("primebrick:security_rate_limit:*");
+    if (keys.length) {
+      const values = await redis.cmd("MGET", ...keys);
+      const now = Date.now() - startedAt;
+      keys.forEach((key, i) => {
+        const v = Number(values[i] ?? 0);
+        keysSeen.add(key);
+        const st = keyState.get(key);
+        if (!st) keyState.set(key, { last: v, deltas: [] });
+        else if (v > st.last) {
+          consumptionEvents += v - st.last;
+          st.deltas.push([now, v - st.last]);
+          st.last = v;
+        } else if (v < st.last) st.last = v;
+      });
+    }
+  };
+
+  const sampler = (async () => { while (sampling) { try { await sampleTick(); } catch {} await new Promise((r) => setTimeout(r, 400)); } })();
+  const driver = burst();
+  await new Promise((r) => setTimeout(r, DURATION_SEC * 1000));
+  sampling = false;
+  await Promise.allSettled([sampler, driver]);
+  await sampleTick();
+  redis.sock.end();
+
+  const parseKey = (key) => {
+    const p = key.split(":");
+    return { bucket_kind: p[2], traffic_class: p[3], route_pattern: p[4] };
+  };
+  const histograms = {};
+  const edges = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+  let windowObsTotal = 0;
+  for (const [key, st] of keyState) {
+    if (!st.deltas.length) continue;
+    const { traffic_class, bucket_kind } = parseKey(key);
+    const perBucket = new Map();
+    for (const [t, d] of st.deltas) {
+      const b = Math.floor(t / ANALYSIS_BUCKET_MS);
+      perBucket.set(b, (perBucket.get(b) ?? 0) + d);
+    }
+    const h = (histograms[traffic_class] ??= { buckets: edges.map((e) => ({ le: e, count: 0 })).concat([{ le: "inf", count: 0 }]), window_observations: 0, peak_observed: 0, bucket_kinds: new Set() });
+    h.bucket_kinds.add(bucket_kind);
+    for (const count of perBucket.values()) {
+      h.window_observations++;
+      windowObsTotal++;
+      h.peak_observed = Math.max(h.peak_observed, count);
+      const idx = edges.findIndex((e) => count <= e);
+      h.buckets[idx === -1 ? h.buckets.length - 1 : idx].count++;
+    }
+  }
+  for (const h of Object.values(histograms)) h.bucket_kinds = [...h.bucket_kinds];
+
+  const artifact = {
+    generated_at: new Date().toISOString(),
+    denominator: {
+      perimeter_covered: "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
+      perimeter_not_covered: "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
+      traffic_type: `guidato — burst auth-public forma H3: ${WAVES} ondate x ${WAVE_SIZE} richieste login a velocita' macchina, identita' singola (harness-probe)`,
+      measurement_window_sec: DURATION_SEC,
+      analysis_bucket_ms: ANALYSIS_BUCKET_MS,
+      windows_alignment: "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
+      stack: "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
+      generated_at: new Date().toISOString(),
+    },
+    burst_report: burstReport,
+    totals: {
+      consumption_events_observed: consumptionEvents,
+      keys_observed: keysSeen.size,
+      window_completions: windowObsTotal,
+      keys_with_consumption: [...keyState.values()].filter((s) => s.deltas.length).length,
+    },
+    histograms,
+  };
+  mkdirSync(dirname(OUT), { recursive: true });
+  writeFileSync(OUT, JSON.stringify(artifact, null, 2));
+  console.log(`artifact scritto: ${OUT} — consumption_events=${consumptionEvents} keys=${keysSeen.size}`);
+}
+main().catch((e) => { console.error("harness error:", e.message); process.exit(1); });
