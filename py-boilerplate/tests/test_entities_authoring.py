@@ -82,10 +82,13 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # join the inventory — the datetime/IANA pair atomicity
             # demonstration, declared after the ref column, before the
             # terminal marker.
+            # W-SEQDER.1 intentional evolution (disclosed): doc_number joins
+            # the inventory — the @SequenceField demonstration binding,
+            # declared after the iana pair, before the terminal marker.
             ["created_at", "created_by", "updated_at", "updated_by", "version",
              "deleted_at", "deleted_by", "uuid", "name", "note", "enabled", "secret_note",
              "secret_code", "deleted_at_reason", "external_ref", "pin_code", "customer_uuid",
-             "starts_at", "starts_at_tz", "anonymized_at"],
+             "starts_at", "starts_at_tz", "doc_number", "anonymized_at"],
         )
         by = {c.name: c for c in self._cols(decl)}
         # audit pins — stamped by the write path, never domain input
@@ -159,8 +162,12 @@ class TestDerivedDeclByteParity(unittest.TestCase):
             # by auto-derivation (the reference entity-decorators.ts:1509 pin:
             # settable while empty, frozen once set — the auto-null on restore
             # re-empties it, so the lifecycle stays coherent across transitions).
+            # W-SEQDER.1: doc_number joins the writable domain — the write
+            # path carries its directive (never a raw literal) to the
+            # transaction-time allocation.
             ["name", "note", "enabled", "secret_note", "secret_code", "deleted_at_reason",
-             "external_ref", "pin_code", "customer_uuid", "starts_at", "starts_at_tz"],
+             "external_ref", "pin_code", "customer_uuid", "starts_at", "starts_at_tz",
+             "doc_number"],
         )
 
     def test_config_entry_column_order_and_facts(self):
