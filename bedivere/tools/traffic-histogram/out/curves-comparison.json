@@ -1,0 +1,105 @@
+{
+  "generated_at": "2026-12-28T14:57:49.828Z",
+  "frame": "trade-off curve family — frame canonico security-rate-limit-baseline-thresholds.md: la soglia blocca il 10x bot, mai tocca il 3x utente; questa evidenza e' la materia prima, la decisione e' dell'utente",
+  "enforcement_window_normalization": "ogni curva e' normalizzata alla finestra enforcement 300s con scala lineare: eventi x (300/durata_corsa) — onesta perche' il consumo e' uniforme nel tempo dentro ogni shape",
+  "curves": {
+    "bot_sequential_reference": {
+      "key": "bot_sequential_reference",
+      "shape": "h3-sequential-loop",
+      "duration_sec": 270,
+      "requests_observed": 4409,
+      "consumption_events": 4409,
+      "normalized_per_300s_window": 4899,
+      "multiplier_x": null,
+      "actions_by_kind": null,
+      "round_trip_ms": {
+        "min": 28,
+        "median": 53,
+        "p90": 89,
+        "max": 321
+      },
+      "source": "out/artifact-calibration.json"
+    },
+    "smartbot": {
+      "key": "smartbot",
+      "shape": "smartbot-human-mimic",
+      "duration_sec": 270,
+      "requests_observed": 249,
+      "consumption_events": 248,
+      "normalized_per_300s_window": 276,
+      "multiplier_x": null,
+      "actions_by_kind": null,
+      "round_trip_ms": null,
+      "source": "out/curve-smartbot.json"
+    },
+    "user_x1": {
+      "key": "user_x1",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 80,
+      "consumption_events": 79,
+      "normalized_per_300s_window": 99,
+      "multiplier_x": 1,
+      "actions_by_kind": {
+        "navigate_first_page": 8,
+        "paginate": 16,
+        "sort_or_filter": 6,
+        "bulk_export_enumeration": 50
+      },
+      "round_trip_ms": null,
+      "source": "out/curve-user-x1.json"
+    },
+    "user_x2": {
+      "key": "user_x2",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 161,
+      "consumption_events": 160,
+      "normalized_per_300s_window": 200,
+      "multiplier_x": 2,
+      "actions_by_kind": {
+        "navigate_first_page": 16,
+        "paginate": 33,
+        "sort_or_filter": 12,
+        "bulk_export_enumeration": 100
+      },
+      "round_trip_ms": null,
+      "source": "out/curve-user-x2.json"
+    },
+    "user_x3": {
+      "key": "user_x3",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 236,
+      "consumption_events": 236,
+      "normalized_per_300s_window": 295,
+      "multiplier_x": 3,
+      "actions_by_kind": {
+        "navigate_first_page": 25,
+        "paginate": 43,
+        "sort_or_filter": 18,
+        "bulk_export_enumeration": 150
+      },
+      "round_trip_ms": null,
+      "source": "out/curve-user-x3.json"
+    },
+    "user_x4": {
+      "key": "user_x4",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 282,
+      "consumption_events": 281,
+      "normalized_per_300s_window": 351,
+      "multiplier_x": 4,
+      "actions_by_kind": {
+        "navigate_first_page": 31,
+        "paginate": 59,
+        "sort_or_filter": 17,
+        "bulk_export_enumeration": 175
+      },
+      "round_trip_ms": null,
+      "source": "out/curve-user-x4.json"
+    }
+  },
+  "reading_guide": "il trade-off vive dove la curva user accelerata incrocia la curva smartbot: se user_x3 normalizzato e' vicino a smartbot, la soglia non puo' distinguerli per volume — li' il rate limit cieco finisce e inizia il territorio della anomaly detection comportamentale"
+}

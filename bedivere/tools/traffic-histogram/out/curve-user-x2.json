@@ -1,0 +1,105 @@
+{
+  "generated_at": "2026-12-28T14:41:25.248Z",
+  "duration_sec": 240,
+  "denominator": {
+    "perimeter_covered": "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
+    "perimeter_not_covered": "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
+    "traffic_type": "guidato — user X2 umano realistico: navigate/paginate/sort con think-time divisi per X, bulk export burst macchina (enumerazione onesta fino a ultima pagina, 25 export di fila ~ volume tenant-10k) mai compresso, attore effimero random-suffixed (harness-cal-t0ezwv)",
+    "measurement_window_sec": 240,
+    "analysis_bucket_ms": 5000,
+    "windows_alignment": "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
+    "stack": "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
+    "generated_at": "2026-12-28T14:41:25.249Z"
+  },
+  "burst_report": {
+    "requests_sent": 161,
+    "responses_observed": 161,
+    "status_counts": {
+      "200": 161
+    },
+    "errors": 0,
+    "actor_login": true,
+    "shape": "user-realistic",
+    "concurrency": 1,
+    "think_time_model": "base X=1: azioni ogni 2-6s in attivita', pause lettura 5-12s, pausa lunga 20-30s post-export; think-time divisi per X (questa corsa X=2), burst macchina mai compressi",
+    "actions_by_kind": {
+      "navigate_first_page": 16,
+      "paginate": 33,
+      "sort_or_filter": 12,
+      "bulk_export_enumeration": 100
+    },
+    "scenario": {
+      "cycles_completed": 16,
+      "multiplier_x": 2,
+      "duration_sec": 240,
+      "bulk_burst": "100 richieste page_size=100 (cap wire misurato <=100) a velocita' macchina ogni 4 cicli — enumerazione 10k righe guidata dal browser",
+      "surface_scope": "list endpoint variants — meta/detail non coperti in questa versione"
+    },
+    "mode": "authed"
+  },
+  "cleanup": {
+    "actor_destroyed": true,
+    "actor_name": "harness-cal-t0ezwv"
+  },
+  "totals": {
+    "consumption_events_observed": 160,
+    "keys_observed": 9,
+    "window_completions": 38,
+    "keys_with_consumption": 1
+  },
+  "histograms": {
+    "authed": {
+      "buckets": [
+        {
+          "le": 1,
+          "count": 12
+        },
+        {
+          "le": 2,
+          "count": 16
+        },
+        {
+          "le": 5,
+          "count": 6
+        },
+        {
+          "le": 10,
+          "count": 0
+        },
+        {
+          "le": 20,
+          "count": 0
+        },
+        {
+          "le": 50,
+          "count": 4
+        },
+        {
+          "le": 100,
+          "count": 0
+        },
+        {
+          "le": 200,
+          "count": 0
+        },
+        {
+          "le": 500,
+          "count": 0
+        },
+        {
+          "le": 1000,
+          "count": 0
+        },
+        {
+          "le": "inf",
+          "count": 0
+        }
+      ],
+      "window_observations": 38,
+      "peak_observed": 25,
+      "bucket_kinds": [
+        "class"
+      ]
+    }
+  }
+}

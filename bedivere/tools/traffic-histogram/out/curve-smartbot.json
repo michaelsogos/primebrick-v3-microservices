@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-12-28T14:57:49.756Z",
+  "duration_sec": 270,
+  "denominator": {
+    "perimeter_covered": "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
+    "perimeter_not_covered": "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
+    "traffic_type": "guidato — smartbot human-mimic: ~1 azione/secondo jittered zero pause vere — il bot AI-era che si crede umano, attore effimero random-suffixed (harness-cal-ogs0l9)",
+    "measurement_window_sec": 270,
+    "analysis_bucket_ms": 5000,
+    "windows_alignment": "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
+    "stack": "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
+    "generated_at": "2026-12-28T14:57:49.756Z"
+  },
+  "burst_report": {
+    "requests_sent": 249,
+    "responses_observed": 249,
+    "status_counts": {
+      "200": 249
+    },
+    "errors": 0,
+    "actor_login": true,
+    "shape": "smartbot-human-mimic",
+    "concurrency": 1,
+    "scenario": {
+      "rate": "~1 azione/secondo jitter 20%, zero pause — il bot che si crede umano",
+      "duration_sec": 270
+    },
+    "mode": "authed"
+  },
+  "cleanup": {
+    "actor_destroyed": true,
+    "actor_name": "harness-cal-ogs0l9"
+  },
+  "totals": {
+    "consumption_events_observed": 248,
+    "keys_observed": 5,
+    "window_completions": 55,
+    "keys_with_consumption": 1
+  },
+  "histograms": {
+    "authed": {
+      "buckets": [
+        {
+          "le": 1,
+          "count": 1
+        },
+        {
+          "le": 2,
+          "count": 0
+        },
+        {
+          "le": 5,
+          "count": 52
+        },
+        {
+          "le": 10,
+          "count": 2
+        },
+        {
+          "le": 20,
+          "count": 0
+        },
+        {
+          "le": 50,
+          "count": 0
+        },
+        {
+          "le": 100,
+          "count": 0
+        },
+        {
+          "le": 200,
+          "count": 0
+        },
+        {
+          "le": 500,
+          "count": 0
+        },
+        {
+          "le": 1000,
+          "count": 0
+        },
+        {
+          "le": "inf",
+          "count": 0
+        }
+      ],
+      "window_observations": 55,
+      "peak_observed": 6,
+      "bucket_kinds": [
+        "class"
+      ]
+    }
+  }
+}

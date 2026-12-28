@@ -1,0 +1,158 @@
+{
+  "generated_at": "2026-12-28T14:46:56.945Z",
+  "duration_sec": 240,
+  "denominator": {
+    "perimeter_covered": "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
+    "perimeter_not_covered": "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
+    "traffic_type": "guidato — user X3 umano realistico: navigate/paginate/sort con think-time divisi per X, bulk export burst macchina (enumerazione onesta fino a ultima pagina, 25 export di fila ~ volume tenant-10k) mai compresso, attore effimero random-suffixed (harness-cal-em6c5a)",
+    "measurement_window_sec": 240,
+    "analysis_bucket_ms": 5000,
+    "windows_alignment": "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
+    "stack": "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
+    "generated_at": "2026-12-28T14:46:56.946Z"
+  },
+  "burst_report": {
+    "requests_sent": 236,
+    "responses_observed": 236,
+    "status_counts": {
+      "200": 236
+    },
+    "errors": 0,
+    "actor_login": true,
+    "shape": "user-realistic",
+    "concurrency": 1,
+    "think_time_model": "base X=1: azioni ogni 2-6s in attivita', pause lettura 5-12s, pausa lunga 20-30s post-export; think-time divisi per X (questa corsa X=3), burst macchina mai compressi",
+    "actions_by_kind": {
+      "navigate_first_page": 25,
+      "paginate": 43,
+      "sort_or_filter": 18,
+      "bulk_export_enumeration": 150
+    },
+    "scenario": {
+      "cycles_completed": 25,
+      "multiplier_x": 3,
+      "duration_sec": 240,
+      "bulk_burst": "100 richieste page_size=100 (cap wire misurato <=100) a velocita' macchina ogni 4 cicli — enumerazione 10k righe guidata dal browser",
+      "surface_scope": "list endpoint variants — meta/detail non coperti in questa versione"
+    },
+    "mode": "authed"
+  },
+  "cleanup": {
+    "actor_destroyed": true,
+    "actor_name": "harness-cal-em6c5a"
+  },
+  "totals": {
+    "consumption_events_observed": 236,
+    "keys_observed": 6,
+    "window_completions": 47,
+    "keys_with_consumption": 2
+  },
+  "histograms": {
+    "auth-public": {
+      "buckets": [
+        {
+          "le": 1,
+          "count": 1
+        },
+        {
+          "le": 2,
+          "count": 0
+        },
+        {
+          "le": 5,
+          "count": 0
+        },
+        {
+          "le": 10,
+          "count": 0
+        },
+        {
+          "le": 20,
+          "count": 0
+        },
+        {
+          "le": 50,
+          "count": 0
+        },
+        {
+          "le": 100,
+          "count": 0
+        },
+        {
+          "le": 200,
+          "count": 0
+        },
+        {
+          "le": 500,
+          "count": 0
+        },
+        {
+          "le": 1000,
+          "count": 0
+        },
+        {
+          "le": "inf",
+          "count": 0
+        }
+      ],
+      "window_observations": 1,
+      "peak_observed": 1,
+      "bucket_kinds": [
+        "ip"
+      ]
+    },
+    "authed": {
+      "buckets": [
+        {
+          "le": 1,
+          "count": 10
+        },
+        {
+          "le": 2,
+          "count": 16
+        },
+        {
+          "le": 5,
+          "count": 12
+        },
+        {
+          "le": 10,
+          "count": 1
+        },
+        {
+          "le": 20,
+          "count": 3
+        },
+        {
+          "le": 50,
+          "count": 4
+        },
+        {
+          "le": 100,
+          "count": 0
+        },
+        {
+          "le": 200,
+          "count": 0
+        },
+        {
+          "le": 500,
+          "count": 0
+        },
+        {
+          "le": 1000,
+          "count": 0
+        },
+        {
+          "le": "inf",
+          "count": 0
+        }
+      ],
+      "window_observations": 46,
+      "peak_observed": 25,
+      "bucket_kinds": [
+        "class"
+      ]
+    }
+  }
+}
