@@ -17,7 +17,7 @@ const MODE = args.mode ?? "auth-public";
 const REDIS_HOST = process.env.HARNESS_REDIS_HOST ?? "primebrick-redis";
 const GATEWAY = process.env.HARNESS_GATEWAY ?? "http://host.docker.internal:3001";
 const LOGIN_PATH = "/api/v1/auth/login";
-const LIST_PATH = "/svc/crm/api/v1/entities/customer";
+const LIST_PATH = "/svc/crm/api/v1/entities/customer/list";
 const ANALYSIS_BUCKET_MS = 5000;
 
 // --- RESP client minimale (SCAN/MGET) ---------------------------------------
@@ -109,8 +109,8 @@ async function mintAndLogin() {
   const actor = await mintEphemeralAdminActor(`harness-cal-${suffix}`);
   actorName = actor.username;
   actorPassword = actor.password;
-  const session = await loginActor({ username: actor.username, password: actor.password });
-  actorCookie = session.cookie;
+  const token = await loginActor({ username: actor.username, password: actor.password });
+  actorCookie = `access_token=${token}`;
   burstReport.actor_login = true;
 }
 
