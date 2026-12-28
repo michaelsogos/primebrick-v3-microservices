@@ -300,6 +300,10 @@ const fileScanStateBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = 
 // The icon-only security badge — stroke-readable shades (500-family), never
 // the pill-suited 300s: in the icon-only form the token colors the ICON.
 const fileSecurityBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
+  // solid-state-glyph anatomy (user verbatim 2026-12-28: "stroke bianco e
+  // fill in quello che è") — the shield reads as a filled badge, never an
+  // all-colored stroke
+  icon_filled: true,
   values: {
     clean: { color: "emerald-500", icon: "shield-check" },
     pending: { color: "amber-500", icon: "shield-ellipsis" },
