@@ -70,11 +70,24 @@ async fn http_get(
     let mut stream = tokio::net::TcpStream::connect((host, port))
         .await
         .map_err(|e| format!("connect {host}:{port}: {e}"))?;
-    let mut req = format!("GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n");
+    // the method parameter is the request line — never a hardcoded GET — and
+    // the body is actually transmitted: signing covers method+body, so a
+    // transport that drops either guarantees AUTH_SIGNATURE_INVALID on every
+    // write probe (measured RS-W45: GETs passed, every POST 401).
+    let mut req = format!("{method} {path} HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n");
     for (k, v) in headers {
         req.push_str(&format!("{k}: {v}\r\n"));
     }
+    if let Some(body) = body {
+        req.push_str(&format!(
+            "content-type: application/json\r\ncontent-length: {}\r\n",
+            body.len()
+        ));
+    }
     req.push_str("\r\n");
+    if let Some(body) = body {
+        req.push_str(body);
+    }
     stream
         .write_all(req.as_bytes())
         .await

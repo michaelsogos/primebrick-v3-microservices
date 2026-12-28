@@ -39,8 +39,8 @@
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 
-const DEV = "boilerplate-rs";
-const BRICK = "http://boilerplate-rs:3021";
+const DEV = "rs-boilerplate-rs";
+const BRICK = "http://rs-boilerplate-rs:3020";
 const RUNTAG = `specrun-${Date.now().toString(36)}`;
 
 const shq = (bin, args) => execFileSync(bin, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -58,11 +58,15 @@ function psql(sql) {
  */
 function probe(path, init = {}) {
   const url = `${BRICK}${path}`;
+  // admin-shaped actor per the auth_gateway contract (auth_gateway.rs:93-160):
+  // RBAC evaluates the user object's is_admin boolean — never a roles claim —
+  // and booleans ride the wire as the exact strings "true"/"false".
   const headers = {
     "x-user-id": "00000000-0000-0000-0000-000000000001",
     "x-user-email": "spec-actor@primebrick.local",
     "x-user-name": "spec actor",
     "x-user-roles": JSON.stringify(["admin"]),
+    "x-user-is-admin": "true",
     ...(init.headers ?? {}),
   };
   const cliArgs = ["exec", DEV, "target/debug/fabric-http", url, "", JSON.stringify(headers)];
@@ -105,19 +109,25 @@ async function main() {
   });
 
   // ── 2. migration ledger records the patch ─────────────────────────────
+  // the ledger truth (measured live 2026-12-28): table primebrick_database_patches,
+  // column patch_name — migration_ledger/description never existed in this schema.
   await check("2. migration-ledger-clean: the test_items patch is applied in the ledger", async () => {
-    const out = psql("select count(*) from boilerplate.migration_ledger where description ilike '%test_item%' or patch_name ilike '%test_item%'").catch?.(() => "0") ?? psql("select count(*) from boilerplate.migration_ledger");
+    const out = psql("select count(*) from boilerplate.primebrick_database_patches where patch_name ilike '%test_item%'");
     assert.ok(Number(out) > 0, "no test_items patch recorded in the migration ledger");
   });
 
   // ── 3. openapi carries the entity paths ───────────────────────────────
+  // canonical contract (entity-crud-pipeline.mdx:17 + entity_router.rs:1281-1692):
+  // bare collection carries create (POST), /list is GET, /{uuid} carries
+  // read/update/delete — /create /update /delete suffixed paths never existed.
   await check("3. openapi-carries-entity: /entities/test_item paths documented in the served spec", async () => {
     const res = probe("/api/v1/openapi.json");
     assert.equal(res.status, 200, `openapi status ${res.status}`);
     const paths = Object.keys(res.body?.paths ?? {});
-    for (const required of ["/api/v1/entities/test_item/list", "/api/v1/entities/test_item/create"]) {
-      assert.ok(paths.some((p) => p.includes("test_item") && p.includes(required.split("/").pop())), `openapi missing ${required} — has ${paths.filter((p) => p.includes("test_item")).join(",") || "no test_item paths"}`);
+    for (const required of ["/api/v1/entities/test_item/list", "/api/v1/entities/test_item/{uuid}"]) {
+      assert.ok(paths.includes(required), `openapi missing ${required} — has ${paths.filter((p) => p.includes("test_item")).join(",") || "no test_item paths"}`);
     }
+    assert.ok(paths.some((p) => p.replace(/\/$/, "").endsWith("entities/test_item")), "openapi missing the bare collection path (create)");
   });
 
   // ── 4. meta served merged ─────────────────────────────────────────────
@@ -135,33 +145,41 @@ async function main() {
   });
 
   // ── 5. CRUD roundtrip on the public surface ───────────────────────────
+  // canonical contract: create POST bare (201), list GET, read GET /:uuid,
+  // update PUT /:uuid, delete DELETE /:uuid?version=N (query-guarded).
   let createdUuid = "";
   await check("5. crud-roundtrip: create → list → read → update → soft-delete → gone", async () => {
     const name = `${RUNTAG}-item`;
-    const create = probe("/api/v1/entities/test_item/create", {
+    const create = probe("/api/v1/entities/test_item", {
       method: "POST",
       body: { entity: { name, note: "spec row", enabled: true } },
     });
-    assert.equal(create.status, 200, `create status ${create.status} — ${JSON.stringify(create.body).slice(0, 150)}`);
+    assert.equal(create.status, 201, `create status ${create.status} — ${JSON.stringify(create.body).slice(0, 150)}`);
     createdUuid = create.body?.entity?.uuid ?? create.body?.uuid ?? "";
     assert.ok(createdUuid, `create returned no uuid — ${JSON.stringify(create.body).slice(0, 120)}`);
 
-    const list = probe("/api/v1/entities/test_item/list", { method: "POST", body: { filters: [], pagination: { page: 1, page_size: 50 } } });
-    assert.equal(list.status, 200, `list status ${list.status}`);
+    const list = probe("/api/v1/entities/test_item/list");
+    assert.equal(list.status, 200, `list status ${list.status} — ${JSON.stringify(list.body).slice(0, 150)}`);
     const rows = list.body?.rows ?? list.body?.items ?? [];
     assert.ok(rows.some((r) => r.uuid === createdUuid), "created row absent from list");
 
     const read = probe(`/api/v1/entities/test_item/${createdUuid}`);
     assert.equal(read.status, 200, `read status ${read.status}`);
     assert.equal(read.body?.entity?.name ?? read.body?.name, name, "read name mismatch");
+    const liveVersion = read.body?.entity?.version ?? read.body?.version;
 
-    const update = probe(`/api/v1/entities/test_item/${createdUuid}/update`, {
-      method: "POST",
-      body: { entity: { uuid: createdUuid, name, note: "spec row updated", enabled: false, version: 1 } },
+    const update = probe(`/api/v1/entities/test_item/${createdUuid}`, {
+      method: "PUT",
+      body: { entity: { uuid: createdUuid, name, note: "spec row updated", enabled: false, version: liveVersion } },
     });
     assert.ok([200, 201].includes(update.status), `update status ${update.status} — ${JSON.stringify(update.body).slice(0, 150)}`);
 
-    const del = probe(`/api/v1/entities/test_item/${createdUuid}/delete`, { method: "POST", body: { entity: { uuid: createdUuid } } });
+    // delete is version-guarded on the CURRENT row version — re-read after
+    // the update bumped it, never assume the increment.
+    const current = probe(`/api/v1/entities/test_item/${createdUuid}`);
+    const version = current.body?.entity?.version ?? current.body?.version;
+    assert.ok(version != null, `no version readable for the delete guard — ${JSON.stringify(current.body).slice(0, 120)}`);
+    const del = probe(`/api/v1/entities/test_item/${createdUuid}?version=${version}`, { method: "DELETE" });
     assert.ok([200, 201, 204].includes(del.status), `delete status ${del.status} — ${JSON.stringify(del.body).slice(0, 150)}`);
 
     const gone = probe(`/api/v1/entities/test_item/${createdUuid}`);
