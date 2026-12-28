@@ -151,7 +151,7 @@ async function destroyActor() {
 /** USER — l'umano realistico (frame canonico piano). Scenario: navigazione lista,
  *  paginazione, sort/filter con think-time umani divisi per X; ogni 4 cicli un
  *  bulk export — enumerazione a velocita' MACCHINA perche' e' il browser a guidarla
- *  (useBulkActions page_size 200, 10k righe = 50 richieste), mai compressa da X,
+ *  (cap wire misurato max 100 — useBulkActions chiede 200 e oggi fallirebbe: anomalia ledgered), mai compressa da X,
  *  seguita dalla pausa lunga dell'attesa. Superficie misurata: list endpoint
  *  variants — mix meta/detail NON coperto in questa versione, dichiarato onesto. */
 async function burstUser() {
@@ -164,12 +164,15 @@ async function burstUser() {
   const deadline = Date.now() + DURATION_SEC * 1000;
   const fire = async (label, query) => {
     burstReport.requests_sent++;
+    let rows = null;
     try {
       const r = await fetch(`${GATEWAY}${LIST_PATH}?${query}`, { headers: { cookie: actorCookie } });
       burstReport.responses_observed++;
       burstReport.status_counts[r.status] = (burstReport.status_counts[r.status] ?? 0) + 1;
+      if (r.status === 200) rows = (await r.json())?.items?.length ?? 0;
     } catch (e) { burstReport.errors++; (burstReport.error_samples ??= []).length < 5 && burstReport.error_samples.push(String(e?.cause?.message ?? e?.message ?? e).slice(0, 120)); }
     burstReport.actions_by_kind[label] = (burstReport.actions_by_kind[label] ?? 0) + 1;
+    return rows;
   };
   let cycles = 0;
   while (Date.now() < deadline) {
@@ -186,9 +189,15 @@ async function burstUser() {
       await sleep(rnd(3000, 7000) / X);
     }
     if (cycles % 4 === 0 && Date.now() < deadline) {
-      // bulk export: il BROWSER enumera a velocita' macchina — X non comprime mai
-      for (let i = 0; i < 100 && Date.now() < deadline; i++) {
-        await fire("bulk_export_enumeration", `page_size=100&page=${(i % 5) + 1}`);
+      // bulk export: il BROWSER enumera a velocita' macchina e SI FERMA all'ultima
+      // pagina (items < page_size) — mai oltre, pena 400 Page-out-of-range misurato.
+      // dev DB ~398 righe = 4 pagine/export; 25 export di fila approssimano il volume
+      // di UN export tenant-10k-righe (100 pagine) — approssimazione dichiarata.
+      for (let e = 0; e < 25 && Date.now() < deadline; e++) {
+        for (let pg = 1; pg <= 10 && Date.now() < deadline; pg++) {
+          const rows = await fire("bulk_export_enumeration", `page_size=100&page=${pg}`);
+          if (rows === null || rows < 100) break;
+        }
       }
       await sleep(rnd(20000, 30000) / X);
     } else if (Date.now() < deadline) {
@@ -369,7 +378,7 @@ async function main() {
         : SHAPE === "h3"
           ? `guidato — h3 BOT PURO sequential: loop paginato await-per-request a velocita' macchina, enumerazioni back-to-back per tutta la finestra, attore effimero random-suffixed (${actorName ?? "?"})`
           : SHAPE === "user"
-            ? `guidato — user X${X} umano realistico: navigate/paginate/sort con think-time divisi per X, bulk export burst macchina 50x page_size 200 mai compresso, attore effimero random-suffixed (${actorName ?? "?"})`
+            ? `guidato — user X${X} umano realistico: navigate/paginate/sort con think-time divisi per X, bulk export burst macchina (enumerazione onesta fino a ultima pagina, 25 export di fila ~ volume tenant-10k) mai compresso, attore effimero random-suffixed (${actorName ?? "?"})`
             : SHAPE === "smartbot"
               ? `guidato — smartbot human-mimic: ~1 azione/secondo jittered zero pause vere — il bot AI-era che si crede umano, attore effimero random-suffixed (${actorName ?? "?"})`
               : `guidato — BOT PURO waves: ${WAVES} ondate x ${WAVE_SIZE} letture list paginate parallele, attore effimero random-suffixed (${actorName ?? "?"})`,

@@ -43,11 +43,19 @@ async function check(name, fn) {
 function runHarness(shape, x, out, durationSec) {
   const args = ['harness.mjs', '--mode', 'authed', '--shape', shape, '--duration-sec', String(durationSec), '--out', out];
   if (x) args.push('--x', String(x));
-  execFileSync('bun', args, {
-    encoding: 'utf8', timeout: 420000, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env },
-  });
-  return JSON.parse(fs.readFileSync(out, 'utf8'));
+  // retry x2: spawnSync su Windows flaka con ETIMEDOUT sotto carico (misurato
+  // 2026-12-28, corsa X4 mai partita) — il retry e' sulla SPAWN, mai sulla misura.
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      execFileSync('bun', args, {
+        encoding: 'utf8', timeout: 420000, stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env },
+      });
+      return JSON.parse(fs.readFileSync(out, 'utf8'));
+    } catch (e) { lastErr = e; if (!String(e?.code ?? '').includes('ETIMEDOUT')) throw e; }
+  }
+  throw lastErr;
 }
 
 // --- le corse della famiglia: user X1..X4 + smartbot -------------------------
