@@ -1,0 +1,9 @@
+{
+  "pages": [
+    "generated/compliance_artifacts",
+    "generated/conformity",
+    "generated/security_anomalies",
+    "generated/security_anomalies-create",
+    "generated/sequences"
+  ]
+}
