@@ -43,7 +43,7 @@ export const complianceActionRoutes = [
       tags: ["compliance"],
     },
     body: (raw: unknown) => downloadBody(raw),
-    handler: async (ctx: { body: { uuid: string }; res: { writeHead: (s: number, h: Record<string, string | number>) => void; end: (b?: Buffer | string) => void } }) => {
+    handler: async (ctx) => {
       const service = new ComplianceArtifactsService();
       const artifact = await service.get(ctx.body.uuid).catch(() => null);
       if (!artifact) {
@@ -140,7 +140,7 @@ export const complianceActionRoutes = [
       }
       return parsed.data;
     },
-    handler: async (ctx: { body: { scan: Record<string, unknown> }; user?: { id?: string }; res: { writeHead: (s: number, h: Record<string, string | number>) => void; end: (b?: Buffer | string) => void } }) => {
+    handler: async (ctx) => {
       // Transport cap — same doctrine as the custody deposit (bytes ride NATS
       // for this class, with a loud cap): the scan is the payload of the
       // generation request, base64-free (already JSON) so the raw serialized
