@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-27T23:56:23.659Z",
+  "key_id": "dev-micha",
+  "issued_at": "2026-12-28T09:03:13.222Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -67,7 +67,8 @@
     "20270126090000_r72_multipart_browser_upload": "bb32ed56b6827ed864beaa144bfa96c83c0b6e3560bdcc100126280d89925925",
     "20270126093000_r72_visibility_value_translations": "bd95e5f0617f85a65d0fb805eb6e25af4d262495aff713c1415fd889760a9e00",
     "20270126100000_r72_security_sheet_completion": "3ecf79937bb07987e818498c50287131e0a3bba4c0543327739a5838d567b981",
-    "20270127100000_r73_key_label_chiave": "edab2d0a77b29bf69d7410d19ff2f6c9e33849e39ba6d5b68f0a3f41a1f33df6"
+    "20270127100000_r73_key_label_chiave": "edab2d0a77b29bf69d7410d19ff2f6c9e33849e39ba6d5b68f0a3f41a1f33df6",
+    "20270128120000_e3a_rename_files_personal_spazio_personale": "fd8f69fe1c530fd7f43135845328b3a862e071dacc9639fb85850d73b81b5a46"
   },
-  "signature": "BzCbkg2CbkA6pHdzV9YwQK6MJVsWz5B9RWpHOtZenTg+gt48vc44eINvsDKYnELOPnQ+5CRKJoiK7h8kB1qwBw=="
+  "signature": "4elQDuY/julTgYCvEmPPRhP3R8jQ7Yv2NFYrbmR3r5Xf04bzTT6ezr9Z983BkbynuGhxYVmCTsv4Nqym8ZuHDw=="
 }

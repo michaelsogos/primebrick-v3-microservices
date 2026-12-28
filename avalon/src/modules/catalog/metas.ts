@@ -324,11 +324,14 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // the shield icon whose stroke color carries the state (green tick =
     // verified safe …). Custom renderer type resolved by the explorer cell
     // adapter — the machine never knows what a shield is.
-    { key: "security", label_key: F_file("security"), type: "security_icon", order: 5, kind: "virtual", sortable: false },
+    // E3a (user verbatim 2026-12-28): sticky at order 0 — the table opens
+    // shield-first at the extreme left, inside the sticky identity chain
+    // uuid(-1) → security(0) → name(1).
+    { key: "security", label_key: F_file("security"), type: "security_icon", order: 0, kind: "virtual", sortable: false, sticky: true },
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
-    { key: "name", label_key: F_file("name"), type: "text", order: 10, kind: "virtual", sticky: true, hideable: false },
+    { key: "name", label_key: F_file("name"), type: "text", order: 1, kind: "virtual", sticky: true, hideable: false },
     { key: "key", label_key: F_file("key"), type: "text", order: 15, default_visible: false },
     { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "virtual" },
     { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "virtual" },
