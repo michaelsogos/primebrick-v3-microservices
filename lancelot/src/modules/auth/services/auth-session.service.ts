@@ -43,6 +43,8 @@ import {
   getAuthEventsService,
   type AuthRequestContext,
 } from "./auth-events.service.js";
+import { getOryConfig, type OryConfig } from "./ory/ory-config.js";
+import { oryPasswordLoginChain } from "./ory/ory-login.orchestrator.js";
 
 // --- Result types ---------------------------------------------------------
 
@@ -58,6 +60,27 @@ export interface LoginResult {
   orgName: string;
   /** Decoded JWT claims (used by the controller to build the user response). */
   claims: Record<string, unknown>;
+  /**
+   * Engine that minted the tokens — 'casdoor' when absent (legacy default).
+   * The controller uses it to pick the cookie names (pb_at/pb_rt on ory,
+   * D1-ratified rename) and the response source.
+   */
+  engine?: "casdoor" | "ory";
+  /**
+   * Ory-engine only: the response user object built from the LOCAL
+   * user_profile (the platform master record) — never from token claims.
+   * When present the controller serializes it verbatim instead of
+   * buildUserFromClaims.
+   */
+  user_override?: {
+    username: string;
+    idp_code: string;
+    display_name: string;
+    email: string;
+    organization: string;
+    expires_at: number;
+    roles: Array<{ name: string; display_name: string; owner: string }>;
+  };
 }
 
 /**
@@ -93,6 +116,15 @@ export class AuthSessionService {
   // --- Login ---------------------------------------------------------------
 
   async login(input: LoginBody, request_ctx?: AuthRequestContext): Promise<LoginOutcome> {
+    // Engine selection (config_entries `auth_engine` — additive key, unknown
+    // to pre-migration code: coexistence by construction). The ory chain is
+    // the measured 7-leg server-side dance; the casdoor path below is
+    // byte-untouched for the whole migration window.
+    const oryCfg = await getOryConfig();
+    if (oryCfg) {
+      return this.loginOry(input, oryCfg, request_ctx);
+    }
+
     const cfg = await getAuthConfig();
     const tokenUrl = `${cfg.idp_endpoint}/api/login/oauth/access_token`;
     const formData = new URLSearchParams();
@@ -265,6 +297,143 @@ export class AuthSessionService {
       },
       orgName: cfg.idp_organization!,
       claims,
+    };
+  }
+
+  // --- Ory-engine login (E2.1) ----------------------------------------------
+
+  /**
+   * The ory-chain login: server-side orchestrated hydra dance with kratos
+   * credential verification (the measured 7-leg chain). The response user is
+   * built from the LOCAL user_profile — the platform master record — never
+   * from token claims; roles ride the profile's `roles` column, the linkage
+   * home the migration populates.
+   *
+   * Security planes preserved byte-identically: uniform anti-enumeration
+   * failure (the wire never distinguishes unknown-user from wrong-password),
+   * the audit events (login / login_failed) with the raw reason in
+   * failure_reason, and the roles-presence gate.
+   */
+  private async loginOry(
+    input: LoginBody,
+    oryCfg: OryConfig,
+    request_ctx?: AuthRequestContext,
+  ): Promise<LoginOutcome> {
+    const cfg = await getAuthConfig();
+    const org = cfg.idp_organization!;
+    // Keying table ratified 2026-12-09: trim; lowercase ONLY when email-shaped.
+    const keyed = input.username.trim();
+    const loginKey = keyed.includes("@") ? keyed.toLowerCase() : keyed;
+    const loginId = `${org}:${loginKey}`;
+
+    const outcome = await oryPasswordLoginChain(loginId, input.password, oryCfg);
+
+    if (!outcome.ok) {
+      if (outcome.reason === "stepup_mandated") {
+        // E2.1 boundary — explicit, never a silent failure: the step-up
+        // choreography lands in E2.2. Unreachable in practice until migrated
+        // identities carry second factors.
+        throw new ApiError(
+          "/errors/mfa-stepup-unavailable",
+          "MFA step-up not yet implemented",
+          501,
+          "This account requires a second factor. The step-up flow is not yet available on this engine.",
+          { instance: "/api/v1/auth/login", internal_code: "MFA_STEPUP_NOT_IMPLEMENTED", severity: "HIGH" },
+        );
+      }
+      const failureDetail = outcome.reason === "chain_error" ? (outcome.detail ?? "chain error") : "bad credentials";
+      await getAuthEventsService().insertEvent({
+        event_type: "login_failed",
+        success: false,
+        attempted_username: input.username,
+        failure_reason: `ory:${failureDetail}`.slice(0, 500),
+        request_ctx,
+      });
+      throw new ApiError(
+        "/errors/authentication-failed",
+        "Authentication failed",
+        401,
+        "Invalid credentials",
+        { instance: "/api/v1/auth/login", internal_code: "AUTH_FAILED", severity: "HIGH" },
+      );
+    }
+
+    // Success — resolve the internal uuid keyed by the kratos identity id
+    // (the hydra token subject IS the identity truth, never a surrogate).
+    const identityId = outcome.identity_id;
+    let userUuid: string | undefined;
+    try {
+      const { getUserService } = await import("./user.service.js");
+      userUuid = await getUserService().resolveInternalUuid({
+        idp_code: identityId,
+        email: null,
+        display_name: null,
+        idp_org: org,
+        idp_username: loginKey,
+      });
+    } catch {
+      // resolution failure degrades to a null-uuid audit event, exactly like
+      // the casdoor path — the middleware JIT is the resolver of record.
+    }
+
+    // The response is built from the LOCAL user_profile — platform master record.
+    const profile = userUuid ? await this.users.getByUuid(userUuid) : null;
+    if (!profile) {
+      throw new ApiError(
+        "/errors/authentication-failed",
+        "Authentication failed",
+        401,
+        "Invalid credentials",
+        { instance: "/api/v1/auth/login", internal_code: "AUTH_FAILED", severity: "HIGH" },
+      );
+    }
+
+    // Roles ride the profile row — object shape {name, display_name, owner}
+    // written by the migration (the column awaited exactly this use). The
+    // entity declares string[] as a legacy guess; the jsonb truth is objects —
+    // the cast is the boundary of that honest shape (ledgered).
+    const profileRoles = (profile.roles ?? []) as unknown as Array<{ name: string; display_name: string; owner: string }>;
+    const roles = profileRoles.map((role) => ({
+      name: role.name,
+      display_name: role.display_name,
+      owner: role.owner,
+    }));
+    if (!roles || roles.length === 0) {
+      throw new ApiError(
+        "/errors/forbidden",
+        "User doesn't have permission",
+        403,
+        "User doesn't have permission",
+        { internal_code: "user_no_permission", severity: "HIGH" },
+      );
+    }
+
+    await getAuthEventsService().insertEvent({
+      event_type: "login",
+      success: true,
+      user_profile_uuid: userUuid,
+      attempted_username: input.username,
+      request_ctx,
+    });
+
+    // expires_at from the minted token's own exp — session metadata for the FE.
+    const claims = this.decodeJwtPayload(outcome.tokens.access_token);
+    const expiresAt = typeof claims.exp === "number" ? claims.exp * 1000 : Number(claims.exp) * 1000;
+
+    return {
+      tokens: outcome.tokens,
+      orgName: org,
+      claims,
+      engine: "ory",
+      user_override: {
+        username: profile.idp_username ?? loginKey,
+        idp_code: identityId,
+        display_name: profile.display_name ?? (profile.idp_username ?? loginKey),
+        email: profile.email ?? "",
+        organization: profile.idp_org ?? org,
+        expires_at: expiresAt,
+        roles,
+      },
     };
   }
 

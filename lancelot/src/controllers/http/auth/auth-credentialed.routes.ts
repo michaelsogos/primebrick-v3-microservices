@@ -36,7 +36,7 @@ import { buildUserFromClaims } from "../../../modules/auth/services/auth-session
 import { WebauthnService } from "../../../modules/auth/services/webauthn.service.js";
 import { MfaService } from "../../../modules/auth/services/mfa.service.js";
 import { sendJson } from "../../../http/sdk-route-adapter.js";
-import { appendSetCookie, authCookies, serializeClearCookie } from "../../../http/cookie-serialize.js";
+import { appendSetCookie, authCookies, serializeClearCookie, ORY_COOKIE_NAMES } from "../../../http/cookie-serialize.js";
 
 const SECURE = process.env.NODE_ENV === "production";
 
@@ -190,8 +190,15 @@ export const authCredentialedRoutes: RpcRoute[] = [
         });
         return;
       }
-      appendSetCookie(res, authCookies(outcome.tokens, SECURE));
-      sendJson(res, { success: true, user: buildUserFromClaims(outcome.claims) });
+      // Engine-aware serialization (E2.1): the ory chain mints the D1-ratified
+      // pb_at/pb_rt pair and its response user comes from the local
+      // user_profile; the casdoor path is byte-unchanged.
+      const cookieNames = outcome.engine === "ory" ? ORY_COOKIE_NAMES : undefined;
+      appendSetCookie(res, authCookies(outcome.tokens, SECURE, cookieNames));
+      sendJson(res, {
+        success: true,
+        user: outcome.user_override ?? buildUserFromClaims(outcome.claims),
+      });
     },
   },
   {
@@ -222,9 +229,14 @@ export const authCredentialedRoutes: RpcRoute[] = [
     body: (raw) => raw,
     traffic: { ...IP_ONLY },
     handler: async ({ res }) => {
+      // Both cookie pairs are cleared — the browser may carry either engine's
+      // pair across the migration window, and clearing a cookie that was never
+      // set is a no-op by construction.
       appendSetCookie(res, [
         serializeClearCookie("access_token", "/"),
         serializeClearCookie("refresh_token", "/api/v1/auth/refresh"),
+        serializeClearCookie(ORY_COOKIE_NAMES.at, "/"),
+        serializeClearCookie(ORY_COOKIE_NAMES.rt, "/api/v1/auth/refresh"),
       ]);
       sendJson(res, { success: true });
     },

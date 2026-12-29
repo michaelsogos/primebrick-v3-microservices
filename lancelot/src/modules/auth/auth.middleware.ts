@@ -21,6 +21,8 @@ import {
   verifyAuth,
   getAuthConfig,
   runWithSession,
+  buildAuthUser,
+  expandPermissions,
   type Session,
   type AuthUser,
   type AuthPorts,
@@ -29,6 +31,8 @@ import {
 } from "@primebrick/sdk";
 import { HttpHeaderProvider } from "@primebrick/sdk";
 import { DomainUserResolverPort, DomainRoleMappingPort } from "./sdk-auth-ports.js";
+import { getOryConfig } from "./services/ory/ory-config.js";
+import { oryIntrospect } from "./services/ory/ory-login.orchestrator.js";
 
 // Cached port instances — created once at startup
 let userResolverPort: DomainUserResolverPort | null = null;
@@ -75,6 +79,78 @@ export function getAuthPorts(): AuthPorts | null {
 }
 
 /**
+ * Ory-engine token validation — the dev-topology path (E2.1, ledgered
+ * 2026-12-29 in iam-ory-replaces-casdoor.md). Uses LIVE INTROSPECTION — the
+ * same primitive the edge contract ratifies for the browser plane
+ * (R-IAM-10: user revocation must bite instantly) — because the frontier
+ * that will own this validation (E3) is not yet in the dev browser path.
+ * The end-state is attestation-only validation at lancelot; this path is
+ * marked dev-topology and retires when the frontier lands.
+ *
+ * The downstream composition mirrors the SDK's verifyStandalone exactly:
+ * resolve the idp subject to the internal uuid, expand roles to permissions,
+ * build the same AuthUser shape — the pipeline downstream stays engine-ignorant.
+ * Identity facts (roles, names) come from the LOCAL user_profile — the
+ * platform master record — never from token claims.
+ */
+async function verifyOryIntrospection(
+  req: Request,
+  oryCfg: NonNullable<Awaited<ReturnType<typeof getOryConfig>>>,
+  ports: AuthPorts,
+): Promise<AuthUser> {
+  let token = "";
+  const authHeader = req.headers["authorization"];
+  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+    token = authHeader.slice(7).trim();
+  }
+  if (!token && req.cookies?.pb_at) {
+    token = req.cookies.pb_at;
+  }
+  if (!token) {
+    throw new UnauthorizedError("Authentication required - please provide a valid token via Bearer header or cookie", {
+      internal_code: "AUTH_TOKEN_MISSING",
+    });
+  }
+
+  const intro = await oryIntrospect(token, oryCfg);
+  if (!intro?.active || !intro.sub) {
+    throw new UnauthorizedError("Invalid or expired access token", { internal_code: "AUTH_TOKEN_INVALID" });
+  }
+
+  const internalUuid = await ports.resolveInternalUuid({
+    idp_code: intro.sub,
+    email: null,
+    display_name: null,
+    idp_org: undefined,
+    idp_username: undefined,
+  });
+
+  // Identity facts from the local master record — roles included. The profile
+  // row is entity-cached (5min), so the hot path cost is bounded.
+  const { getUserService } = await import("./services/user.service.js");
+  const profile = await getUserService().getByUuid(internalUuid);
+  const profileRoles = ((profile?.roles ?? []) as unknown as Array<{ name: string }>).map((r) => r.name);
+
+  const { patterns, isAdmin } = await expandPermissions(profileRoles, ports.getRoleMapping);
+  const user = buildAuthUser(
+    internalUuid,
+    {
+      idp_code: intro.sub,
+      email: profile?.email ?? null,
+      name: profile?.display_name ?? null,
+      roles: profileRoles,
+      idp_org: profile?.idp_org ?? null,
+      idp_username: profile?.idp_username ?? null,
+    },
+    new Set(patterns),
+    isAdmin,
+  );
+  user.locale = (await ports.resolveUserLocale?.(internalUuid)) ?? undefined;
+  user.raw_access_token = token;
+  return user;
+}
+
+/**
  * Build the route-attachable middleware. We use a factory so the caller can
  * compose `authMiddleware()` once at boot and reuse it across mounts.
  */
@@ -110,13 +186,20 @@ export function authMiddleware(): RequestHandler {
       }
 
       let user: AuthUser;
-      try {
-        user = await verifyAuth(new HttpHeaderProvider(req), cfg, ports);
-      } catch (err) {
-        if (err instanceof AuthError) {
-          throw new UnauthorizedError(err.message, { internal_code: err.internal_code });
+      // Engine selection: the ory chain validates by live introspection
+      // (dev-topology path); the casdoor path is byte-unchanged OIDC discovery.
+      const oryCfg = await getOryConfig();
+      if (oryCfg) {
+        user = await verifyOryIntrospection(req, oryCfg, ports);
+      } else {
+        try {
+          user = await verifyAuth(new HttpHeaderProvider(req), cfg, ports);
+        } catch (err) {
+          if (err instanceof AuthError) {
+            throw new UnauthorizedError(err.message, { internal_code: err.internal_code });
+          }
+          throw err;
         }
-        throw err;
       }
 
       req.user = user;

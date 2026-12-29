@@ -45,6 +45,7 @@ import { randomUUID, randomBytes } from "node:crypto";
 // target the host-published ports; in-network executions override.
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
+const HYDRA_PUBLIC = process.env.SPEC_HYDRA_PUBLIC ?? "http://localhost:4444";
 const RUN = Date.now().toString(36);
 const PROBE_USERNAME = `probe_e21_${RUN}`;
 const PROBE_PASSWORD = `E21!${randomBytes(9).toString("hex")}`;
@@ -199,10 +200,20 @@ describe("E2.1 — password-only login on the ory chain", () => {
     expect(cookies.access_token).toBeUndefined();
     expect(cookies.refresh_token).toBeUndefined();
 
-    // 3 — token truth: hydra-issued, subject is THIS user's kratos identity
+    // 3 — token truth: hydra-issued, subject is THIS user's kratos identity.
+    // Issuer pinning, amended 2026-12-29 (ledgered): the original assertion
+    // pinned the literal substring "hydra" under the since-reverted in-network
+    // issuer assumption. The truthful pin is STRONGER — the token's iss must
+    // byte-match the issuer hydra itself declares at its own well-known
+    // endpoint, fetched live — plus the negative non-vacuity anchor (never a
+    // casdoor shadow).
     const claims = decodeJwtPayload(cookies.pb_at!);
     expect(claims.sub).toBe(kratosIdentityId);
-    expect(String(claims.iss)).toContain("hydra");
+    const wellKnown = (await (
+      await fetch(`${HYDRA_PUBLIC}/.well-known/openid-configuration`)
+    ).json()) as { issuer: string };
+    expect(claims.iss).toBe(wellKnown.issuer);
+    expect(String(claims.iss)).not.toContain("casdoor");
 
     // 4 — session usability: /auth/me with the minted cookie answers 200
     const me = await fetch(`${BASE_URL}/api/v1/auth/me`, {
