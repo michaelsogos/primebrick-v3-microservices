@@ -265,6 +265,17 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
   private serviceEntities: Map<string, TranslationEntityCtor> | null = null;
 
   /**
+   * Timestamp of the last fresh registry read backing `serviceEntities`.
+   * Drives the rediscovery throttle in {@link resolveEntity}: a caller
+   * iterating invented module codes must not hammer the registry — the
+   * staleness window is seconds, never a process restart.
+   */
+  private lastDiscoveryAt = 0;
+
+  /** Minimum interval between two registry re-reads triggered by misses. */
+  private static readonly REDISCOVERY_THROTTLE_MS = 5_000;
+
+  /**
    * Enrollment-time entities keyed by module code. Unlike
    * `serviceEntities`, these are synthesized without consulting
    * `service_registry`: service.register must inspect the schema before
@@ -300,6 +311,7 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
       map.set(code, cls);
     }
     this.serviceEntities = map;
+    this.lastDiscoveryAt = Date.now();
     return map;
   }
 
@@ -309,22 +321,40 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
    */
   async resolveEntity(moduleCode: string): Promise<TranslationEntityCtor> {
     const code = moduleCode.toLowerCase();
-    // Sibling modules (`<code>-<id>` — emitted by discovery from
-    // `endpoints.nav.siblings`) own no service_registry row: their keys
-    // live in the PARENT's translations schema (`crm.settings.*` lives in
-    // `crm.translations`). Exact match wins first — a service literally
-    // named `foo-bar` keeps its own dict; only unresolved codes strip
-    // the last `-segment` and retry against the parent.
+    const found = await this.probeEntity(code);
+    if (found) return found;
+    // Lazy rediscovery-on-miss — the contract discoverServiceEntities
+    // documents: a service that registers after the first discovery is
+    // picked up here, on the first resolve that misses. Throttled by the
+    // freshness of the last registry read so invented module codes cannot
+    // turn the endpoint into a registry scan amplifier.
+    if (Date.now() - this.lastDiscoveryAt >= TranslationsService.REDISCOVERY_THROTTLE_MS) {
+      await this.discoverServiceEntities();
+      const retried = await this.probeEntity(code);
+      if (retried) return retried;
+    }
+    throw new NotFoundError(`Unknown translation module: '${moduleCode}'`);
+  }
+
+  /**
+   * Probe loop against the current discovery state. Sibling modules
+   * (`<code>-<id>` — emitted by discovery from `endpoints.nav.siblings`)
+   * own no service_registry row: their keys live in the PARENT's
+   * translations schema (`crm.settings.*` lives in `crm.translations`).
+   * Exact match wins first — a service literally named `foo-bar` keeps its
+   * own dict; only unresolved codes strip the last `-segment` and retry
+   * against the parent.
+   */
+  private async probeEntity(code: string): Promise<TranslationEntityCtor | null> {
     for (let probe = code; ; ) {
       const entity =
         MODULE_ENTITIES[probe] ??
         (this.serviceEntities ?? (await this.discoverServiceEntities())).get(probe);
       if (entity) return entity;
       const cut = probe.lastIndexOf("-");
-      if (cut <= 0) break;
+      if (cut <= 0) return null;
       probe = probe.slice(0, cut);
     }
-    throw new NotFoundError(`Unknown translation module: '${moduleCode}'`);
   }
 
   /**
