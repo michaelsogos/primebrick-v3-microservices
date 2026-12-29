@@ -299,6 +299,96 @@ async function main() {
     assert.ok([200, 201, 204].includes(del.status), `probe-row cleanup delete status ${del.status}`);
   });
 
+
+  // ── 10/11/12. dal-error channel end-to-end (RS-W58) ───────────────────
+  // reference contract (sdk errors/dal-error-mapper.ts:137-161 — read this
+  // session): unique conflicts raise ERR04/ERR05 through pg_raise with a
+  // jsonb detail (entity/table/uuid/constraint/keys); the server boundary
+  // runs the mapper FIRST and serves 409 + typed RFC 7807 body carrying the
+  // detail payload in extra — NEVER a 500. End-user meaning: the create
+  // form shows the precise conflict (which record, which keys), exactly
+  // like a typescript brick does.
+  await check("10. duplicate-create-409: unique conflict serves typed 409 with detail extras, never 500", async () => {
+    const name = `${RUNTAG}-dup`;
+    const first = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dup probe", enabled: true } },
+    });
+    assert.equal(first.status, 201, `first create status ${first.status} — spec precondition broken`);
+    const firstUuid = first.body?.entity?.uuid ?? first.body?.uuid;
+
+    const dup = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dup probe second", enabled: true } },
+    });
+    assert.equal(dup.status, 409, `duplicate create must be 409 — got ${dup.status}: ${JSON.stringify(dup.body).slice(0, 200)}`);
+    assert.equal(dup.body?.internal_code, "ERR04", `internal_code must be ERR04 — got ${dup.body?.internal_code}`);
+    assert.equal(dup.body?.title, "Record already exists", `title mismatch — got ${dup.body?.title}`);
+    assert.ok(String(dup.body?.detail ?? "").includes("unique constraint violation"), `detail must carry the raise message — got ${JSON.stringify(dup.body?.detail).slice(0, 120)}`);
+    assert.ok(dup.body?.extra?.constraint, `extra.constraint missing — the detail jsonb never arrived: ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
+    assert.ok(dup.body?.extra?.keys && typeof dup.body.extra.keys === "object", `extra.keys missing/object — ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
+    assert.equal(dup.body?.extra?.entity, "TestItemEntity", `extra.entity must carry the entity class name byte-canonical (repository.ts:2368 escapeLiteral(meta.entityClassName)) — got ${JSON.stringify(dup.body?.extra?.entity)}`);
+
+    // cleanup the first row — the second never existed.
+    const current = probe(`/api/v1/entities/test_item/${firstUuid}`);
+    const version = current.body?.entity?.version ?? current.body?.version;
+    const del = probe(`/api/v1/entities/test_item/${firstUuid}?version=${version}`, { method: "DELETE" });
+    assert.ok([200, 201, 204].includes(del.status), `dup-probe cleanup delete status ${del.status}`);
+  });
+
+  await check("11. duplicate-deleted-err05: conflict on a soft-deleted row carries the restore hint", async () => {
+    const name = `${RUNTAG}-dupdel`;
+    const first = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dupdel probe", enabled: true } },
+    });
+    assert.equal(first.status, 201, `first create status ${first.status}`);
+    const firstUuid = first.body?.entity?.uuid ?? first.body?.uuid;
+
+    const cur = probe(`/api/v1/entities/test_item/${firstUuid}`);
+    const version = cur.body?.entity?.version ?? cur.body?.version;
+    const del = probe(`/api/v1/entities/test_item/${firstUuid}?version=${version}`, { method: "DELETE" });
+    assert.ok([200, 201, 204].includes(del.status), `delete status ${del.status} — spec precondition broken`);
+
+    const dup = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dupdel re-create", enabled: true } },
+    });
+    assert.equal(dup.status, 409, `deleted-conflict create must be 409 — got ${dup.status}: ${JSON.stringify(dup.body).slice(0, 200)}`);
+    assert.equal(dup.body?.internal_code, "ERR05", `internal_code must be ERR05 — got ${dup.body?.internal_code}`);
+    assert.equal(dup.body?.title, "Record already exists (deleted)", `title mismatch — got ${dup.body?.title}`);
+    assert.equal(dup.body?.extra?.deleted, true, `extra.deleted must be true — ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
+    assert.equal(dup.body?.extra?.uuid, firstUuid, `extra.uuid must identify the deleted row — got ${dup.body?.extra?.uuid} vs ${firstUuid}`);
+  });
+
+  await check("12. detail-lossless-proof: keys payload names the conflicting unique fields", async () => {
+    const name = `${RUNTAG}-keys`;
+    const first = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "keys probe", enabled: true } },
+    });
+    assert.equal(first.status, 201, `first create status ${first.status}`);
+    const firstUuid = first.body?.entity?.uuid ?? first.body?.uuid;
+
+    const dup = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "keys probe second", enabled: false } },
+    });
+    if (dup.status === 409 && dup.body?.extra?.keys) {
+      // the detail jsonb travels intact iff the keys object names the very
+      // unique column that conflicted — never re-derived, never invented.
+      const keysJson = JSON.stringify(dup.body.extra.keys);
+      assert.ok(keysJson.includes("name"), `extra.keys must name the conflicting column 'name' — got ${keysJson.slice(0, 150)}`);
+    } else {
+      assert.fail(`precondition for the lossless proof missing — status ${dup.status}, keys ${JSON.stringify(dup.body?.extra?.keys ?? null)}`);
+    }
+
+    const current = probe(`/api/v1/entities/test_item/${firstUuid}`);
+    const version = current.body?.entity?.version ?? current.body?.version;
+    const del = probe(`/api/v1/entities/test_item/${firstUuid}?version=${version}`, { method: "DELETE" });
+    assert.ok([200, 201, 204].includes(del.status), `keys-probe cleanup delete status ${del.status}`);
+  });
+
   const passed = results.filter(([v]) => v === "PASS").length;
   const failed = results.filter(([v]) => v === "FAIL").length;
   console.log(`\n=== ${passed} PASS ${failed} FAIL ===`);

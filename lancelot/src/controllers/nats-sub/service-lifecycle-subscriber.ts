@@ -143,17 +143,32 @@ export class ServiceLifecycleSubscriber {
               });
               return { registered: false, error: fieldsecurityError };
             }
+            // Translation-cache invalidation at BOOT, not at registration
+            // (ordine utente 2026-12-29, raffinato dopo la scoperta del
+            // periodicReregister): bricks re-register every 30s forever by
+            // ratified design — invalidating on every registration would
+            // neutralize the cache (a flush every few seconds fleet-wide).
+            // The true boot signal is instance_id turnover: stable across
+            // the periodic ticks of one boot, fresh at every reboot. A
+            // booting brick applies its db-meta seed patches BEFORE
+            // registering, so instance turnover is the one moment the
+            // platform provably knows fresh translation rows may exist.
+            // In doubt (first-ever registration, legacy brick without
+            // instance_id) freshness-first wins: invalidate. Cache failure
+            // must never gate a service boot — same doctrine as is_default.
+            let bootDetected = true;
+            if (payload.instance_id) {
+              try {
+                const prior = payload.is_behind_scaler
+                  ? await this.repo.findByCode(payload.code)
+                  : await this.repo.findByCodeAndBaseUrl(payload.code, payload.base_url);
+                bootDetected = !prior || prior.instance_id !== payload.instance_id;
+              } catch {
+                bootDetected = true;
+              }
+            }
             const result = await this.handleRegister(payload);
-            // Translation-cache invalidation at registration (ordine utente
-            // 2026-12-29): a booting brick applies its db-meta seed patches
-            // BEFORE registering, so this is the one moment the platform
-            // provably knows fresh translation rows may exist. Invalidate the
-            // brick's schema dicts — the read-side freshness check already
-            // covers the general case, but the explicit flush makes the
-            // re-registration visibly instantaneous instead of
-            // freshness-probe-dependent. Cache failure must never gate a
-            // service boot — same doctrine as the is_default claim.
-            if (result.registered) {
+            if (result.registered && bootDetected) {
               try {
                 await new TranslationsService().invalidateModuleCache(payload.code);
               } catch (cacheError) {

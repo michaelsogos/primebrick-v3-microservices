@@ -1,0 +1,656 @@
+{
+  "generated_at": "2026-12-28T22:51:52.529Z",
+  "model": "fixed-window phase-sweep (60 fasi) — meccanica empirica mech-probe 2026-12-28: consumo 1:1, finestra fissa per chiave dal primo consume, block_sec estende al breach, fase aleatoria intrinseca",
+  "canonical": {
+    "points": 500,
+    "duration_sec": 300,
+    "enforce": "false",
+    "source": "live-db system.config_entries"
+  },
+  "density_analysis": {
+    "bot_sequential_reference": {
+      "total_requests": 3250,
+      "span_sec": 270,
+      "max_density_per_60s": 822,
+      "max_density_per_300s": 3250,
+      "label": "bot puro — velocita macchina seriale"
+    },
+    "smartbot": {
+      "total_requests": 251,
+      "span_sec": 270,
+      "max_density_per_60s": 59,
+      "max_density_per_300s": 251,
+      "label": "smart bot — ~1 azione/sec human-mimic"
+    },
+    "user_x1": {
+      "total_requests": 231,
+      "span_sec": 236,
+      "max_density_per_60s": 110,
+      "max_density_per_300s": 231,
+      "label": "umano realistico x1"
+    },
+    "user_x2": {
+      "total_requests": 454,
+      "span_sec": 237,
+      "max_density_per_60s": 171,
+      "max_density_per_300s": 454,
+      "label": "umano accelerato x2"
+    },
+    "user_x3": {
+      "total_requests": 577,
+      "span_sec": 238,
+      "max_density_per_60s": 219,
+      "max_density_per_300s": 577,
+      "label": "umano accelerato x3 (oltre il fisico)"
+    },
+    "user_x4": {
+      "total_requests": 726,
+      "span_sec": 240,
+      "max_density_per_60s": 227,
+      "max_density_per_300s": 726,
+      "label": "umano accelerato x4 (oltre il fisico)"
+    }
+  },
+  "separation_band": {
+    "realistic_human_x1_escape": 1,
+    "accelerated_x2_escape": 1,
+    "accelerated_x3_escape": 0.6333333333333333,
+    "bot_escape": 0,
+    "smartbot_escape": 1,
+    "lower_bound": 577,
+    "upper_bound": 3250,
+    "width": 2673,
+    "reading": "escape probability per curva al canonico live — la fase fixed-window e' aleatoria: la banda si legge in probabilita', mai in verdetti binari"
+  },
+  "sweep_analysis_canonical": {
+    "bot_sequential_reference": {
+      "window_ms": 300000,
+      "points": 500,
+      "phases": 60,
+      "blocked_phases": 60,
+      "escape_probability": 0,
+      "min_max_count": 1644,
+      "max_max_count": 3250
+    },
+    "smartbot": {
+      "window_ms": 300000,
+      "points": 500,
+      "phases": 60,
+      "blocked_phases": 0,
+      "escape_probability": 1,
+      "min_max_count": 127,
+      "max_max_count": 251
+    },
+    "user_x1": {
+      "window_ms": 300000,
+      "points": 500,
+      "phases": 60,
+      "blocked_phases": 0,
+      "escape_probability": 1,
+      "min_max_count": 116,
+      "max_max_count": 231
+    },
+    "user_x2": {
+      "window_ms": 300000,
+      "points": 500,
+      "phases": 60,
+      "blocked_phases": 0,
+      "escape_probability": 1,
+      "min_max_count": 228,
+      "max_max_count": 454
+    },
+    "user_x3": {
+      "window_ms": 300000,
+      "points": 500,
+      "phases": 60,
+      "blocked_phases": 22,
+      "escape_probability": 0.6333333333333333,
+      "min_max_count": 308,
+      "max_max_count": 577
+    },
+    "user_x4": {
+      "window_ms": 300000,
+      "points": 500,
+      "phases": 60,
+      "blocked_phases": 40,
+      "escape_probability": 0.3333333333333333,
+      "min_max_count": 363,
+      "max_max_count": 726
+    }
+  },
+  "validation": {
+    "iter3_300x300": {
+      "per_actor": {
+        "bot_sequential_reference": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 51.1,
+            "after_requests": 531,
+            "total_events": 2688,
+            "retry_after": 250
+          },
+          "sweep": {
+            "window_ms": 300000,
+            "points": 300,
+            "phases": 60,
+            "blocked_phases": 60,
+            "escape_probability": 0,
+            "min_max_count": 1644,
+            "max_max_count": 3250
+          },
+          "consistent": true,
+          "predicted_outcome": "blocked",
+          "possibility_set": "always-blocked"
+        },
+        "smartbot": {
+          "measured_outcome": "free",
+          "measured_detail": null,
+          "sweep": {
+            "window_ms": 300000,
+            "points": 300,
+            "phases": 60,
+            "blocked_phases": 0,
+            "escape_probability": 1,
+            "min_max_count": 127,
+            "max_max_count": 251
+          },
+          "consistent": true,
+          "predicted_outcome": "free",
+          "possibility_set": "always-free"
+        },
+        "user_x1": {
+          "measured_outcome": "free",
+          "measured_detail": null,
+          "sweep": {
+            "window_ms": 300000,
+            "points": 300,
+            "phases": 60,
+            "blocked_phases": 0,
+            "escape_probability": 1,
+            "min_max_count": 116,
+            "max_max_count": 231
+          },
+          "consistent": true,
+          "predicted_outcome": "free",
+          "possibility_set": "always-free"
+        },
+        "user_x2": {
+          "measured_outcome": "free",
+          "measured_detail": null,
+          "sweep": {
+            "window_ms": 300000,
+            "points": 300,
+            "phases": 60,
+            "blocked_phases": 48,
+            "escape_probability": 0.2,
+            "min_max_count": 228,
+            "max_max_count": 454
+          },
+          "consistent": true,
+          "predicted_outcome": "phase-dependent",
+          "possibility_set": "phase-dependent",
+          "borderline_declared": true
+        },
+        "user_x3": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 124.1,
+            "after_requests": 304,
+            "total_events": 139,
+            "retry_after": 300
+          },
+          "sweep": {
+            "window_ms": 300000,
+            "points": 300,
+            "phases": 60,
+            "blocked_phases": 60,
+            "escape_probability": 0,
+            "min_max_count": 308,
+            "max_max_count": 577
+          },
+          "consistent": true,
+          "predicted_outcome": "blocked",
+          "possibility_set": "always-blocked"
+        },
+        "user_x4": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 103.5,
+            "after_requests": 308,
+            "total_events": 426,
+            "retry_after": 300
+          },
+          "sweep": {
+            "window_ms": 300000,
+            "points": 300,
+            "phases": 60,
+            "blocked_phases": 60,
+            "escape_probability": 0,
+            "min_max_count": 363,
+            "max_max_count": 726
+          },
+          "consistent": true,
+          "predicted_outcome": "blocked",
+          "possibility_set": "always-blocked"
+        }
+      },
+      "consistent": true,
+      "reading": "validazione contro la config DELL EPOCA di misura (300/300) — esito misurato dentro il possibility set dello sweep — phase-dependent dichiara entrambi legittimi"
+    },
+    "iter2_120x60": {
+      "per_actor": {
+        "bot_sequential_reference": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 8.1,
+            "after_requests": 129,
+            "total_events": 4417,
+            "retry_after": 292
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 60,
+            "escape_probability": 0,
+            "min_max_count": 1136,
+            "max_max_count": 1209
+          },
+          "consistent": true,
+          "predicted_outcome": "blocked",
+          "possibility_set": "always-blocked"
+        },
+        "smartbot": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 197.5,
+            "after_requests": 185,
+            "total_events": 35,
+            "retry_after": 103
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 0,
+            "escape_probability": 1,
+            "min_max_count": 56,
+            "max_max_count": 57
+          },
+          "consistent": false,
+          "predicted_outcome": "free",
+          "possibility_set": "always-free",
+          "pollution": "measured-blocked-impossible-under-config"
+        },
+        "user_x1": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 152.1,
+            "after_requests": 122,
+            "total_events": 56,
+            "retry_after": 148
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 0,
+            "escape_probability": 1,
+            "min_max_count": 80,
+            "max_max_count": 109
+          },
+          "consistent": false,
+          "predicted_outcome": "free",
+          "possibility_set": "always-free",
+          "pollution": "measured-blocked-impossible-under-config"
+        },
+        "user_x2": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 76.4,
+            "after_requests": 122,
+            "total_events": 99,
+            "retry_after": 224
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 7,
+            "escape_probability": 0.8833333333333333,
+            "min_max_count": 113,
+            "max_max_count": 149
+          },
+          "consistent": true,
+          "predicted_outcome": "phase-dependent",
+          "possibility_set": "phase-dependent",
+          "borderline_declared": true
+        },
+        "user_x3": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 51.8,
+            "after_requests": 121,
+            "total_events": 288,
+            "retry_after": 300
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 60,
+            "escape_probability": 0,
+            "min_max_count": 121,
+            "max_max_count": 219
+          },
+          "consistent": true,
+          "predicted_outcome": "blocked",
+          "possibility_set": "always-blocked"
+        },
+        "user_x4": {
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 42.7,
+            "after_requests": 121,
+            "total_events": 661,
+            "retry_after": 300
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 60,
+            "escape_probability": 0,
+            "min_max_count": 216,
+            "max_max_count": 228
+          },
+          "consistent": true,
+          "predicted_outcome": "blocked",
+          "possibility_set": "always-blocked"
+        }
+      },
+      "actors_present": 6,
+      "polluted": true,
+      "pollution_detail": [
+        {
+          "actor": "smartbot",
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 197.5,
+            "after_requests": 185,
+            "total_events": 35,
+            "retry_after": 103
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 0,
+            "escape_probability": 1,
+            "min_max_count": 56,
+            "max_max_count": 57
+          },
+          "consistent": false,
+          "predicted_outcome": "free",
+          "possibility_set": "always-free",
+          "pollution": "measured-blocked-impossible-under-config"
+        },
+        {
+          "actor": "user_x1",
+          "measured_outcome": "blocked",
+          "measured_detail": {
+            "at_sec": 152.1,
+            "after_requests": 122,
+            "total_events": 56,
+            "retry_after": 148
+          },
+          "sweep": {
+            "window_ms": 60000,
+            "points": 120,
+            "phases": 60,
+            "blocked_phases": 0,
+            "escape_probability": 1,
+            "min_max_count": 80,
+            "max_max_count": 109
+          },
+          "consistent": false,
+          "predicted_outcome": "free",
+          "possibility_set": "always-free",
+          "pollution": "measured-blocked-impossible-under-config"
+        }
+      ],
+      "reading": "POLLUTED: esiti impossibili sotto config corretta — la misura iter2 non puo' validare alcun modello (flotta mista era)"
+    }
+  },
+  "sensitivity_candidates_window_sec": 300,
+  "sensitivity_candidates_300s_window": {
+    "bot_sequential_reference": {
+      "label": "bot puro — velocita macchina seriale",
+      "per_candidate": {
+        "200/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 1644,
+          "max_max_count": 3250
+        },
+        "300/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 1644,
+          "max_max_count": 3250
+        },
+        "400/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 1644,
+          "max_max_count": 3250
+        },
+        "500/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 1644,
+          "max_max_count": 3250
+        },
+        "600/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 1644,
+          "max_max_count": 3250
+        }
+      }
+    },
+    "smartbot": {
+      "label": "smart bot — ~1 azione/sec human-mimic",
+      "per_candidate": {
+        "200/300": {
+          "escape_probability": 0.5333333333333333,
+          "blocked_phases": "28/60",
+          "min_max_count": 127,
+          "max_max_count": 251
+        },
+        "300/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 127,
+          "max_max_count": 251
+        },
+        "400/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 127,
+          "max_max_count": 251
+        },
+        "500/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 127,
+          "max_max_count": 251
+        },
+        "600/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 127,
+          "max_max_count": 251
+        }
+      }
+    },
+    "user_x1": {
+      "label": "umano realistico x1",
+      "per_candidate": {
+        "200/300": {
+          "escape_probability": 0.35,
+          "blocked_phases": "39/60",
+          "min_max_count": 116,
+          "max_max_count": 231
+        },
+        "300/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 116,
+          "max_max_count": 231
+        },
+        "400/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 116,
+          "max_max_count": 231
+        },
+        "500/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 116,
+          "max_max_count": 231
+        },
+        "600/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 116,
+          "max_max_count": 231
+        }
+      }
+    },
+    "user_x2": {
+      "label": "umano accelerato x2",
+      "per_candidate": {
+        "200/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 228,
+          "max_max_count": 454
+        },
+        "300/300": {
+          "escape_probability": 0.2,
+          "blocked_phases": "48/60",
+          "min_max_count": 228,
+          "max_max_count": 454
+        },
+        "400/300": {
+          "escape_probability": 0.6,
+          "blocked_phases": "24/60",
+          "min_max_count": 228,
+          "max_max_count": 454
+        },
+        "500/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 228,
+          "max_max_count": 454
+        },
+        "600/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 228,
+          "max_max_count": 454
+        }
+      }
+    },
+    "user_x3": {
+      "label": "umano accelerato x3 (oltre il fisico)",
+      "per_candidate": {
+        "200/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 308,
+          "max_max_count": 577
+        },
+        "300/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 308,
+          "max_max_count": 577
+        },
+        "400/300": {
+          "escape_probability": 0.3,
+          "blocked_phases": "42/60",
+          "min_max_count": 308,
+          "max_max_count": 577
+        },
+        "500/300": {
+          "escape_probability": 0.6333333333333333,
+          "blocked_phases": "22/60",
+          "min_max_count": 308,
+          "max_max_count": 577
+        },
+        "600/300": {
+          "escape_probability": 1,
+          "blocked_phases": "0/60",
+          "min_max_count": 308,
+          "max_max_count": 577
+        }
+      }
+    },
+    "user_x4": {
+      "label": "umano accelerato x4 (oltre il fisico)",
+      "per_candidate": {
+        "200/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 363,
+          "max_max_count": 726
+        },
+        "300/300": {
+          "escape_probability": 0,
+          "blocked_phases": "60/60",
+          "min_max_count": 363,
+          "max_max_count": 726
+        },
+        "400/300": {
+          "escape_probability": 0.1,
+          "blocked_phases": "54/60",
+          "min_max_count": 363,
+          "max_max_count": 726
+        },
+        "500/300": {
+          "escape_probability": 0.3333333333333333,
+          "blocked_phases": "40/60",
+          "min_max_count": 363,
+          "max_max_count": 726
+        },
+        "600/300": {
+          "escape_probability": 0.5166666666666667,
+          "blocked_phases": "29/60",
+          "min_max_count": 363,
+          "max_max_count": 726
+        }
+      }
+    }
+  },
+  "verdict_on_canonical": {
+    "candidate": "500 richieste / 300 secondi, shadow enforce=false",
+    "verdict": "VALIDATO",
+    "friction_declared": {
+      "x2_blocked_pct": 0,
+      "x3_blocked_pct": 37,
+      "x4_blocked_pct": 67
+    },
+    "recommendation_text_it": "VERDETTO sul canonico 500 richieste / 300 secondi (shadow enforce=false): VALIDATO. L'umano realistico x1 (231 richieste in 236s, densita' max 231/300s) sfugge al blocco nel 100% degli allineamenti di finestra. Il bot puro (3250 richieste) sfugge nel 0% — la separazione fisica e' confermata: il muro di volume ammazza la velocita' macchina. Attrito dichiarato sulle curve accelerate: x3 bloccato nel 37% delle fasi, x4 bloccato nel 67% delle fasi — la lotteria di fase fixed-window e' meccanica reale: la stessa curva sfugge o viene bloccata a seconda di dove cade il confine di finestra, non del comportamento. Nota di frame: il canonico recita \"ammazza il 10x, non sfiora il 3x\" — a 500 richieste / 300 secondi il 3x viene sfiorato nel 37% delle fasi; la fascia che lo rispetta integralmente sta sopra questa soglia. Lo smart bot a ritmo umano sfugge nel 100%: in quella banda il muro di volume e' cieco per costruzione — serve la detection comportamentale, mai una soglia piu' stretta. Tabella candidati (escape probability, finestra 300s): 200: x1 35%, x2 0%, x3 0%, x4 0%, smartbot 53%, bot 0% | 300: x1 100%, x2 20%, x3 0%, x4 0%, smartbot 100%, bot 0% | 400: x1 100%, x2 60%, x3 30%, x4 10%, smartbot 100%, bot 0% | 500: x1 100%, x2 100%, x3 63%, x4 33%, smartbot 100%, bot 0% | 600: x1 100%, x2 100%, x3 100%, x4 52%, smartbot 100%, bot 0%. ATTENZIONE: la misura iter2 (120/60) e' polluted — esiti fisicamente impossibili sotto la config dichiarata per smartbot, user_x1 — la flotta mista dell'era rende quella tabella invalida come truth."
+  },
+  "declared_approximations": [
+    "consumo 1:1 per richiesta authed — non piu' approssimazione ma fatto empirico mech-probe (count redis == richieste, entrambe le repliche)",
+    "la fase della finestra reale di ogni corsa e' incognita (chiave creata al primo consume del setup, mai osservato negli artifact): lo sweep copre tutti gli allineamenti invece di indovinarne uno",
+    "setup-consumption pre-burst non misurato: le timeline partono dal burst — il count reale in prima finestra puo' includere richieste di setup, lo sweep su burst-only e' conservativo verso free",
+    "residuo bot iter3: primo evento a 531 richieste burst invece di ~301 — coerente con reset di finestra mid-burst + after_requests che conta la timeline burst mai il count di finestra; retry_after 250<300 non spiegato pulitamente, dichiarato",
+    "residuo smartbot iter2: blocked misurato con max teorico 57<120 — impossibile sotto config corretta, attribuito alla flotta mista compliance-stantia dell era, non verificabile retroattivamente, dichiarato",
+    "le curve sono sessioni sintetiche compresse in ~4 minuti — il lavoro reale si distribuisce nel tempo, l attrito reale atteso e' inferiore al misurato"
+  ]
+}

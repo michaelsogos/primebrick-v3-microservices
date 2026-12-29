@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-12-28T21:28:47.300Z",
+  "ratification_status": "provisional-pending-ratification",
+  "source_artifact": "out/artifact-calibration.json",
+  "thresholds": {
+    "authed": {
+      "user": {
+        "limit": 14700,
+        "window_sec": 300,
+        "block_sec": 300
+      }
+    }
+  },
+  "not_measured_this_round": "internal/webhook/auth-public — classi non guidate in questa misura; i numeri provisional correnti restano non ratificati per esse",
+  "derivation_formula": "soglia = ceil( eventi_osservati(4409) x (300s / durata_misura(270s)) x headroom(3) / 100 ) x 100 = 14700",
+  "measured_facts": {
+    "consumption_events": 4409,
+    "duration_sec": 270,
+    "responses_observed": 4409,
+    "consumption_per_request_ratio": 1,
+    "round_trip_ms": {
+      "min": 28,
+      "median": 53,
+      "p90": 89,
+      "max": 321
+    },
+    "shape": "h3-sequential-loop",
+    "interpretation": "consumo 1:1 con le richieste — la scala lineare e' onesta"
+  },
+  "headroom_rationale": "x3 — hardware/latenza produzione piu' veloci della fabric dev virtiofs; tab multipli sovrapposti stesso utente; mix rotte oltre la list misurata (budget di classe, non di rotta). Fattore dichiarato, la ratifica puo' stringerlo o allargarlo con cognizione",
+  "denominator": {
+    "perimeter_covered": "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
+    "perimeter_not_covered": "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa; classi internal/webhook non misurate in questa corsa",
+    "duration_observed_sec": 270,
+    "traffic_type": "guidato — h3 forma browser reale: loop paginato SEQUENZIALE await-per-request a velocita' macchina (useBulkActions.svelte.ts:107-132), enumerazioni back-to-back per tutta la finestra, attore effimero random-suffixed (harness-cal-pbkqxe)",
+    "stack": "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso"
+  }
+}

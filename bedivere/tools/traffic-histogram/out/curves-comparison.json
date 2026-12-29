@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-12-28T20:48:34.690Z",
+  "frame": "trade-off curve family — frame canonico security-rate-limit-baseline-thresholds.md: la soglia blocca il 10x bot, mai tocca il 3x utente; questa evidenza e' la materia prima, la decisione e' dell'utente",
+  "limiter_config_under_test": "shadow authed 120 points / 60s window / block 300s — enforce=false count-only ratificato (points/duration cambiati per ordine utente 2026-12-28, block_sec invariato perche' l'ordine cambia solo il rate)",
+  "would_block_semantics": "enforce=false: la piattaforma non blocca MAI davvero — ogni consume oltre soglia emette l'evento nativo rate_limit_would_block (sdk rate-limit.ts:596-606) e la richiesta passa. would_block null = la curva non supera MAI la soglia nella corsa — evidenza anch'essa. at_sec = secondi dall'inizio burst al primo would-block; after_requests = richieste emesse fino a quel punto (timeline empirica della corsa, tolleranza +500ms skew clock); total_would_block_events = quante richieste della corsa sarebbero state 429 in enforce; retry_after_sec = il Retry-After che il client avrebbe ricevuto (300 = block_sec: chi sfora resta bloccato 5 minuti)",
+  "enforcement_window_normalization": "volumi normalizzati alla finestra di misura 300s con scala lineare: eventi x (300/durata_corsa) — metro comune di volume per confronto tra iterazioni; la finestra ENFORCEMENT del limiter in test e' 300s, cosa diversa dalla finestra di misura",
+  "curves": {
+    "bot_sequential_reference": {
+      "key": "bot_sequential_reference",
+      "shape": "h3-sequential-loop",
+      "duration_sec": 270,
+      "requests_observed": 3250,
+      "consumption_events": 3248,
+      "normalized_per_300s_window": 3609,
+      "multiplier_x": null,
+      "actions_by_kind": null,
+      "round_trip_ms": {
+        "min": 42,
+        "median": 76,
+        "p90": 114,
+        "max": 553
+      },
+      "would_block": {
+        "at_sec": 51.1,
+        "after_requests": 531,
+        "retry_after_sec": 250,
+        "total_would_block_events": 1363,
+        "route_pattern": "GET /api/v1/entities/customer/list",
+        "matching": "timestamp empirico evento log vs timeline richieste host, tolleranza +500ms per skew clock misurato — after_requests include la richiesta che ha esaurito il budget"
+      },
+      "source": "out/curve-bot-puro.json"
+    },
+    "smartbot": {
+      "key": "smartbot",
+      "shape": "smartbot-human-mimic",
+      "duration_sec": 270,
+      "requests_observed": 251,
+      "consumption_events": 575,
+      "normalized_per_300s_window": 639,
+      "multiplier_x": null,
+      "actions_by_kind": null,
+      "round_trip_ms": null,
+      "would_block": null,
+      "source": "out/curve-smartbot.json"
+    },
+    "user_x1": {
+      "key": "user_x1",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 231,
+      "consumption_events": 230,
+      "normalized_per_300s_window": 288,
+      "multiplier_x": 1,
+      "actions_by_kind": {
+        "navigate_first_page": 9,
+        "paginate": 17,
+        "sort_or_filter": 5,
+        "bulk_export_enumeration": 200
+      },
+      "round_trip_ms": null,
+      "would_block": null,
+      "source": "out/curve-user-x1.json"
+    },
+    "user_x2": {
+      "key": "user_x2",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 454,
+      "consumption_events": 453,
+      "normalized_per_300s_window": 566,
+      "multiplier_x": 2,
+      "actions_by_kind": {
+        "navigate_first_page": 17,
+        "paginate": 28,
+        "sort_or_filter": 9,
+        "bulk_export_enumeration": 400
+      },
+      "round_trip_ms": null,
+      "would_block": null,
+      "source": "out/curve-user-x2.json"
+    },
+    "user_x3": {
+      "key": "user_x3",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 577,
+      "consumption_events": 576,
+      "normalized_per_300s_window": 720,
+      "multiplier_x": 3,
+      "actions_by_kind": {
+        "navigate_first_page": 21,
+        "paginate": 43,
+        "sort_or_filter": 13,
+        "bulk_export_enumeration": 500
+      },
+      "round_trip_ms": null,
+      "would_block": null,
+      "source": "out/curve-user-x3.json"
+    },
+    "user_x4": {
+      "key": "user_x4",
+      "shape": "user-realistic",
+      "duration_sec": 240,
+      "requests_observed": 726,
+      "consumption_events": 725,
+      "normalized_per_300s_window": 906,
+      "multiplier_x": 4,
+      "actions_by_kind": {
+        "navigate_first_page": 28,
+        "paginate": 62,
+        "sort_or_filter": 16,
+        "bulk_export_enumeration": 620
+      },
+      "round_trip_ms": null,
+      "would_block": {
+        "at_sec": 103.5,
+        "after_requests": 308,
+        "retry_after_sec": 300,
+        "total_would_block_events": 213,
+        "route_pattern": "GET /api/v1/entities/customer/list",
+        "matching": "timestamp empirico evento log vs timeline richieste host, tolleranza +500ms per skew clock misurato — after_requests include la richiesta che ha esaurito il budget"
+      },
+      "source": "out/curve-user-x4.json"
+    }
+  },
+  "reading_guide": "il trade-off vive dove la curva user accelerata incrocia la curva smartbot: se user_x3 normalizzato e' vicino a smartbot, la soglia non puo' distinguerli per volume — li' il rate limit cieco finisce e inizia il territorio della anomaly detection comportamentale. Sotto 120/60 la colonna would-block dice chi cade dentro il muro e chi resta invisibile: lo smartbot a ~1 req/s non supera MAI 120 richieste in una finestra da 60s per costruzione — se la misura conferma, e' la quantificazione empirica del perche' il muro da solo non basta"
+}

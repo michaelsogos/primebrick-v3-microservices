@@ -130,6 +130,34 @@ curl -X PUT http://localhost:3001/api/v1/entities/config_entry/<uuid> \
   -d '{"value": "redis://redis:6379", "version": 1}'
 ```
 
+### How a write propagates to the fleet
+
+Every lancelot replica serves `config.get` (the governed correlation route
+microservices fetch at boot and on change) **from its own in-memory
+snapshot** — never from the database per request. Three rules make the
+fleet converge anyway:
+
+1. **Publish lives only in the write path.** A `config_entry` write
+   refreshes the processing replica's planes and publishes one
+   `config.changed` broadcast carrying the post-write `config_version`.
+   Refresh paths never publish — a broadcast-triggered reload cannot
+   recurse into a storm by construction.
+2. **Every replica self-heals on the broadcast.** Each lancelot subscribes
+   `config.changed` and re-reads all config planes from the database, so
+   every in-memory snapshot converges within milliseconds of any write —
+   whichever replica processed it. The reload is visible in the log as
+   `config snapshot refreshed from broadcast` with the new version.
+3. **Snapshots are versioned.** `config_version` is the epoch-ms of the
+   newest `config_entries` row (`max(updated_at)`), recomputed at every
+   refresh and served inside `config.get`. Bricks reject answers older
+   than what they already hold — the consumer-side contract is in the
+   [sdk microservice anatomy](/sdk/dev/microservice-anatomy#versioned-snapshots--the-anti-regression-contract).
+
+Measured end-user consequence (security-lane spec, mixed dev fleet):
+a config write is enforced by bricks within **3–4 seconds** with zero
+regressions, against a serve lottery where most replicas still run
+unhealed code; in a homogeneous fleet the first fetch converges.
+
 ## Local development setup
 
 <Mermaid chart={`flowchart LR
