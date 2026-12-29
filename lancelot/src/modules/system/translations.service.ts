@@ -264,16 +264,7 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
    */
   private serviceEntities: Map<string, TranslationEntityCtor> | null = null;
 
-  /**
-   * Timestamp of the last fresh registry read backing `serviceEntities`.
-   * Drives the rediscovery throttle in {@link resolveEntity}: a caller
-   * iterating invented module codes must not hammer the registry — the
-   * staleness window is seconds, never a process restart.
-   */
-  private lastDiscoveryAt = 0;
 
-  /** Minimum interval between two registry re-reads triggered by misses. */
-  private static readonly REDISCOVERY_THROTTLE_MS = 5_000;
 
   /**
    * Enrollment-time entities keyed by module code. Unlike
@@ -311,7 +302,6 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
       map.set(code, cls);
     }
     this.serviceEntities = map;
-    this.lastDiscoveryAt = Date.now();
     return map;
   }
 
@@ -325,14 +315,13 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
     if (found) return found;
     // Lazy rediscovery-on-miss — the contract discoverServiceEntities
     // documents: a service that registers after the first discovery is
-    // picked up here, on the first resolve that misses. Throttled by the
-    // freshness of the last registry read so invented module codes cannot
-    // turn the endpoint into a registry scan amplifier.
-    if (Date.now() - this.lastDiscoveryAt >= TranslationsService.REDISCOVERY_THROTTLE_MS) {
-      await this.discoverServiceEntities();
-      const retried = await this.probeEntity(code);
-      if (retried) return retried;
-    }
+    // picked up on the next unknown-module resolve. No throttle window:
+    // the scan is one indexed query over the registry rows, the endpoint
+    // already sits behind authenticated RBAC and the platform rate limiter,
+    // and any window reopens the exact 404 the contract exists to close.
+    await this.discoverServiceEntities();
+    const retried = await this.probeEntity(code);
+    if (retried) return retried;
     throw new NotFoundError(`Unknown translation module: '${moduleCode}'`);
   }
 
