@@ -45,3 +45,43 @@ custody** (plan `arch-security-detection-alerting-breach-response`):
 - **Writers today**: the SDK mass-export chokepoint (`streamEntityExport`, any
   service exporting entities) and lancelot's `security_detection` batch job —
   see the lancelot dev-guide for the detector side.
+
+## Continuous rate-limit measurement (TASK 26)
+
+The frame canonico deliverable — measurement is continuous machinery, never
+a one-off tuning script:
+
+- **System job `bedivere.rate_limit_measurement`** — durable callable
+  materialized via `declareSystemJobs` (seed schedule `@every 1m`, user-owned
+  afterwards). Each sweep SCANs the shared redis rate-limit truth (never
+  `KEYS`), strictly observes — shadow mode means nothing here ever alters
+  traffic or enforcement.
+- **`rate_limit_measurement` entity** — one row per sweep: active keys, max
+  count observed, over/near-threshold counts, drill-down refs (actor/key
+  uuids — references, never data copies), count distribution, and the
+  canonical config snapshot (`points`/`duration`) the measurement was taken
+  against. Machine-written, read-only exposure (`compliance_artifact`
+  precedent). Counts are honest lower bounds — fixed-window keys expire
+  between sweeps.
+- **`rate_limit_recommendation` entity** — the windowed verdict over the
+  trailing series in the closed vocabulary `validated` / `too_tight` /
+  `too_loose` / `insufficient_evidence`, with evidence jsonb and Italian
+  human text — evidence plus suggestion for the admin, never a decision.
+  Anti-spam by construction: a row is written only on verdict state change
+  or heartbeat, never twice in a row for the same verdict.
+- **Verdict honesty rules** — zero traffic is never `validated` (nothing was
+  exercised); positive over-threshold capture escapes the series-density
+  guard (a capture is fact), while absence-based claims stay conservative
+  behind `min_sweeps`; borderline over-threshold counts within the margin
+  drive `too_tight`, counts far beyond are bot-consistent and do not.
+- **Surfacing** — the entity creation event feeds herald's product-default
+  rule `herald.default.rate_limit_recommendation` (template in the seven
+  canon languages, recipients via `sec_it_email` config ref) — the
+  quarantine precedent verbatim, creation-only semantics.
+- **Tuning knobs** — sweep cadence, thresholds and margins live in bedivere
+  config rows, read fresh every fire; the canonical points/duration are read
+  from the shared config plane — the job refuses to measure against invented
+  config.
+- End-user proof: `tools/traffic-histogram/spec-continuous-measurement.mjs`
+  (burst reale oltre soglia → serie viva, drill-down uuid, verdetto
+  `too_tight`, paginetta esposta).
