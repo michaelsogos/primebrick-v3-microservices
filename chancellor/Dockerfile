@@ -11,6 +11,7 @@ WORKDIR /app
 COPY package.json ./
 COPY node_modules ./node_modules
 COPY dist ./dist
+COPY fe ./fe
 COPY db-meta ./db-meta
 COPY scripts ./scripts
 COPY docs ./docs

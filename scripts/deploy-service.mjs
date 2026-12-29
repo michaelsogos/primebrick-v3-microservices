@@ -42,6 +42,7 @@ const DEPLOY_CONTEXT_ENTRIES = [
   "scripts",
   "docs",
   "templates",
+  "fe",
   "THIRD-PARTY-NOTICES.md",
   "licensing-manifest.json",
   "licensing-sbom.spdx.json",
@@ -52,7 +53,7 @@ const DEPLOY_CONTEXT_ENTRIES = [
 // that only blaise ships a templates/ tree — requiring it universally made
 // the deploy path fail for every other brick. COPY-when-present is the
 // correct contract (syncDeployContextEntries already skips absent entries).
-const OPTIONAL_CONTEXT_ENTRIES = new Set(["templates"]);
+const OPTIONAL_CONTEXT_ENTRIES = new Set(["templates", "fe"]);
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
