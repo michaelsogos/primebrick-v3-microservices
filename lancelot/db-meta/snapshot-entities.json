@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-27T20:36:14.496Z",
+  "generatedAt": "2026-12-29T19:39:26.191Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
@@ -2172,11 +2172,11 @@
         }
       }
     },
-    "public.api_keys": {
+    "public.machine_profiles": {
       "kind": "table",
       "schema": "public",
-      "name": "api_keys",
-      "entityClassName": "ApiKeyEntity",
+      "name": "machine_profiles",
+      "entityClassName": "MachineProfileEntity",
       "columns": {
         "created_at": {
           "name": "created_at",
@@ -2250,31 +2250,9 @@
           "isNullable": false,
           "defaultSql": "uuidv7()"
         },
-        "key_hash": {
-          "name": "key_hash",
-          "ordinalPosition": 7,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": true,
-          "isPostgresIdentity": false,
-          "propertyKey": "key_hash",
-          "isNullable": false
-        },
-        "key_prefix": {
-          "name": "key_prefix",
-          "ordinalPosition": 8,
-          "dataType": "varchar(20)",
-          "typname": "varchar(20)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "key_prefix",
-          "isNullable": false
-        },
         "name": {
           "name": "name",
-          "ordinalPosition": 9,
+          "ordinalPosition": 7,
           "dataType": "varchar(100)",
           "typname": "varchar(100)",
           "isPrimaryKey": false,
@@ -2285,7 +2263,7 @@
         },
         "description": {
           "name": "description",
-          "ordinalPosition": 10,
+          "ordinalPosition": 8,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -2294,9 +2272,42 @@
           "propertyKey": "description",
           "isNullable": true
         },
+        "hydra_client_id": {
+          "name": "hydra_client_id",
+          "ordinalPosition": 9,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "hydra_client_id",
+          "isNullable": true
+        },
+        "static_key_hash": {
+          "name": "static_key_hash",
+          "ordinalPosition": 10,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "static_key_hash",
+          "isNullable": true
+        },
+        "static_key_prefix": {
+          "name": "static_key_prefix",
+          "ordinalPosition": 11,
+          "dataType": "varchar(20)",
+          "typname": "varchar(20)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "static_key_prefix",
+          "isNullable": true
+        },
         "permissions": {
           "name": "permissions",
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "dataType": "jsonb",
           "typname": "jsonb",
           "isPrimaryKey": false,
@@ -2308,7 +2319,7 @@
         },
         "is_system": {
           "name": "is_system",
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,
@@ -2320,7 +2331,7 @@
         },
         "is_active": {
           "name": "is_active",
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,
@@ -2332,7 +2343,7 @@
         },
         "expires_at": {
           "name": "expires_at",
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -2344,9 +2355,17 @@
       },
       "indexes": [
         {
-          "name": "api_keys_key_hash_uq",
+          "name": "machine_profiles_hydra_client_id_uq",
           "columns": [
-            "key_hash"
+            "hydra_client_id"
+          ],
+          "using": "btree",
+          "isUnique": true
+        },
+        {
+          "name": "machine_profiles_static_key_hash_uq",
+          "columns": [
+            "static_key_hash"
           ],
           "using": "btree",
           "isUnique": true

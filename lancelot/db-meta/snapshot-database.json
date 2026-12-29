@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-27T20:36:14.515Z",
+  "generatedAt": "2026-12-29T19:39:26.238Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -2559,10 +2559,10 @@
         }
       }
     },
-    "public.api_keys": {
+    "public.machine_profiles": {
       "kind": "table",
       "schema": "public",
-      "name": "api_keys",
+      "name": "machine_profiles",
       "columns": {
         "uuid": {
           "name": "uuid",
@@ -2578,8 +2578,8 @@
           "isPrimaryKey": true,
           "defaultSql": "uuidv7()"
         },
-        "key_hash": {
-          "name": "key_hash",
+        "static_key_hash": {
+          "name": "static_key_hash",
           "ordinalPosition": 3,
           "dataType": "text",
           "typname": "text",
@@ -2588,11 +2588,11 @@
           "formatType": "text",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": false,
+          "isNullable": true,
           "isPrimaryKey": false
         },
-        "key_prefix": {
-          "name": "key_prefix",
+        "static_key_prefix": {
+          "name": "static_key_prefix",
           "ordinalPosition": 4,
           "dataType": "varchar",
           "typname": "varchar",
@@ -2601,7 +2601,7 @@
           "formatType": "character varying(20)",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": false,
+          "isNullable": true,
           "isPrimaryKey": false
         },
         "name": {
@@ -2754,17 +2754,39 @@
           "isNullable": false,
           "isPrimaryKey": false,
           "defaultSql": "1"
+        },
+        "hydra_client_id": {
+          "name": "hydra_client_id",
+          "ordinalPosition": 16,
+          "dataType": "text",
+          "typname": "text",
+          "typeOid": 25,
+          "typcategory": "S",
+          "formatType": "text",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
         }
       },
       "indexes": [
         {
-          "name": "api_keys_key_hash_uq",
+          "name": "machine_profiles_static_key_hash_uq",
           "using": "btree",
           "isUnique": true,
           "columns": [
-            "key_hash"
+            "static_key_hash"
           ],
-          "definition": "CREATE UNIQUE INDEX api_keys_key_hash_uq ON public.api_keys USING btree (key_hash)"
+          "definition": "CREATE UNIQUE INDEX machine_profiles_static_key_hash_uq ON public.machine_profiles USING btree (static_key_hash)"
+        },
+        {
+          "name": "machine_profiles_hydra_client_id_uq",
+          "using": "btree",
+          "isUnique": true,
+          "columns": [
+            "hydra_client_id"
+          ],
+          "definition": "CREATE UNIQUE INDEX machine_profiles_hydra_client_id_uq ON public.machine_profiles USING btree (hydra_client_id)"
         }
       ]
     },

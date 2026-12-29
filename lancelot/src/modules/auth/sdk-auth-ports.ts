@@ -8,7 +8,7 @@
  * - DomainAuthConfigPort: loads auth config from `config_entries` table
  * - DomainUserResolverPort: resolves IDP sub to internal UUID via `user_profiles` (JIT provisioning)
  * - DomainRoleMappingPort: loads role-to-permission mappings from `role_mappings` table
- * - DomainApiKeyPort: looks up API keys by hash from `api_keys` table
+ * - DomainApiKeyPort: looks up machine webhook keys by hash from `machine_profiles`
  */
 
 import {
@@ -32,7 +32,7 @@ import { getConfigEntriesService } from "./services/config-entries.service.js";
 import { getCachePort } from "../../cache/cache-port-holder.js";
 import { field, Filter, Project } from "@primebrick/dal-pg";
 import { DomainService } from "../../db/domain-service.js";
-import { ApiKeyEntity } from "./api_key_entity.js";
+import { MachineProfileEntity } from "./machine_profile_entity.js";
 
 // ─── Cache keys + TTLs (BE custom logic — not entity-level @Cached) ──────────
 
@@ -145,21 +145,22 @@ export class DomainRoleMappingPort implements RoleMappingPort {
 // ─── ApiKeyPort ───────────────────────────────────────────────────────────────
 
 /**
- * DB resolver for `api_keys` — BE owns `public.api_keys`, so this is the
- * only implementation allowed to read the table. Caching is NOT inside this
+ * DB resolver for `machine_profiles` webhook credentials — BE owns
+ * `public.machine_profiles`, so this is the only implementation allowed to
+ * read the table. Caching is NOT inside this
  * class: callers compose `new CachingApiKeyPort(new DomainApiKeyPort(), cache)`
  * from the SDK (single cached implementation, platform-shared key).
  */
 export class DomainApiKeyPort
-  extends DomainService<ApiKeyEntity & Record<string, unknown>>
+  extends DomainService<MachineProfileEntity & Record<string, unknown>>
   implements ApiKeyPort
 {
   constructor() {
     super({
-      entity: ApiKeyEntity as never,
+      entity: MachineProfileEntity as never,
       list: {
         searchableKeys: ["name"],
-        filterableKeys: new Set(["name", "key_hash"]),
+        filterableKeys: new Set(["name", "static_key_hash"]),
       },
     });
   }
@@ -174,15 +175,15 @@ export class DomainApiKeyPort
       expires_at: Date | null;
     }>(
       [
-        Project.field(field(ApiKeyEntity, "uuid")),
-        Project.field(field(ApiKeyEntity, "name")),
-        Project.field(field(ApiKeyEntity, "permissions")),
-        Project.field(field(ApiKeyEntity, "is_system")),
-        Project.field(field(ApiKeyEntity, "is_active")),
-        Project.field(field(ApiKeyEntity, "expires_at")),
+        Project.field(field(MachineProfileEntity, "uuid")),
+        Project.field(field(MachineProfileEntity, "name")),
+        Project.field(field(MachineProfileEntity, "permissions")),
+        Project.field(field(MachineProfileEntity, "is_system")),
+        Project.field(field(MachineProfileEntity, "is_active")),
+        Project.field(field(MachineProfileEntity, "expires_at")),
       ],
       {
-        filters: [Filter.fieldValue(field(ApiKeyEntity, "key_hash"), "=", hash)],
+        filters: [Filter.fieldValue(field(MachineProfileEntity, "static_key_hash"), "=", hash)],
         throwIfNotFound: false,
       },
     );
