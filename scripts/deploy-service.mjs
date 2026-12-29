@@ -77,11 +77,12 @@ if (!existsSync("/.dockerenv") && process.env.BUILDBOX_HOST !== "1") {
     "run", "--rm",
     "--network", process.env.BUILDBOX_NETWORK ?? "primebrick-infra-net",
     "-v", `${treeRoot}:${virtiofsRoot}:rw`,
+    "-v", "primebrick-pnpm-store:/pnpm-store",
     "-w", virtioRepo,
     // the .npmrc store-dir carries the host-native path shape — inside the
     // container the same bytes live at the virtiofs mirror. pnpm honors
     // npm_config_* env over rc files.
-    "-e", `npm_config_store_dir=${virtiofsRoot}/.pnpm-store`,
+    "-e", `npm_config_store_dir=/pnpm-store`,
     // db:check boots the brick and the brick's .env carries the HOST-shaped
     // loopback DATABASE_URL — inside the infra network the correct coordinate
     // is the postgres container. DATABASE_URL is one of the two sanctioned
