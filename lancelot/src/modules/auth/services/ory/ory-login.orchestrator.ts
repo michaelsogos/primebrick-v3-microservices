@@ -32,6 +32,22 @@ export interface OryTokenSet {
   id_token?: string;
 }
 
+/** Serializable hydra-dance cookie jar state — Map entries as pairs. */
+export type OryJarState = Array<[string, string]>;
+
+/**
+ * The paused-chain state parked server-side when the factor inspection
+ * mandates a step-up (E2.2). Everything needed to resume the dance after the
+ * user presents the second factor — the hydra login challenge stays pending
+ * on hydra's own ttl, the kratos aal1 session token drives the step-up.
+ */
+export interface OryPendingStepUp {
+  login_challenge: string;
+  session_token: string;
+  jar: OryJarState;
+  methods: string[];
+}
+
 export type OryChainOutcome =
   | {
       ok: true;
@@ -42,17 +58,38 @@ export type OryChainOutcome =
     }
   | {
       ok: false;
-      reason: "bad_credentials" | "stepup_mandated" | "chain_error";
+      reason: "bad_credentials" | "chain_error";
+      detail?: string;
+    }
+  | {
+      ok: false;
+      reason: "stepup_mandated";
+      pending: OryPendingStepUp;
+    };
+
+export type OryStepUpOutcome =
+  | {
+      ok: true;
+      tokens: OryTokenSet;
+      identity_id: string;
+      aal: string;
+      amr: string[];
+    }
+  | {
+      ok: false;
+      reason: "bad_code" | "chain_error";
       detail?: string;
     };
 
 // ---- server-side cookie jar for the hydra dance (probe-proven pattern) ----
 // the state hydra expects a browser to carry, held in orchestrator memory for
-// the duration of ONE login operation.
-function makeJar() {
-  const jar = new Map<string, string>();
+// the duration of ONE login operation. Rehydratable: a paused chain resumes
+// with the jar state parked at pause time.
+function makeJar(initial?: OryJarState) {
+  const jar = new Map<string, string>(initial);
   return {
     header: () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "),
+    entries: (): OryJarState => [...jar.entries()],
     harvest(res: Response) {
       for (const sc of res.headers.getSetCookie?.() ?? []) {
         const [pair] = sc.split(";");
@@ -180,18 +217,48 @@ export async function oryPasswordLoginChain(
     ["totp", "webauthn", "lookup_secret"].includes(g as string),
   );
   if (methods.length > 0) {
-    // E2.1 boundary — the step-up choreography lands in E2.2. The challenge is
-    // rejected cleanly: no tokens exist for an incomplete authentication.
-    await rejectChallenge("step-up mandated, not yet implemented");
-    return { ok: false, reason: "stepup_mandated" };
+    // E2.2 — the chain PAUSES: the login challenge is NOT rejected, it stays
+    // pending on hydra's own ttl while the user presents the second factor.
+    // The caller parks this state and emits the mfa_required contract; the
+    // dance resumes in oryTotpStepUpChain when the verify arrives.
+    return {
+      ok: false,
+      reason: "stepup_mandated",
+      pending: {
+        login_challenge: loginChallenge,
+        session_token: sessionToken,
+        jar: jar.entries(),
+        methods: methods as string[],
+      },
+    };
   }
   if (!identityId) {
     await rejectChallenge("subject resolution impossible");
     return { ok: false, reason: "chain_error", detail: "kratos verified but carried no identity" };
   }
 
-  // leg 5 — ONLY NOW hydra is told "authenticated": the kratos-verified subject
-  // with the truthful assurance values of THIS authentication.
+  return completeHydraDance(cfg, loginChallenge, jar, identityId, aal, amr);
+}
+
+/**
+ * The dance tail — legs 5-7 of the measured chain: ONLY NOW hydra is told
+ * "authenticated" (accept with the kratos-verified subject and the truthful
+ * assurance values), consent, code harvest, token exchange. Shared by the
+ * continuous password-only chain and the resumed step-up chain (E2.2): the
+ * truth carried is the FINAL authentication state, whenever it completed.
+ */
+async function completeHydraDance(
+  cfg: OryConfig,
+  loginChallenge: string,
+  jar: ReturnType<typeof makeJar>,
+  identityId: string,
+  aal: string,
+  amr: string[],
+): Promise<
+  | { ok: true; tokens: OryTokenSet; identity_id: string; aal: string; amr: string[] }
+  | { ok: false; reason: "chain_error"; detail?: string }
+> {
+  // leg 5 — accept with the kratos-verified subject and truthful assurance
   const accept = await rawFetch(
     `${cfg.hydra_admin_url}/oauth2/auth/requests/login/accept?login_challenge=${loginChallenge}`,
     {
@@ -280,6 +347,50 @@ export async function oryPasswordLoginChain(
     aal,
     amr,
   };
+}
+
+/**
+ * The step-up leg (E2.2) — the user has presented a TOTP code. The aal2 flow
+ * is recreated FRESH per attempt with the parked aal1 session token: this
+ * sidesteps both kratos flow expiry and any flow-consumption semantics of a
+ * failed submit — each attempt is independent, user mistypes cost nothing.
+ * On success the SAME session is upgraded aal2 (measured: never a new one)
+ * and the parked hydra dance resumes with the truthful final assurance.
+ *
+ * `bad_code` covers every kratos-side refusal of the submitted code — the
+ * caller never consumes the parked state for it, the user may retry within
+ * the challenge ttl.
+ */
+export async function oryTotpStepUpChain(
+  pending: OryPendingStepUp,
+  code: string,
+  cfg: OryConfig,
+): Promise<OryStepUpOutcome> {
+  const upFlowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api?aal=aal2`, {
+    headers: { ...JSON_HEADERS, "X-Session-Token": pending.session_token },
+  });
+  const upFlow = (await upFlowRes.json().catch(() => null)) as any;
+  if (!upFlow?.id) {
+    return { ok: false, reason: "chain_error", detail: "aal2 flow uncreateable at verify time" };
+  }
+  const up = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${upFlow.id}`, {
+    method: "POST",
+    headers: { ...POST_JSON, "X-Session-Token": pending.session_token },
+    body: JSON.stringify({ method: "totp", totp_code: code }),
+  });
+  const upBody = (await up.json().catch(() => null)) as any;
+  if (up.status !== 200 || upBody?.session?.authenticator_assurance_level !== "aal2") {
+    return { ok: false, reason: "bad_code", detail: `kratos step-up refused (status ${up.status})` };
+  }
+  const aal = upBody.session.authenticator_assurance_level as string;
+  const amr = (upBody.session.authentication_methods?.map((m: any) => m.method) ?? []) as string[];
+  const identityId = upBody.session?.identity?.id as string | undefined;
+  if (!identityId) {
+    return { ok: false, reason: "chain_error", detail: "aal2 completion carried no identity" };
+  }
+  const jar = makeJar(pending.jar);
+  const done = await completeHydraDance(cfg, pending.login_challenge, jar, identityId, aal, amr);
+  return done;
 }
 
 /**

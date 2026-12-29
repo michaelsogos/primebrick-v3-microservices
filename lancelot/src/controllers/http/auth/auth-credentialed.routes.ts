@@ -37,6 +37,7 @@ import { WebauthnService } from "../../../modules/auth/services/webauthn.service
 import { MfaService } from "../../../modules/auth/services/mfa.service.js";
 import { sendJson } from "../../../http/sdk-route-adapter.js";
 import { appendSetCookie, authCookies, serializeClearCookie, ORY_COOKIE_NAMES } from "../../../http/cookie-serialize.js";
+import { getOryConfig } from "../../../modules/auth/services/ory/ory-config.js";
 
 const SECURE = process.env.NODE_ENV === "production";
 
@@ -284,6 +285,21 @@ export const authCredentialedRoutes: RpcRoute[] = [
     handler: async ({ req, res, body }) => {
       const parsed = parseBody(MfaLoginVerifySchema, body, res, "/api/v1/auth/mfa/verify");
       if (!parsed) return;
+      // Engine dispatch (E2.2): the ory chain resumes the parked dance through
+      // the session service — the response contract is identical either way.
+      const oryCfg = await getOryConfig();
+      if (oryCfg) {
+        const result = await makeAuthSessionService().verifyOryLoginMfa(
+          parsed.mfa_challenge_token,
+          parsed.factor_id,
+          parsed.code,
+          oryCfg,
+          requestCtx(req),
+        );
+        appendSetCookie(res, authCookies(result.tokens, SECURE, ORY_COOKIE_NAMES));
+        sendJson(res, { success: true, user: result.user_override ?? buildUserFromClaims(result.claims as Record<string, unknown>) });
+        return;
+      }
       const result = await makeMfaService().verifyAtLogin(
         parsed.mfa_challenge_token,
         parsed.factor_id,

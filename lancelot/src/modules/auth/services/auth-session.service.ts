@@ -44,7 +44,18 @@ import {
   type AuthRequestContext,
 } from "./auth-events.service.js";
 import { getOryConfig, type OryConfig } from "./ory/ory-config.js";
-import { oryPasswordLoginChain } from "./ory/ory-login.orchestrator.js";
+import {
+  oryPasswordLoginChain,
+  oryTotpStepUpChain,
+  type OryPendingStepUp,
+} from "./ory/ory-login.orchestrator.js";
+import { randomUUID } from "node:crypto";
+import { getVaultSecrets } from "@primebrick/sdk";
+import { getConfigEntriesService } from "./config-entries.service.js";
+import {
+  signMfaChallengeToken,
+  verifyMfaChallengeToken,
+} from "../mfa-challenge-token.js";
 
 // --- Result types ---------------------------------------------------------
 
@@ -103,6 +114,55 @@ export interface MeProfileResponse {
   has_passkey?: boolean;
   auth_method_enforcer_dismissed?: boolean;
   has_mfa?: boolean;
+}
+
+// --- Ory step-up parking (E2.2) ---------------------------------------------
+// The paused-chain state lives server-side keyed by the challenge token's jti,
+// same cache-port paradigm as the casdoor token stash (in-memory fallback for
+// the single-instance dev case). Consumed ONLY on successful completion — a
+// wrong code never burns the user's challenge.
+
+interface OryPendingEntry {
+  pending: OryPendingStepUp;
+  login_key: string;
+  org: string;
+  attempted_username: string;
+  expires_at: number;
+}
+
+const ORY_PENDING_TTL_MS = 5 * 60 * 1000; // 5 minutes, aligned with the challenge ttl default
+const ORY_PENDING_PREFIX = "mfa-ory-pending:";
+const oryPendingMemory = new Map<string, OryPendingEntry>();
+
+async function parkOryPending(jti: string, entry: Omit<OryPendingEntry, "expires_at">): Promise<void> {
+  const cache = getCachePort();
+  if (cache) {
+    await cache.set(ORY_PENDING_PREFIX + jti, entry, ORY_PENDING_TTL_MS);
+    return;
+  }
+  oryPendingMemory.set(jti, { ...entry, expires_at: Date.now() + ORY_PENDING_TTL_MS });
+}
+
+/** Load WITHOUT consuming — wrong attempts must leave the challenge alive. */
+async function loadOryPending(jti: string): Promise<Omit<OryPendingEntry, "expires_at"> | null> {
+  const cache = getCachePort();
+  if (cache) {
+    const entry = await cache.get<Omit<OryPendingEntry, "expires_at">>(ORY_PENDING_PREFIX + jti);
+    return entry ?? null;
+  }
+  const entry = oryPendingMemory.get(jti);
+  if (!entry) return null;
+  if (Date.now() > entry.expires_at) return null;
+  return entry;
+}
+
+async function dropOryPending(jti: string): Promise<void> {
+  const cache = getCachePort();
+  if (cache) {
+    await cache.del(ORY_PENDING_PREFIX + jti);
+    return;
+  }
+  oryPendingMemory.delete(jti);
 }
 
 // --- Service --------------------------------------------------------------
@@ -330,16 +390,59 @@ export class AuthSessionService {
 
     if (!outcome.ok) {
       if (outcome.reason === "stepup_mandated") {
-        // E2.1 boundary — explicit, never a silent failure: the step-up
-        // choreography lands in E2.2. Unreachable in practice until migrated
-        // identities carry second factors.
-        throw new ApiError(
-          "/errors/mfa-stepup-unavailable",
-          "MFA step-up not yet implemented",
-          501,
-          "This account requires a second factor. The step-up flow is not yet available on this engine.",
-          { instance: "/api/v1/auth/login", internal_code: "MFA_STEPUP_NOT_IMPLEMENTED", severity: "HIGH" },
+        // E2.2 — the chain is paused, not failed: park the pending state and
+        // emit the SAME challenge contract the browser already knows. The
+        // dance completes when /api/v1/auth/mfa/verify arrives with the code.
+        //
+        // TOTP slice boundary, honest: identities whose ONLY second factor is
+        // webauthn still hit the explicit 501 — passkey step-up is E5
+        // territory (the webauthn browser-flow relay is a different machine).
+        if (!outcome.pending.methods.includes("totp")) {
+          throw new ApiError(
+            "/errors/mfa-stepup-unavailable",
+            "MFA step-up not yet implemented",
+            501,
+            "This account requires a second factor. The step-up flow is not yet available on this engine.",
+            { instance: "/api/v1/auth/login", internal_code: "MFA_STEPUP_NOT_IMPLEMENTED", severity: "HIGH" },
+          );
+        }
+
+        const jti = randomUUID();
+        const secret = getVaultSecrets().require("mfa_challenge_signing_secret");
+        const ttlRow = await getConfigEntriesService().findByKey("mfa_challenge_token_ttl_seconds");
+        const ttlParsed = parseInt(ttlRow?.value ?? "", 10);
+        const ttl = isNaN(ttlParsed) ? 300 : ttlParsed;
+
+        await parkOryPending(jti, {
+          pending: outcome.pending,
+          login_key: loginKey,
+          org,
+          attempted_username: input.username,
+        });
+
+        // factor_id is the method name itself — opaque echo for the FE, the
+        // kratos method IS the factor in the ory world (no per-credential uuid
+        // exists in the step-up flow shape).
+        const available_factors = [{ factor_id: "totp", factor_type: "totp", label: null }];
+        const mfa_challenge_token = await signMfaChallengeToken(
+          {
+            jti,
+            sub: loginId,
+            idp_code: loginId,
+            idp_org: org,
+            idp_username: loginKey,
+            available_factor_ids: ["totp"],
+            purpose: "login_challenge",
+          },
+          secret,
+          ttl,
         );
+
+        return {
+          mfa_required: true,
+          mfa_challenge_token,
+          available_factors,
+        };
       }
       const failureDetail = outcome.reason === "chain_error" ? (outcome.detail ?? "chain error") : "bad credentials";
       await getAuthEventsService().insertEvent({
@@ -358,9 +461,31 @@ export class AuthSessionService {
       );
     }
 
-    // Success — resolve the internal uuid keyed by the kratos identity id
-    // (the hydra token subject IS the identity truth, never a surrogate).
-    const identityId = outcome.identity_id;
+    return this.buildOryLoginSuccess(
+      outcome.identity_id,
+      loginKey,
+      org,
+      outcome.tokens,
+      input.username,
+      request_ctx,
+    );
+  }
+
+  /**
+   * The shared success tail of the ory login — used by the continuous chain
+   * (password-only) and by the step-up completion (E2.2). Resolves the
+   * profile keyed by the kratos identity id (the token subject IS the
+   * identity truth), applies the roles gate, writes the audit event, builds
+   * the response user from the LOCAL user_profile master record.
+   */
+  private async buildOryLoginSuccess(
+    identityId: string,
+    loginKey: string,
+    org: string,
+    tokens: TokenSet,
+    attemptedUsername: string,
+    request_ctx?: AuthRequestContext,
+  ) {
     let userUuid: string | undefined;
     try {
       const { getUserService } = await import("./user.service.js");
@@ -412,19 +537,19 @@ export class AuthSessionService {
       event_type: "login",
       success: true,
       user_profile_uuid: userUuid,
-      attempted_username: input.username,
+      attempted_username: attemptedUsername,
       request_ctx,
     });
 
     // expires_at from the minted token's own exp — session metadata for the FE.
-    const claims = this.decodeJwtPayload(outcome.tokens.access_token);
+    const claims = this.decodeJwtPayload(tokens.access_token);
     const expiresAt = typeof claims.exp === "number" ? claims.exp * 1000 : Number(claims.exp) * 1000;
 
     return {
-      tokens: outcome.tokens,
+      tokens,
       orgName: org,
       claims,
-      engine: "ory",
+      engine: "ory" as const,
       user_override: {
         username: profile.idp_username ?? loginKey,
         idp_code: identityId,
@@ -435,6 +560,84 @@ export class AuthSessionService {
         roles,
       },
     };
+  }
+
+  /**
+   * E2.2 — complete the login MFA challenge on the ory chain. The browser
+   * presents the TOTP code; the parked chain resumes: kratos upgrades the
+   * SAME session to aal2, hydra is told "authenticated" with the truthful
+   * final assurance, tokens are minted only now.
+   *
+   * Contract preserved byte-identically with the casdoor machinery: wrong
+   * code → 401 without consuming the challenge (the user may retry);
+   * replay/expired/missing parking → 401 expired-or-used; success consumes
+   * the parked state (single-use).
+   */
+  async verifyOryLoginMfa(
+    challengeToken: string,
+    factorId: string,
+    code: string,
+    oryCfg: OryConfig,
+    request_ctx?: AuthRequestContext,
+  ) {
+    const secret = getVaultSecrets().require("mfa_challenge_signing_secret");
+    const payload = await verifyMfaChallengeToken(challengeToken, secret);
+
+    if (payload.purpose !== "login_challenge") {
+      throw new ApiError(
+        "/errors/mfa-wrong-purpose",
+        "Token is not a login challenge",
+        403,
+        "The MFA challenge token was not issued for login.",
+        { internal_code: "MFA_WRONG_PURPOSE", severity: "MEDIUM" },
+      );
+    }
+
+    if (!payload.available_factor_ids.includes(factorId)) {
+      throw new ApiError(
+        "/errors/mfa-factor-not-allowed",
+        "Factor not allowed for this challenge",
+        403,
+        "The selected MFA factor is not allowed for this challenge.",
+        { internal_code: "MFA_FACTOR_NOT_ALLOWED", severity: "MEDIUM" },
+      );
+    }
+
+    const parked = await loadOryPending(payload.jti);
+    if (!parked) {
+      throw new UnauthorizedError("MFA challenge expired or already used", {
+        internal_code: "MFA_CHALLENGE_EXPIRED",
+      });
+    }
+
+    const outcome = await oryTotpStepUpChain(parked.pending, code, oryCfg);
+    if (!outcome.ok) {
+      if (outcome.reason === "bad_code") {
+        // the challenge stays alive — users mistype, retries cost nothing
+        throw new UnauthorizedError("Invalid TOTP code", {
+          internal_code: "MFA_INVALID_CODE",
+        });
+      }
+      throw new ApiError(
+        "/errors/mfa-chain-error",
+        "Authentication service error",
+        500,
+        `The step-up chain failed: ${outcome.detail ?? "unknown"}`,
+        { internal_code: "MFA_CHAIN_ERROR", severity: "HIGH" },
+      );
+    }
+
+    // success — consume the parked state (single-use), then the same success
+    // tail as the continuous chain.
+    await dropOryPending(payload.jti);
+    return this.buildOryLoginSuccess(
+      outcome.identity_id,
+      parked.login_key,
+      parked.org,
+      outcome.tokens,
+      parked.attempted_username,
+      request_ctx,
+    );
   }
 
   // --- Refresh -------------------------------------------------------------
