@@ -251,15 +251,18 @@ await check("B8 grant read senza update → PUT 403; con update → 200", async 
   assert.equal(grantedPut.status, 200, `granted PUT status ${grantedPut.status} — body ${JSON.stringify(grantedPut.body).slice(0, 160)}`);
 });
 
-await check("B9 sentinel control: non-admin ping 200 MA create test_item 403; admin 200", async () => {
+await check("B9 sentinel control: non-admin ping 200 MA create test_item 403; admin 201", async () => {
   const ping = probe("/api/v1/actions/test-ping", {}, "user");
   assert.equal(ping.status, 200, `ping non-admin status ${ping.status} — il sentinel user deve passare`);
-  const denied = probe("/api/v1/entities/test_item", { method: "POST", body: { name: `${RUNTAG}-x` } }, "user");
+  /* the entity write surface speaks the { entity: {...} } envelope exactly
+   * like the config write (write-payload standard, measured in the P2 spec)
+   * and answers 201 on creation. */
+  const denied = probe("/api/v1/entities/test_item", { method: "POST", body: { entity: { name: `${RUNTAG}-x` } } }, "user");
   assert.equal(denied.status, 403, `create non-admin status ${denied.status} — atteso 403`);
-  const allowed = probe("/api/v1/entities/test_item", { method: "POST", body: { name: `${RUNTAG}-adm` } }, "admin");
-  assert.equal(allowed.status, 200, `create admin status ${allowed.status}`);
+  const allowed = probe("/api/v1/entities/test_item", { method: "POST", body: { entity: { name: `${RUNTAG}-adm` } } }, "admin");
+  assert.equal(allowed.status, 201, `create admin status ${allowed.status} — body ${JSON.stringify(allowed.body).slice(0, 120)}`);
   // cleanup the admin row — never destructive leftovers
-  const uuid = typeof allowed.body === "object" ? (allowed.body?.uuid ?? allowed.body?.row?.uuid) : null;
+  const uuid = typeof allowed.body === "object" ? (allowed.body?.entity?.uuid ?? allowed.body?.uuid) : null;
   if (uuid) probe(`/api/v1/entities/test_item/${uuid}`, { method: "DELETE" }, "admin");
 });
 

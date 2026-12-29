@@ -65,7 +65,10 @@ fn build_inner() -> RouteHandler {
         server_url: None,
         tags: vec![],
         entities: vec![entity],
-        rpc: vec![],
+        rpc: vec![
+            crate::actions::test_action_routes(),
+            crate::config_entries::config_entry_routes(),
+        ],
     })
     .expect("service routes construction is infallible for the declared surface")
     .handler
