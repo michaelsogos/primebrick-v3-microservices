@@ -8,7 +8,9 @@
 
 mod adapters;
 mod dal;
+mod entities;
 mod migrations;
+mod nav_declaration;
 mod service_routes;
 
 use std::sync::Arc;
@@ -29,12 +31,10 @@ async fn main() {
         Box::pin(adapters::load_auth_config_value())
     }));
 
-    let db_meta_dir = std::env::current_dir()
-        .expect("cwd")
-        .join("db-meta");
+    let db_meta_dir = std::env::current_dir().expect("cwd").join("db-meta");
 
     let result = create_microservice(MicroserviceOptions {
-        service_name: "rs_boilerplate".to_string(),
+        service_name: "boilerplate".to_string(),
         service_display_name: "Rust Boilerplate Service".to_string(),
         service_description:
             "Clone-source template for new rust microservices — rename <rs-boilerplate> with your service code"
@@ -65,11 +65,13 @@ async fn main() {
         }),
         health_ping: Arc::new(|| Box::pin(adapters::health_ping())),
         route_surface: BootRouteSurface {
-            handler: service_routes::build_route_handler().handler,
-            entity_names: vec![],
+            handler: service_routes::build_route_handler(),
+            entity_names: service_routes::entity_names(),
             factory_branded: true,
+            nav_decls: nav_declaration::nav_decls(),
         },
         endpoints: vec![],
+        nav: nav_declaration::boilerplate_nav(),
         internal_provenance: "enforce".to_string(),
         migration_engine: Some(migrations::MigrationEngineAdapter::new(
             OWNED_SCHEMAS[0],

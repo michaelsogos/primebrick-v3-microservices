@@ -13,7 +13,7 @@ use tokio_postgres::{Client, NoTls};
 
 /// The owned schema list — service identity as code. [0] is the schema the
 /// migration engine materializes and the config table lives in.
-pub const OWNED_SCHEMAS: [&str; 1] = ["rs_boilerplate"];
+pub const OWNED_SCHEMAS: [&str; 1] = ["boilerplate"];
 
 static CLIENT: OnceLock<Client> = OnceLock::new();
 
@@ -21,8 +21,8 @@ static CLIENT: OnceLock<Client> = OnceLock::new();
 /// is spawned detached: tokio-postgres requires its connection object to be
 /// driven for the wire protocol to make progress.
 pub async fn init_dal() {
-    let url = std::env::var("DATABASE_URL")
-        .expect("DATABASE_URL missing — the only env-sourced setting");
+    let url =
+        std::env::var("DATABASE_URL").expect("DATABASE_URL missing — the only env-sourced setting");
     let (client, connection) = tokio_postgres::connect(&url, NoTls)
         .await
         .unwrap_or_else(|e| panic!("postgres connect: {e}"));
