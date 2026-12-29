@@ -227,12 +227,42 @@ export class ModuleDiscoveryService {
   async list(
     user?: DiscoveryUser,
     lang = "en-GB",
+    pin?: string,
   ): Promise<{ modules: DiscoveredModule[]; labels: Record<string, string> }> {
     const perms = user?.permissions ?? new Set<string>();
 
-    const services = (await new ServiceRegistryService().findAll()).filter(
-      (s) => s.is_enabled,
+    // ONE module per service code, published only by LIVE instances
+    // (user-visible coherence, E5 2026-12-28): the registry holds one row
+    // per instance, so a replicated service would otherwise emit its module
+    // once per replica — and a dead row would keep publishing its stale
+    // declarations forever. Same liveness vocabulary the internal routes
+    // already use: `online` instances plus `is_reserved` static rows.
+    // In production replicas are identical, so any online row yields the
+    // same declaration; in the dev fabric heterogeneous instances coexist,
+    // and the lane client's `x-pb-instance-pin` selects WHICH instance's
+    // declaration wins for its code — the exact semantic E4 already gives
+    // `/svc` traffic. Unpinned callers get a deterministic pick
+    // (instance_id order) — arbitrary across divergent dev instances by
+    // construction, but stable, and never a dead row.
+    const rows = (await new ServiceRegistryService().findAll()).filter(
+      (s) => s.is_enabled && (s.status === "online" || s.is_reserved === true),
     );
+    const byCode = new Map<string, typeof rows>();
+    for (const row of rows) {
+      const group = byCode.get(row.code) ?? [];
+      group.push(row);
+      byCode.set(row.code, group);
+    }
+    const services = [...byCode.values()].map((group) => {
+      const sorted = [...group].sort((a, b) =>
+        String(a.instance_id ?? "").localeCompare(String(b.instance_id ?? "")),
+      );
+      // multi-value pin (comma-separated): a lane may run several brick
+      // instances — any of them wins for ITS code; one header carries all.
+      const pins = pin !== undefined ? new Set(pin.split(",").map((v) => v.trim()).filter(Boolean)) : undefined;
+      const pinned = pins !== undefined ? sorted.find((row) => row.instance_id !== undefined && row.instance_id !== null && pins.has(row.instance_id)) : undefined;
+      return pinned ?? sorted[0];
+    });
 
     const modules: DiscoveredModule[] = [];
     const labelKeys = new Set<string>();

@@ -33,8 +33,8 @@ import threading
 import time
 import unittest
 
-import boilerplate.dal as brick_dal
-from boilerplate.service_routes import build_route_handler
+import py_boilerplate.dal as brick_dal
+from py_boilerplate.service_routes import build_route_handler
 
 SUFFIX = f"pg{int(time.time() * 1000) % 10_000_000}"
 NATS_URL = "nats://primebrick-nats:4222"
@@ -86,15 +86,15 @@ class TestPurgePlane(unittest.TestCase):
                 cls.nc = await nats_mod.connect(NATS_URL)
                 from primebrick_sdk.nats_events import wire_entity_events
 
-                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="boilerplate")
-                import boilerplate.services.test_items as _ti
+                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="py_boilerplate")
+                import py_boilerplate.services.test_items as _ti
 
                 _ti._svc = None
 
                 async def cb(msg):
                     cls.collected.append((msg.subject, bytes(msg.data), time.time()))
 
-                await cls.nc.subscribe("events.boilerplate.test_item.>", cb=cb)
+                await cls.nc.subscribe("events.py_boilerplate.test_item.>", cb=cb)
             except Exception as exc:  # noqa: BLE001 — RED evidence capture
                 cls.boot_errors["events_wiring"] = f"{type(exc).__name__}: {exc}"
             return await create_http_server(
@@ -116,13 +116,13 @@ class TestPurgePlane(unittest.TestCase):
         try:
             conn = brick_dal.dal_pool().raw
             cur = conn.cursor()
-            cur.execute("DELETE FROM boilerplate.test_items WHERE name LIKE %s", (f"pg%-{SUFFIX}",))
+            cur.execute("DELETE FROM py_boilerplate.test_items WHERE name LIKE %s", (f"pg%-{SUFFIX}",))
             cur.execute(
-                "DELETE FROM boilerplate.test_items_deleted_at_reason_graphs WHERE code LIKE %s",
+                "DELETE FROM py_boilerplate.test_items_deleted_at_reason_graphs WHERE code LIKE %s",
                 (f"gpg{SUFFIX}%",),
             )
             cur.execute(
-                "DELETE FROM boilerplate.test_items_deleted_at_reasons WHERE code LIKE %s",
+                "DELETE FROM py_boilerplate.test_items_deleted_at_reasons WHERE code LIKE %s",
                 (f"pg{SUFFIX}%",),
             )
             conn.commit()
@@ -130,7 +130,7 @@ class TestPurgePlane(unittest.TestCase):
         except Exception:
             pass
         try:
-            import boilerplate.services.test_items as _ti
+            import py_boilerplate.services.test_items as _ti
 
             _ti._svc = None
         except Exception:
@@ -144,7 +144,7 @@ class TestPurgePlane(unittest.TestCase):
     # ── helpers ────────────────────────────────────────────────────────────
 
     def _svc(self):
-        import boilerplate.services.test_items as _ti
+        import py_boilerplate.services.test_items as _ti
 
         return _ti._entity_service()
 
@@ -175,7 +175,7 @@ class TestPurgePlane(unittest.TestCase):
         self.assertIn("ERR01", blob, f"{label} — got: {str(exc)[:200]}")
 
     def _physical_count(self, uuid):
-        return self._db("SELECT count(*) FROM boilerplate.test_items WHERE uuid = %s", (uuid,))[0][0]
+        return self._db("SELECT count(*) FROM py_boilerplate.test_items WHERE uuid = %s", (uuid,))[0][0]
 
     # ── 1. purge single: physical removal ─────────────────────────────────
 
@@ -196,14 +196,14 @@ class TestPurgePlane(unittest.TestCase):
         row = self._create("secured", extra={"secret_note": f"topsecret-{SUFFIX}"})
         uuid = row["uuid"]
         keys_before = self._db(
-            "SELECT wrapped_dek IS NULL, destroyed_at FROM boilerplate.crypto_keys WHERE subject_id = %s",
+            "SELECT wrapped_dek IS NULL, destroyed_at FROM py_boilerplate.crypto_keys WHERE subject_id = %s",
             (str(uuid),),
         )
         self.assertTrue(len(keys_before) > 0, "a secured write must have minted a key subject")
         self.assertIsNone(keys_before[0][1], "the key starts alive")
         self._svc().purge(uuid, row["version"])
         keys_after = self._db(
-            "SELECT wrapped_dek, destroyed_at FROM boilerplate.crypto_keys WHERE subject_id = %s",
+            "SELECT wrapped_dek, destroyed_at FROM py_boilerplate.crypto_keys WHERE subject_id = %s",
             (str(uuid),),
         )
         self.assertTrue(len(keys_after) > 0, "the key row remains as tombstone evidence")
@@ -226,23 +226,23 @@ class TestPurgePlane(unittest.TestCase):
         vocab_code = f"pg{SUFFIX}"
         graph_code = f"gpg{SUFFIX}"
         self._db(
-            "INSERT INTO boilerplate.test_items_deleted_at_reasons (code, label_key, sort)"
+            "INSERT INTO py_boilerplate.test_items_deleted_at_reasons (code, label_key, sort)"
             " VALUES (%s, %s, 10)",
             (vocab_code, f"label_{vocab_code}"),
         )
         vocab_uuid = self._db(
-            "SELECT uuid FROM boilerplate.test_items_deleted_at_reasons WHERE code = %s",
+            "SELECT uuid FROM py_boilerplate.test_items_deleted_at_reasons WHERE code = %s",
             (vocab_code,),
         )[0][0]
         self._db(
-            "INSERT INTO boilerplate.test_items_deleted_at_reason_graphs (code, condition, value, sort)"
+            "INSERT INTO py_boilerplate.test_items_deleted_at_reason_graphs (code, condition, value, sort)"
             " VALUES (%s, NULL, %s, 10)",
             (graph_code, '{"kind": "fixed", "reason": "%s"}' % vocab_uuid),
         )
         # purging THE vocabulary row the mandate answers with must refuse ERR14 —
         # the invocation rides the companion's own governed composition (the
         # internal-caller surface, exactly what the router consumes).
-        from boilerplate.reason_companions import (
+        from py_boilerplate.reason_companions import (
             REASON_COMPANION_BINDINGS,
             CompanionEntityService,
         )
@@ -251,7 +251,7 @@ class TestPurgePlane(unittest.TestCase):
         binding = REASON_COMPANION_BINDINGS[0]
         vocab_svc = CompanionEntityService(
             binding.vocab_decl,
-            companion_meta("boilerplate", binding.vocab_entity_name, binding.vocab_decl, "vocab"),
+            companion_meta("py_boilerplate", binding.vocab_entity_name, binding.vocab_decl, "vocab"),
             binding.vocab_entity_name,
         )._entity_service()
         with self.assertRaises(Exception) as ctx:
@@ -259,7 +259,7 @@ class TestPurgePlane(unittest.TestCase):
         blob = str(ctx.exception) + "|" + str(getattr(ctx.exception, "code", "") or "")
         self.assertIn("ERR14", blob, "anti-orphan must guard purge exactly like delete")
         surviving = self._db(
-            "SELECT count(*) FROM boilerplate.test_items_deleted_at_reasons WHERE uuid = %s",
+            "SELECT count(*) FROM py_boilerplate.test_items_deleted_at_reasons WHERE uuid = %s",
             (vocab_uuid,),
         )[0][0]
         self.assertEqual(surviving, 1, "the mandated reason row survives physically")
@@ -305,7 +305,7 @@ class TestPurgePlane(unittest.TestCase):
         # Events are fire-and-forget: the create sibling can land LATE on the
         # same per-uuid subject, so ordering is meaningless — poll until a
         # payload with action purge shows up (or the window closes).
-        import boilerplate.dal as _bd
+        import py_boilerplate.dal as _bd
         from primebrick_core.ext_json import loads as ext_loads
         from primebrick_core.fabric_crypto import open_envelope
         from primebrick_sdk.message_key_provider import MessageKeyProvider

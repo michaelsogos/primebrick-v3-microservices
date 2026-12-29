@@ -1,24 +1,24 @@
 ---
-title: Create Access grant
-description: Create a new access grant.
+title: Create Object grant
+description: Create a new object grant.
 entity: object_grant
 ---
 
-Create a new access grant.
+Create a new object grant.
 
 The page is visible with the `access.avalon.create` grant.
 
 ## Pages routes
 
-- `/avalon/object_grants` — List, search and manage all access grants.
+- `/avalon/object_grants` — List, search and manage all object grants.
 - `/avalon/object_grants/create` — Create a new object grant. *(this page)*
 
 ## What you can do here
 
-### How to create a new access grant
+### How to create a new object grant
 1. On the **Object Grants** list page, click **New** in the toolbar.
 2. Fill in the fields below — required: **Grantee type**, **Grantee**, **Rights**.
-3. Click **Save** — the new access grant is created.
+3. Click **Save** — the new object grant is created.
 
 ## Fields
 
@@ -44,10 +44,10 @@ The page is visible with the `access.avalon.create` grant.
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **Save** | ENABLED | `avalon.object_grant.create.single` | Validates the form and creates the access grant | no |
+| **Save** | ENABLED | `avalon.object_grant.create.single` | Validates the form and creates the object grant | no |
 | **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
 
-- The **Save** action is available on this page — validates the form and creates the access grant and it requires the `avalon.object_grant.create.single` permission.
+- The **Save** action is available on this page — validates the form and creates the object grant and it requires the `avalon.object_grant.create.single` permission.
 - The **Cancel** action is available on this page — discards changes and returns to the previous page.
 
 ## Doc references

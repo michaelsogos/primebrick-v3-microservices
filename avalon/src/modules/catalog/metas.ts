@@ -280,6 +280,26 @@ export const vaultEntryMeta: EntityMeta = withColumnConstraints({
 }, VaultEntryEntity);
 
 const F_file = (c: string) => `avalon.entities.file.fields.${c}`;
+
+// R7.2 — the humanized vocabularies ride typed constants: two inline
+// heterogeneous badge objects in the same columns array explode TS generic
+// inference on withColumnConstraints (empirically measured); the explicit
+// type annotation pins the shape once, the entries stay readable.
+const fileScanStateBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
+  values: {
+    clean: { label_key: "avalon.files.scan_state.clean", color: "emerald-300" },
+    pending: { label_key: "avalon.files.scan_state.pending", color: "amber-300" },
+    infected: { label_key: "avalon.files.scan_state.infected", color: "red-300" },
+    error: { label_key: "avalon.files.scan_state.error", color: "zinc-400" },
+  },
+};
+const fileVisibilityBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
+  values: {
+    "private": { label_key: "avalon.files.visibility.private", color: "zinc-400" },
+    "organization": { label_key: "avalon.files.visibility.organization", color: "sky-300" },
+    "shared": { label_key: "avalon.files.visibility.shared", color: "violet-300" },
+  },
+};
 /** The DRIVE EXPLORER file entity — the meta+operations surface the
  *  explorer consumes. NOT the storage-admin object entity: this is the
  *  bytepath projection truth (owner/namespace/prefix-scoped rows) with the
@@ -290,17 +310,44 @@ export const fileMeta: EntityMeta = withColumnConstraints({
   translation_key: "file",
   entities_ns: "avalon",
   uid: "uuid",
-  display_field: "key",
+  // R7.3 — the finder/explorer identity law (user verbatim): the file NAME
+  // is the row identity — pinned first, never hideable, always visible.
+  // display_field:"key" was the pre-R7.2 inheritance and produced the
+  // never-visible-never-toggleable pinned key column the dal now refuses
+  // at construction (measured: ObjectEntity boot throw, 2026-12-27).
+  display_field: "name",
   columns: [
     { key: "entity_table", label_key: F_file("entity_table"), type: "text", order: 900, hidden: true },
     { key: "entity_uuid", label_key: F_file("entity_uuid"), type: "text", order: 901, hidden: true },
-    { key: "key", label_key: F_file("key"), type: "text", order: 10 },
+    // R7.2 (D3 opzione-D ratificata): the security synthesis column — narrow,
+    // first position, always visible. Computed client-side from scan_state:
+    // the shield icon whose stroke color carries the state (green tick =
+    // verified safe …). Custom renderer type resolved by the explorer cell
+    // adapter — the machine never knows what a shield is.
+    { key: "security", label_key: F_file("security"), type: "security_icon", order: 5, kind: "virtual", sortable: false },
+    // The visible name is the BASENAME in context (the server serves it
+    // since the beginning — the defect was the meta never declaring it);
+    // the full-path key stays available in the column picker, never default.
+    { key: "name", label_key: F_file("name"), type: "text", order: 10, kind: "virtual", sticky: true, hideable: false },
+    { key: "key", label_key: F_file("key"), type: "text", order: 15, default_visible: false },
     { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "virtual" },
     { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "virtual" },
-    { key: "scan_state", label_key: F_file("scan_state"), type: "text", order: 40, kind: "virtual" },
-    { key: "visibility", label_key: F_file("visibility"), type: "text", order: 50 },
+    { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "virtual" },
+    // scan_state/visibility hidden by default (the constant-noise repair) —
+    // present in the column picker, humanized through the badge values when
+    // the user turns them on. The security truth surfaces through the icon
+    // column and the sheet, never through a column of repeated constants.
+    { key: "scan_state", label_key: F_file("scan_state"), type: "badge", order: 40, kind: "virtual", default_visible: false, badge: fileScanStateBadge },
+    { key: "visibility", label_key: F_file("visibility"), type: "badge", order: 50, default_visible: false, badge: fileVisibilityBadge },
     { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60 },
     { key: "updated_at", label_key: F_file("updated_at"), type: "datetime", order: 70 },
+    // Round-2 ratified available-off-default columns — owner means something
+    // real only in the shared view; retention/legal_hold facts live on the
+    // object row.
+    { key: "owner_user_uuid", label_key: F_file("owner_user_uuid"), type: "text", order: 80, default_visible: false },
+    { key: "retention_until", label_key: F_file("retention_until"), type: "datetime", order: 81, default_visible: false },
+    { key: "retention_mode", label_key: F_file("retention_mode"), type: "text", order: 82, default_visible: false },
+    { key: "legal_hold", label_key: F_file("legal_hold"), type: "boolean", order: 83, default_visible: false },
   ],
   navigation: { group_path: ["storage"] },
   table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },

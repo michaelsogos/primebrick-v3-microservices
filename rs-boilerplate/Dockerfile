@@ -24,8 +24,10 @@ WORKDIR /app
 COPY --from=builder /out/rs-boilerplate /app/rs-boilerplate
 ENV DATABASE_URL=""
 # the brick reads its port from config_entries — the process binds whatever
-# the seed declares; EXPOSE is documentation-only and must match the seed.
-EXPOSE 3021
+# the seed declares; EXPOSE is documentation-only and must match the seed
+# (boilerplate.config_entries http_port=3020 — measured live 2026-12-28;
+# the 3021 of the machine-dev era was a host-network uniqueness artifact).
+EXPOSE 3020
 ENTRYPOINT ["/app/rs-boilerplate"]
 
 # -- builder -- release compile over the workspace-root context --------------
@@ -42,8 +44,10 @@ RUN cargo build --release --locked \
 
 # -- dev -- additive layer: toolchain + watcher, sources mounted at runtime --
 FROM rust:1.100.1-slim-trixie AS dev
+# bash is toolchain here, never a convenience: dev-watch.sh declares
+# `#!/usr/bin/env bash` and uses pipefail — debian-slim carries only dash.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates \
+ && apt-get install -y --no-install-recommends git ca-certificates bash \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /ws/primebrick-us-v3/rs-boilerplate
 # no ENTRYPOINT here — the invoker (dev-stack entry, operator) carries the

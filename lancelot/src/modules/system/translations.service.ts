@@ -423,7 +423,22 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
       }
       throw e;
     }
-    const dict = (rows[0]?.dict ?? {}) as I18nDict;
+    let dict = (rows[0]?.dict ?? {}) as I18nDict;
+    // en-GB floor (ordine utente 2026-12-29 — "mai una chiave raw"): a key
+    // authored only in the reference language degrades to English in every
+    // other locale instead of rendering the raw key. The floor is composed
+    // BEFORE caching so the cached dict is the served truth; freshness is
+    // unaffected — max(updated_at) covers every language row of the table.
+    if (language !== "en-GB") {
+      const floorRows = (await this.svcFor(entity).query(
+        [Project.expr("jsonb_object_agg(key, value)", "dict")],
+        {
+          filters: [Filter.fieldValue(field(entity, "language"), "=", "en-GB")],
+        },
+      )) as { dict: I18nDict | null }[];
+      const floor = (floorRows[0]?.dict ?? {}) as I18nDict;
+      dict = { ...floor, ...dict };
+    }
     const entry = wrapCacheEntry(dict);
     await cache.setI18nDict(language, dict);
     return entry;

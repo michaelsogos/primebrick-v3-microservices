@@ -119,8 +119,8 @@ def _hot_query(port, needle, field="secret_code"):
 class TestRamCoherence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import boilerplate.dal as brick_dal
-        from boilerplate.service_routes import build_route_handler
+        import py_boilerplate.dal as brick_dal
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
 
         class _AuthConfigStub:
@@ -151,11 +151,11 @@ class TestRamCoherence(unittest.TestCase):
                 cls.nc = await nats_mod.connect(NATS_URL)
                 from primebrick_sdk.nats_events import wire_entity_events
 
-                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="boilerplate")
+                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="py_boilerplate")
                 # the emission port identity changes at wiring time — drop the
                 # memoized service composition so the next use reconstructs
                 # with the LIVE port (see the events spec for the full note).
-                import boilerplate.services.test_items as _ti
+                import py_boilerplate.services.test_items as _ti
 
                 _ti._svc = None
             except Exception as exc:  # noqa: BLE001 — RED evidence capture
@@ -246,14 +246,14 @@ class TestRamCoherence(unittest.TestCase):
         # warm + baseline: the plaintext is hot-queryable before anything happens
         self.assertIn(uuid, self._wait_hot_present(self.port_b, needle), "baseline: freshly written plaintext must be hot-queryable")
 
-        import boilerplate.services.test_items as items_mod
+        import py_boilerplate.services.test_items as items_mod
 
         svc = items_mod._entity_service()
 
         def failing_op(tx_svc):
             tx_svc.obliviate_rows(
-                [{"schema": "boilerplate", "table": "test_items", "uuid": str(uuid)}],
-                actor="system:boilerplate",
+                [{"schema": "py_boilerplate", "table": "test_items", "uuid": str(uuid)}],
+                actor="system:py_boilerplate",
             )
             raise RuntimeError("force-rollback — the oblio never happened")
 

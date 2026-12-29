@@ -51,10 +51,10 @@ Every physical assertion reads raw SQL outside the service path.
 import unittest
 from uuid import UUID
 
-import boilerplate.dal as brick_dal
+import py_boilerplate.dal as brick_dal
 
 FIXTURE_DDL = """
-CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_customers (
+CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_customers (
   uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text,
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_customers (
   ragione_sociale varchar(255) NOT NULL,
   codice varchar(50)
 );
-CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_carriers (
+CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_carriers (
   uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text,
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_carriers (
   version bigint NOT NULL DEFAULT 1,
   label varchar(255) NOT NULL
 );
-CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_orders (
+CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_orders (
   uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text,
@@ -88,9 +88,9 @@ CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_orders (
 """
 
 FIXTURE_DROP = """
-DROP TABLE IF EXISTS boilerplate.rdjoin_orders;
-DROP TABLE IF EXISTS boilerplate.rdjoin_carriers;
-DROP TABLE IF EXISTS boilerplate.rdjoin_customers;
+DROP TABLE IF EXISTS py_boilerplate.rdjoin_orders;
+DROP TABLE IF EXISTS py_boilerplate.rdjoin_carriers;
+DROP TABLE IF EXISTS py_boilerplate.rdjoin_customers;
 """
 
 CUST_UUID = "00000000-0000-6000-8000-0000000000aa"
@@ -104,18 +104,18 @@ GHOST_UUID = "00000000-0000-6000-8000-0000000000ff"
 def _declare_entities():
     from primebrick_dal.authoring import Auditable, column, entity, key
 
-    @entity("rdjoin_customers", schema="boilerplate")
+    @entity("rdjoin_customers", schema="py_boilerplate")
     class RdjoinCustomerEntity(Auditable):
         uuid: UUID = key(pg_type="uuid")
         ragione_sociale: str = column(length=255, nullable=False)
         codice: str | None = column(length=50, nullable=True)
 
-    @entity("rdjoin_carriers", schema="boilerplate")
+    @entity("rdjoin_carriers", schema="py_boilerplate")
     class RdjoinCarrierEntity(Auditable):
         uuid: UUID = key(pg_type="uuid")
         label: str = column(length=255, nullable=False)
 
-    @entity("rdjoin_orders", schema="boilerplate")
+    @entity("rdjoin_orders", schema="py_boilerplate")
     class RdjoinOrderEntity(Auditable):
         uuid: UUID = key(pg_type="uuid")
         note: str = column(length=255, nullable=False)
@@ -166,22 +166,22 @@ class TestRefDisplayJoins(unittest.TestCase):
         cls.conn = brick_dal.dal_pool().raw
         cls.conn.execute(FIXTURE_DDL)
         cls.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_customers (uuid, ragione_sociale, codice, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_customers (uuid, ragione_sociale, codice, created_by, updated_by) "
             f"VALUES ('{CUST_UUID}', 'Rossi SRL', 'C-100', 'fixture-seed', 'fixture-seed') "
             "ON CONFLICT (uuid) DO NOTHING"
         )
         cls.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_customers (uuid, ragione_sociale, codice, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_customers (uuid, ragione_sociale, codice, created_by, updated_by) "
             f"VALUES ('{CUST_NULLCOD_UUID}', 'Bianchi SPA', NULL, 'fixture-seed', 'fixture-seed') "
             "ON CONFLICT (uuid) DO NOTHING"
         )
         cls.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_carriers (uuid, label, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_carriers (uuid, label, created_by, updated_by) "
             f"VALUES ('{CARRIER_UUID}', 'Corriere Espresso', 'fixture-seed', 'fixture-seed') "
             "ON CONFLICT (uuid) DO NOTHING"
         )
         cls.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_orders (uuid, note, customer_uuid, carrier_uuid, ghost_uuid, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_orders (uuid, note, customer_uuid, carrier_uuid, ghost_uuid, created_by, updated_by) "
             f"VALUES ('{ORDER_UUID}', 'the-order', '{CUST_UUID}', NULL, '{GHOST_UUID}', 'fixture-seed', 'fixture-seed') "
             "ON CONFLICT (uuid) DO NOTHING"
         )
@@ -209,7 +209,7 @@ class TestRefDisplayJoins(unittest.TestCase):
 
     def _insert_order(self, uuid, note, customer=None, carrier=None, ghost=None):
         self.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_orders (uuid, note, customer_uuid, carrier_uuid, ghost_uuid, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_orders (uuid, note, customer_uuid, carrier_uuid, ghost_uuid, created_by, updated_by) "
             "VALUES (%s, %s, %s, %s, %s, 'fixture-seed', 'fixture-seed') ON CONFLICT (uuid) DO NOTHING",
             (uuid, note, customer, carrier, ghost),
         )
@@ -278,35 +278,35 @@ class TestRefDisplayJoins(unittest.TestCase):
         # per request, never frozen at construction.
         from primebrick_dal.authoring import Auditable, column, entity, key
 
-        @entity("rdjoin_late_customers", schema="boilerplate")
+        @entity("rdjoin_late_customers", schema="py_boilerplate")
         class RdjoinLateCustomerEntity(Auditable):
             uuid: UUID = key(pg_type="uuid")
             ragione_sociale: str = column(length=255, nullable=False)
 
-        @entity("rdjoin_late_orders", schema="boilerplate")
+        @entity("rdjoin_late_orders", schema="py_boilerplate")
         class RdjoinLateOrderEntity(Auditable):
             uuid: UUID = key(pg_type="uuid")
             note: str = column(length=255, nullable=False)
             customer_uuid: str | None = column(pg_type="uuid", nullable=True, ref_entity="rdjoin_late_customer")
 
         self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_late_customers ("
+            "CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_late_customers ("
             "uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),"
             "created_by text, updated_at timestamptz NOT NULL DEFAULT clock_timestamp(), updated_by text,"
             "version bigint NOT NULL DEFAULT 1, ragione_sociale varchar(255) NOT NULL)"
         )
         self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_late_orders ("
+            "CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_late_orders ("
             "uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),"
             "created_by text, updated_at timestamptz NOT NULL DEFAULT clock_timestamp(), updated_by text,"
             "version bigint NOT NULL DEFAULT 1, note varchar(255) NOT NULL, customer_uuid uuid)"
         )
         self.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_late_customers (uuid, ragione_sociale, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_late_customers (uuid, ragione_sociale, created_by, updated_by) "
             "VALUES ('00000000-0000-6000-8000-000000000021', 'Late SRL', 'fixture-seed', 'fixture-seed') ON CONFLICT (uuid) DO NOTHING"
         )
         self.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_late_orders (uuid, note, customer_uuid, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_late_orders (uuid, note, customer_uuid, created_by, updated_by) "
             "VALUES ('00000000-0000-6000-8000-000000000022', 'late-order', '00000000-0000-6000-8000-000000000021', 'fixture-seed', 'fixture-seed') "
             "ON CONFLICT (uuid) DO NOTHING"
         )
@@ -327,7 +327,7 @@ class TestRefDisplayJoins(unittest.TestCase):
 
     def test_12_physical_truth_bare_columns(self):
         cur = self.conn.execute(
-            "SELECT * FROM boilerplate.rdjoin_orders WHERE uuid = %s", (ORDER_UUID,)
+            "SELECT * FROM py_boilerplate.rdjoin_orders WHERE uuid = %s", (ORDER_UUID,)
         )
         cols = [d.name if hasattr(d, "name") else d[0] for d in cur.description]
         row = dict(zip(cols, cur.fetchone()))
@@ -372,30 +372,30 @@ class TestRefDisplaySecuredTemplate(unittest.TestCase):
         # decrypt edge, byte-identical on the wire to the plaintext path.
         from primebrick_dal.authoring import Auditable, column, entity, key
 
-        @entity("rdjoin_sec_victims", schema="boilerplate")
+        @entity("rdjoin_sec_victims", schema="py_boilerplate")
         class RdjoinSecVictimEntity(Auditable):
             uuid: UUID = key(pg_type="uuid")
             public_code: str = column(length=50, nullable=False)
             secret_label: str | None = column(nullable=True, field_secured=True)
 
-        @entity("rdjoin_sec_orders", schema="boilerplate")
+        @entity("rdjoin_sec_orders", schema="py_boilerplate")
         class RdjoinSecOrderEntity(Auditable):
             uuid: UUID = key(pg_type="uuid")
             note: str = column(length=255, nullable=False)
             victim_uuid: str | None = column(pg_type="uuid", nullable=True, ref_entity="rdjoin_sec_victim")
 
         self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_sec_victims ("
+            "CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_sec_victims ("
             "uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),"
             "created_by text, updated_at timestamptz NOT NULL DEFAULT clock_timestamp(), updated_by text,"
             "version bigint NOT NULL DEFAULT 1, public_code varchar(50) NOT NULL, anonymized_at timestamptz)"
         )
         self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_sec_victims_pii ("
+            "CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_sec_victims_pii ("
             "entity_uuid uuid NOT NULL PRIMARY KEY, secret_label text)"
         )
         self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS boilerplate.rdjoin_sec_orders ("
+            "CREATE TABLE IF NOT EXISTS py_boilerplate.rdjoin_sec_orders ("
             "uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),"
             "created_by text, updated_at timestamptz NOT NULL DEFAULT clock_timestamp(), updated_by text,"
             "version bigint NOT NULL DEFAULT 1, note varchar(255) NOT NULL, victim_uuid uuid)"
@@ -416,7 +416,7 @@ class TestRefDisplaySecuredTemplate(unittest.TestCase):
         written = writer.create({"public_code": "V-1", "secret_label": "etichetta-segreta"})
         victim_uuid = written["uuid"] if isinstance(written, dict) and "uuid" in written else written.get("entity", {}).get("uuid")
         self.conn.execute(
-            "INSERT INTO boilerplate.rdjoin_sec_orders (uuid, note, victim_uuid, created_by, updated_by) "
+            "INSERT INTO py_boilerplate.rdjoin_sec_orders (uuid, note, victim_uuid, created_by, updated_by) "
             "VALUES ('00000000-0000-6000-8000-000000000031', 'sec-order', %s, 'fixture-seed', 'fixture-seed') "
             "ON CONFLICT (uuid) DO NOTHING",
             (victim_uuid,),

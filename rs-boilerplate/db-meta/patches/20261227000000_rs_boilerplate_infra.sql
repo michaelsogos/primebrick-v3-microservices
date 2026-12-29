@@ -5,10 +5,10 @@
 -- must exist or the BE dict endpoint fails (TRANSLATIONS_SCHEMA_MISSING).
 -- Mirror of py-boilerplate 20261215000000_boilerplate_infra.sql.
 
-CREATE SCHEMA IF NOT EXISTS "rs_boilerplate";
+CREATE SCHEMA IF NOT EXISTS "boilerplate";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-CREATE TABLE IF NOT EXISTS rs_boilerplate.translations (
+CREATE TABLE IF NOT EXISTS boilerplate.translations (
   id BIGSERIAL PRIMARY KEY,
   uuid UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE,
   key VARCHAR(255) NOT NULL,
@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS rs_boilerplate.translations (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS rs_boilerplate_translations_key_language_uidx
-  ON rs_boilerplate.translations (key, language)
+  ON boilerplate.translations (key, language)
   WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS rs_boilerplate_translations_language_idx
-  ON rs_boilerplate.translations (language);
+  ON boilerplate.translations (language);

@@ -57,8 +57,15 @@ async function main(): Promise<void> {
       pool: () => getDal().getPool(),
       patchesDir: join(process.cwd(), "db-meta", "patches"),
       entityRegistry: [...ENTITY_REGISTRY],
+      // dev-posture escape hatch — reference pattern herald/chancellor
+      // (fleet-wide docker-dev wave): the dev-stack docker entry declares
+      // PRIMEBRICK_MIGRATION_TRUST=dev explicitly; absence keeps the safe
+      // release-only default under production. Boot-construction env —
+      // trust is needed before the db can be read at all.
       allowedTrust:
-        process.env.NODE_ENV === "production" ? ["release"] : ["dev", "release"],
+        process.env.NODE_ENV === "production" && process.env.PRIMEBRICK_MIGRATION_TRUST !== "dev"
+          ? ["release"]
+          : ["dev", "release"],
     },
 
     // Shared system jobs — no maintained surfaces in M2, mounted for

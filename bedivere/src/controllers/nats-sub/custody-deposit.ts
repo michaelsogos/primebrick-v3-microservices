@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ComplianceArtifactsService } from "../../modules/compliance/compliance-artifacts.service.js";
 import { ConfigEntriesService } from "../../modules/config-entries/config-entries.service.js";
 import { AvalonFileClient } from "../../services/avalon-file-client.js";
-import { actorSession } from "../../db/entity-repo.js";
+import { actorSession } from "../../modules/shared/actor-session.js";
 
 /**
  * `bedivere.custody.deposit` — the MACHINE door of the compliance custody
@@ -125,7 +125,7 @@ export async function subscribeToCustodyDeposits(
               object_uuid: uploaded.object_uuid,
               file_path: key,
               sha256: request.sha256,
-              bytes: bytes.length,
+              bytes: BigInt(bytes.length),
               file_name: request.file_name,
               generated_at: new Date(request.generated_at),
             } as Record<string, unknown>);

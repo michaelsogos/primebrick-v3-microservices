@@ -1,4 +1,34 @@
 # ═══════════════════════════════════════════════════════════════════════
+# Runtime image over a pnpm deploy artifact — build context is the
+# deployed dir, NOT this repo. Produce it first:
+#   node primebrick-us-v3/scripts/deploy-service.mjs lancelot
+#   docker build --target runtime -f primebrick-us-v3/lancelot/Dockerfile <primebrick>/temp/deploy-out/lancelot
+# Mirror of the herald fleet reference — composed 2026-12-27 as integration
+# repair (iam-lane): the arc migration header deferred this stage to the
+# migration close; the UAT zero-mount doctrine needs it now. Same base
+# machine, same vendored-artifact contract, no install/build inside.
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS runtime
+
+WORKDIR /app
+
+COPY package.json ./
+COPY node_modules ./node_modules
+COPY dist ./dist
+COPY db-meta ./db-meta
+COPY scripts ./scripts
+COPY docs ./docs
+COPY THIRD-PARTY-NOTICES.md licensing-manifest.json licensing-sbom.spdx.json ./
+COPY licenses ./licenses
+
+ENV NODE_ENV=production
+# The gateway edge — the ONLY brick publishing a host port (3001) per the
+# port-fabric doctrine; internal bricks stay fabric-only.
+EXPOSE 3001
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3   CMD bun -e "fetch('http://localhost:3001/health').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"
+
+CMD ["bun", "dist/index.js"]
+
 # dev — additive dev shape (docker-dev doctrine, user directive 2026-12-19:
 # the whole fleet migrates into containers; user directive 2026-12-20:
 # lancelot — the platform gateway born from the be-v3 copy strategy

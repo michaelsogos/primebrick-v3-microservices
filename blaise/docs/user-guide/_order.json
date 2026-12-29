@@ -7,6 +7,7 @@
     "generated/generation_logs-create",
     "generated/generation_requests",
     "generated/generation_requests-create",
-    "generated/sequences"
+    "generated/sequences",
+    "generated/requests"
   ]
 }

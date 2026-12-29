@@ -2157,6 +2157,67 @@
           }
         }
       }
+    },
+    "/api/v1/actions/mark_document_opened": {
+      "post": {
+        "operationId": "create_actions_mark_document_opened",
+        "summary": "Record the first open of a generated document",
+        "description": "Owner-only open tracking: the mail deep-link carries the row's unguessable tracking token; the write lands only for the row owner and only once — the final delivery bubble of the document journey.",
+        "tags": [
+          "generation_logs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/document_delivery_info": {
+      "get": {
+        "operationId": "get_actions_document_delivery_info",
+        "summary": "Read how generated documents are delivered",
+        "description": "The document_delivery_mode of this installation — the dynamic-disclaimer source the export dialog reads before the user confirms. Any authenticated user may read it: it describes behavior they are about to experience, never a secret.",
+        "tags": [
+          "generation_logs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
     }
   },
   "components": {

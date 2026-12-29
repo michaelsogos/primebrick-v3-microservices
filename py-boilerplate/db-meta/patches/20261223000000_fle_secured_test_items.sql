@@ -6,15 +6,15 @@
 -- enforcement. anonymized_at rides the base as in the reference shape (the
 -- erasure wave consumes it).
 
-CREATE SCHEMA IF NOT EXISTS "boilerplate";
+CREATE SCHEMA IF NOT EXISTS "py_boilerplate";
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."test_items_pii" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."test_items_pii" (
   "entity_uuid" uuid NOT NULL,
   "secret_note" text,
   PRIMARY KEY ("entity_uuid")
 );
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."crypto_keys" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."crypto_keys" (
   "subject_id" text NOT NULL,
   "wrapped_dek" text,
   "created_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
@@ -22,4 +22,4 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."crypto_keys" (
   PRIMARY KEY ("subject_id")
 );
 
-ALTER TABLE "boilerplate"."test_items" ADD COLUMN IF NOT EXISTS "anonymized_at" timestamptz;
+ALTER TABLE "py_boilerplate"."test_items" ADD COLUMN IF NOT EXISTS "anonymized_at" timestamptz;

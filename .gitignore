@@ -18,3 +18,6 @@ py-*/db-meta/.signing-key
 # Local dev/tooling env files (declared not-committed by their own headers)
 .env
 .env.*
+
+# node compile cache — rumore runtime, mai contenuto
+node-compile-cache/

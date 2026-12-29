@@ -63,6 +63,28 @@ export function proxyRouter(): Router {
     );
   }
 
+  // Public-asset traffic class (S-ASSETS, P10): serve_public_asset is the
+  // anonymous public perimeter BY BRICK DESIGN (`auth: "public"` in the
+  // avalon route declaration) — the mail-client contract: an <img> fetch in
+  // Gmail/Outlook carries no platform session, and the session wall in front
+  // would break every published asset (logo, band strips, icons) in every
+  // mail by construction. This is NOT capability-shaped on purpose: asset
+  // keys are enumerable, and that is correct — the plane exists to publish
+  // bytes meant for the anonymous internet; the scan-clean gate at publish
+  // time (fail-closed) is the security boundary, not key secrecy. Exact
+  // path, no wildcard — the ONLY anonymous non-ticket byte surface.
+  router.all(
+    "/svc/avalon/api/v1/actions/serve_public_asset",
+    (req, _res, next) => {
+      (req as unknown as { params: Record<string, string> }).params = {
+        ...(req as unknown as { params: Record<string, string> }).params,
+        serviceCode: "avalon",
+      };
+      next();
+    },
+    proxyRequest,
+  );
+
   // All /svc/:serviceCode/* routes require authentication.
   // The microservice enforces specific permissions (e.g., EMAILSENDER_PROVIDERS_CREATE).
   router.all(

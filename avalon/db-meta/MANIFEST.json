@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-23T21:22:40.039Z",
+  "issued_at": "2026-12-29T11:03:37.011Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -43,6 +43,9 @@
     "20261220100000_seed_vault_lock_timeout": "02c243002e3ed25c7509c931735f43730ae89c78aea3d31a64f37d8dd95db4bc",
     "20261220183639_create_avalon_share_links": "a06b18840628dbf59648bcacb0d85a0b5055ef95ffbe1b3f00d95e5f899a7f53",
     "20261223120000_scan_l3_always_on": "51e484ad502658ea67009b45d465b1abeac47378615699d218de8ccaf41c583e",
+    "20261227235327_create_avalon_s3_credentials_pii_avalon_crypto_keys": "1379db0fa281987920e839e2cf81c625e9a152afe5ab5d4a1370816352aed8e0",
+    "20261229160500_i18n_coverage_vault": "be54056e7908e22d573002e212ecb2052d8693e3d0880e3fe8fc25ad8f2623f1",
+    "20261229160900_i18n_coverage_completion": "e286969a57f68c500eb2159b4fbfe6e7ebdcb5ec8a71950f3c86a57a78824daf",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b",
@@ -62,7 +65,11 @@
     "20270120103000_quota_retention_audit_remediation": "c501109c69f42e4cd1eee13a76eb7653a74b94a829b66a38757fc44a4683868c",
     "20270120110000_seed_share_translations": "5e54d414d76960ef62b9a6490f52129014ed30eb43a05e7284a6be6ccc842bce",
     "20270120120000_object_grants_grantee_team_vocabulary": "192d1a9218c0585313d5742c625e730a47113c6398042bf0058c9fc921e882ab",
-    "20270123090000_seed_file_entity_translations": "ef9215e7211c87543647e432c847c14c5f79c50c70d7330df12abf337aeb1796"
+    "20270123090000_seed_file_entity_translations": "ef9215e7211c87543647e432c847c14c5f79c50c70d7330df12abf337aeb1796",
+    "20270126090000_r72_multipart_browser_upload": "bb32ed56b6827ed864beaa144bfa96c83c0b6e3560bdcc100126280d89925925",
+    "20270126093000_r72_visibility_value_translations": "bd95e5f0617f85a65d0fb805eb6e25af4d262495aff713c1415fd889760a9e00",
+    "20270126100000_r72_security_sheet_completion": "3ecf79937bb07987e818498c50287131e0a3bba4c0543327739a5838d567b981",
+    "20270127100000_r73_key_label_chiave": "edab2d0a77b29bf69d7410d19ff2f6c9e33849e39ba6d5b68f0a3f41a1f33df6"
   },
-  "signature": "MPADP/UQtS6Vzt510iNDyTgaH9S58vawK1HKPI0hv7b92Skn3gb/j5qcAyHa8BZpH9kuqFx2D+I5TzYCmGs+DA=="
+  "signature": "vZ67iYUkvaoVoA6m7PKNUNATqH07P2fLsFo8Op5wfdPU5Z/Vq3YH0yzYTean9TEeBiuysjMpBoYVUPmwKsXCAA=="
 }
