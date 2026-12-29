@@ -32,7 +32,9 @@ import {
 import { HttpHeaderProvider } from "@primebrick/sdk";
 import { DomainUserResolverPort, DomainRoleMappingPort } from "./sdk-auth-ports.js";
 import { getOryConfig } from "./services/ory/ory-config.js";
+import { getEdgeConfig } from "./services/ory/edge-config.js";
 import { oryIntrospect } from "./services/ory/ory-login.orchestrator.js";
+import { createLocalJWKSet, jwtVerify } from "jose";
 
 // Cached port instances — created once at startup
 let userResolverPort: DomainUserResolverPort | null = null;
@@ -117,8 +119,19 @@ async function verifyOryIntrospection(
     throw new UnauthorizedError("Invalid or expired access token", { internal_code: "AUTH_TOKEN_INVALID" });
   }
 
+  return composeOryAuthUser(intro.sub, token, ports);
+}
+
+/**
+ * Downstream composition shared by every ory-world validation path (E2.1
+ * introspection interim, E3.1 edge attestation): resolve the idp subject to
+ * the internal uuid, load identity facts from the LOCAL user_profile master
+ * record (never token claims), expand roles to permissions, build the same
+ * AuthUser shape — the pipeline downstream stays validation-ignorant.
+ */
+async function composeOryAuthUser(sub: string, token: string, ports: AuthPorts): Promise<AuthUser> {
   const internalUuid = await ports.resolveInternalUuid({
-    idp_code: intro.sub,
+    idp_code: sub,
     email: null,
     display_name: null,
     idp_org: undefined,
@@ -135,7 +148,7 @@ async function verifyOryIntrospection(
   const user = buildAuthUser(
     internalUuid,
     {
-      idp_code: intro.sub,
+      idp_code: sub,
       email: profile?.email ?? null,
       name: profile?.display_name ?? null,
       roles: profileRoles,
@@ -148,6 +161,56 @@ async function verifyOryIntrospection(
   user.locale = (await ports.resolveUserLocale?.(internalUuid)) ?? undefined;
   user.raw_access_token = token;
   return user;
+}
+
+/**
+ * Edge-attestation validation — the frontier end-state (E3.1, R-IAM-1).
+ * Lancelot validates ONLY the RS256 attestation minted by the edge: signature
+ * against the mesh-distributed public JWKS, issuer byte-exact, expiration.
+ * The attestation arrives as an Authorization Bearer header because the edge
+ * mutates the request — user cookies are INERT here by construction and are
+ * never read on this path (contract §4: pass-through is a deploy-time
+ * property, never the boundary). Offline validation is correct for the
+ * attestation itself: it is short-lived (1h ttl aligned D4) and the LIVE
+ * revocation check already happened at the edge through introspection
+ * (R-IAM-10) — the liveliness is a property of the chain, not of this leg.
+ */
+const edgeJwksCache = new Map<string, ReturnType<typeof createLocalJWKSet>>();
+
+async function verifyEdgeAttestation(
+  req: Request,
+  edgeCfg: NonNullable<Awaited<ReturnType<typeof getEdgeConfig>>>,
+  ports: AuthPorts,
+): Promise<AuthUser> {
+  const authHeader = req.headers["authorization"];
+  if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
+    throw new UnauthorizedError(
+      "Authentication required - edge attestation missing",
+      { internal_code: "AUTH_TOKEN_MISSING" },
+    );
+  }
+  const token = authHeader.slice(7).trim();
+
+  const cacheKey = JSON.stringify(edgeCfg.jwks);
+  let jwks = edgeJwksCache.get(cacheKey);
+  if (!jwks) {
+    jwks = createLocalJWKSet(edgeCfg.jwks as never);
+    edgeJwksCache.set(cacheKey, jwks);
+  }
+
+  let payload;
+  try {
+    const result = await jwtVerify(token, jwks, { issuer: edgeCfg.issuer_url });
+    payload = result.payload;
+  } catch {
+    throw new UnauthorizedError("Invalid or expired edge attestation", { internal_code: "AUTH_TOKEN_INVALID" });
+  }
+
+  if (!payload.sub) {
+    throw new UnauthorizedError("Edge attestation carries no subject", { internal_code: "AUTH_TOKEN_INVALID" });
+  }
+
+  return composeOryAuthUser(payload.sub, token, ports);
 }
 
 /**
@@ -188,8 +251,14 @@ export function authMiddleware(): RequestHandler {
       let user: AuthUser;
       // Engine selection: the ory chain validates by live introspection
       // (dev-topology path); the casdoor path is byte-unchanged OIDC discovery.
-      const oryCfg = await getOryConfig();
-      if (oryCfg) {
+      // Frontier selection: edge rows present = an edge stands in front of
+      // this deployment — ONLY attestations validate (R-IAM-1), user tokens
+      // are inert. Absent rows = no frontier: interim paths unchanged.
+      const edgeCfg = await getEdgeConfig();
+      const oryCfg = edgeCfg ? null : await getOryConfig();
+      if (edgeCfg) {
+        user = await verifyEdgeAttestation(req, edgeCfg, ports);
+      } else if (oryCfg) {
         user = await verifyOryIntrospection(req, oryCfg, ports);
       } else {
         try {
