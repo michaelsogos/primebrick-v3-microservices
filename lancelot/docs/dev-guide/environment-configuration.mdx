@@ -52,7 +52,7 @@ DATABASE_URL=postgres://primebrick:primebrick_dev@127.0.0.1:5432/primebrick
 ```
 
 The defaults work out-of-the-box with the dockerized infrastructure from
-`infra/docker-compose.postgres.yml`.
+`primebrick-workspace/infra/docker-compose.postgres.yml` (the infra family canonical home — the workspace repo is the machine operational kit).
 
 ## Required variables (.env — closed set)
 
@@ -145,7 +145,7 @@ curl -X PUT http://localhost:3001/api/v1/entities/config_entry/<uuid> \
 1. **Docker Desktop** running
 2. **PostgreSQL + pgvector** — start with:
    ```bash
-   docker compose -f infra/docker-compose.postgres.yml up -d
+   docker compose -f ../primebrick-workspace/infra/docker-compose.postgres.yml up -d
    ```
 3. **Casdoor** — included in the same compose file, starts automatically
 

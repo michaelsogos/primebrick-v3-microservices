@@ -30,4 +30,11 @@ export class QuotaPolicyEntity extends Deletable(Auditable(EntityBase)) implemen
 
   @Column({ pgType: "integer", nullable: true })
   warn_remaining_pct_critical?: number;
+
+  // R7.2 (D4 ratifica verbatim): the per-disk upload size cap is admin
+  // governance riding the SAME policy row as the quota — NULL means no
+  // disk-specific cap, resolution falls to the global row then the
+  // max_upload_bytes config default.
+  @Column({ pgType: "bigint", nullable: true })
+  max_upload_bytes?: bigint;
 }

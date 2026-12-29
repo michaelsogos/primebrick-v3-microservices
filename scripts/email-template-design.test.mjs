@@ -22,6 +22,7 @@ const MATRIX = {
   storage_scan_error: { severity: "warning", icon: "file-lock-yellow" },
   otp_verification: { severity: "primary", icon: "shield-check-sky" },
   drive_share_link: { severity: "primary", icon: "share-2-sky" },
+  document_ready: { severity: "primary", icon: "file-check-sky" },
   password_changed: { severity: "success", icon: "shield-lock-green" },
   passkey_activated: { severity: "success", icon: "fingerprint-green" },
   invitation_welcome: { severity: "success", icon: "user-green" },
@@ -37,7 +38,7 @@ const SEVERITY = {
 function sql(query) {
   return execFileSync(
     "docker",
-    ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-t", "-A", "-c", query],
+    ["exec", "postgres", "psql", "-U", "primebrick", "-d", "primebrick", "-t", "-A", "-c", query],
     { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
   ).trim();
 }
@@ -138,8 +139,8 @@ check("logo-mail.png asset present (vector-re-render verified manually)", logoRo
 
 // 4. manual all-template E2E harness exists (launched sparingly by hand — user directive)
 import { existsSync } from "node:fs";
-check("manual E2E harness herald/src/scripts/send-all-templates-e2e.ts exists",
-  existsSync(new URL("../herald/src/scripts/send-all-templates-e2e.ts", import.meta.url)));
+check("manual E2E harness herald/scripts/send-all-templates-e2e.ts exists",
+  existsSync(new URL("../herald/scripts/send-all-templates-e2e.ts", import.meta.url)));
 
 console.log(`\n═══ RESULT: ${passed} passed, ${failed} failed`);
 if (failed > 0) { console.log("failures:", failures.length); process.exit(1); }

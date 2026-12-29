@@ -1641,6 +1641,41 @@
         }
       }
     },
+    "/api/v1/internal/compliance-scan-pull": {
+      "post": {
+        "operationId": "create_internal_compliance_scan_pull",
+        "summary": "Machine-to-machine pull of a custodied VPAT scan",
+        "description": "Internal signed-channel door: Blaise pulls the custodied scan bytes by avalon object reference at render time — the generation payload carries only the reference, never the scan. Evaluated AS the depositor through the sealed user context; same permission as the deposit.",
+        "tags": [
+          "compliance"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
     "/api/v1/module-assets/{file*}": {
       "get": {
         "operationId": "get_module_assets_file*",

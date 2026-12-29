@@ -65,10 +65,11 @@ export class ComplianceArtifactEntity extends Deletable(Auditable(EntityBase)) i
   @Column({ length: 64, nullable: false })
   sha256!: string;
 
-  /** Byte size of the archived document — int di dominio piattaforma,
-   *  coercion at the wire boundary per ext-json doctrine. */
+  /** Byte size of the archived document — bigint end-to-end: pg bigint
+   *  pairs the bigint TS annotation (validator enforced), ext-json carries
+   *  it over the wire natively, write boundary converts with BigInt(). */
   @Column({ pgType: "bigint", nullable: false })
-  bytes!: number;
+  bytes!: bigint;
 
   /** The original file name the requester received — evidence continuity
    *  between the user copy and the archive copy. */

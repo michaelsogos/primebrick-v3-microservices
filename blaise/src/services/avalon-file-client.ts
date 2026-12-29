@@ -49,20 +49,32 @@ export class AvalonFileClient {
    *  (service:blaise on the ticket chain): the brick writes FOR the user,
    *  never AS the user. */
   async uploadBytesForUser(userUuid: string, key: string, bytes: Buffer, mime: string): Promise<{ object_uuid: string; version_uuid: string }> {
-    const init = await internalFetch(`${this.baseUrl}/api/v1/actions/machine_user_upload_init`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: extJsonStringify({ key, mime, size_bytes: bytes.length, user_uuid: userUuid }),
-    });
+    const initUrl = `${this.baseUrl}/api/v1/actions/machine_user_upload_init`;
+    let init: Response;
+    try {
+      init = await internalFetch(initUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: extJsonStringify({ key, mime, size_bytes: bytes.length, user_uuid: userUuid }),
+      });
+    } catch (error) {
+      throw new Error(`avalon machine_user_upload_init transport failure toward ${initUrl}: ${error instanceof Error ? error.message : String(error)}`);
+    }
     if (!init.ok) {
       throw new Error(`avalon machine_user_upload_init failed ${init.status}: ${(await init.text()).slice(0, 200)}`);
     }
     const { ticket } = extJsonParse(await init.text()) as { ticket: string };
-    const put = await internalFetch(`${this.baseUrl}/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/octet-stream" },
-      body: bytes,
-    });
+    const putUrl = `${this.baseUrl}/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`;
+    let put: Response;
+    try {
+      put = await internalFetch(putUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: bytes,
+      });
+    } catch (error) {
+      throw new Error(`avalon upload_object transport failure toward ${this.baseUrl}: ${error instanceof Error ? error.message : String(error)}`);
+    }
     if (!put.ok) {
       throw new Error(`avalon upload_object failed ${put.status}: ${(await put.text()).slice(0, 200)}`);
     }

@@ -43,8 +43,13 @@ async function main(): Promise<void> {
     icon: "file-text",
     iconType: "icon",
 
-    // Root level — system module: route prefix /system/blaise.
-    partOf: "system",
+    // Root level — SELF-ROOTED product module: route prefix /blaise.
+    // The platform constraint is one-root-per-module (enrollment rejects
+    // multi-root membership: "roots are fused, never multi-rooted") and the
+    // personal generation-requests surface is ratified OUTSIDE the admin
+    // area — the avalon/crm precedent shape: a product module owning its
+    // root, personal and governance leaves in one tree, per-leaf grants.
+    partOf: "blaise",
 
     // Nav seed — entity derivation fills leaves/routes from the SAME
     // entity declarations that serve the CRUD (never restated).
@@ -121,7 +126,7 @@ async function main(): Promise<void> {
 
         const worker = new GenerationWorkerService(files, new DeliveryNotifier(config), new RegistryFederationAssembler(config));
         await subscribeToGenerateDocument((request, actorId) =>
-          worker.accept(request.template_code, request.payload, request.requester_user_uuid ?? null, actorId),
+          worker.accept(request.template_code, request.payload, request.requester_user_uuid ?? null, actorId, request.generation_uuid),
         );
         // Sweeper cadence — the backstop for retries and anything the
         // kick-on-accept missed (restart mid-flight, requeued rows). Work is

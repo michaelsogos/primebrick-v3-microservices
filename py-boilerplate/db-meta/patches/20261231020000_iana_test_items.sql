@@ -6,8 +6,8 @@
 -- DB layer must accept any repair path the validation layer refuses (the
 -- columns are independent physical storage, atomicity is wire semantics).
 
-ALTER TABLE "boilerplate"."test_items"
+ALTER TABLE "py_boilerplate"."test_items"
   ADD COLUMN IF NOT EXISTS "starts_at" timestamptz;
 
-ALTER TABLE "boilerplate"."test_items"
+ALTER TABLE "py_boilerplate"."test_items"
   ADD COLUMN IF NOT EXISTS "starts_at_tz" text;

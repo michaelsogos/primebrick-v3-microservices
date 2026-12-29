@@ -2,7 +2,7 @@
  * boilerplate-pages.js — the brick's remote page chunk, HAND-AUTHORED vanilla
  * ESM (no build pipeline, no vendor imports — the deps manifest is empty by
  * construction). Served at `/api/v1/module-assets/boilerplate-pages.js` and
- * mounted by the launcher's RemotePageMount through the `/svc/boilerplate`
+ * mounted by the launcher's RemotePageMount through the `/svc/py_boilerplate`
  * gateway path declared in the nav leaf.
  *
  * The teaching example for module-owned custom pages (clone and adapt):
@@ -60,7 +60,7 @@ export function mountPage(el, ctx) {
   style.textContent = css;
 
   const root = h('div', { class: 'bp-rpc-demo', 'data-testid': 'rpc-demo-page' });
-  root.append(h('h2', {}, t('boilerplate.rpc_demo.title')));
+  root.append(h('h2', {}, t('py_boilerplate.rpc_demo.title')));
 
   /** Wire one demo section: button invokes rpc(), result renders into pre. */
   function section(testid, titleKey, buttonKey, rpc) {
@@ -92,19 +92,19 @@ export function mountPage(el, ctx) {
     return { status: res.status, body };
   }
 
-  section('server-info', 'boilerplate.rpc_demo.server_info', 'boilerplate.rpc_demo.invoke', async () => {
+  section('server-info', 'py_boilerplate.rpc_demo.server_info', 'py_boilerplate.rpc_demo.invoke', async () => {
     const { status, body } = await apiJson('/api/v1/actions/server-info');
     if (status !== 200) throw new Error(`server-info answered HTTP ${status}`);
     return `service: ${body.service}\nversion: ${body.version}\nat: ${body.at}`;
   });
 
-  section('stats', 'boilerplate.rpc_demo.stats', 'boilerplate.rpc_demo.invoke', async () => {
+  section('stats', 'py_boilerplate.rpc_demo.stats', 'py_boilerplate.rpc_demo.invoke', async () => {
     const { status, body } = await apiJson('/api/v1/actions/test-items-stats');
     if (status !== 200) throw new Error(`test-items-stats answered HTTP ${status}`);
     return `test_items count: ${body.count}`;
   });
 
-  section('guarded-error', 'boilerplate.rpc_demo.guarded_error', 'boilerplate.rpc_demo.trigger', async () => {
+  section('guarded-error', 'py_boilerplate.rpc_demo.guarded_error', 'py_boilerplate.rpc_demo.trigger', async () => {
     const { status, body } = await apiJson('/api/v1/actions/guarded-error', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

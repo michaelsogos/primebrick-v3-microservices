@@ -35,6 +35,8 @@ import { ThreatIntelHashEntity } from "../domain/entities/threat_intel_hash_enti
 import { s3PutObject, s3GetObject, s3DeleteObject, type S3ClientConfig } from "./seaweed-client.js";
 import { objectAclService, actorUserUuid } from "./object-acl.js";
 import { policiesService } from "./policies.js";
+import { MultipartUploadEntity } from "../domain/entities/multipart_upload_entity.js";
+import { loadLiveMultipartUpload, validateCompleteRequest, partPhysicalKey, sha256Hex as mpSha256Hex, InvalidComplete, NoSuchUpload, type RecordedPart } from "./multipart-core.js";
 
 export class BytepathError extends Error {
   /** Machine code surfaced in the RFC 7807 body — the http-server fallthrough
@@ -239,16 +241,82 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     return { pass: true, detail: "no dangerous structural signature" };
   }
 
+  // --- mime resolution (R7.2 mime-loss repair, ratifiche R10+E5) -------------
+
+  /** Byte-magic sniff — the explicit table of common types (E5 contract:
+   *  png/jpeg/gif/webp/pdf/zip-family/7z/mp4 + the utf8 text heuristic).
+   *  The sniff is the AUTHORITY for what the bytes actually are; the client
+   *  declaration is never trusted alone. Returns null when nothing matches —
+   *  never a guess dressed as knowledge. */
+  private sniffMime(bytes: Buffer): string | null {
+    if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+    if (bytes.length >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return "image/gif";
+    if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "image/webp";
+    if (bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) return "application/pdf";
+    // ZIP family — OOXML documents (docx/xlsx/pptx) ARE zip containers; the
+    // honest answer at magic level is the container, the inner refinement is
+    // a structural-parse story the bytepath never performs.
+    if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) return "application/zip";
+    if (bytes.length >= 6 && bytes[0] === 0x37 && bytes[1] === 0x7a && bytes[2] === 0xbc && bytes[3] === 0xaf && bytes[4] === 0x27 && bytes[5] === 0x1c) return "application/x-7z-compressed";
+    // ISO-BMFF mp4/mov family — the ftyp box at offset 4.
+    if (bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return "video/mp4";
+    return null;
+  }
+
+  /** utf8 text heuristic — no NUL bytes in the sample and the bytes decode
+   *  as well-formed UTF-8. Applied only when neither magic nor declaration
+   *  say anything: a bare octet-stream of pure text deserves the honest
+   *  text/plain, never the binary shame. */
+  private looksLikeUtf8Text(bytes: Buffer): boolean {
+    const sample = bytes.subarray(0, Math.min(bytes.length, 8192));
+    if (sample.length === 0) return false;
+    for (const b of sample) {
+      if (b === 0x00) return false;
+    }
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(sample);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The resolution chain (E5): confident magic wins — the bytes never lie;
+   *  absent that, a non-octet-stream declaration stands; absent that, the
+   *  utf8 heuristic; the floor is the honest octet-stream. */
+  private resolveMime(bytes: Buffer, declaredMime: string | null): string {
+    const sniffed = this.sniffMime(bytes);
+    if (sniffed) return sniffed;
+    if (declaredMime && declaredMime !== "application/octet-stream") return declaredMime;
+    if (this.looksLikeUtf8Text(bytes)) return "text/plain";
+    return declaredMime ?? "application/octet-stream";
+  }
+
+  /** The upload size cap chain (D4 verbatim ratifica: the limit is admin
+   *  governance per DISCO, riding the same policy row as the quota — never a
+   *  user choice, never a bare global). Resolution: the namespace override
+   *  row's max_upload_bytes wins; absent, the global row's; absent, the
+   *  max_upload_bytes config; the floor is the historic 64 MiB default. */
+  private async resolveUploadCapBytes(namespaceUuid: string, namespaceOwnerUserUuid: string | null, actor: string): Promise<number> {
+    const quota = await policiesService.resolveQuota(namespaceUuid, namespaceOwnerUserUuid, actor);
+    const overrideCap = (quota.policy as { max_upload_bytes?: bigint | number | null } | null)?.max_upload_bytes;
+    if (overrideCap != null && quota.policy?.namespace_uuid != null) return Number(overrideCap);
+    const globalCap = (quota.globalRow as { max_upload_bytes?: bigint | number | null } | null)?.max_upload_bytes;
+    if (globalCap != null) return Number(globalCap);
+    return this.configInt("max_upload_bytes", 64 * 1024 * 1024);
+  }
+
   // --- upload pipeline ----------------------------------------------------------
 
-  /** create_presigned_upload_url business logic — validates and mints. */
-  async initUpload(input: { namespace_uuid: string; key: string; mime: string; size_bytes: number }, actor: string, actorOrgUuid: string | null, ownerUserUuid: string | null = null, actorTeamUuids: readonly string[] = []): Promise<{ ticket: string; expires_at: Date }> {
+  /** The shared upload-target validation (R7.2 extraction — the browser
+   *  multipart init and the legacy ticket mint run the IDENTICAL gates,
+   *  never two copies): key sanity, the declared-size cap at the policy
+   *  chain, namespace active, the ACL write-gate, the quota hard gate and
+   *  tenant pinning. Returns the validated namespace row. */
+  private async validateUploadTarget(input: { namespace_uuid: string; key: string; size_bytes: number }, actor: string, actorOrgUuid: string | null, actorTeamUuids: readonly string[]): Promise<{ uuid: string; org_uuid: string | null; owner_user_uuid: string | null }> {
     if (!input.key || input.key.length === 0 || input.key.length > 1024 || input.key.includes("..")) {
       throw new BytepathError(422, "INVALID_OBJECT_KEY", "object key must be 1-1024 chars without path traversal");
-    }
-    const maxBytes = await this.configInt("max_upload_bytes", 64 * 1024 * 1024);
-    if (!Number.isFinite(input.size_bytes) || input.size_bytes < 0 || input.size_bytes > maxBytes) {
-      throw new BytepathError(413, "UPLOAD_SIZE_EXCEEDS_CAP", `size_bytes exceeds max_upload_bytes (${maxBytes})`);
     }
     const ns = await this.svcFor(NamespaceEntity as never).find<{ uuid: string; org_uuid: string | null; version: number; owner_user_uuid: string | null }>(["uuid", "org_uuid", "version", "owner_user_uuid"].map((k) => Project.field(field(NamespaceEntity, k))), {
       filters: [
@@ -258,6 +326,14 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       throwIfNotFound: false,
     });
     if (!ns) throw new BytepathError(404, "NAMESPACE_NOT_FOUND", "namespace not found or not active");
+    // The upload size cap (D4): admin governance per-disco riding the quota
+    // policy row — enforced here on the DECLARED size for the honest
+    // immediate refusal, then again on the real bytes inside the ingest
+    // funnel (a lying declaration never bypasses anything).
+    const maxBytes = await this.resolveUploadCapBytes(input.namespace_uuid, ns.owner_user_uuid ?? null, actor);
+    if (!Number.isFinite(input.size_bytes) || input.size_bytes < 0 || input.size_bytes > maxBytes) {
+      throw new BytepathError(413, "UPLOAD_SIZE_EXCEEDS_CAP", `the file exceeds the upload size limit of this disk (${maxBytes} bytes) — ask the administrator for a larger limit`);
+    }
     // ACL write-gate FIRST (S-GRANTS): writing at a key path requires the write
     // right — namespace ownership (implicit ALL) or an additive grant union
     // over ancestor prefixes plus, for a new-version write, the existing
@@ -288,7 +364,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       }
     }
     // Quota hard gate (S-QUOTA, F4 ratifica: warnings configurable, the block
-    // never is): the ticket mint is the single chokepoint where bytes enter,
+    // never is): the upload init is the single chokepoint where bytes enter,
     // so the cap check lives here and nowhere else. Resolution per D1=A:
     // namespace override wins, personal disks fall to the global default,
     // ownerless platform namespaces are never implicitly capped. Accounting
@@ -321,6 +397,12 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     } else if (ns.org_uuid != null && actorOrgUuid != null && ns.org_uuid !== actorOrgUuid) {
       throw new BytepathError(403, "TENANT_MISMATCH", "namespace is pinned to a different organization");
     }
+    return { uuid: ns.uuid, org_uuid: ns.org_uuid, owner_user_uuid: ns.owner_user_uuid ?? null };
+  }
+
+  /** create_presigned_upload_url business logic — validates and mints. */
+  async initUpload(input: { namespace_uuid: string; key: string; mime: string; size_bytes: number }, actor: string, actorOrgUuid: string | null, ownerUserUuid: string | null = null, actorTeamUuids: readonly string[] = []): Promise<{ ticket: string; expires_at: Date }> {
+    await this.validateUploadTarget(input, actor, actorOrgUuid, actorTeamUuids);
     const minted = await this.mintTicket({
       operation: "upload",
       namespace_uuid: input.namespace_uuid,
@@ -331,6 +413,195 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       ttlFallbackSec: 900,
     });
     return { ticket: minted.token, expires_at: minted.expires_at };
+  }
+
+  // --- browser multipart sessions (R7.2 — one pipeline, never two) -----------
+
+  /** The configured part size for browser slicing — the client never picks:
+   *  the server says how large the slices are and enforces it at the byte
+   *  leg, so the proxy memory stays bounded by construction. */
+  async multipartPartSizeBytes(): Promise<number> {
+    return this.configInt("multipart_part_size_bytes", 8 * 1024 * 1024);
+  }
+
+  /** Browser multipart init — same validation gates as the legacy ticket
+   *  mint, then the session row: upload_id randomBytes(32) hex (same
+   *  entropy/capability class as the ticket), TTL-bound, declared_mime
+   *  pinned inside the row so the declaration survives to the funnel. */
+  async initMultipartUpload(input: { namespace_uuid: string; key: string; mime: string; size_bytes: number }, actor: string, actorOrgUuid: string | null, actorTeamUuids: readonly string[] = []): Promise<{ upload_id: string; part_size_bytes: number; expires_at: Date }> {
+    const ns = await this.validateUploadTarget(input, actor, actorOrgUuid, actorTeamUuids);
+    const ttlHours = await this.configInt("multipart_upload_ttl_hours", 24);
+    const uploadId = randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + ttlHours * 3600 * 1000);
+    await runWithSession(actorSession(actor), () =>
+      this.svcFor(MultipartUploadEntity as never).create({
+        namespace_uuid: ns.uuid,
+        key: input.key,
+        org_uuid: actorOrgUuid ?? ns.org_uuid,
+        upload_id: uploadId,
+        state: "initiated",
+        parts: [],
+        expires_at: expiresAt,
+        declared_mime: input.mime,
+      } as never),
+    );
+    return { upload_id: uploadId, part_size_bytes: await this.multipartPartSizeBytes(), expires_at: expiresAt };
+  }
+
+  /** The upload_part byte leg — the upload_id IS the capability (same model
+   *  as the single-use ticket: unguessable 256-bit, TTL-bound, scoped to the
+   *  one session). Stages the bytes at the mp/ convention and registers the
+   *  part — the session row validation is the only gate, exactly like the
+   *  machine surface. Part size is enforced against the server-declared
+   *  slice size: the proxy memory stays bounded by construction. */
+  async performUploadPart(uploadId: string, partNumber: number, bytes: Buffer): Promise<{ etag: string }> {
+    if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) {
+      throw new BytepathError(422, "INVALID_PART_NUMBER", "part number must be an integer between 1 and 10000");
+    }
+    try {
+      await loadLiveMultipartUpload((e) => this.svcFor(e), uploadId);
+    } catch (err) {
+      if (err instanceof NoSuchUpload) throw new BytepathError(404, "UPLOAD_SESSION_NOT_FOUND", err.message);
+      throw err;
+    }
+    const maxPart = await this.multipartPartSizeBytes();
+    if (bytes.length === 0) {
+      throw new BytepathError(422, "EMPTY_PART", "a part carries at least one byte");
+    }
+    if (bytes.length > maxPart) {
+      throw new BytepathError(413, "PART_SIZE_EXCEEDS_CAP", `the part exceeds the server-declared slice size (${maxPart} bytes)`);
+    }
+    const etag = mpSha256Hex(bytes);
+    const physicalKey = partPhysicalKey(uploadId, partNumber);
+    await this.writePhysicalBytes(BUCKET_INGEST, physicalKey, bytes, "application/octet-stream");
+    // parts jsonb merge — read-modify-write under the platform optimistic
+    // lock. Parallel parts on the same session race structurally: the CAS
+    // loser retries internally, bounded — the client never sees a platform
+    // concurrency artifact. (Shared shape with the machine surface — the
+    // merge loop is the same logic over the same entity.)
+    const part = { part_number: partNumber, etag, size_bytes: bytes.length, physical_key: physicalKey };
+    let merged = false;
+    for (let attempt = 0; attempt < 6 && !merged; attempt++) {
+      const fresh = await loadLiveMultipartUpload((e) => this.svcFor(e), uploadId);
+      const parts = Array.isArray(fresh.parts) ? (fresh.parts as Array<Record<string, unknown>>) : [];
+      const next = parts.filter((p) => p.part_number !== partNumber);
+      next.push(part);
+      next.sort((a, b) => (a.part_number as number) - (b.part_number as number));
+      try {
+        await runWithSession(actorSession("upload-part:bytepath"), () =>
+          this.svcFor(MultipartUploadEntity as never).update(fresh.uuid as never, {
+            version: BigInt(fresh.version as number | bigint),
+            parts: next,
+          } as never),
+        );
+        merged = true;
+      } catch (err) {
+        if ((err as { code?: string })?.code !== "ERR01") throw err;
+      }
+    }
+    if (!merged) {
+      await this.deletePhysicalBytes(BUCKET_INGEST, physicalKey).catch(() => undefined);
+      throw new BytepathError(500, "PART_REGISTRATION_CONTENTION", "part registration contention — retry the part");
+    }
+    return { etag };
+  }
+
+  /** Browser multipart complete — session-auth. The write-gate re-runs at
+   *  complete time (rights could have been revoked mid-upload: the mint-time
+   *  check never authorizes the future), the request validates against the
+   *  recorded parts, the assembly funnels through the SAME ingestBytes gates
+   *  as every other path — one pipeline, never two — with the declared_mime
+   *  threading into the sniff-first resolution. */
+  async completeMultipartUpload(uploadId: string, requestedParts: Array<{ part_number: number; etag: string }>, actor: string, actorOrgUuid: string | null, ownerUserUuid: string | null, actorTeamUuids: readonly string[] = []): Promise<{ object_uuid: string; version_uuid: string; scan_state: string }> {
+    let row;
+    try {
+      row = await loadLiveMultipartUpload((e) => this.svcFor(e), uploadId);
+    } catch (err) {
+      if (err instanceof NoSuchUpload) throw new BytepathError(404, "UPLOAD_SESSION_NOT_FOUND", err.message);
+      throw err;
+    }
+    // Write-gate re-check — the completing caller must carry the write right
+    // over the session's target, exactly as at init time.
+    const userUuid = actorUserUuid(actor);
+    if (userUuid) {
+      const nsRow = await this.svcFor(NamespaceEntity as never).find<{ owner_user_uuid: string | null }>([Project.field(field(NamespaceEntity, "owner_user_uuid"))], {
+        filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", row.namespace_uuid)],
+        throwIfNotFound: false,
+      });
+      const existing = await this.svcFor(ObjectEntity as never).find<{ uuid: string }>([Project.field(field(ObjectEntity, "uuid"))], {
+        filters: [
+          Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", row.namespace_uuid),
+          Filter.fieldValue(field(ObjectEntity, "key"), "=", row.key),
+        ],
+        throwIfNotFound: false,
+      });
+      const pathRights = await objectAclService.resolvePathRights({
+        namespaceUuid: row.namespace_uuid,
+        namespaceOwnerUserUuid: (nsRow as { owner_user_uuid?: string | null } | null)?.owner_user_uuid ?? null,
+        key: row.key,
+        userUuid,
+        orgUuid: actorOrgUuid,
+        teamUuids: actorTeamUuids,
+        existingObjectUuid: (existing as { uuid?: string } | null)?.uuid ?? null,
+      }, actor);
+      if (!pathRights.has("write")) {
+        throw new BytepathError(404, "UPLOAD_SESSION_NOT_FOUND", "the upload id does not exist or is no longer live");
+      }
+    }
+    let ordered: RecordedPart[];
+    try {
+      ordered = validateCompleteRequest(row, requestedParts);
+    } catch (err) {
+      if (err instanceof InvalidComplete) throw new BytepathError(422, `UPLOAD_COMPLETE_${err.mpCode.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`, err.message);
+      throw err;
+    }
+    const chunks: Buffer[] = [];
+    for (const part of ordered) {
+      const partBytes = await this.readPhysicalBytes(BUCKET_INGEST, part.physical_key);
+      if (!partBytes) throw new BytepathError(500, "STAGED_PART_MISSING", `staged part ${part.part_number} bytes missing`);
+      chunks.push(partBytes);
+    }
+    const assembled = Buffer.concat(chunks);
+    // THE funnel — same L1/L2 gates, cap, quota, tenant authority, versioning
+    // and metadata commit as every other byte ingress. The declared mime
+    // rides the session row into the sniff-first resolution.
+    const r = await this.ingestBytes(row.namespace_uuid, row.key, assembled, actorOrgUuid, actor, ownerUserUuid, row.declared_mime ?? null);
+    await runWithSession(actorSession(actor), () =>
+      this.svcFor(MultipartUploadEntity as never).update(row.uuid as never, {
+        version: BigInt(row.version as number | bigint),
+        state: "completed",
+        completed_object_uuid: r.object_uuid,
+      } as never),
+    );
+    const recorded = (Array.isArray(row.parts) ? row.parts : []) as Array<{ physical_key?: string }>;
+    for (const part of recorded) {
+      if (part.physical_key) await this.deletePhysicalBytes(BUCKET_INGEST, part.physical_key).catch(() => undefined);
+    }
+    return r;
+  }
+
+  /** Browser multipart abort — session-auth. Drops the staged parts
+   *  best-effort then marks the session aborted; the TTL reaper owns
+   *  abandonment either way. */
+  async abortMultipartUpload(uploadId: string, actor: string): Promise<{ aborted: true }> {
+    let row;
+    try {
+      row = await loadLiveMultipartUpload((e) => this.svcFor(e), uploadId);
+    } catch (err) {
+      if (err instanceof NoSuchUpload) throw new BytepathError(404, "UPLOAD_SESSION_NOT_FOUND", err.message);
+      throw err;
+    }
+    const recorded = (Array.isArray(row.parts) ? row.parts : []) as Array<{ physical_key?: string }>;
+    for (const part of recorded) {
+      if (part.physical_key) await this.deletePhysicalBytes(BUCKET_INGEST, part.physical_key).catch(() => undefined);
+    }
+    await runWithSession(actorSession(actor), () =>
+      this.svcFor(MultipartUploadEntity as never).update(row.uuid as never, {
+        version: BigInt(row.version as number | bigint),
+        state: "aborted",
+      } as never),
+    );
+    return { aborted: true };
   }
 
   /** upload_object business logic — the full ingest pipeline. */
@@ -346,12 +617,13 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
    *  scan resolution → duplicate guard → tenant authority → metadata tx commit
    *  → physical bytes staging+promotion. Both the ticket frame (browser uploads)
    *  and the S3 surface (SigV4 machine uploads) funnel through the SAME gates —
-   *  one pipeline, never two. */
-  async ingestBytes(namespaceUuid: string, uploadKey: string, bytes: Buffer, callerOrgUuid: string | null, actor: string, ownerUserUuid: string | null = null): Promise<{ object_uuid: string; version_uuid: string; scan_state: string }> {
-    const maxBytes = await this.configInt("max_upload_bytes", 64 * 1024 * 1024);
-    if (bytes.length > maxBytes) {
-      throw new BytepathError(413, "UPLOAD_SIZE_EXCEEDS_CAP", `body exceeds max_upload_bytes (${maxBytes})`);
-    }
+   *  one pipeline, never two.
+   *
+   *  declaredMime (R7.2 mime-loss repair): what the uploader SAID the bytes
+   *  are — never trusted alone. The resolution is sniff-first: confident
+   *  byte-magic wins, a non-octet-stream declaration stands absent magic,
+   *  the utf8 heuristic catches bare text, the floor is honest octet-stream. */
+  async ingestBytes(namespaceUuid: string, uploadKey: string, bytes: Buffer, callerOrgUuid: string | null, actor: string, ownerUserUuid: string | null = null, declaredMime: string | null = null): Promise<{ object_uuid: string; version_uuid: string; scan_state: string }> {
     const digest = sha256Hex(bytes);
 
     // L1 — hash reputation (sync pre-commit gate)
@@ -366,7 +638,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     // complete the pipeline clean; L3 enabled ⇒ pending until the async verdict.
     const l3Enabled = (await this.configValue("scan_l3_clamav_enabled")) === "true";
     const scanState = l3Enabled ? "pending" : "clean";
-    const mime = "application/octet-stream";
+    const mime = this.resolveMime(bytes, declaredMime);
 
     // Versioning — user-ratified semantics 2026-12-20 ("Sostituisci +
     // conserva storia", feature-drive-file-explorer S-VERSIONING): a live
@@ -407,6 +679,16 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       nsOrgUuid = callerOrgUuid;
     } else if (nsOrgUuid != null && callerOrgUuid != null && nsOrgUuid !== callerOrgUuid) {
       throw new BytepathError(403, "TENANT_MISMATCH", "namespace is pinned to a different organization");
+    }
+
+    // Upload size cap on the REAL bytes (D4 double enforcement): the init-time
+    // check trusted the declaration — here the bytes are real, so underselling
+    // the declaration never bypasses the per-disk admin limit.
+    {
+      const maxBytes = await this.resolveUploadCapBytes(namespaceUuid, (nsRow?.owner_user_uuid as string | null) ?? null, actor);
+      if (bytes.length > maxBytes) {
+        throw new BytepathError(413, "UPLOAD_SIZE_EXCEEDS_CAP", `the file exceeds the upload size limit of this disk (${maxBytes} bytes) — ask the administrator for a larger limit`);
+      }
     }
 
     // Quota — the AUTHORITATIVE gate (S-QUOTA+RETENTION). The init-time check

@@ -135,8 +135,8 @@ class _BusObserver:
 class TestEntityEventsWire(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import boilerplate.dal as brick_dal
-        from boilerplate.service_routes import build_route_handler
+        import py_boilerplate.dal as brick_dal
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
 
         class _AuthConfigStub:
@@ -172,13 +172,13 @@ class TestEntityEventsWire(unittest.TestCase):
                 cls.nc = await nats_mod.connect(NATS_URL)
                 from primebrick_sdk.nats_events import wire_entity_events
 
-                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="boilerplate")
+                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="py_boilerplate")
                 # the emission port identity changes at wiring time — drop the
                 # memoized service composition so the next use reconstructs
                 # with the LIVE port, never a stale one pinned by an earlier
                 # spec's boot in the same shared process (harness anatomy —
                 # production boots wire once, compose once).
-                import boilerplate.services.test_items as _ti
+                import py_boilerplate.services.test_items as _ti
 
                 _ti._svc = None
             except Exception as exc:  # noqa: BLE001 — RED evidence capture
@@ -188,7 +188,7 @@ class TestEntityEventsWire(unittest.TestCase):
             # exactly the consumer-service anatomy.
             try:
                 if getattr(cls, "nc", None) is not None:
-                    await cls.nc.subscribe("events.boilerplate.test_item.>", cb=cls.observer.make_callback())
+                    await cls.nc.subscribe("events.py_boilerplate.test_item.>", cb=cls.observer.make_callback())
                     await cls.nc.flush()
             except Exception as exc:  # noqa: BLE001
                 cls.boot_errors["subscribe"] = f"{type(exc).__name__}: {exc}"
@@ -220,7 +220,7 @@ class TestEntityEventsWire(unittest.TestCase):
         AES-GCM open. Nothing fixture."""
 
         async def open_it():
-            import boilerplate.dal as brick_dal
+            import py_boilerplate.dal as brick_dal
             from primebrick_core.ext_json import loads as ext_loads
             from primebrick_core.fabric_crypto import open_envelope
             from primebrick_sdk.message_key_provider import MessageKeyProvider
@@ -257,7 +257,7 @@ class TestEntityEventsWire(unittest.TestCase):
         found = self.observer.wait_for(uuid, count=1)
         self.assertGreaterEqual(len(found), 1, f"no event arrived on the bus for {uuid} within the window")
         subject, raw, _ = found[0]
-        self.assertEqual(subject, f"events.boilerplate.test_item.{uuid}")
+        self.assertEqual(subject, f"events.py_boilerplate.test_item.{uuid}")
         frame = self._unseal(raw)
         payload = frame["p"]
         event = payload["event"]
@@ -265,7 +265,7 @@ class TestEntityEventsWire(unittest.TestCase):
         self.assertEqual(event["action"], "create")
         self.assertEqual(event["entity"], "test_item")
         self.assertEqual(event["uuid"], uuid)
-        self.assertEqual(event["service"], "boilerplate")
+        self.assertEqual(event["service"], "py_boilerplate")
         diff = payload["entity_diff"]
         self.assertIsNotNone(diff["after"], "create carries the after-image")
         self.assertEqual(diff["after"].get("name"), f"evt-create-{SUFFIX}")
@@ -327,7 +327,7 @@ class TestEntityEventsWire(unittest.TestCase):
 
     def test_tx_commit_drains_events_after_commit(self):
         self.assertTrue(self._wiring_available(), f"boot wiring: {self.boot_errors}")
-        import boilerplate.services.test_items as items_mod
+        import py_boilerplate.services.test_items as items_mod
 
         svc = items_mod._entity_service()
         written = {}
@@ -357,7 +357,7 @@ class TestEntityEventsWire(unittest.TestCase):
 
     def test_tx_rollback_emits_nothing(self):
         self.assertTrue(self._wiring_available(), f"boot wiring: {self.boot_errors}")
-        import boilerplate.services.test_items as items_mod
+        import py_boilerplate.services.test_items as items_mod
 
         svc = items_mod._entity_service()
         written = {}

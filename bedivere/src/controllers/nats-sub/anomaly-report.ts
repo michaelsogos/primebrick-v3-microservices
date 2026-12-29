@@ -4,7 +4,7 @@ import { SecurityAnomalyEntity } from "../../domain/entities/security_anomaly_en
 import { z } from "zod";
 import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../../domain/entities/security_anomaly_entity.js";
 import { SecurityAnomaliesService } from "../../modules/security/security-anomalies.service.js";
-import { actorSession } from "../../db/entity-repo.js";
+import { actorSession } from "../../modules/shared/actor-session.js";
 
 /**
  * `bedivere.anomaly.report` — the MACHINE door of the anomaly plane

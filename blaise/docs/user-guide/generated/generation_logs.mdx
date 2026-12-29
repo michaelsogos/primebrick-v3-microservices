@@ -8,12 +8,12 @@ List, search and manage all generation log.
 
 Each row shows the Status, the Template, the Template fingerprint, the Delivery channel, the Delivery state, the Pages, the Duration (ms), the Error, the File.
 
-The page is visible with the `access.system.blaise.generation_logs` grant.
+The page is visible with the `access.blaise.generation_logs` grant.
 
 ## Pages routes
 
-- `/system/blaise/generation_logs` — List, search and manage all generation log. *(this page)*
-- `/system/blaise/generation_logs/create` — Create a new generation log.
+- `/blaise/generation_logs` — List, search and manage all generation log. *(this page)*
+- `/blaise/generation_logs/create` — Create a new generation log.
 
 ## What you can do here
 
@@ -55,6 +55,8 @@ The page is visible with the `access.system.blaise.generation_logs` grant.
 | **output object uuid** | no | yes | yes |  |
 | **bytes** | no | yes | yes |  |
 | **custody state** | no | yes | yes |  |
+| **tracking token** | no | yes | yes |  |
+| **opened at** | no | yes | yes |  |
 
 - The Status column is shown by default and can be sorted and filtered.
 - The Template column is shown by default and can be sorted and filtered.
@@ -72,6 +74,8 @@ The page is visible with the `access.system.blaise.generation_logs` grant.
 - The output object uuid column is hidden by default and can be sorted and filtered.
 - The bytes column is hidden by default and can be sorted and filtered.
 - The custody state column is hidden by default and can be sorted and filtered.
+- The tracking token column is hidden by default and can be sorted and filtered.
+- The opened at column is hidden by default and can be sorted and filtered.
 
 ## Actions
 
