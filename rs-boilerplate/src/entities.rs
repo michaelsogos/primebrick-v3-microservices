@@ -111,6 +111,13 @@ use primebrick_sdk::entity_router::EntityService as RouterEntityService;
 use primebrick_sdk::http_server::PipelineError;
 use primebrick_sdk::rpc_router::{RouterError, ValidationError};
 
+/// The dal detail payload rides the pipeline as Value::Str — the raw jsonb
+/// string exactly as it arrived on the PG wire. The crash boundary hands it
+/// to map_dal_error, which parses it once; nothing in transit inspects it.
+fn detail_wire(detail: &Option<String>) -> Option<Value> {
+    detail.clone().map(Value::Str)
+}
+
 fn to_router_error(err: ServiceError) -> RouterError {
     match err.js_name {
         "ValidationError" => RouterError::Validation(ValidationError {
@@ -123,12 +130,14 @@ fn to_router_error(err: ServiceError) -> RouterError {
             message: err.message,
             internal_code: Some(err.code.to_string()),
             status: Some(404),
+            detail: detail_wire(&err.detail),
         }),
         _ => RouterError::Other(PipelineError {
             type_name: err.js_name.to_string(),
             message: err.message,
             internal_code: Some(err.code.to_string()),
             status: None,
+            detail: detail_wire(&err.detail),
         }),
     }
 }

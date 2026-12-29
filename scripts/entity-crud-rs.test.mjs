@@ -327,7 +327,7 @@ async function main() {
     assert.ok(String(dup.body?.detail ?? "").includes("unique constraint violation"), `detail must carry the raise message — got ${JSON.stringify(dup.body?.detail).slice(0, 120)}`);
     assert.ok(dup.body?.extra?.constraint, `extra.constraint missing — the detail jsonb never arrived: ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
     assert.ok(dup.body?.extra?.keys && typeof dup.body.extra.keys === "object", `extra.keys missing/object — ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
-    assert.equal(dup.body?.extra?.entity, "test_item", `extra.entity mismatch — ${JSON.stringify(dup.body?.extra?.entity)}`);
+    assert.equal(dup.body?.extra?.entity, "TestItemEntity", `extra.entity must carry the entity class name byte-canonical (repository.ts:2368 escapeLiteral(meta.entityClassName)) — got ${JSON.stringify(dup.body?.extra?.entity)}`);
 
     // cleanup the first row — the second never existed.
     const current = probe(`/api/v1/entities/test_item/${firstUuid}`);
