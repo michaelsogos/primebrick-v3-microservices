@@ -143,7 +143,26 @@ export class ServiceLifecycleSubscriber {
               });
               return { registered: false, error: fieldsecurityError };
             }
-            return this.handleRegister(payload);
+            const result = await this.handleRegister(payload);
+            // Translation-cache invalidation at registration (ordine utente
+            // 2026-12-29): a booting brick applies its db-meta seed patches
+            // BEFORE registering, so this is the one moment the platform
+            // provably knows fresh translation rows may exist. Invalidate the
+            // brick's schema dicts — the read-side freshness check already
+            // covers the general case, but the explicit flush makes the
+            // re-registration visibly instantaneous instead of
+            // freshness-probe-dependent. Cache failure must never gate a
+            // service boot — same doctrine as the is_default claim.
+            if (result.registered) {
+              try {
+                await new TranslationsService().invalidateModuleCache(payload.code);
+              } catch (cacheError) {
+                logger.warn(`service.register: translation cache invalidation for '${payload.code}' failed — reads stay correct via freshness check (${cacheError instanceof Error ? cacheError.message : String(cacheError)})`, {
+                  tags: ["nats", `brick:${payload.code}`],
+                });
+              }
+            }
+            return result;
           },
         },
       ],
