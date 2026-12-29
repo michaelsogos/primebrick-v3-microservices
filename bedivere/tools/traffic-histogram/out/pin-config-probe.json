@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-28T22:56:17.007Z",
+  "report": {
+    "crm-uat": {
+      "statuses": {
+        "200": 350
+      },
+      "per_container": {
+        "crm": {
+          "events": 0,
+          "retries": []
+        },
+        "crm-compliance": {
+          "events": 0,
+          "retries": []
+        }
+      }
+    },
+    "crm-compliance": {
+      "statuses": {
+        "200": 350
+      },
+      "per_container": {
+        "crm": {
+          "events": 0,
+          "retries": []
+        },
+        "crm-compliance": {
+          "events": 0,
+          "retries": []
+        }
+      }
+    }
+  }
+}
