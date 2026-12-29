@@ -805,6 +805,35 @@ export class AuthSessionService {
   // --- Me (self-service profile) -------------------------------------------
 
   async getMe(userUuid: string): Promise<MeProfileResponse> {
+    // R3 machine branch — the machine identity plane: the actor string
+    // `machine:<uuid>` is the namespaced grammar ratified in the design.
+    // Machines have no user_profiles row BY LAW (the ghost defect died at
+    // composition) — the profile shape mirrors the registry truth: the
+    // machine row IS the master record. Passkey/MFA/enforcer are people
+    // concepts, honestly false here.
+    if (userUuid.startsWith("machine:")) {
+      const machineUuid = userUuid.slice("machine:".length);
+      const { getMachineProfileService } = await import("./machine-profile.service.js");
+      const machine = await getMachineProfileService().getMachineByUuid(machineUuid);
+      if (!machine) {
+        throw new NotFoundError("Machine not found in registry", {
+          internal_code: "MACHINE_PROFILE_NOT_FOUND",
+        });
+      }
+      return {
+        profile: {
+          uuid: machine.uuid,
+          display_name: machine.name,
+          machine: true,
+          hydra_client_id: machine.hydra_client_id,
+          is_system: machine.is_system === true,
+        } as never,
+        has_passkey: false,
+        auth_method_enforcer_dismissed: true,
+        has_mfa: false,
+      };
+    }
+
     const profile = await this.users.getByUuid(userUuid);
     if (!profile) {
       throw new NotFoundError("User profile not found in database", {

@@ -34,6 +34,7 @@ import { DomainUserResolverPort, DomainRoleMappingPort } from "./sdk-auth-ports.
 import { getOryConfig } from "./services/ory/ory-config.js";
 import { getEdgeConfig } from "./services/ory/edge-config.js";
 import { oryIntrospect } from "./services/ory/ory-login.orchestrator.js";
+import { PRIMEBRICK_API_AUDIENCE } from "./services/machine-profile.service.js";
 import { createLocalJWKSet, jwtVerify } from "jose";
 
 // Cached port instances — created once at startup
@@ -119,7 +120,70 @@ async function verifyOryIntrospection(
     throw new UnauthorizedError("Invalid or expired access token", { internal_code: "AUTH_TOKEN_INVALID" });
   }
 
-  return composeOryAuthUser(intro.sub, token, ports);
+  return composeOryAuthUser(intro.sub, token, ports, { client_id: intro.client_id, aud: intro.aud });
+}
+
+/**
+ * R-IAM-7 semantic enforcement (R3.5) — the audience law of the frontier.
+ * Measured hydra truth (2026-12-29): a client_credentials token requested
+ * WITHOUT audience carries aud=[] even when the client is allowlisted —
+ * so the law cannot require presence. What it forbids is the ALIEN
+ * binding: a non-empty audience that does not include the canonical
+ * PrimeBrick resource-id dies here, whatever the issuer allowed. This is
+ * uniform across subject classes — user-plane clients never carry an
+ * audience allowlist (their aud is always empty), so the people plane is
+ * untouched by construction.
+ */
+function enforceAudienceBinding(aud: string[] | string | undefined): void {
+  if (!aud) return;
+  const list = Array.isArray(aud) ? aud : [aud];
+  if (list.length === 0) return;
+  if (!list.includes(PRIMEBRICK_API_AUDIENCE)) {
+    throw new UnauthorizedError("Token audience is not bound to this resource", {
+      internal_code: "AUTH_TOKEN_ALIEN_AUDIENCE",
+    });
+  }
+}
+
+/**
+ * MACHINE composition (R3.2) — the registry-gated identity. The OAuth
+ * semantics measured live: a client_credentials token carries
+ * sub === client_id — the machine acts on its own behalf. The law here is
+ * pre-registration, never JIT: a client nobody provisioned is rejected
+ * fail-closed and NOTHING is written anywhere — the ghost-user defect
+ * (measured RED-era: a null-everything user_profiles row auto-stamped by
+ * itself) dies in this branch. Revocation/expiration are registry truths
+ * re-read per request (the lookup is deliberately uncached).
+ */
+async function composeMachineAuthUser(clientId: string, token: string): Promise<AuthUser> {
+  const { getMachineProfileService } = await import("./services/machine-profile.service.js");
+  const machine = await getMachineProfileService().findByHydraClientId(clientId);
+  if (!machine) {
+    throw new UnauthorizedError("Machine not registered", { internal_code: "AUTH_MACHINE_NOT_REGISTERED" });
+  }
+  if (machine.is_active !== true) {
+    throw new UnauthorizedError("Machine is revoked", { internal_code: "AUTH_MACHINE_REVOKED" });
+  }
+  if (machine.expires_at && new Date(machine.expires_at).getTime() < Date.now()) {
+    throw new UnauthorizedError("Machine registration expired", { internal_code: "AUTH_MACHINE_EXPIRED" });
+  }
+
+  return {
+    id: `machine:${machine.uuid}`,
+    idp_code: clientId,
+    email: null,
+    name: machine.name,
+    roles: [],
+    // machine grants live directly on the registry row — the same pattern
+    // grammar users carry through roles, never role expansion. is_system
+    // machines carry the wildcard grant exactly like the static-key world.
+    permissions: new Set(machine.is_system === true ? ["*"] : (machine.permissions ?? [])),
+    isAdmin: false,
+    isSystem: machine.is_system === true,
+    idp_org: null,
+    idp_username: null,
+    raw_access_token: token,
+  };
 }
 
 /**
@@ -128,8 +192,28 @@ async function verifyOryIntrospection(
  * the internal uuid, load identity facts from the LOCAL user_profile master
  * record (never token claims), expand roles to permissions, build the same
  * AuthUser shape — the pipeline downstream stays validation-ignorant.
+ *
+ * R3.2 discrimination: `sub === client_id` is the machine-plane OAuth
+ * semantics (measured live on the wire) — the token subject IS the client
+ * itself. Machines NEVER enter this user composition: they compose through
+ * the registry gate above. `client_id` absent (a legacy/misconfigured
+ * attestation) degrades to the people path — the edge template post-R3.3
+ * always emits it, so absence is a deploy-time anomaly, never a machine
+ * bypass: a machine token WITHOUT client_id in the attestation simply
+ * fails the people path (its sub is no kratos identity and JIT for a
+ * non-person sub is the defect this design kills — accept the legacy
+ * degradation only for genuinely-person tokens).
  */
-async function composeOryAuthUser(sub: string, token: string, ports: AuthPorts): Promise<AuthUser> {
+async function composeOryAuthUser(
+  sub: string,
+  token: string,
+  ports: AuthPorts,
+  ctx?: { client_id?: string; aud?: string[] | string },
+): Promise<AuthUser> {
+  enforceAudienceBinding(ctx?.aud);
+  if (ctx?.client_id && sub === ctx.client_id) {
+    return composeMachineAuthUser(ctx.client_id, token);
+  }
   const internalUuid = await ports.resolveInternalUuid({
     idp_code: sub,
     email: null,
@@ -281,7 +365,10 @@ async function verifyOryDecision(
   }
   const token = minted.slice(7).trim();
   const payload = await validateAttestationToken(token, edgeCfg);
-  return composeOryAuthUser(payload.sub!, token, ports);
+  return composeOryAuthUser(payload.sub!, token, ports, {
+    client_id: payload.client_id as string | undefined,
+    aud: payload.aud as string[] | string | undefined,
+  });
 }
 
 /**
@@ -305,7 +392,10 @@ async function verifyEdgeAttestation(
   }
   const token = authHeader.slice(7).trim();
   const payload = await validateAttestationToken(token, edgeCfg);
-  return composeOryAuthUser(payload.sub!, token, ports);
+  return composeOryAuthUser(payload.sub!, token, ports, {
+    client_id: payload.client_id as string | undefined,
+    aud: payload.aud as string[] | string | undefined,
+  });
 }
 
 /**

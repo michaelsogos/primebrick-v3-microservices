@@ -364,11 +364,15 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     expect(getRes.status).toBe(200);
     const current = (await getRes.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
     const entity = (current.entity ?? current) as Record<string, unknown>;
-    entity.is_active = false;
+    // platform write doctrine (measured in role-mappings.router.test.ts:
+    // immutable keys in an update payload are a 400 contract violation —
+    // presence alone, even same-value): the governed update carries ONLY
+    // the written fields + the optimistic-concurrency version, never the
+    // full read-back row.
     const put = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ entity }),
+      body: JSON.stringify({ entity: { is_active: false, version: entity.version } }),
     });
     expect(put.status).toBe(200);
 
@@ -379,12 +383,16 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     });
     expect(res.status).toBe(401);
 
-    // restore — subsequent legs need the machine alive
-    entity.is_active = true;
+    // restore — subsequent legs need the machine alive. The version moved
+    // with the revoke write: re-read the row for the current guard value.
+    const reread = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
+      headers: { Authorization: `Bearer ${pbAt}` },
+    });
+    const rereadEntity = ((await reread.json()) as { entity?: Record<string, unknown> }).entity ?? {};
     await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ entity }),
+      body: JSON.stringify({ entity: { is_active: true, version: rereadEntity.version } }),
     });
   });
 

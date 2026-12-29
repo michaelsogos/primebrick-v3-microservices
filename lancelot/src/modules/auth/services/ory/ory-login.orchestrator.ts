@@ -402,7 +402,7 @@ export async function oryTotpStepUpChain(
 export async function oryIntrospect(
   token: string,
   cfg: OryConfig,
-): Promise<{ active: boolean; sub?: string; scope?: string; exp?: number } | null> {
+): Promise<{ active: boolean; sub?: string; client_id?: string; aud?: string[]; scope?: string; exp?: number } | null> {
   try {
     const r = await rawFetch(`${cfg.hydra_admin_url}/oauth2/introspect`, {
       method: "POST",
