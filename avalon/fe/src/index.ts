@@ -2,7 +2,7 @@
  * storage-sheets chunk — `esm-mount` entry for the storage module's remote
  * sheets.
  *
- * Sheets are declared in `endpoints.nav.sheets[]` (`storage.<name>` keys —
+ * Sheets are declared in `endpoints.nav.sheets[]` (`avalon.<name>` keys —
  * see src/nav-declaration.ts), resolved globally by the host's sheet
  * engine, and mounted at runtime inside the host-owned chrome. The host
  * owns the engine; this chunk owns the storage-domain content — a
