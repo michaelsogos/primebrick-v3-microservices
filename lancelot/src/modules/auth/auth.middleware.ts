@@ -16,7 +16,7 @@
  */
 
 import type { Request, Response, NextFunction, RequestHandler } from "express";
-import { ForbiddenError, UnauthorizedError } from "../../http/api-errors.js";
+import { ApiError, ForbiddenError, UnauthorizedError } from "../../http/api-errors.js";
 import {
   verifyAuth,
   getAuthConfig,
@@ -177,20 +177,16 @@ async function composeOryAuthUser(sub: string, token: string, ports: AuthPorts):
  */
 const edgeJwksCache = new Map<string, ReturnType<typeof createLocalJWKSet>>();
 
-async function verifyEdgeAttestation(
-  req: Request,
+/**
+ * Offline attestation validation shared by BOTH frontier transports
+ * (decision and injected — plan incident section §5: one machinery, two
+ * transports). RS256 signature against the mesh-distributed public JWKS,
+ * issuer byte-exact, expiration. Returns the validated payload.
+ */
+async function validateAttestationToken(
+  token: string,
   edgeCfg: NonNullable<Awaited<ReturnType<typeof getEdgeConfig>>>,
-  ports: AuthPorts,
-): Promise<AuthUser> {
-  const authHeader = req.headers["authorization"];
-  if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
-    throw new UnauthorizedError(
-      "Authentication required - edge attestation missing",
-      { internal_code: "AUTH_TOKEN_MISSING" },
-    );
-  }
-  const token = authHeader.slice(7).trim();
-
+) {
   const cacheKey = JSON.stringify(edgeCfg.jwks);
   let jwks = edgeJwksCache.get(cacheKey);
   if (!jwks) {
@@ -209,8 +205,107 @@ async function verifyEdgeAttestation(
   if (!payload.sub) {
     throw new UnauthorizedError("Edge attestation carries no subject", { internal_code: "AUTH_TOKEN_INVALID" });
   }
+  return payload;
+}
 
-  return composeOryAuthUser(payload.sub, token, ports);
+/**
+ * Decision-delegated verification — the SUPPLIED topology end-state (R1
+ * remediation of the E3.1 topology incident, 2026-12-29). The browser talks
+ * ONLY to Lancelot; Lancelot is the first application hop (rate limiting
+ * already ran upstream in the pipeline). For authenticated routes Lancelot
+ * delegates the verification to the oathkeeper decision API BEHIND it —
+ * server-to-server, in-network — forwarding the raw user credential exactly
+ * as received. Oathkeeper owns every verification logic (it knows how to
+ * call hydra/kratos: live introspection per request — R-IAM-10 preserved,
+ * revocation bites on the very next request). The 200 verdict carries a
+ * freshly minted RS256 attestation in the response authorization header
+ * (platform fact measured 2026-12-29: in decision mode the id_token mutator
+ * materializes into the response, never into a forwarded request — there is
+ * no forwarding). Lancelot validates ONLY that attestation offline — it
+ * never introspects, never validates user credentials itself.
+ *
+ * Fail-closed doctrine: decision unreachable/5xx = 503 honest (never a
+ * silent pass, never a misattributed 401); verdict 200 without attestation
+ * material = edge/lancelot route-table disagreement — a misconfiguration,
+ * thrown loud, never half-authenticated.
+ */
+async function verifyOryDecision(
+  req: Request,
+  edgeCfg: NonNullable<Awaited<ReturnType<typeof getEdgeConfig>>> & { decision_url: string },
+  ports: AuthPorts,
+): Promise<AuthUser> {
+  const path = req.originalUrl.split("?")[0];
+  const fwdHeaders: Record<string, string> = {};
+  if (typeof req.headers.cookie === "string") fwdHeaders.cookie = req.headers.cookie;
+  if (typeof req.headers.authorization === "string") fwdHeaders.authorization = req.headers.authorization;
+
+  let res: globalThis.Response;
+  try {
+    res = await fetch(`${edgeCfg.decision_url}/decisions${path}`, {
+      method: req.method,
+      headers: fwdHeaders,
+      signal: AbortSignal.timeout(3000),
+    });
+  } catch {
+    throw new ApiError(
+      "about:blank",
+      "Frontier verifier unavailable",
+      503,
+      "The authentication decision service did not answer — failing closed.",
+      { internal_code: "AUTH_FRONTIER_UNAVAILABLE" },
+    );
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    throw new UnauthorizedError("Invalid or expired access token", { internal_code: "AUTH_TOKEN_INVALID" });
+  }
+  if (!res.ok) {
+    throw new ApiError(
+      "about:blank",
+      "Frontier verifier error",
+      503,
+      `The authentication decision service answered ${res.status} — failing closed.`,
+      { internal_code: "AUTH_FRONTIER_UNAVAILABLE" },
+    );
+  }
+
+  const minted = res.headers.get("authorization");
+  if (!minted || !minted.toLowerCase().startsWith("bearer ")) {
+    throw new ApiError(
+      "about:blank",
+      "Frontier misconfigured",
+      500,
+      "The decision service granted access without minting the attestation — route-table disagreement, refusing to half-authenticate.",
+      { internal_code: "AUTH_FRONTIER_MISCONFIGURED" },
+    );
+  }
+  const token = minted.slice(7).trim();
+  const payload = await validateAttestationToken(token, edgeCfg);
+  return composeOryAuthUser(payload.sub!, token, ports);
+}
+
+/**
+ * Edge-attestation validation — the ENTERPRISE BYO-edge transport (the
+ * customer gateway stands in front by its own infrastructure choice and
+ * injects the attestation into the request). Same offline validation as the
+ * decision transport — one machinery, two transports. In this transport
+ * user cookies are INERT here by construction and are never read.
+ */
+async function verifyEdgeAttestation(
+  req: Request,
+  edgeCfg: NonNullable<Awaited<ReturnType<typeof getEdgeConfig>>>,
+  ports: AuthPorts,
+): Promise<AuthUser> {
+  const authHeader = req.headers["authorization"];
+  if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
+    throw new UnauthorizedError(
+      "Authentication required - edge attestation missing",
+      { internal_code: "AUTH_TOKEN_MISSING" },
+    );
+  }
+  const token = authHeader.slice(7).trim();
+  const payload = await validateAttestationToken(token, edgeCfg);
+  return composeOryAuthUser(payload.sub!, token, ports);
 }
 
 /**
@@ -249,14 +344,19 @@ export function authMiddleware(): RequestHandler {
       }
 
       let user: AuthUser;
-      // Engine selection: the ory chain validates by live introspection
-      // (dev-topology path); the casdoor path is byte-unchanged OIDC discovery.
-      // Frontier selection: edge rows present = an edge stands in front of
-      // this deployment — ONLY attestations validate (R-IAM-1), user tokens
-      // are inert. Absent rows = no frontier: interim paths unchanged.
+      // Frontier selection (R1 remediation, plan incident section §5):
+      // edge rows + decision_url = SUPPLIED topology — Lancelot delegates
+      // verification to the oathkeeper decision API behind it, validates
+      // only the returned attestation offline. Edge rows without
+      // decision_url = ENTERPRISE BYO-edge — the customer gateway injects
+      // the attestation. Absent rows = no frontier: interim paths unchanged
+      // (the ory chain validates by live introspection — dev-interim,
+      // retires here; the casdoor path is byte-unchanged OIDC discovery).
       const edgeCfg = await getEdgeConfig();
       const oryCfg = edgeCfg ? null : await getOryConfig();
-      if (edgeCfg) {
+      if (edgeCfg?.decision_url) {
+        user = await verifyOryDecision(req, { ...edgeCfg, decision_url: edgeCfg.decision_url }, ports);
+      } else if (edgeCfg) {
         user = await verifyEdgeAttestation(req, edgeCfg, ports);
       } else if (oryCfg) {
         user = await verifyOryIntrospection(req, oryCfg, ports);

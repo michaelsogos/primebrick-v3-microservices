@@ -25,6 +25,16 @@ export interface EdgeConfig {
   issuer_url: string;
   /** The public JWKS as inline JSON ({keys:[...]}) — public members only. */
   jwks: { keys: Array<Record<string, unknown>> };
+  /**
+   * The oathkeeper decision-api base url (e.g. http://oathkeeper:4456) —
+   * present in the SUPPLIED topology (R1 remediation, plan incident section
+   * §5): Lancelot delegates verification to the decision service behind it,
+   * receives verdict+attestation per request. Absent in the ENTERPRISE
+   * BYO-edge topology: the customer gateway injects the attestation into
+   * the request directly. Same validation machinery, two transports —
+   * the selection is config, never code.
+   */
+  decision_url: string | null;
 }
 
 export async function getEdgeConfig(): Promise<EdgeConfig | null> {
@@ -36,8 +46,9 @@ export async function getEdgeConfig(): Promise<EdgeConfig | null> {
 
   const issuer = settings.edge_issuer_url;
   const jwksRaw = settings.edge_jwks;
+  const decision = settings.edge_decision_url;
 
-  if (!issuer && !jwksRaw) return null;
+  if (!issuer && !jwksRaw && !decision) return null;
 
   if (!issuer || !jwksRaw) {
     throw new Error(
@@ -55,5 +66,5 @@ export async function getEdgeConfig(): Promise<EdgeConfig | null> {
     throw new Error("[auth/edge] edge_jwks carries no keys — frontier cannot validate");
   }
 
-  return { issuer_url: issuer, jwks };
+  return { issuer_url: issuer, jwks, decision_url: decision || null };
 }

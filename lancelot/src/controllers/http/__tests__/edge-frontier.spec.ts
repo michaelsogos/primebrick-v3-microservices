@@ -1,53 +1,52 @@
 /**
- * E3.1 — the edge frontier vertical, end-user contract (iam lane).
+ * R1 — the frontier vertical in the CORRECTED topology, end-user contract
+ * (iam lane — remediation of the E3.1 topology incident, ledgered in
+ * iam-ory-replaces-casdoor.md "INCIDENTE TOPOLOGIA E3", 2026-12-29).
  *
- * The end-user result codified here: with the edge (oathkeeper) deployed in
- * front of Lancelot, a browser user logs in and uses the application THROUGH
- * the edge exactly as before — while underneath, per the ratified contract
- * (iam-edge-lancelot-contract.md, R-IAM-1): the edge validates the user's
- * pb_at cookie LIVE via hydra introspection on every request, mints its own
- * RS256 attestation, and Lancelot validates ONLY that attestation. Direct
- * user credentials presented to Lancelot are INERT — the architectural
- * enforcement measurable as a 401.
+ * The ratified topology (user doctrine 2026-12-29, plan §5 of the incident
+ * section): the browser/frontend connects ONLY to Lancelot — never to
+ * oathkeeper, in no deployment. Lancelot is the first application hop:
+ * rate limiting in front of everything, then for authenticated routes it
+ * delegates verification to the oathkeeper DECISION API behind it
+ * (server-to-server, in-network), receives the verdict plus a freshly
+ * minted RS256 attestation in the decision response, validates that
+ * attestation OFFLINE, and composes the session. Lancelot never validates
+ * user credentials itself — the verification logic lives in oathkeeper,
+ * which knows how to call hydra/kratos.
+ *
+ * This spec connects ONLY to lancelot-iam — oathkeeper's proxy port is
+ * never touched BY CONSTRUCTION: the browser plane requires nothing of it.
  *
  * Contracts pinned:
- *  1. login through the edge — POST /api/v1/auth/login is a public-table
- *     route: passes the edge unauthenticated, response and pb_at/pb_rt
- *     cookies flow back through unchanged.
- *  2. session usable through the edge — GET /api/v1/auth/me carrying the
- *     pb_at cookie answers 200 with THIS user's identity: edge introspected,
- *     attestation minted, Lancelot validated the attestation and resolved
- *     the session downstream. The vertical proof.
- *  3. direct cookie inert — the SAME pb_at cookie presented directly to
- *     Lancelot (bypassing the edge, in-network) is rejected 401: user
- *     credentials never authenticate at Lancelot when frontier mode is
- *     active (R-IAM-1 enforcement — pass-through hygiene per contract §4:
- *     the cookie passing the boundary is inert downstream BY CONSTRUCTION).
- *  4. direct bearer inert — the user access token as an Authorization
- *     Bearer header direct at Lancelot is likewise 401.
- *  5. revocation visible at the edge on the very next request — after
- *     logout (public-table route, revokes server-side measured E2.3), the
- *     same cookie through the edge answers 401: introspection is live,
- *     never cached (R-IAM-10).
- *  6. public discovery passes unauthenticated — GET /api/v1/auth/config
- *     through the edge without any credential answers 2xx (public table §3.2).
- *  7. unauthenticated authed-route — GET /api/v1/auth/me through the edge
- *     without credentials answers 401 JSON (never an HTML error page).
+ *  1. login direct at Lancelot — POST /api/v1/auth/login answers 200 with
+ *     pb_at/pb_rt cookies. The browser needs no other endpoint, ever.
+ *  2. session usable direct — GET /api/v1/auth/me carrying pb_at answers
+ *     200 with THIS user's identity. The vertical proof: underneath,
+ *     Lancelot called the decision API, received verdict+attestation,
+ *     validated the signature offline and resolved the session downstream.
+ *  3. the same session token as a Bearer header validates too — the
+ *     machine-plane uniformity: API clients present bearer tokens directly
+ *     to Lancelot, the same decision pipeline introspects them. (This pin
+ *     is the exact inverse of the retired E3.1 pin — in the wrong topology
+ *     direct credentials were inert because Lancelot only accepted
+ *     proxy-injected attestations.)
+ *  4. garbage cookie rejected — 401: verification is real delegation,
+ *     never pass-through.
+ *  5. unauthenticated authed-route — 401 JSON, never an HTML error page.
+ *  6. revocation visible on the very next request — after logout the same
+ *     cookie answers 401: the decision pipeline introspects LIVE on every
+ *     request, never cached (R-IAM-10 preserved).
+ *  7. public discovery without credentials — GET /api/v1/auth/config
+ *     answers 2xx.
  *
- * Network topology note (measured 2026-12-29, ledgered): the shared UAT
- * `lancelot` container lives on the SAME docker network — the bare hostname
- * `lancelot` resolves to IT, never to the lane. Direct-lancelot legs MUST
- * use the explicit lane hostname `lancelot-iam`.
+ * Network topology note (measured 2026-12-29): the shared UAT `lancelot`
+ * container lives on the SAME docker network — the bare hostname `lancelot`
+ * resolves to IT, never to the lane. The spec MUST use the explicit lane
+ * hostname `lancelot-iam`.
  *
- * Environment precondition (honest separation, same doctrine as E2): the
- * lane owns the deployment — edge rules production-shaped, edge config rows
- * in the DB, frontier mode active. The spec asserts the target state and
- * fails with diagnosis when the environment is not there yet. RED-first by
- * contract: today the edge answers 404 on every /api/v1 route (probe rules
- * match only /probe and /browser) and Lancelot has no frontier validation.
- *
- * Fixture doctrine: identical to login-ory-chain.spec.ts — RUN-unique kratos
- * identity + user_profiles row, teardown deletion, shared state never touched.
+ * Fixture doctrine: identical to login-ory-chain.spec.ts — RUN-unique
+ * kratos identity + user_profiles row, teardown deletion, shared state
+ * never touched.
  */
 
 import "dotenv/config";
@@ -55,18 +54,17 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
 
-// Endpoint resolution — test-harness env (never product config).
-const EDGE_URL = process.env.SPEC_EDGE_URL ?? "http://localhost:4455";
-const DIRECT_URL = process.env.SPEC_DIRECT_URL ?? "http://localhost:3001";
+// Endpoint resolution — test-harness env (never product config). ONE
+// endpoint only: the browser plane knows Lancelot and nothing else.
+const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
 const RUN = Date.now().toString(36);
-const PROBE_USERNAME = `probe_e31_${RUN}`;
-const PROBE_PASSWORD = `E31!${randomBytes(9).toString("hex")}`;
+const PROBE_USERNAME = `probe_r1_${RUN}`;
+const PROBE_PASSWORD = `R1!${randomBytes(9).toString("hex")}`;
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
-let edgeReachable = false;
-let directReachable = false;
+let laneReachable = false;
 let kratosIdentityId: string | null = null;
 let profileUuid: string | null = null;
 
@@ -79,18 +77,12 @@ async function kratosAdmin(path: string, init?: RequestInit): Promise<Response> 
 
 beforeAll(async () => {
   try {
-    const res = await fetch(`${EDGE_URL}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
-    edgeReachable = res.status < 500 || res.status === 404; // 404 pre-rules is still a live edge
+    const res = await fetch(`${BASE_URL}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
+    laneReachable = res.status < 500;
   } catch {
-    edgeReachable = false;
+    laneReachable = false;
   }
-  try {
-    const res = await fetch(`${DIRECT_URL}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
-    directReachable = res.status < 500;
-  } catch {
-    directReachable = false;
-  }
-  if (!edgeReachable || !directReachable) return;
+  if (!laneReachable) return;
 
   const orgRow = await pool.query(
     `SELECT idp_org FROM public.user_profiles WHERE idp_username = 'admin' LIMIT 1`,
@@ -125,7 +117,7 @@ beforeAll(async () => {
     `INSERT INTO public.user_profiles
        (uuid, idp_code, idp_org, idp_username, email, display_name, roles,
         onboarding_completed, created_by, updated_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, true, 'probe-e31', 'probe-e31')`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, true, 'probe-r1', 'probe-r1')`,
     [
       profileUuid,
       kratosIdentityId,
@@ -159,20 +151,20 @@ function parseSetCookies(res: Response): Record<string, string> {
 }
 
 function skipIfUnreachable(): boolean {
-  if (!edgeReachable || !directReachable) {
-    console.log(`edge=${edgeReachable} direct=${directReachable} — skip-cleanly`);
+  if (!laneReachable) {
+    console.log("lane unreachable — skip-cleanly");
     return true;
   }
   return false;
 }
 
-describe("E3.1 — the edge frontier vertical", () => {
+describe("R1 — the frontier vertical, decision topology (browser direct at Lancelot)", () => {
   // Shared session state across the sequential journey legs.
   let cookies: Record<string, string> = {};
 
-  it("leg 1 — login through the edge: 200 + pb cookies flow back through", async () => {
+  it("leg 1 — login direct at Lancelot: 200 + pb cookies. The browser knows no other endpoint", async () => {
     if (skipIfUnreachable()) return;
-    const res = await fetch(`${EDGE_URL}/api/v1/auth/login`, {
+    const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
@@ -186,78 +178,79 @@ describe("E3.1 — the edge frontier vertical", () => {
     expect(cookies.pb_rt).toBeTruthy();
   });
 
-  it("leg 2 — session usable through the edge: /auth/me answers this user's identity", async () => {
+  it("leg 2 — session usable direct: /auth/me answers this user's identity (decision-delegated verification)", async () => {
     if (skipIfUnreachable()) return;
     expect(cookies.pb_at).toBeTruthy();
-    const res = await fetch(`${EDGE_URL}/api/v1/auth/me`, {
+    const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       headers: { Cookie: `pb_at=${cookies.pb_at}` },
     });
     expect(res.status).toBe(200);
-    // Response shape pinned against the real handler (auth-session.router.ts:125 —
-    // measured after an honest spec failure: identity lives in profile, never
-    // in a top-level user object): the profile IS the user_profiles master row.
+    // Response shape pinned against the real handler (measured 2026-12-29):
+    // identity lives in profile — the user_profiles master row.
     const body = (await res.json()) as { success: boolean; profile?: { idp_username: string; uuid: string } };
     expect(body.success).toBe(true);
     expect(body.profile?.idp_username).toBe(PROBE_USERNAME);
     expect(body.profile?.uuid).toBe(profileUuid);
   });
 
-  it("leg 3 — the same cookie direct at Lancelot is INERT (R-IAM-1 enforcement)", async () => {
+  it("leg 3 — the session token as a Bearer header validates: machine-plane uniformity", async () => {
     if (skipIfUnreachable()) return;
     expect(cookies.pb_at).toBeTruthy();
-    const res = await fetch(`${DIRECT_URL}/api/v1/auth/me`, {
-      headers: { Cookie: `pb_at=${cookies.pb_at}` },
-    });
-    expect(res.status).toBe(401);
-  });
-
-  it("leg 4 — the user token as direct Bearer at Lancelot is INERT", async () => {
-    if (skipIfUnreachable()) return;
-    expect(cookies.pb_at).toBeTruthy();
-    const res = await fetch(`${DIRECT_URL}/api/v1/auth/me`, {
+    const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       headers: { Authorization: `Bearer ${cookies.pb_at}` },
     });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { success: boolean; profile?: { idp_username: string } };
+    expect(body.success).toBe(true);
+    expect(body.profile?.idp_username).toBe(PROBE_USERNAME);
+  });
+
+  it("leg 4 — garbage cookie rejected: verification is real delegation, never pass-through", async () => {
+    if (skipIfUnreachable()) return;
+    const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
+      headers: { Cookie: "pb_at=garbage-not-a-real-token" },
+    });
     expect(res.status).toBe(401);
   });
 
-  it("leg 5 — revocation visible at the edge on the very next request", async () => {
+  it("leg 5 — unauthenticated authed-route: 401 JSON, never an HTML error page", async () => {
+    if (skipIfUnreachable()) return;
+    const res = await fetch(`${BASE_URL}/api/v1/auth/me`);
+    expect(res.status).toBe(401);
+    const contentType = res.headers.get("content-type") ?? "";
+    expect(contentType).toContain("json");
+  });
+
+  it("leg 6 — revocation visible on the very next request (R-IAM-10 through the decision pipeline)", async () => {
     if (skipIfUnreachable()) return;
     // fresh session so the leg is self-contained
-    const login = await fetch(`${EDGE_URL}/api/v1/auth/login`, {
+    const login = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
     });
     expect(login.status).toBe(200);
     const fresh = parseSetCookies(login);
-    const alive = await fetch(`${EDGE_URL}/api/v1/auth/me`, {
+    const alive = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       headers: { Cookie: `pb_at=${fresh.pb_at}` },
     });
     expect(alive.status).toBe(200);
-    // logout is a public-table route — passes the edge, revokes server-side
-    const logout = await fetch(`${EDGE_URL}/api/v1/auth/logout`, {
+    // logout revokes server-side (measured E2.3)
+    const logout = await fetch(`${BASE_URL}/api/v1/auth/logout`, {
       method: "POST",
       headers: { Cookie: `pb_at=${fresh.pb_at}` },
     });
     expect(logout.status).toBeLessThan(500);
-    const after = await fetch(`${EDGE_URL}/api/v1/auth/me`, {
+    const after = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       headers: { Cookie: `pb_at=${fresh.pb_at}` },
     });
     expect(after.status).toBe(401);
   });
 
-  it("leg 6 — public discovery passes the edge unauthenticated", async () => {
+  it("leg 7 — public discovery without credentials answers 2xx", async () => {
     if (skipIfUnreachable()) return;
-    const res = await fetch(`${EDGE_URL}/api/v1/auth/config`);
+    const res = await fetch(`${BASE_URL}/api/v1/auth/config`);
     expect(res.status).toBeGreaterThanOrEqual(200);
     expect(res.status).toBeLessThan(400);
-  });
-
-  it("leg 7 — unauthenticated authed-route through the edge: 401 JSON", async () => {
-    if (skipIfUnreachable()) return;
-    const res = await fetch(`${EDGE_URL}/api/v1/auth/me`);
-    expect(res.status).toBe(401);
-    const contentType = res.headers.get("content-type") ?? "";
-    expect(contentType).toContain("json");
   });
 });
