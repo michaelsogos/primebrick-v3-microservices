@@ -34,7 +34,11 @@
  * Rows created by the roundtrip are soft-deleted by the test itself and
  * use a unique run-tag — never destructive, never colliding.
  *
- * Run: node scripts/entity-crud-rs.test.mjs  (host; infra + rs-boilerplate-rs up)
+ * Run — INSIDE the governed specbox, never the host node runtime
+ * (DECISIONS.md 2026-12-21: development executes inside docker; RS-W61):
+ *   MSYS_NO_PATHCONV=1 docker run --rm  *     -v /var/run/docker.sock:/var/run/docker.sock  *     -v /mnt/host/d/git/primebrick:/mnt/host/d/git/primebrick  *     -w /mnt/host/d/git/primebrick/_lanes/rs/primebrick-us-v3  *     primebrick-us-specbox:dev  *     bun scripts/entity-crud-rs.test.mjs
+ * (infra + rs-boilerplate-rs up; the box image builds once from
+ * scripts/specbox/Dockerfile — build/run contract in its header)
  */
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
