@@ -1,0 +1,50 @@
+-- P12 wave-6 — residui censimento post-ricottura: avalon object explorer + rate-limit security-lane
+INSERT INTO avalon.translations (key, language, value, created_by, updated_by)
+SELECT * FROM (VALUES
+  ('avalon.entities.object.fields.name', 'de-DE', 'Name', 'system', 'system'),
+  ('avalon.entities.object.fields.name', 'en-GB', 'Name', 'system', 'system'),
+  ('avalon.entities.object.fields.name', 'en-US', 'Name', 'system', 'system'),
+  ('avalon.entities.object.fields.name', 'es-ES', 'Nombre', 'system', 'system'),
+  ('avalon.entities.object.fields.name', 'fr-FR', 'Nom', 'system', 'system'),
+  ('avalon.entities.object.fields.name', 'it-IT', 'Nome', 'system', 'system'),
+  ('avalon.entities.object.fields.name', 'pt-PT', 'Nome', 'system', 'system'),
+  ('avalon.entities.object.fields.folder_path', 'de-DE', 'Ordner', 'system', 'system'),
+  ('avalon.entities.object.fields.folder_path', 'en-GB', 'Folder', 'system', 'system'),
+  ('avalon.entities.object.fields.folder_path', 'en-US', 'Folder', 'system', 'system'),
+  ('avalon.entities.object.fields.folder_path', 'es-ES', 'Carpeta', 'system', 'system'),
+  ('avalon.entities.object.fields.folder_path', 'fr-FR', 'Dossier', 'system', 'system'),
+  ('avalon.entities.object.fields.folder_path', 'it-IT', 'Cartella', 'system', 'system'),
+  ('avalon.entities.object.fields.folder_path', 'pt-PT', 'Pasta', 'system', 'system'),
+  ('avalon.entities.object.fields.size_bytes', 'de-DE', 'Größe', 'system', 'system'),
+  ('avalon.entities.object.fields.size_bytes', 'en-GB', 'Size', 'system', 'system'),
+  ('avalon.entities.object.fields.size_bytes', 'en-US', 'Size', 'system', 'system'),
+  ('avalon.entities.object.fields.size_bytes', 'es-ES', 'Tamaño', 'system', 'system'),
+  ('avalon.entities.object.fields.size_bytes', 'fr-FR', 'Taille', 'system', 'system'),
+  ('avalon.entities.object.fields.size_bytes', 'it-IT', 'Dimensione', 'system', 'system'),
+  ('avalon.entities.object.fields.size_bytes', 'pt-PT', 'Tamanho', 'system', 'system'),
+  ('avalon.entities.object.fields.mime', 'de-DE', 'Typ', 'system', 'system'),
+  ('avalon.entities.object.fields.mime', 'en-GB', 'Type', 'system', 'system'),
+  ('avalon.entities.object.fields.mime', 'en-US', 'Type', 'system', 'system'),
+  ('avalon.entities.object.fields.mime', 'es-ES', 'Tipo', 'system', 'system'),
+  ('avalon.entities.object.fields.mime', 'fr-FR', 'Type', 'system', 'system'),
+  ('avalon.entities.object.fields.mime', 'it-IT', 'Tipo', 'system', 'system'),
+  ('avalon.entities.object.fields.mime', 'pt-PT', 'Tipo', 'system', 'system'),
+  ('avalon.entities.object.fields.scan_state', 'de-DE', 'Scan-Status', 'system', 'system'),
+  ('avalon.entities.object.fields.scan_state', 'en-GB', 'Scan status', 'system', 'system'),
+  ('avalon.entities.object.fields.scan_state', 'en-US', 'Scan status', 'system', 'system'),
+  ('avalon.entities.object.fields.scan_state', 'es-ES', 'Estado del análisis', 'system', 'system'),
+  ('avalon.entities.object.fields.scan_state', 'fr-FR', 'État de l''analyse', 'system', 'system'),
+  ('avalon.entities.object.fields.scan_state', 'it-IT', 'Stato scansione', 'system', 'system'),
+  ('avalon.entities.object.fields.scan_state', 'pt-PT', 'Estado da análise', 'system', 'system'),
+  ('avalon.entities.object.fields.versions_count', 'de-DE', 'Versionen', 'system', 'system'),
+  ('avalon.entities.object.fields.versions_count', 'en-GB', 'Versions', 'system', 'system'),
+  ('avalon.entities.object.fields.versions_count', 'en-US', 'Versions', 'system', 'system'),
+  ('avalon.entities.object.fields.versions_count', 'es-ES', 'Versiones', 'system', 'system'),
+  ('avalon.entities.object.fields.versions_count', 'fr-FR', 'Versions', 'system', 'system'),
+  ('avalon.entities.object.fields.versions_count', 'it-IT', 'Versioni', 'system', 'system'),
+  ('avalon.entities.object.fields.versions_count', 'pt-PT', 'Versões', 'system', 'system')
+) AS seed(key, language, value, created_by, updated_by)
+WHERE NOT EXISTS (
+  SELECT 1 FROM avalon.translations existing
+  WHERE existing.key = seed.key AND existing.language = seed.language
+);
