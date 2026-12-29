@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T18:46:21.415Z",
+  "issued_at": "2026-12-29T22:26:30.427Z",
   "patches": {
     "20261223000000_bedivere_infra": "f7312cf5128ff0d47b75630ebc48329dae3e4d26832c9018fa20687b7e664726",
     "20261223000001_create_bedivere_config_entries": "7c527d05430953440107137c8959a49d0be4b126bc12ec9f7dd888608cc34162",
@@ -19,7 +19,8 @@
     "20261229160800_i18n_coverage_completion": "2a148416595705130e21b94f1525ea1c12070145c91078d5add28b6160c188c7",
     "20261229170000_i18n_ratelimit_entities_coverage": "528d5e69ba53fe78e5989c92e18326c60b063a1a1c6c803c4e547e149a08f984",
     "20270110120000_i18n_nav_static_census": "283900934522b601bcce3291ecf54467356d5bb6caf91649ab265e0a24857813",
-    "20270110140000_i18n_fields_meta_census": "819f8b978f446670c6abd7e48ea045951d032d686575b5499c7ab343d546f9cd"
+    "20270110140000_i18n_fields_meta_census": "819f8b978f446670c6abd7e48ea045951d032d686575b5499c7ab343d546f9cd",
+    "20270110160000_i18n_postrebuild_census": "5e7569247e8c8dd3128dba8982d2cbb2b1e9fb705496b9947f305392045bdbce"
   },
-  "signature": "V1Ra/0vsbcTqX4E5dxcodk6/oyi8oBFGv/LCWEirS500rwNYCkZfJfbntbA/9TMCd2JkVQLI5TM+Hil7AWVNAg=="
+  "signature": "jfAqv9a1d6GEXQU3EXvg4UdxKWiFtt6kF+6DNXeKvDPxBJ2MUq8FemOL3KlBopifZAezJHf9ULx/Pa8GxfHHCQ=="
 }
