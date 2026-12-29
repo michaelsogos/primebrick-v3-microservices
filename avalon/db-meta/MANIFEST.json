@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T11:03:37.011Z",
+  "issued_at": "2026-12-29T17:41:34.406Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -60,6 +60,7 @@
     "20270110090000_seed_nav_groups_and_entities_it_completion": "804675704c614e7b94e953bdc2c5a47f6f214d199250c643922a12ce32ec0d58",
     "20270110100000_seed_settings_sequences_label": "4fc9b58cb25d542535660c2e24554ceb768ace5d5afa9b2e91702c626a8dc43c",
     "20270110120000_seed_module_name_translation": "f8c6591bb1c165f5432d2e2d22ab016c3877d661e97d2193a412f001b2b7dbbe",
+    "20270110130000_i18n_fields_static_census": "a0f59a272ee5ca5feaacdcffe414ed8f849fa034b593622235ab1429e54b15f8",
     "20270120090000_object_grants_prefix_inheritance": "bb77b54ec35c26eb53bbb60335d56abae2752530dd77dcf907031c498bf4acf7",
     "20270120100000_quota_retention_policies": "e745966b484a8d8e4f61089140f047a412b0f11b2d4e95af8dd53d7b30d89cc6",
     "20270120103000_quota_retention_audit_remediation": "c501109c69f42e4cd1eee13a76eb7653a74b94a829b66a38757fc44a4683868c",
@@ -71,5 +72,5 @@
     "20270126100000_r72_security_sheet_completion": "3ecf79937bb07987e818498c50287131e0a3bba4c0543327739a5838d567b981",
     "20270127100000_r73_key_label_chiave": "edab2d0a77b29bf69d7410d19ff2f6c9e33849e39ba6d5b68f0a3f41a1f33df6"
   },
-  "signature": "vZ67iYUkvaoVoA6m7PKNUNATqH07P2fLsFo8Op5wfdPU5Z/Vq3YH0yzYTean9TEeBiuysjMpBoYVUPmwKsXCAA=="
+  "signature": "f9B7FReztYdKP6w+MwRYRcR1WE9uwafXGDGtCdGFe3QqE8Ki8meksk6FPQSJ33Uu21gT+tkhlQojhb9MyWsCBg=="
 }
