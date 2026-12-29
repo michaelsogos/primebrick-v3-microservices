@@ -18,3 +18,7 @@ primebrick-dal-pg = { path = "../../primebrick-v3-dal-rs/crates/primebrick-dal-p
 primebrick-sdk = { path = "../../primebrick-v3-sdk-rs" }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "time", "net", "sync"] }
 tokio-postgres = "=0.7.19"
+# probe tooling deps (fabric-events) — the SAME exact pins already admitted in
+# the sdk slice, ledgered in the plan register: never a new admission class.
+async-nats = { version = "=0.53.0", default-features = false, features = ["jetstream"] }
+futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
