@@ -140,5 +140,14 @@ else {
 if (!/ruleset|required_status|branch-protection/i.test(wf)) ok("V8", "no gating/protection machinery in workflow");
 else ko("V8", "gating machinery detected - CI must inform, never block");
 
+// V10 — the check-types net measures the develop constellation (ratified
+// 2026-12-29, user choice A): every lib checkout inside the check-types job
+// references develop, never main — mixing released libs with sdk-develop
+// produced false red on release-train state, not code drift.
+const ctSection = wf.slice(wf.indexOf("  check-types:"));
+const mainRefs = (ctSection.match(/ref:\s*main/g) ?? []).length;
+if (ctSection.length > 0 && mainRefs === 0) ok("V10", "check-types lib refs all develop (constellation semantics)");
+else ko("V10", `check-types carries ${mainRefs} ref:main — released-libs mix, not the constellation`);
+
 console.log(`\nspec: ${pass} pass, ${fail} fail, ${skip} skip`);
 process.exit(fail ? 1 : 0);
