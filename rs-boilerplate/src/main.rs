@@ -6,7 +6,9 @@
 //! P1 scope: skeleton citizenship — boot, migrations, registration,
 //! heartbeat, health, openapi, graceful shutdown. Entities arrive in P2.
 
+mod actions;
 mod adapters;
+mod config_entries;
 mod dal;
 mod entities;
 mod migrations;
