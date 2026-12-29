@@ -36,6 +36,26 @@ For Node scripts (fire-and-forget runners), the equivalent is
 - ❌ Shipping a fire-and-forget script that mutates translations without a
   trailing cache invalidation step.
 
+## Platform-level guarantees (P11, 2026-12-29 — ordine utente)
+
+Two structural belts sit UNDER the manual-invalidation contract; neither
+replaces it — seed patches must still be complete at birth, and out-of-band
+writes must still invalidate:
+
+- **Registration-time invalidation**: `service.register` invalidates the
+  registering module's cached dicts. A booting brick applies its db-meta seed
+  patches before registering, so registration is the one moment the platform
+  provably knows fresh rows may exist. Cache failure never gates the boot.
+- **en-GB floor**: `readI18nDict` composes the en-GB reference under every
+  non-en-GB dict before caching. A key missing in the requested language
+  degrades to English — the raw key never reaches the user. The floor is
+  defence-in-depth for incomplete coverage (a bug), never a licence to seed
+  partially: the never-deferred doctrine above remains the contract.
+- **Read-side freshness**: a cached dict older than the table's
+  `max(updated_at)` is rebuilt on read, so seed-patch writes are eventually
+  consistent even when the invalidation step is forgotten. This is a safety
+  net, not the mechanism — the mandatory action above stays mandatory.
+
 
 ## Deep dive
 
