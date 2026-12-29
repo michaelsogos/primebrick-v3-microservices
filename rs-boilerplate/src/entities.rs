@@ -71,12 +71,14 @@ pub fn test_item_meta() -> Value {
         .expect("test_item meta merge is infallible for a well-formed fragment")
 }
 
-/// Actor honesty (pilot scope, mirror of the python pilot): the reference
-/// resolves the per-request user through async-context machinery the rust
-/// lane does not carry yet. The brick stamps the service actor identity in
-/// the governed `system:<code>` convention — the audit-actors join resolves
-/// it to the service display name exactly like a real user uuid.
-pub const SERVICE_ACTOR: &str = "system:boilerplate";
+/// Actor resolution (RS-W59 — the pilot-scope constant is retired): the
+/// supplier mirrors the reference wiring exactly (US passes the sdk
+/// requireActor — entity-service.ts:209). The service is constructed once
+/// and shared across requests by design: the closure captures nothing and
+/// resolves the task-local session of the REQUESTING task at write time,
+/// so every write stamps the human who made it. Writes outside any session
+/// scope panic loud — the reference throw semantics, a construction bug
+/// never a runtime condition; non-HTTP paths wrap in run_as_system.
 
 /// Construct the entity service against the live dal client. Construction
 /// is I/O-free by doctrine — but it borrows the client, so it must happen
@@ -90,7 +92,7 @@ pub fn make_test_items_service() -> EntityService<'static> {
         client(),
         &TestItemEntity::META,
         test_item_meta(),
-        SERVICE_ACTOR,
+        primebrick_sdk::session_context::require_actor,
         None,
     )
     .expect("test_items service construction is infallible with the merged meta")
