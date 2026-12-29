@@ -20,6 +20,7 @@ import {
 import { bedivereRouteHandler } from "./service-routes.js";
 import { subscribeToAnomalyReports } from "./controllers/nats-sub/anomaly-report.js";
 import { subscribeToCustodyDeposits } from "./controllers/nats-sub/custody-deposit.js";
+import { mountRateLimitMeasurementJob } from "./modules/security/rate-limit-measurement-job.js";
 import { BEDIVERE_EVENTS } from "./events-declaration.js";
 import { BEDIVERE_NAV } from "./nav-declaration.js";
 
@@ -101,6 +102,12 @@ async function main(): Promise<void> {
       // archive copy in its own protected drive. Post-NATS by construction
       // — onReady runs after the fabric connection is up.
       await subscribeToCustodyDeposits();
+      // `bedivere.rate_limit_measurement` — the continuous measurement
+      // machinery of the security frame canonico: the system job that scans
+      // the shared redis consumption truth, writes the measurement series and
+      // produces the recommendation insight rows. Post-NATS by construction —
+      // the trigger declaration rides the fabric.
+      await mountRateLimitMeasurementJob();
     },
   });
 }

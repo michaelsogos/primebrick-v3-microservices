@@ -11,11 +11,21 @@ import "reflect-metadata";
 import { ConfigEntryEntity } from "./config_entry_entity.js";
 import { SecurityAnomalyEntity } from "./security_anomaly_entity.js";
 import { ComplianceArtifactEntity } from "./compliance_artifact_entity.js";
+import { RateLimitMeasurementEntity } from "./rate_limit_measurement_entity.js";
+import { RateLimitRecommendationEntity } from "./rate_limit_recommendation_entity.js";
 
 export const ENTITY_REGISTRY = [
   ConfigEntryEntity,
   SecurityAnomalyEntity,
   ComplianceArtifactEntity,
+  RateLimitMeasurementEntity,
+  RateLimitRecommendationEntity,
 ] as const;
 
-export { ConfigEntryEntity, SecurityAnomalyEntity, ComplianceArtifactEntity };
+export {
+  ConfigEntryEntity,
+  SecurityAnomalyEntity,
+  ComplianceArtifactEntity,
+  RateLimitMeasurementEntity,
+  RateLimitRecommendationEntity,
+};
