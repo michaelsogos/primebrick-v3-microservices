@@ -35,6 +35,14 @@
     {
       "name": "service_registry_refs",
       "description": "service registry ref"
+    },
+    {
+      "name": "rate_limit_measurements",
+      "description": "rate limit measurement"
+    },
+    {
+      "name": "rate_limit_recommendations",
+      "description": "rate limit recommendation"
     }
   ],
   "paths": {
@@ -1037,6 +1045,236 @@
           },
           "404": {
             "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/meta": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_measurements_meta",
+        "summary": "Get rate limit measurement entity metadata",
+        "description": "Field schema, supported operations and actions for the rate_limit_measurements entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/list": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_rate_limit_measurements",
+        "summary": "List rate_limit_measurements",
+        "description": "Paginated list of rate_limit_measurements. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "rate limit measurement list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/{uuid}": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_measurement",
+        "summary": "Get a rate limit measurement by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rate limit measurement details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_measurement_audit",
+        "summary": "Audit history for a rate limit measurement",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/meta": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_recommendations_meta",
+        "summary": "Get rate limit recommendation entity metadata",
+        "description": "Field schema, supported operations and actions for the rate_limit_recommendations entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/list": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_rate_limit_recommendations",
+        "summary": "List rate_limit_recommendations",
+        "description": "Paginated list of rate_limit_recommendations. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "rate limit recommendation list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/{uuid}": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_recommendation",
+        "summary": "Get a rate limit recommendation by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rate limit recommendation details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_recommendation_audit",
+        "summary": "Audit history for a rate limit recommendation",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
           }
         }
       }

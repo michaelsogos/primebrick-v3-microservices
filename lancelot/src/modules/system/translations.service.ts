@@ -264,6 +264,8 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
    */
   private serviceEntities: Map<string, TranslationEntityCtor> | null = null;
 
+
+
   /**
    * Enrollment-time entities keyed by module code. Unlike
    * `serviceEntities`, these are synthesized without consulting
@@ -309,22 +311,39 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
    */
   async resolveEntity(moduleCode: string): Promise<TranslationEntityCtor> {
     const code = moduleCode.toLowerCase();
-    // Sibling modules (`<code>-<id>` — emitted by discovery from
-    // `endpoints.nav.siblings`) own no service_registry row: their keys
-    // live in the PARENT's translations schema (`crm.settings.*` lives in
-    // `crm.translations`). Exact match wins first — a service literally
-    // named `foo-bar` keeps its own dict; only unresolved codes strip
-    // the last `-segment` and retry against the parent.
+    const found = await this.probeEntity(code);
+    if (found) return found;
+    // Lazy rediscovery-on-miss — the contract discoverServiceEntities
+    // documents: a service that registers after the first discovery is
+    // picked up on the next unknown-module resolve. No throttle window:
+    // the scan is one indexed query over the registry rows, the endpoint
+    // already sits behind authenticated RBAC and the platform rate limiter,
+    // and any window reopens the exact 404 the contract exists to close.
+    await this.discoverServiceEntities();
+    const retried = await this.probeEntity(code);
+    if (retried) return retried;
+    throw new NotFoundError(`Unknown translation module: '${moduleCode}'`);
+  }
+
+  /**
+   * Probe loop against the current discovery state. Sibling modules
+   * (`<code>-<id>` — emitted by discovery from `endpoints.nav.siblings`)
+   * own no service_registry row: their keys live in the PARENT's
+   * translations schema (`crm.settings.*` lives in `crm.translations`).
+   * Exact match wins first — a service literally named `foo-bar` keeps its
+   * own dict; only unresolved codes strip the last `-segment` and retry
+   * against the parent.
+   */
+  private async probeEntity(code: string): Promise<TranslationEntityCtor | null> {
     for (let probe = code; ; ) {
       const entity =
         MODULE_ENTITIES[probe] ??
         (this.serviceEntities ?? (await this.discoverServiceEntities())).get(probe);
       if (entity) return entity;
       const cut = probe.lastIndexOf("-");
-      if (cut <= 0) break;
+      if (cut <= 0) return null;
       probe = probe.slice(0, cut);
     }
-    throw new NotFoundError(`Unknown translation module: '${moduleCode}'`);
   }
 
   /**

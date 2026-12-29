@@ -1,0 +1,83 @@
+{
+  "generated_at": "2026-12-28T00:57:44.217Z",
+  "denominator": {
+    "perimeter_covered": "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
+    "perimeter_not_covered": "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
+    "traffic_type": "guidato — burst auth-public forma H3: 4 ondate x 30 richieste login a velocita' macchina, identita' singola (harness-probe)",
+    "measurement_window_sec": 20,
+    "analysis_bucket_ms": 5000,
+    "windows_alignment": "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
+    "stack": "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
+    "generated_at": "2026-12-28T00:57:44.217Z"
+  },
+  "burst_report": {
+    "requests_sent": 120,
+    "responses_observed": 120,
+    "status_counts": {
+      "401": 5,
+      "429": 115
+    },
+    "errors": 0
+  },
+  "totals": {
+    "consumption_events_observed": 30,
+    "keys_observed": 9,
+    "window_completions": 1,
+    "keys_with_consumption": 1
+  },
+  "histograms": {
+    "auth-public": {
+      "buckets": [
+        {
+          "le": 1,
+          "count": 0
+        },
+        {
+          "le": 2,
+          "count": 0
+        },
+        {
+          "le": 5,
+          "count": 0
+        },
+        {
+          "le": 10,
+          "count": 0
+        },
+        {
+          "le": 20,
+          "count": 0
+        },
+        {
+          "le": 50,
+          "count": 1
+        },
+        {
+          "le": 100,
+          "count": 0
+        },
+        {
+          "le": 200,
+          "count": 0
+        },
+        {
+          "le": 500,
+          "count": 0
+        },
+        {
+          "le": 1000,
+          "count": 0
+        },
+        {
+          "le": "inf",
+          "count": 0
+        }
+      ],
+      "window_observations": 1,
+      "peak_observed": 30,
+      "bucket_kinds": [
+        "user"
+      ]
+    }
+  }
+}

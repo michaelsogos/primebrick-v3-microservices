@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-12-28T10:33:20.477Z",
+  "denominator": {
+    "perimeter_covered": "classi traffico del consume post-auth sdk (auth-public/authed/internal) dietro gateway lancelot — microservizi dev fleet reale",
+    "perimeter_not_covered": "entity surface lancelot diretta (scoping ratificato piano :1695-1708); traffico organico (assente in dev); classi non guidate in questa corsa",
+    "traffic_type": "guidato — burst authed forma H3: 4 ondate x 25 letture list paginate a velocita' macchina, attore effimero random-suffixed (harness-cal-2ymowo)",
+    "measurement_window_sec": 25,
+    "analysis_bucket_ms": 5000,
+    "windows_alignment": "finestre analitiche sintetiche 5s, NON allineate alle finestre redis — misurano la forma del rate, mai il conteggio assoluto di finestra",
+    "stack": "dev fleet reale — gateway lancelot host:3001, redis primebrick-redis condiviso",
+    "generated_at": "2026-12-28T10:33:20.477Z"
+  },
+  "burst_report": {
+    "requests_sent": 100,
+    "responses_observed": 100,
+    "status_counts": {
+      "200": 100
+    },
+    "errors": 0,
+    "actor_login": true,
+    "mode": "authed"
+  },
+  "cleanup": {
+    "actor_destroyed": true,
+    "actor_name": "harness-cal-2ymowo"
+  },
+  "totals": {
+    "consumption_events_observed": 75,
+    "keys_observed": 9,
+    "window_completions": 1,
+    "keys_with_consumption": 1
+  },
+  "histograms": {
+    "authed": {
+      "buckets": [
+        {
+          "le": 1,
+          "count": 0
+        },
+        {
+          "le": 2,
+          "count": 0
+        },
+        {
+          "le": 5,
+          "count": 0
+        },
+        {
+          "le": 10,
+          "count": 0
+        },
+        {
+          "le": 20,
+          "count": 0
+        },
+        {
+          "le": 50,
+          "count": 0
+        },
+        {
+          "le": 100,
+          "count": 1
+        },
+        {
+          "le": 200,
+          "count": 0
+        },
+        {
+          "le": 500,
+          "count": 0
+        },
+        {
+          "le": 1000,
+          "count": 0
+        },
+        {
+          "le": "inf",
+          "count": 0
+        }
+      ],
+      "window_observations": 1,
+      "peak_observed": 75,
+      "bucket_kinds": [
+        "class"
+      ]
+    }
+  }
+}

@@ -1,7 +1,10 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-28T00:48:34.268Z",
-  "onlyInEntityTables": [],
+  "generatedAt": "2026-12-29T13:08:01.965Z",
+  "onlyInEntityTables": [
+    "bedivere.rate_limit_measurements",
+    "bedivere.rate_limit_recommendations"
+  ],
   "onlyInDatabaseTables": [],
   "tables": {}
 }

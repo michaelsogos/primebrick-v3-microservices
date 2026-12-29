@@ -64,7 +64,7 @@ const UUID = "123e4567-e89b-42d3-a456-426614174000";
 
 function bulkBody(version: number) {
   // What the FE actually serializes: a plain JSON integer version.
-  return JSON.stringify({ items: [{ uuid: UUID, version }] });
+  return extJsonStringify({ items: [{ uuid: UUID, version }] });
 }
 
 describe("legacy entity-router bulk ops — ext-json wire trap", () => {

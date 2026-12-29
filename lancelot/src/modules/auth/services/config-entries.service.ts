@@ -870,6 +870,43 @@ export class ConfigEntriesService extends DomainService<
    * the stale config rather than throwing on every getAuthConfig() call.
    */
   private async reloadCache(): Promise<void> {
+    await this.refreshConfigPlanes();
+    // The publish is a WRITE-event concern and lives only here (security-lane
+    // TASK 25): the broadcast-driven reload path reloadCacheFromBroadcast
+    // shares the same refreshes but never publishes — a broadcast can never
+    // emit another broadcast by construction. The payload carries the fresh
+    // content version so consumers know their convergence target when the
+    // serve-side queue lottery answers stale.
+    try {
+      const { publishConfigChanged } = await import("../../../observability/telemetry.js");
+      const { getConfigVersion } = await import("../config-version.js");
+      await publishConfigChanged(getConfigVersion());
+    } catch (err) {
+      logger.warn("config.changed publish failed after write — replicas rely on their reconcile", {
+        tags: ["auth"], error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  /**
+   * Broadcast-driven reload — the multi-instance serve healing (security-lane
+   * TASK 25, ratifica A+D): every lancelot instance subscribes `config.changed`
+   * and re-reads the database when any write lands anywhere, so every in-memory
+   * snapshot converges within milliseconds of the write and the config.get
+   * queue can never serve stale content past the propagation of a single
+   * broadcast. NEVER publishes — loop-free by construction.
+   */
+  async reloadCacheFromBroadcast(): Promise<void> {
+    await this.refreshConfigPlanes();
+  }
+
+  /**
+   * The shared refresh sequence: invalidate the list cache, re-read every
+   * config family into memory, recompute the content version. The version
+   * refresh runs inside the sequence so the write path publishes the version
+   * of the truth already served, never a stale one.
+   */
+  private async refreshConfigPlanes(): Promise<void> {
     // Invalidate the list cache (manual cache for findAll)
     const port = getCachePort();
     if (port) {
@@ -881,7 +918,7 @@ export class ConfigEntriesService extends DomainService<
       const { loadAuthConfig } = await import("../config.js");
       await loadAuthConfig();
       // Telemetry/logging rows live in config_entries too — re-apply in
-      // process (no restarts) and broadcast `config.changed` to microservices.
+      // process (no restarts). Pure refresh — never publishes.
       const { applyTelemetryConfigFromDb } = await import("../../../observability/telemetry.js");
       await applyTelemetryConfigFromDb();
       // Security rate-limit rows live in config_entries too — refresh the
@@ -891,6 +928,11 @@ export class ConfigEntriesService extends DomainService<
       // Detection config rows (mass-export threshold, …) ride the same hook.
       const { refreshSecurityDetectionConfig } = await import("../security-detection-config.js");
       await refreshSecurityDetectionConfig();
+      // The anti-regression anchor: recompute the content version AFTER the
+      // families so the served snapshot and its version describe the same
+      // database truth.
+      const { refreshConfigVersion } = await import("../config-version.js");
+      await refreshConfigVersion();
     } catch (err) {
       logger.warn(
         "Failed to reload auth config cache after write. " +
