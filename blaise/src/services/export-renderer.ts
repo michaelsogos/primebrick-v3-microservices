@@ -103,7 +103,7 @@ export async function renderEntityExport(
         ...descriptor.user_headers,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ file_type: fileType }),
+      body: extJsonStringify({ file_type: fileType }),
     });
     if (!tplResponse.ok) {
       const text = await tplResponse.text().catch(() => "");
