@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T13:52:36.894Z",
+  "issued_at": "2026-12-29T14:15:02.871Z",
   "patches": {
     "20261223000000_bedivere_infra": "f7312cf5128ff0d47b75630ebc48329dae3e4d26832c9018fa20687b7e664726",
     "20261223000001_create_bedivere_config_entries": "7c527d05430953440107137c8959a49d0be4b126bc12ec9f7dd888608cc34162",
@@ -14,8 +14,10 @@
     "20261226120100_seed_bedivere_avalon_base_url": "42c0044f643260b2451c2fd8bb13cd0609745ca6c9a1da8ebc8b5a81793c469f",
     "20261226130000_seed_conformity_translations": "5765e0d53b88e5ee464cc5c26b60df825eee11468ff2f7bf6f83c6add21d10d4",
     "20261228011000_correct_avalon_base_url_fabric": "53c98ba91c595afd82e49a66feb93f8ca26be22120dd2e06385d11b7657d5983",
+    "20261229130802_create_bedivere_rate_limit_measurements_bedivere_rate_limit_recommendati": "baab6f622cd6400e6ad6b98a9bffc62412853b80a6c0d46a2509b51d249b9f72",
+    "20261229131000_seed_rate_limit_measurement_machinery": "a4b37b920f3a23b2beb67e22d040842cfacccd4a0438406d0201f41eed9c4e45",
     "20261229160800_i18n_coverage_completion": "2a148416595705130e21b94f1525ea1c12070145c91078d5add28b6160c188c7",
     "20261229170000_i18n_ratelimit_entities_coverage": "528d5e69ba53fe78e5989c92e18326c60b063a1a1c6c803c4e547e149a08f984"
   },
-  "signature": "A2e8Lbphmu/edmMc2MywJu6mu93awtAG5ej59o4A43FQaInPXgwJK0uQ+jqn3oq61zlfzutP4PLTlseUS/eZBQ=="
+  "signature": "XodZNI28Yjib5xZeLiHZRSDboeG1HxSI2iUX8wGSlyU0r5XxD5+hON02A/1Q4B2DbQRgp2P8eQnp6obIdpuTBA=="
 }

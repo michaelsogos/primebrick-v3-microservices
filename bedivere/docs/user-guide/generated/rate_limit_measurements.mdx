@@ -1,0 +1,84 @@
+---
+title: Rate-limit measurements List
+description: List, search and manage all rate-limit measurements.
+entity: rate_limit_measurement
+---
+
+List, search and manage all rate-limit measurements.
+
+Each row shows the Measured at, the Traffic class, the Active keys, the Peak consumption, the Over threshold, the Near threshold, the Canonical limit, the Window seconds.
+
+The page is visible with the `access.system.bedivere.rate_limit_measurements` grant.
+
+## What you can do here
+
+### How to view the change history of a rate-limit measurement
+1. Open the row actions menu on the rate-limit measurement and click **Audit history**.
+2. The version history of the rate-limit measurement will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Measured at** | yes | yes | yes |  |
+| **Traffic class** | yes | yes | yes |  |
+| **Active keys** | yes | yes | yes |  |
+| **Peak consumption** | yes | yes | yes |  |
+| **Over threshold** | yes | yes | yes |  |
+| **Near threshold** | yes | yes | yes |  |
+| **Canonical limit** | yes | yes | yes |  |
+| **Window seconds** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **over threshold refs** | no | yes | yes |  |
+| **count distribution** | no | yes | yes |  |
+
+- The Measured at column is shown by default and can be sorted and filtered.
+- The Traffic class column is shown by default and can be sorted and filtered.
+- The Active keys column is shown by default and can be sorted and filtered.
+- The Peak consumption column is shown by default and can be sorted and filtered.
+- The Over threshold column is shown by default and can be sorted and filtered.
+- The Near threshold column is shown by default and can be sorted and filtered.
+- The Canonical limit column is shown by default and can be sorted and filtered.
+- The Window seconds column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The over threshold refs column is hidden by default and can be sorted and filtered.
+- The count distribution column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | DISABLED | — | Creates a new rate-limit measurement | no |
+| **update** | DISABLED | — | Opens the rate-limit measurement for editing | no |
+| **delete** | DISABLED | — | Marks the rate-limit measurement as deleted but keeps it so it can be restored | no |
+| **restore** | DISABLED | — | Brings a soft-deleted rate-limit measurement back | no |
+| **purge** | DISABLED | — | Removes the rate-limit measurement forever | no |
+| **audit history** | ENABLED | `bedivere.rate_limit_measurement.read.audit` | Shows the change history of the rate-limit measurement | no |
+
+- Creating a new rate-limit measurement is not available on this page — no permission is declared for it on rate-limit measurements.
+- Editing a rate-limit measurement is not available on this page — no permission is declared for it on rate-limit measurements.
+- Soft-deleting a rate-limit measurement is not available on this page — no permission is declared for it on rate-limit measurements.
+- Restoring a soft-deleted rate-limit measurement is not available on this page — no permission is declared for it on rate-limit measurements.
+- Permanently deleting a rate-limit measurement is not available on this page — no permission is declared for it on rate-limit measurements.
+- Viewing the change history of a rate-limit measurement is available on this page — every rate-limit measurement keeps a full version history and it requires the `bedivere.rate_limit_measurement.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected rate-limit measurements as deleted | no |
+| **restore** | DISABLED | — | Restores the selected rate-limit measurements | no |
+| **duplicate** | DISABLED | — | Duplicates the selected rate-limit measurements | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected rate-limit measurements is not available on this page — no permission is declared for it on rate-limit measurements.
+- Restoring the selected rate-limit measurements is not available on this page — no permission is declared for it on rate-limit measurements.
+- Duplicating the selected rate-limit measurements is not available on this page — no permission is declared for it on rate-limit measurements.
+- Exporting the list is not available on this page — no permission is declared for it on rate-limit measurements.
+
+## Doc references
+
+- [Entities Crud](/docs/dev-guide/entities-crud)
+
