@@ -35,10 +35,10 @@ Every physical assertion reads raw SQL outside the write path.
 import unittest
 from uuid import UUID
 
-import boilerplate.dal as brick_dal
+import py_boilerplate.dal as brick_dal
 
 FIXTURE_DDL = """
-CREATE TABLE IF NOT EXISTS boilerplate.wmode_items (
+CREATE TABLE IF NOT EXISTS py_boilerplate.wmode_items (
   uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text,
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS boilerplate.wmode_items (
   codice varchar(255),
   secret_note text
 );
-CREATE TABLE IF NOT EXISTS boilerplate.wmode_items_audit (
+CREATE TABLE IF NOT EXISTS py_boilerplate.wmode_items_audit (
   uuid uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   entity_id bigint,
   entity_uuid uuid NOT NULL,
@@ -63,15 +63,15 @@ CREATE TABLE IF NOT EXISTS boilerplate.wmode_items_audit (
 """
 
 FIXTURE_DROP = """
-DROP TABLE IF EXISTS boilerplate.wmode_items_audit;
-DROP TABLE IF EXISTS boilerplate.wmode_items;
+DROP TABLE IF EXISTS py_boilerplate.wmode_items_audit;
+DROP TABLE IF EXISTS py_boilerplate.wmode_items;
 """
 
 
 def _declare_entity():
     from primebrick_dal.authoring import Auditable, column, entity, key
 
-    @entity("wmode_items", schema="boilerplate", audit_trail=True)
+    @entity("wmode_items", schema="py_boilerplate", audit_trail=True)
     class WmodeItemEntity(Auditable):
         uuid: UUID = key(pg_type="uuid")
         name: str = column(length=255, nullable=False)
@@ -93,7 +93,7 @@ def _service(decl):
     meta = {
         "entity": "wmode_item",
         "translation_key": "wmode_item",
-        "entities_ns": "boilerplate",
+        "entities_ns": "py_boilerplate",
         "uid": "uuid",
         "columns": [],
     }
@@ -139,8 +139,8 @@ class TestWmodeWriteModes(unittest.TestCase):
     def setUp(self):
         conn = brick_dal.dal_pool().raw
         cur = conn.cursor()
-        cur.execute("TRUNCATE boilerplate.wmode_items")
-        cur.execute("TRUNCATE boilerplate.wmode_items_audit")
+        cur.execute("TRUNCATE py_boilerplate.wmode_items")
+        cur.execute("TRUNCATE py_boilerplate.wmode_items_audit")
         conn.commit()
         cur.close()
         self.decl = _declare_entity()
@@ -203,7 +203,7 @@ class TestWmodeWriteModes(unittest.TestCase):
             self._update(
                 {"uuid": row["uuid"], "version": row["version"], "name": "changed-name", "codice": "FROZEN-2"}
             )
-        rows = _physical("SELECT name, codice, version FROM boilerplate.wmode_items WHERE uuid = %s", [row["uuid"]])
+        rows = _physical("SELECT name, codice, version FROM py_boilerplate.wmode_items WHERE uuid = %s", [row["uuid"]])
         self.assertEqual(rows[0], ("arranged-original", "FROZEN-1", 1))
 
     # ── 4. untouched write-once is free ───────────────────────────────
@@ -219,7 +219,7 @@ class TestWmodeWriteModes(unittest.TestCase):
     def test_07_add_echo_excluded_physical_written(self):
         row = self._add({"name": "alpha", "codice": "CODE-1", "secret_note": "echo-hidden-secret"})
         self.assertNotIn("secret_note", row)
-        rows = _physical("SELECT secret_note FROM boilerplate.wmode_items WHERE uuid = %s", [row["uuid"]])
+        rows = _physical("SELECT secret_note FROM py_boilerplate.wmode_items WHERE uuid = %s", [row["uuid"]])
         self.assertEqual(rows[0][0], "echo-hidden-secret")
 
     def test_08_update_echo_excluded_physical_written(self):
@@ -228,7 +228,7 @@ class TestWmodeWriteModes(unittest.TestCase):
             {"uuid": row["uuid"], "version": row["version"], "secret_note": "after-rotation"}
         )
         self.assertNotIn("secret_note", updated)
-        rows = _physical("SELECT secret_note FROM boilerplate.wmode_items WHERE uuid = %s", [row["uuid"]])
+        rows = _physical("SELECT secret_note FROM py_boilerplate.wmode_items WHERE uuid = %s", [row["uuid"]])
         self.assertEqual(rows[0][0], "after-rotation")
 
     # ── 6. never-read at service plane ────────────────────────────────
@@ -257,7 +257,7 @@ class TestWmodeWriteModes(unittest.TestCase):
     def test_11_audit_insert_fact_without_values(self):
         self._add({"name": "audited", "secret_note": "audit-hidden-secret"})
         rows = _physical(
-            "SELECT delta FROM boilerplate.wmode_items_audit WHERE action = 'INSERT' ORDER BY changed_at"
+            "SELECT delta FROM py_boilerplate.wmode_items_audit WHERE action = 'INSERT' ORDER BY changed_at"
         )
         self.assertEqual(len(rows), 1)
         delta = rows[0][0]
@@ -271,7 +271,7 @@ class TestWmodeWriteModes(unittest.TestCase):
             {"uuid": row["uuid"], "version": row["version"], "name": "renamed", "secret_note": "after-rotation"}
         )
         rows = _physical(
-            "SELECT delta FROM boilerplate.wmode_items_audit WHERE action = 'UPDATE' ORDER BY changed_at"
+            "SELECT delta FROM py_boilerplate.wmode_items_audit WHERE action = 'UPDATE' ORDER BY changed_at"
         )
         self.assertEqual(len(rows), 1)
         delta = rows[0][0]
@@ -286,7 +286,7 @@ class TestWmodeWriteModes(unittest.TestCase):
 
         with self.assertRaises(Exception):
 
-            @entity("wmode_bad", schema="boilerplate")
+            @entity("wmode_bad", schema="py_boilerplate")
             class WmodeBadEntity(Auditable):
                 uuid: UUID = key(pg_type="uuid")
                 note: str = column(length=255, nullable=False, write_mode="sometimes")

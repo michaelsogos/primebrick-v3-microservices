@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-23T15:53:24.622Z",
+  "generatedAt": "2026-12-28T00:48:34.177Z",
   "source": "entities",
   "tables": {
     "bedivere.config_entries": {
@@ -393,6 +393,220 @@
           "isPostgresIdentity": false,
           "propertyKey": "detected_at",
           "isNullable": false
+        }
+      }
+    },
+    "bedivere.compliance_artifacts": {
+      "kind": "table",
+      "schema": "bedivere",
+      "name": "compliance_artifacts",
+      "entityClassName": "ComplianceArtifactEntity",
+      "isAuditable": true,
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "ordinalPosition": 1,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "ordinalPosition": 2,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "created_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "ordinalPosition": 3,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_at",
+          "isNullable": false,
+          "defaultSql": "clock_timestamp()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "ordinalPosition": 4,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "updated_by",
+          "isNullable": false,
+          "defaultSql": "'system'"
+        },
+        "version": {
+          "name": "version",
+          "ordinalPosition": 5,
+          "dataType": "int4",
+          "typname": "int4",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "version",
+          "isNullable": false,
+          "defaultSql": "1"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "ordinalPosition": 6,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_at",
+          "isNullable": true
+        },
+        "deleted_by": {
+          "name": "deleted_by",
+          "ordinalPosition": 7,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "deleted_by",
+          "isNullable": true
+        },
+        "uuid": {
+          "name": "uuid",
+          "ordinalPosition": 8,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": true,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "uuid",
+          "isNullable": false,
+          "defaultSql": "uuidv7()"
+        },
+        "generation_log_uuid": {
+          "name": "generation_log_uuid",
+          "ordinalPosition": 9,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "generation_log_uuid",
+          "isNullable": false
+        },
+        "template_code": {
+          "name": "template_code",
+          "ordinalPosition": 10,
+          "dataType": "varchar(120)",
+          "typname": "varchar(120)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "template_code",
+          "isNullable": false
+        },
+        "requester_user_uuid": {
+          "name": "requester_user_uuid",
+          "ordinalPosition": 11,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "requester_user_uuid",
+          "isNullable": true
+        },
+        "object_uuid": {
+          "name": "object_uuid",
+          "ordinalPosition": 12,
+          "dataType": "uuid",
+          "typname": "uuid",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "object_uuid",
+          "isNullable": false
+        },
+        "file_path": {
+          "name": "file_path",
+          "ordinalPosition": 13,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "file_path",
+          "isNullable": false
+        },
+        "sha256": {
+          "name": "sha256",
+          "ordinalPosition": 14,
+          "dataType": "varchar(64)",
+          "typname": "varchar(64)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "sha256",
+          "isNullable": false
+        },
+        "bytes": {
+          "name": "bytes",
+          "ordinalPosition": 15,
+          "dataType": "bigint",
+          "typname": "bigint",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "bytes",
+          "isNullable": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "ordinalPosition": 16,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "file_name",
+          "isNullable": false
+        },
+        "document_class": {
+          "name": "document_class",
+          "ordinalPosition": 17,
+          "dataType": "varchar(40)",
+          "typname": "varchar(40)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "document_class",
+          "isNullable": false,
+          "defaultSql": "'compliance'"
+        },
+        "generated_at": {
+          "name": "generated_at",
+          "ordinalPosition": 18,
+          "dataType": "timestamptz",
+          "typname": "timestamptz",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "generated_at",
+          "isNullable": true
         }
       }
     },

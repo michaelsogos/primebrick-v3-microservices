@@ -4,7 +4,7 @@ Clone-source for Primebrick **python bricks** (microservices). Product of the
 polyglot program — governed by `primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md`.
 
 **This template is a live citizen, not a dead skeleton**: it runs permanently
-on the dev stack as service `boilerplate` (port 3020) — what you copy IS what
+on the dev stack as service `py_boilerplate` (port 3020) — what you copy IS what
 runs, so the clone-source can never drift from platform reality.
 
 ## Clone procedure
@@ -18,7 +18,7 @@ runs, so the clone-source can never drift from platform reality.
    everywhere: package dir, schema, service_code. Only the repo directory
    keeps dashes (`primebrick-py-<code>`), because repo names are not service
    codes.
-3. Rename the token `boilerplate` everywhere — package dir `src/boilerplate`,
+3. Rename the token `py_boilerplate` everywhere — package dir `src/py_boilerplate`,
    service name, schema, pyproject name (one grep finds them all)
 4. Adjust `db-meta/patches` seed config (service_code, http_port), re-sign
    the manifest — **inside the container** (host python may be unable to
@@ -36,15 +36,15 @@ runs, so the clone-source can never drift from platform reality.
 
 5. Replace `README.md` with `README.brick.md` and substitute its
    `{{SERVICE_CODE}}`/`{{REPO_NAME}}`/`{{PORT}}`/`{{DEV_STACK_NAME}}`
-   placeholders — they are deliberately NOT the boilerplate token, so
+   placeholders — they are deliberately NOT the py_boilerplate token, so
    mechanical substitution cannot double-mangle names
 6. Replace the example `test_item` entity with your domain entities
-7. Wire the dev-stack entry — copy the `boilerplate` entry in
+7. Wire the dev-stack entry — copy the `py_boilerplate` entry in
    `primebrick-workspace/scripts/dev-stack.mjs` and adjust name/dir/port/publish
    (shape detailed in the dev-boot section below)
 
-Rename enforcement is collision, not ceremony: the boilerplate itself runs
-on the dev stack holding port 3020 and service code `boilerplate` — an
+Rename enforcement is collision, not ceremony: the py_boilerplate itself runs
+on the dev stack holding port 3020 and service code `py_boilerplate` — an
 un-renamed clone cannot boot on the same stack (the port is already held,
 the registry code already taken). Rename first, then boot.
 
@@ -62,7 +62,7 @@ the registry code already taken). Rename first, then boot.
 ## Dev boot — dev-stack wiring
 
 The brick runs containerized on the dev stack. Entry shape for
-`primebrick-workspace/scripts/dev-stack.mjs` (copy the `boilerplate`
+`primebrick-workspace/scripts/dev-stack.mjs` (copy the `py_boilerplate`
 entry and adjust name/dir/port/publish):
 
 - image `primebrick-py-boilerplate:dev`, network `primebrick-infra-net`

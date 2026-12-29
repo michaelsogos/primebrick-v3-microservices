@@ -10,6 +10,10 @@ import { z } from "zod";
  * sweeper's asynchronous responsibility, never the ack's.
  */
 export const GenerateDocumentSchema = z.object({
+  generation_uuid: z.string().uuid().optional().meta({
+    description:
+      "Caller-minted generation identity (P8 async export channel): the owner brick mints the uuid so its 202 ack is truthful before the publish round-trip. When absent the accept mints one. Idempotency key by construction — same uuid, same generation.",
+  }),
   template_code: z.string().min(1).meta({
     description:
       "Code of a row in blaise.document_templates (e.g. gdpr-registry). The template source is re-read from avalon at render time — edits go live without restart.",

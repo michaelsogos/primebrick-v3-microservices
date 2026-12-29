@@ -134,7 +134,12 @@ apiRouter.get("/modules", rbacHandler([Permission.AUTHENTICATED_USER]), async (r
     typeof req.query.lang === "string" && /^[a-z]{2,3}(-[a-zA-Z]{2,8}){1,2}$/i.test(req.query.lang)
       ? req.query.lang
       : "en-GB";
-  res.json(await new ModuleDiscoveryService().list(req.user, lang));
+  // `x-pb-instance-pin` threads the lane identity into the aggregation —
+  // the pinned instance's declaration wins for its code (E5). Production
+  // clients never send it: behaviour identical for every replica.
+  const pinHeader = req.headers["x-pb-instance-pin"];
+  const pin = typeof pinHeader === "string" && pinHeader.length > 0 ? pinHeader : undefined;
+  res.json(await new ModuleDiscoveryService().list(req.user, lang, pin));
 });
 
 app.use("/api/v1", apiRouter);

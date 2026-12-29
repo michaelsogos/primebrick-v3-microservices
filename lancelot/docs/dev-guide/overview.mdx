@@ -109,15 +109,15 @@ The backend uses PostgreSQL with a patch-based migration system:
 | Build | `pnpm run build` |
 | DB schema compare | `pnpm run db:meta:compare` |
 | Apply DB patches | `pnpm run db:migrate` |
-| Postgres up | `docker compose -f infra/docker-compose.postgres.yml up -d` |
-| Postgres down | `docker compose -f infra/docker-compose.postgres.yml down` |
+| Postgres up | `docker compose -f ../primebrick-workspace/infra/docker-compose.postgres.yml up -d` |
+| Postgres down | `docker compose -f ../primebrick-workspace/infra/docker-compose.postgres.yml down` |
 
 ## Quick start
 
 ### 1. Start Postgres and apply migrations
 
 ```bash
-docker compose -f infra/docker-compose.postgres.yml up -d
+docker compose -f ../primebrick-workspace/infra/docker-compose.postgres.yml up -d
 pnpm install
 pnpm run db:migrate          # applies pending .sql patches in order
 ```

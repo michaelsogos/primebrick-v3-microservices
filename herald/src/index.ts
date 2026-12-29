@@ -137,7 +137,15 @@ async function main(): Promise<void> {
       setInterval(() => {
         void emailService.sweepPending().catch(() => {});
       }, 60_000);
-      await subscribeToWebhooks();
+      // fire-and-forget per costruzione: jetstreamSubscribe ritenta all'infinito
+      // con backoff quando lo stream WEBHOOK non esiste (mesh senza ingress
+      // webhook — misurato 2026-12-28) — un await qui e' un await sull'infinito
+      // e blocca reconcileProductDefaultRules + installRuleRearmSweep a valle,
+      // lasciando herald mezzo-morto (mail ok, regole mute). Stessa disciplina
+      // dei fratelli send/notify: il retry interno E' la convergenza.
+      void subscribeToWebhooks().catch((error) =>
+        logger.error("webhook subscription failed terminally", { tags: ["nats-sub"], error }),
+      );
       // Product-default rules reconcile (arch-notification-system S3) —
       // creation-only, never resurrects user deletions, never overwrites
       // admin tuning. Best-effort: failures log loud and retry next boot.

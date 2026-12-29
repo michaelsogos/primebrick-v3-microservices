@@ -91,15 +91,15 @@ def _request(port, method, path, body=None):
 
 def _reset_companions(conn):
     with conn.transaction():
-        conn.execute("DELETE FROM boilerplate.test_items_deleted_at_reason_graphs")
-        conn.execute("DELETE FROM boilerplate.test_items_deleted_at_reasons")
+        conn.execute("DELETE FROM py_boilerplate.test_items_deleted_at_reason_graphs")
+        conn.execute("DELETE FROM py_boilerplate.test_items_deleted_at_reasons")
 
 
 class TestReasonCompanions(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import boilerplate.dal as brick_dal
-        from boilerplate.service_routes import build_route_handler
+        import py_boilerplate.dal as brick_dal
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
         from primebrick_sdk.http_server import create_http_server
 
@@ -224,7 +224,7 @@ class TestReasonCompanions(unittest.TestCase):
         ent = body.get("entity", body)
         st, body = self._create_graph(f"g-{SUFFIX}", {"kind": "all"})
         self.assertEqual(st, 201)
-        row = self.conn.execute("SELECT version FROM boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (ent["uuid"],)).fetchone()
+        row = self.conn.execute("SELECT version FROM py_boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (ent["uuid"],)).fetchone()
         st, body = _request(self.port, "DELETE", f"/api/v1/entities/{VOCAB}/{ent['uuid']}?version={row[0]}")
         self.assertEqual(st, 400, f"orphaning deletion must refuse 400 — got {st}: {json.dumps(body)[:200]}")
         detail = json.dumps(body)
@@ -240,7 +240,7 @@ class TestReasonCompanions(unittest.TestCase):
         self.assertEqual(st, 201)
         st, body = self._create_graph(f"g-{SUFFIX}", {"kind": "all"})
         self.assertEqual(st, 201)
-        row = self.conn.execute("SELECT version FROM boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (victim["uuid"],)).fetchone()
+        row = self.conn.execute("SELECT version FROM py_boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (victim["uuid"],)).fetchone()
         st, body = _request(self.port, "DELETE", f"/api/v1/entities/{VOCAB}/{victim['uuid']}?version={row[0]}")
         self.assertEqual(st, 200, f"pruning with a surviving sibling must pass — got {st}: {json.dumps(body)[:200]}")
 
@@ -254,7 +254,7 @@ class TestReasonCompanions(unittest.TestCase):
         self.assertEqual(st, 201)
         st, body = self._create_graph(f"g-{SUFFIX}", {"kind": "fixed", "reason": victim["uuid"]})
         self.assertEqual(st, 201)
-        row = self.conn.execute("SELECT version FROM boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (victim["uuid"],)).fetchone()
+        row = self.conn.execute("SELECT version FROM py_boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (victim["uuid"],)).fetchone()
         st, body = _request(self.port, "DELETE", f"/api/v1/entities/{VOCAB}/{victim['uuid']}?version={row[0]}")
         self.assertEqual(st, 400, f"deleting the fixed reason must refuse 400 — got {st}: {json.dumps(body)[:200]}")
 
@@ -264,7 +264,7 @@ class TestReasonCompanions(unittest.TestCase):
             st, body = self._create_vocab(f"{tag}-{SUFFIX}", f"label_{tag}")
             self.assertEqual(st, 201)
             ent = body.get("entity", body)
-            row = self.conn.execute("SELECT version FROM boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (ent["uuid"],)).fetchone()
+            row = self.conn.execute("SELECT version FROM py_boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (ent["uuid"],)).fetchone()
             uuids.append({"uuid": ent["uuid"], "version": row[0]})
         st, body = self._create_graph(f"g-{SUFFIX}", {"kind": "all"})
         self.assertEqual(st, 201)
@@ -278,7 +278,7 @@ class TestReasonCompanions(unittest.TestCase):
         ent = body.get("entity", body)
         st, body = _request(self.port, "PUT", f"/api/v1/entities/{VOCAB}/{ent['uuid']}", {"entity": {"label_key": "new_label"}})
         self.assertEqual(st, 400, f"missing version must refuse 400 — got {st}: {json.dumps(body)[:200]}")
-        row = self.conn.execute("SELECT version FROM boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (ent["uuid"],)).fetchone()
+        row = self.conn.execute("SELECT version FROM py_boilerplate.test_items_deleted_at_reasons WHERE uuid = %s", (ent["uuid"],)).fetchone()
         st, body = _request(self.port, "PUT", f"/api/v1/entities/{VOCAB}/{ent['uuid']}", {"entity": {"bogus": 1, "version": row[0]}})
         self.assertEqual(st, 400, f"unknown field must refuse 400 — got {st}")
 

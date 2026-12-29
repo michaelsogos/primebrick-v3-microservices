@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T18:36:39.349Z",
+  "generatedAt": "2026-12-27T23:53:27.205Z",
   "source": "entities",
   "tables": {
     "avalon.config_entries": {
@@ -2641,6 +2641,17 @@
           "isPostgresIdentity": false,
           "propertyKey": "completed_object_uuid",
           "isNullable": true
+        },
+        "declared_mime": {
+          "name": "declared_mime",
+          "ordinalPosition": 17,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "declared_mime",
+          "isNullable": true
         }
       }
     },
@@ -3851,6 +3862,17 @@
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "warn_remaining_pct_critical",
+          "isNullable": true
+        },
+        "max_upload_bytes": {
+          "name": "max_upload_bytes",
+          "ordinalPosition": 14,
+          "dataType": "bigint",
+          "typname": "bigint",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "max_upload_bytes",
           "isNullable": true
         }
       }

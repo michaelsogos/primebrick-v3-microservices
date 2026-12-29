@@ -1,24 +1,24 @@
 ---
-title: Create File version
-description: Create a new file version.
+title: Create Object version
+description: Create a new object version.
 entity: object_version
 ---
 
-Create a new file version.
+Create a new object version.
 
 The page is visible with the `access.avalon.create` grant.
 
 ## Pages routes
 
-- `/avalon/object_versions` — List, search and manage all file versions.
+- `/avalon/object_versions` — List, search and manage all object versions.
 - `/avalon/object_versions/create` — Create a new object version. *(this page)*
 
 ## What you can do here
 
-### How to create a new file version
+### How to create a new object version
 1. On the **Object Versions** list page, click **New** in the toolbar.
 2. Fill in the fields below — required: **File**, **Version**, **Size**, **Checksum**, **Type**, **Scan status**, **physical bucket**, **physical key**, **scan detail**.
-3. Click **Save** — the new file version is created.
+3. Click **Save** — the new object version is created.
 
 ## Fields
 
@@ -54,10 +54,10 @@ The page is visible with the `access.avalon.create` grant.
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **Save** | ENABLED | `avalon.object_version.create.single` | Validates the form and creates the file version | no |
+| **Save** | ENABLED | `avalon.object_version.create.single` | Validates the form and creates the object version | no |
 | **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
 
-- The **Save** action is available on this page — validates the form and creates the file version and it requires the `avalon.object_version.create.single` permission.
+- The **Save** action is available on this page — validates the form and creates the object version and it requires the `avalon.object_version.create.single` permission.
 - The **Cancel** action is available on this page — discards changes and returns to the previous page.
 
 ## Doc references

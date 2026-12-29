@@ -1,6 +1,6 @@
-"""boilerplate self-check — proves the template's own wiring is real.
+"""py_boilerplate self-check — proves the template's own wiring is real.
 
-Mirror of the TS boilerplate `src/__tests__/boilerplate.test.ts` (the
+Mirror of the TS py_boilerplate `src/__tests__/py_boilerplate.test.ts` (the
 platform precedent: construction-time specs travel with the template into
 every clone). No DB/NATS needed: these tests exercise construction-time
 contracts only — the same guarantee a build gives, plus spec shape.
@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 class TestBoilerplateWiring(unittest.TestCase):
     def test_entity_registry_carries_test_item_and_config_entry(self):
-        from boilerplate.entities import ENTITY_REGISTRY
+        from py_boilerplate.entities import ENTITY_REGISTRY
 
         names = []
         for entry in ENTITY_REGISTRY:
@@ -52,7 +52,7 @@ class TestBoilerplateWiring(unittest.TestCase):
     def test_service_construction_is_io_free(self):
         # the service factory must construct without a live dal — connections
         # resolve lazily at first use (mirror of the TS lazy getDal doctrine).
-        from boilerplate.services.test_items import make_test_items_service
+        from py_boilerplate.services.test_items import make_test_items_service
 
         try:
             service = make_test_items_service()
@@ -61,14 +61,14 @@ class TestBoilerplateWiring(unittest.TestCase):
         self.assertIsNotNone(service)
 
     def test_meta_fragment_targets_entity_and_namespace(self):
-        from boilerplate.service_routes import BOILERPLATE_ENTITY_DECLS
+        from py_boilerplate.service_routes import BOILERPLATE_ENTITY_DECLS
 
         decl = next((d for d in BOILERPLATE_ENTITY_DECLS if d.entity_name == "test_item"), None)
         self.assertIsNotNone(decl, "test_item declaration missing")
         meta = decl.meta
         # entities_ns is the namespace ROOT — mirror of the TS testItemMeta:
-        # the FE composes `boilerplate.entities.*` from it, never a deeper path.
-        self.assertEqual(meta.get("entities_ns"), "boilerplate")
+        # the FE composes `py_boilerplate.entities.*` from it, never a deeper path.
+        self.assertEqual(meta.get("entities_ns"), "py_boilerplate")
         keys = [c["key"] for c in meta.get("columns", [])]
         # declared columns lead (W-META.1: secret_note authored, the merge
         # composes); audit/soft-delete columns are auto-derived by the merge
@@ -76,7 +76,7 @@ class TestBoilerplateWiring(unittest.TestCase):
         self.assertEqual(keys[:4], ["name", "note", "enabled", "secret_note"])
 
     def test_route_handler_carries_openapi_with_entity_and_action_paths(self):
-        from boilerplate.service_routes import build_route_handler
+        from py_boilerplate.service_routes import build_route_handler
 
         handler = build_route_handler()
         spec = getattr(handler, "spec", None)
@@ -90,7 +90,7 @@ class TestBoilerplateWiring(unittest.TestCase):
         self.assertIn("/api/v1/actions/test-echo", paths, f"test-echo action missing: {paths}")
 
     def test_action_routes_require_user_auth(self):
-        from boilerplate.test_actions import TEST_ACTION_ROUTES
+        from py_boilerplate.test_actions import TEST_ACTION_ROUTES
 
         self.assertTrue(len(TEST_ACTION_ROUTES) >= 2, "the template must carry the two example actions (ping + echo)")
         for route in TEST_ACTION_ROUTES:

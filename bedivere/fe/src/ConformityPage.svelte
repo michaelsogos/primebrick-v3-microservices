@@ -21,7 +21,7 @@
    * never a fabricated number.
    */
   import { onMount } from 'svelte';
-  import { Button, extJsonParse, type ModulePageHost } from '@primebrick/ui';
+  import { Button, extJsonParse, extJsonStringify, type ModulePageHost } from '@primebrick/ui';
 
   let { ctx }: { ctx: ModulePageHost } = $props();
   const t = (key: string, params?: Record<string, unknown>) => ctx.i18n.t(key, params);
@@ -69,7 +69,7 @@
       const res = await ctx.api('/api/v1/actions/compliance_artifact_download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uuid: row.uuid }),
+        body: extJsonStringify({ uuid: row.uuid }),
       });
       if (!res.ok) { downloadError = row.uuid; return; }
       const blob = await res.blob();

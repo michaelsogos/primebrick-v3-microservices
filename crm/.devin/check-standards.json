@@ -41,6 +41,11 @@
       "allowPaths": [
         "db/dal.ts"
       ]
+    },
+    "ext-json": {
+      "allowPaths": [
+        "__tests__/local-address-extjson.spec.ts"
+      ]
     }
   },
   "i18n_namespaces": [
