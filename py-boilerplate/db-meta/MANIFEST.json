@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T17:41:34.679Z",
+  "issued_at": "2026-12-29T18:46:23.099Z",
   "patches": {
     "20261215000000_py_boilerplate_infra": "38d10bfbaf8851e11cd10f8a06cc56a67ce915e60a808c1d6b733fa1f671bba2",
     "20261215000001_create_py_boilerplate_config_entries_py_boilerplate_test_items": "41582bc1b41a3546301bb9f4027c05139cdd716ed146b9bfa391e6a1f8b22c70",
@@ -19,7 +19,8 @@
     "20261231020000_iana_test_items": "b3a118c23c11165a3d178441707917a631fd965acd88901f1b560547a9850039",
     "20261231030000_doc_number_test_items": "984de93c94051b59c41e2cef0d3431cda5cfb2169019abefa49a73ad6cd6c782",
     "20270110120000_i18n_nav_static_census": "7c1cf0ec3d13bbf1d0d6f3555609e34ef71da6e375e68fbe9bde44f1585f3112",
-    "20270110130000_i18n_fields_static_census": "91b97fca4ef3b2f6745c236ac2e25b87be3b9fc1cfecc43258e7bd495ff89c45"
+    "20270110130000_i18n_fields_static_census": "91b97fca4ef3b2f6745c236ac2e25b87be3b9fc1cfecc43258e7bd495ff89c45",
+    "20270110140000_i18n_fields_meta_census": "c3d77a55a4a1c2abe35e1a29ec9db3fea78e6e76bf69f858750879f3c45cae4c"
   },
-  "signature": "AV4MohmclbEPwBID5Q+TDYKHCAjGKMZEZrNFyxHUcI6a6+c94L4jn7sOVwXVn5rMKlsta8Eci+l+SqDwXEcZBw=="
+  "signature": "Ohhc5k6z6yNqaWcpHBm36xZMNrHv+jyKzsyMAZCMApytaGbNPsy70s+7yK81SxPC36BCnvIu2sKfFuC5sbNeAw=="
 }
