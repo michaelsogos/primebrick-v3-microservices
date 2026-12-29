@@ -76,28 +76,28 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: michaelsogos/primebrick-v3-dal
-          ref: main
+          ref: develop
           path: primebrick-v3-dal
 
       - name: Checkout primebrick-v3-core (workspace dep)
         uses: actions/checkout@v4
         with:
           repository: michaelsogos/primebrick-v3-core
-          ref: main
+          ref: develop
           path: primebrick-v3-core
 
       - name: Checkout primebrick-decimal (workspace dep)
         uses: actions/checkout@v4
         with:
           repository: michaelsogos/primebrick-decimal
-          ref: main
+          ref: develop
           path: primebrick-decimal
 
       - name: Checkout primebrick-v3-ui (workspace dep)
         uses: actions/checkout@v4
         with:
           repository: michaelsogos/primebrick-v3-ui
-          ref: main
+          ref: develop
           path: primebrick-v3-ui
 
       - name: Checkout sdk (check-types tool)
