@@ -4,10 +4,10 @@
 -- service. Every registered service owns `<code>.translations`; the table
 -- must exist or the BE dict endpoint fails (TRANSLATIONS_SCHEMA_MISSING).
 
-CREATE SCHEMA IF NOT EXISTS "boilerplate";
+CREATE SCHEMA IF NOT EXISTS "py_boilerplate";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-CREATE TABLE IF NOT EXISTS boilerplate.translations (
+CREATE TABLE IF NOT EXISTS py_boilerplate.translations (
   id BIGSERIAL PRIMARY KEY,
   uuid UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE,
   key VARCHAR(255) NOT NULL,
@@ -23,8 +23,8 @@ CREATE TABLE IF NOT EXISTS boilerplate.translations (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS boilerplate_translations_key_language_uidx
-  ON boilerplate.translations (key, language)
+  ON py_boilerplate.translations (key, language)
   WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS boilerplate_translations_language_idx
-  ON boilerplate.translations (language);
+  ON py_boilerplate.translations (language);

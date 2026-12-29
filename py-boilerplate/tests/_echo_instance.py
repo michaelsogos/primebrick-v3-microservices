@@ -35,8 +35,8 @@ NATS_URL = "nats://primebrick-nats:4222"
 
 
 async def main(port: int) -> None:
-    import boilerplate.dal as brick_dal
-    from boilerplate.service_routes import build_route_handler
+    import py_boilerplate.dal as brick_dal
+    from py_boilerplate.service_routes import build_route_handler
     from primebrick_sdk.auth_config import init_auth_config, load_auth_config
     from primebrick_sdk.http_server import create_http_server
 
@@ -63,7 +63,7 @@ async def main(port: int) -> None:
     nc = await nats_mod.connect(NATS_URL)
     from primebrick_sdk.nats_events import wire_entity_events
 
-    await wire_entity_events(nc, brick_dal.dal_pool(), service_code="boilerplate")
+    await wire_entity_events(nc, brick_dal.dal_pool(), service_code="py_boilerplate")
 
     await create_http_server(
         port=port,

@@ -3,6 +3,6 @@
 -- pin_code: write-only (physically written, never echoed/projected).
 -- Both nullable — existing rows carry NULL, the first-set lifecycle stays
 -- expressible on them.
-ALTER TABLE "boilerplate"."test_items"
+ALTER TABLE "py_boilerplate"."test_items"
   ADD COLUMN IF NOT EXISTS "external_ref" varchar(120),
   ADD COLUMN IF NOT EXISTS "pin_code" text;

@@ -35,7 +35,7 @@ def _brick_version() -> str:
 async def server_info_handler(ctx):
     now = datetime.now(timezone.utc)
     return {
-        "service": "boilerplate",
+        "service": "py_boilerplate",
         "version": _brick_version(),
         "at": now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z",
     }
@@ -44,7 +44,7 @@ async def server_info_handler(ctx):
 async def test_items_stats_handler(ctx):
     """Real aggregate over the real table — the page proves the RPC channel
     reaches the database, not a canned constant."""
-    rows = await dal_pool().query("SELECT count(*) AS count FROM boilerplate.test_items")
+    rows = await dal_pool().query("SELECT count(*) AS count FROM py_boilerplate.test_items")
     return {"count": int(rows[0]["count"]) if rows else 0}
 
 

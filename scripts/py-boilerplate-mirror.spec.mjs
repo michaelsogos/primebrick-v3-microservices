@@ -5,14 +5,14 @@
  * The END-USER contract of the python brick convergence, measured on the
  * live fleet — never on mechanism assumptions:
  *
- *   1. `dev-stack lane boilerplate py` boots the brick in the SAME mirror
+ *   1. `dev-stack lane py_boilerplate py` boots the brick in the SAME mirror
  *      geometry every TS brick uses: ONE bind mount of the constellation
  *      root at its byte-identical virtiofs path. Zero /libs mounts, zero
  *      /app bespoke layout, zero PYTHONPATH library injection — the brick's
  *      own bootstrap resolves the sibling product libraries.
  *   2. The container is a fleet citizen of the new world: named
  *      `boilerplate-py` in group `prime-bricks-dev`, persistent, registered
- *      with the PURE service code `boilerplate` and its instance_id.
+ *      with the PURE service code `py_boilerplate` and its instance_id.
  *   3. HTTP citizenship is pin-testable end-to-end through the fabric edge:
  *      unpinned lands in the herd, a pin lands EXACTLY on the pinned
  *      instance, a bogus pin is an explicit 502 — never a silent reroute.
@@ -35,7 +35,7 @@ const USV3 = resolve(HERE, "..").replace(/\\/g, "/");
 const BRICK_DIR = `${USV3}/py-boilerplate`;
 const DEV_STACK = process.env.DEV_STACK
   ?? `${CONSTELLATION}/primebrick-workspace/scripts/dev-stack.mjs`;
-const CONTAINER = "boilerplate-py";
+const CONTAINER = "py_boilerplate-py";
 const TWIN = "spec-boilerplate-twin";
 const IMAGE = "primebrick-py-boilerplate:dev";
 const GROUP_DEV = "prime-bricks-dev";
@@ -107,8 +107,8 @@ await check("immagine dev del brick presente (rimedio stampato se manca)", async
 docker(["rm", "-f", CONTAINER], true);
 docker(["rm", "-f", TWIN], true);
 
-await check("dev-stack lane boilerplate py produce il container in esecuzione", async () => {
-  const r = spawnSync("node", [DEV_STACK, "lane", "boilerplate", "py"], { encoding: "utf8", timeout: 120000 });
+await check("dev-stack lane py_boilerplate py produce il container in esecuzione", async () => {
+  const r = spawnSync("node", [DEV_STACK, "lane", "py_boilerplate", "py"], { encoding: "utf8", timeout: 120000 });
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   if (r.status !== 0) console.log(`    (dev-stack exit ${r.status} — rumore tollerato, la verita' e' il container)`);
   for (let i = 0; i < 30; i++) {
@@ -153,10 +153,10 @@ await check("nessuna porta host pubblicata — traffico solo via proxy fabric", 
 
 // ── fase 2: cittadinanza fabric — registrazione pura + identita' ────────────
 let IID;
-await check("registry: riga boilerplate ONLINE, codice PURO, instance_id = container id", async () => {
+await check("registry: riga py_boilerplate ONLINE, codice PURO, instance_id = container id", async () => {
   const shortId = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
   for (let i = 0; i < 40; i++) {
-    const rows = psql("select instance_id, status from service_registry where code='boilerplate' and instance_id is not null").split("\n").filter(Boolean);
+    const rows = psql("select instance_id, status from service_registry where code='py_boilerplate' and instance_id is not null").split("\n").filter(Boolean);
     const mine = rows.find((r) => r.split("|")[0] === shortId);
     if (mine && mine.split("|")[1] === "online") { IID = shortId; return; }
     await sleep(1500);
@@ -165,8 +165,8 @@ await check("registry: riga boilerplate ONLINE, codice PURO, instance_id = conta
 });
 
 await check("registry: nessun suffisso lane nel codice servizio (inversione ratificata)", async () => {
-  const rows = psql("select distinct code from service_registry where code like 'boilerplate%'").split("\n").filter(Boolean);
-  for (const code of rows) assert.equal(code.trim(), "boilerplate", `codice servizio con suffisso: ${code} — pattern legacy ucciso ieri`);
+  const rows = psql("select distinct code from service_registry where code like 'py_boilerplate%'").split("\n").filter(Boolean);
+  for (const code of rows) assert.equal(code.trim(), "py_boilerplate", `codice servizio con suffisso: ${code} — pattern legacy ucciso ieri`);
 });
 
 await check("health intra-fabric risponde col proprio instance_id", async () => {
@@ -202,7 +202,7 @@ await check("attore e2e effimero mintato + login reale → cookie di sessione", 
 // Mai porte host: l'unica porta e' quella dell'edge, come in produzione.
 await check("pin end-to-end: header x-pb-instance-pin consegna ESATTAMENTE alla mia istanza (2 volte — elimina fortuna round-robin)", async () => {
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
+    const r = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
     assert.equal(r.status, 200, `tentativo ${attempt}: status ${r.status} — body: ${r.body.slice(0, 160)}`);
     const health = JSON.parse(r.body);
     assert.equal(health.instance_id, IID, `tentativo ${attempt}: servito da ${health.instance_id} invece di ${IID} — il pin non instrada`);
@@ -210,7 +210,7 @@ await check("pin end-to-end: header x-pb-instance-pin consegna ESATTAMENTE alla 
 });
 
 await check("pin bogus → 502 esplicito PIN_INSTANCE_UNAVAILABLE, mai fallback silenzioso", async () => {
-  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": "000000000000", cookie: COOKIE });
+  const r = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": "000000000000", cookie: COOKIE });
   assert.equal(r.status, 502, `status ${r.status} — un bogus pin DEVE fallire forte`);
   assert.ok(r.body.includes("PIN_INSTANCE_UNAVAILABLE"), `internal_code mancante: ${r.body.slice(0, 160)}`);
 });
@@ -230,22 +230,22 @@ await check("multi-replica: un gemello convive col proprio instance_id e il pin 
     "-e", "PYTHONPATH=/ws/primebrick-us-v3/py-boilerplate/src",
     "-e", "PYTHONUNBUFFERED=1",
     IMAGE,
-    "python", "-m", "boilerplate"], false);
+    "python", "-m", "py_boilerplate"], false);
   const twinShort = docker(["inspect", "-f", "{{.Id}}", TWIN]).slice(0, 12);
   for (let i = 0; i < 40; i++) {
-    const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);
+    const rows = psql("select instance_id from service_registry where code='py_boilerplate' and status='online'").split("\n").filter(Boolean);
     if (rows.includes(twinShort)) { TWINIID = twinShort; break; }
     await sleep(1500);
   }
   assert.ok(TWINIID, `gemello ${twinShort} mai registrato online entro 60s`);
   assert.notEqual(TWINIID, IID, "il gemello condivide l'instance_id — impossibile per costruzione docker, verifica");
 
-  const rMine = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
+  const rMine = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
   assert.equal(JSON.parse(rMine.body).instance_id, IID, "pin al primario deviato dopo l'arrivo del gemello");
-  const rTwin = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID, cookie: COOKIE });
+  const rTwin = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": TWINIID, cookie: COOKIE });
   assert.equal(JSON.parse(rTwin.body).instance_id, TWINIID, "pin al gemello non lo raggiunge");
 
-  const unpinned = await httpGet(`${EDGE}/svc/boilerplate/health`, { cookie: COOKIE });
+  const unpinned = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { cookie: COOKIE });
   assert.equal(unpinned.status, 200, "herd unpinned rotta con due repliche");
   assert.ok([IID, TWINIID].includes(JSON.parse(unpinned.body).instance_id), "unpinned servita fuori dalla mandria");
 });
@@ -253,10 +253,10 @@ await check("multi-replica: un gemello convive col proprio instance_id e il pin 
 await check("spegnimento gemello → herd sopravvive e il pin al primario resta esatto", async () => {
   docker(["rm", "-f", TWIN], true);
   await sleep(2000);
-  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
+  const r = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
   assert.equal(r.status, 200, `pin al primario rotto dopo morte gemello: ${r.status}`);
   assert.equal(JSON.parse(r.body).instance_id, IID);
-  const rDead = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": TWINIID, cookie: COOKIE });
+  const rDead = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": TWINIID, cookie: COOKIE });
   // misura onesta 2026-12-27: il cadavere appena ucciso resta online nel registry finche'
   // la stale-detection non lo marca — il proxy inoltra in un buco nero e la chiamata muore
   // per timeout (status 0 lato curl) o errore 5xx. L'invariante end-user ratificato regge
@@ -268,7 +268,7 @@ await check("spegnimento gemello → herd sopravvive e il pin al primario resta 
 
 // ── fase 5: hot reload — il watcher della geometria specchio ───────────────
 await check("hot reload: edit di un file sorgente della lane riavvia il brick", async () => {
-  const sentinel = `${BRICK_DIR}/src/boilerplate/__reload_sentinel__.py`;
+  const sentinel = `${BRICK_DIR}/src/py_boilerplate/__reload_sentinel__.py`;
   const bootsBefore = (docker(["logs", CONTAINER], true) ?? "").split("Listening on http").length;
   writeFileSync(sentinel, "# probe");
   try {

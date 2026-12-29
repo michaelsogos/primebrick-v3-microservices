@@ -1,12 +1,12 @@
-"""The boilerplate module's nav self-declaration — persisted verbatim into
+"""The py_boilerplate module's nav self-declaration — persisted verbatim into
 service_registry.endpoints.nav at registration (merged with the derived
 entity leaves first — never the final tree hand-written here).
 
 Mirror of the TS brick nav-declaration.ts doctrine (herald/crm):
 
   * `part_of === 'system'` => the route prefix is two-segment
-    `/system/boilerplate` and the access namespace is
-    `access.system.boilerplate` — the enrollment validator derives both and
+    `/system/py_boilerplate` and the access namespace is
+    `access.system.py_boilerplate` — the enrollment validator derives both and
     requires the declaration to carry them exactly.
   * Entity nav is DERIVED, never hand-written — `derive_entity_nav` (sdk-py,
     wired inside `create_microservice`) reads the SAME entity declarations
@@ -25,14 +25,14 @@ default leaf at your own primary entity — the derivation fills in everything
 else by construction.
 """
 
-# the primary entity's list href — `/system/boilerplate/test_items`. The
+# the primary entity's list href — `/system/py_boilerplate/test_items`. The
 # derivation owns id/href/sidebar semantics; this file carries only the
 # cosmetics it can never guess.
-TEST_ITEMS_LIST_HREF = "/system/boilerplate/test_items"
+TEST_ITEMS_LIST_HREF = "/system/py_boilerplate/test_items"
 
 BOILERPLATE_NAV = {
-    "route_prefixes": ["/system/boilerplate"],
-    "access": "access.system.boilerplate",
+    "route_prefixes": ["/system/py_boilerplate"],
+    "access": "access.system.py_boilerplate",
     # The authored tree — the cosmetic leaf override rides the ROOT level:
     # a shared-system module (part_of != code) derives standard placement at
     # the tree root by contract (the owner folder in the launcher projection
@@ -40,7 +40,7 @@ BOILERPLATE_NAV = {
     "nav": [
         {
             "id": "test_items",
-            "label_key": "boilerplate.test_items.nav",
+            "label_key": "py_boilerplate.test_items.nav",
             "href": TEST_ITEMS_LIST_HREF,
             "icon": "package",
             "default": True,
@@ -51,8 +51,8 @@ BOILERPLATE_NAV = {
             # itself through module-assets, mounted by the launcher's
             # RemotePageMount. snake_case everywhere (avalon canon).
             "id": "rpc_demo",
-            "label_key": "boilerplate.nav.rpc_demo",
-            "href": "/system/boilerplate/rpc_demo",
+            "label_key": "py_boilerplate.nav.rpc_demo",
+            "href": "/system/py_boilerplate/rpc_demo",
             "icon": "zap",
             "order": 20,
         },
@@ -63,10 +63,10 @@ BOILERPLATE_NAV = {
     # /svc gateway — mirror of avalon's vault/personal declaration.
     "routes": [
         {
-            "route": "/system/boilerplate/rpc_demo",
+            "route": "/system/py_boilerplate/rpc_demo",
             "kind": "page",
-            "label_key": "boilerplate.nav.rpc_demo",
-            "component_url": "/svc/boilerplate/api/v1/module-assets/boilerplate-pages.js",
+            "label_key": "py_boilerplate.nav.rpc_demo",
+            "component_url": "/svc/py_boilerplate/api/v1/module-assets/boilerplate-pages.js",
             "component_format": "esm-mount",
         },
     ],

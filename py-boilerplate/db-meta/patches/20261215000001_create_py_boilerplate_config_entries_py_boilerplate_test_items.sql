@@ -1,10 +1,10 @@
 -- Primebrick: entity tables — config_entries + test_items.
--- Mirror of the TS boilerplate shape: uuid v7 primary keys, audit column
+-- Mirror of the TS py_boilerplate shape: uuid v7 primary keys, audit column
 -- group stamped by the governed write path, soft delete on test_items.
 
-CREATE SCHEMA IF NOT EXISTS "boilerplate";
+CREATE SCHEMA IF NOT EXISTS "py_boilerplate";
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."config_entries" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."config_entries" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "created_by" text NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL,
@@ -24,9 +24,9 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."config_entries" (
   PRIMARY KEY ("uuid")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "config_entries_key_uq" ON "boilerplate"."config_entries" ("key");
+CREATE UNIQUE INDEX IF NOT EXISTS "config_entries_key_uq" ON "py_boilerplate"."config_entries" ("key");
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."test_items" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."test_items" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "created_by" text NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL,
@@ -41,4 +41,4 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."test_items" (
   PRIMARY KEY ("uuid")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "test_items_name_uq" ON "boilerplate"."test_items" ("name");
+CREATE UNIQUE INDEX IF NOT EXISTS "test_items_name_uq" ON "py_boilerplate"."test_items" ("name");

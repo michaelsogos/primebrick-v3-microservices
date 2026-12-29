@@ -1,4 +1,4 @@
-"""Service-side adapters — port of the TS boilerplate adapters/.
+"""Service-side adapters — port of the TS py_boilerplate adapters/.
 They adapt the dal gateway to the SDK ports: config rows from
 <schema>.config_entries at boot (never env), health probe, auth config
 (GATEWAY-resolved mode: the BE resolves the user, headers forward it).
@@ -8,11 +8,11 @@ from .dal import dal_pool
 
 
 class ConfigRepositoryAdapter:
-    """Reads config rows from boilerplate.config_entries at boot."""
+    """Reads config rows from py_boilerplate.config_entries at boot."""
 
     async def find_all(self):
         rows = await dal_pool().query(
-            'SELECT "key", "value" FROM "boilerplate"."config_entries"'
+            'SELECT "key", "value" FROM "py_boilerplate"."config_entries"'
         )
         return [{"key": r["key"], "value": r.get("value")} for r in rows]
 
@@ -37,7 +37,7 @@ class BoilerplateAuthConfigPort:
 
     async def load(self):
         rows = await dal_pool().query(
-            'SELECT "key", "value" FROM "boilerplate"."config_entries"'
+            'SELECT "key", "value" FROM "py_boilerplate"."config_entries"'
         )
         cfg = {r["key"]: r.get("value") for r in rows}
 

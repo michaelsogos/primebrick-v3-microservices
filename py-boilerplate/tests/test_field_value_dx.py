@@ -39,7 +39,7 @@ from primebrick_dal.meta_merge import with_column_constraints
 # ── fixture entity — the physical facts the class owns. Semantic validation
 #    facts (format/min/max/pattern/json_schema/badge) are authored-meta data,
 #    exactly like the reference: the class never restates them. ────────────
-@entity("valid_items", schema="boilerplate")
+@entity("valid_items", schema="py_boilerplate")
 class ValidItemEntity(Auditable):
     uuid: str = key(pg_type="uuid")
     title: str = column(length=100, nullable=False)

@@ -16,7 +16,7 @@ import os
 
 import psycopg  # standards-exempt: pg-driver — this IS the dal gateway module, the one sanctioned seam
 
-OWNED_SCHEMAS = ["boilerplate"]
+OWNED_SCHEMAS = ["py_boilerplate"]
 
 _conn = None
 

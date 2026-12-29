@@ -77,7 +77,7 @@ def _column(meta, key):
 class TestMetaCompositionWire(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from boilerplate.service_routes import build_route_handler
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
 
         # boot wiring mirror — create_microservice does init+load in production

@@ -1,5 +1,5 @@
 """Entity declarations — decorated classes, never hand-written inventories.
-Mirror of the TS boilerplate domain/entities: test_item is the example
+Mirror of the TS py_boilerplate domain/entities: test_item is the example
 entity (replace on clone); config_entry is the module configuration surface
 every service owns.
 
@@ -32,7 +32,7 @@ from primebrick_sdk.cache import cached
 
 
 @cached(300_000)
-@entity("test_items", schema="boilerplate")
+@entity("test_items", schema="py_boilerplate")
 class TestItemEntity(Auditable, Deletable):
     uuid: UUID = key(pg_type="uuid")
     name: str = column(length=120, nullable=False, unique=True)
@@ -41,8 +41,8 @@ class TestItemEntity(Auditable, Deletable):
     # FLE demonstration field (W-FLE.3, user-ratified option A 2026-12-23):
     # the canonical living example of a born-secured column for every python
     # brick author — physically absent from the base table, ciphertext-only
-    # in test_items_pii, key per-row in boilerplate.crypto_keys. Documented
-    # divergence from the TS boilerplate mirror (which carries no secured
+    # in test_items_pii, key per-row in py_boilerplate.crypto_keys. Documented
+    # divergence from the TS py_boilerplate mirror (which carries no secured
     # field): they converge when the TS template gains its own demonstration.
     secret_note: str | None = column(nullable=True, field_secured=True)
     # FLE query-plane demonstration field (W-FLE.5): the HOT counterpart of
@@ -109,7 +109,7 @@ class TestItemEntity(Auditable, Deletable):
     doc_number: str | None = column(length=30, nullable=True, sequence={"pattern": "DOC-{seq:5}", "step": 1, "start": 1})
 
 
-@entity("test_customers", schema="boilerplate")
+@entity("test_customers", schema="py_boilerplate")
 class TestCustomerEntity(Auditable, Deletable):
     """The ref-display TARGET demonstration (W-REFJOIN) — the entity every
     @Ref demonstration column points at. Its display template
@@ -122,7 +122,7 @@ class TestCustomerEntity(Auditable, Deletable):
     codice: str | None = column(length=50, nullable=True)
 
 
-@entity("config_entries", schema="boilerplate")
+@entity("config_entries", schema="py_boilerplate")
 class ConfigEntryEntity(Auditable, Deletable):
     uuid: UUID = key(pg_type="uuid")
     key: str = column(length=100, nullable=False, unique=True)

@@ -1,6 +1,6 @@
 """test_items service — the example domain service (replace on clone).
 
-Mirror of the TS boilerplate `TestItemsService extends DomainService`:
+Mirror of the TS py_boilerplate `TestItemsService extends DomainService`:
 fifteen lines of pure declaration there, the same shape here — the entity
 decl + the served meta fragment + the actor fact; EVERYTHING else (query
 contract, write guards, audit stamping, DTO shaping) is library machinery
@@ -26,7 +26,7 @@ from ..test_item_meta import TEST_ITEM_META
 # does not carry yet. The brick stamps the service actor identity in the
 # governed `system:<code>` convention — the audit-actors join machinery
 # resolves it to the service display name exactly like a real user uuid.
-ACTOR = "system:boilerplate"
+ACTOR = "system:py_boilerplate"
 
 _svc = None
 
@@ -107,7 +107,7 @@ async def audit_item(uuid, page, limit):
 
 async def anonymize_item(uuid, actor=None):
     """The oblio (piece 9 ratified — crypto-shredding), mirror of the CRM
-    reference `CustomersService.anonymize` adapted to the boilerplate facts:
+    reference `CustomersService.anonymize` adapted to the py_boilerplate facts:
     test_item carries NO ownership chain (single-entity target set) and NO
     audit trail table (the canonical family is audit_trail=False), so the
     operation is the platform primitive alone inside ONE transaction —

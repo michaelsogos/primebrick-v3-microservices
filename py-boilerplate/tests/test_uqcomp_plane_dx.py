@@ -43,12 +43,12 @@ import time
 import unittest
 from uuid import UUID
 
-import boilerplate.dal as brick_dal
+import py_boilerplate.dal as brick_dal
 
 SUFFIX = f"uq{int(time.time() * 1000) % 10_000_000}"
 
 FIXTURE_DDL = """
-CREATE TABLE IF NOT EXISTS boilerplate.uqcomp_fixtures (
+CREATE TABLE IF NOT EXISTS py_boilerplate.uqcomp_fixtures (
   uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text,
@@ -62,9 +62,9 @@ CREATE TABLE IF NOT EXISTS boilerplate.uqcomp_fixtures (
   solo varchar(40) NOT NULL,
   note text
 );
-CREATE UNIQUE INDEX IF NOT EXISTS uqcomp_identity ON boilerplate.uqcomp_fixtures (code, sez) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS uqcomp_fixtures_solo_uq ON boilerplate.uqcomp_fixtures (solo) WHERE deleted_at IS NULL;
-CREATE TABLE IF NOT EXISTS boilerplate.uqcomp_nnd_fixtures (
+CREATE UNIQUE INDEX IF NOT EXISTS uqcomp_identity ON py_boilerplate.uqcomp_fixtures (code, sez) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uqcomp_fixtures_solo_uq ON py_boilerplate.uqcomp_fixtures (solo) WHERE deleted_at IS NULL;
+CREATE TABLE IF NOT EXISTS py_boilerplate.uqcomp_nnd_fixtures (
   uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text,
@@ -76,12 +76,12 @@ CREATE TABLE IF NOT EXISTS boilerplate.uqcomp_nnd_fixtures (
   code varchar(40) NOT NULL,
   sez varchar(10)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS uqcomp_nnd ON boilerplate.uqcomp_nnd_fixtures (code, sez) NULLS NOT DISTINCT WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uqcomp_nnd ON py_boilerplate.uqcomp_nnd_fixtures (code, sez) NULLS NOT DISTINCT WHERE deleted_at IS NULL;
 """
 
 FIXTURE_DROP = """
-DROP TABLE IF EXISTS boilerplate.uqcomp_fixtures;
-DROP TABLE IF EXISTS boilerplate.uqcomp_nnd_fixtures;
+DROP TABLE IF EXISTS py_boilerplate.uqcomp_fixtures;
+DROP TABLE IF EXISTS py_boilerplate.uqcomp_nnd_fixtures;
 """
 
 
@@ -91,7 +91,7 @@ def _declare_fixtures():
     (group_name, order) for composite membership — mirror of @Unique."""
     from primebrick_dal.authoring import Auditable, Deletable, column, entity, key
 
-    @entity("uqcomp_fixtures", schema="boilerplate")
+    @entity("uqcomp_fixtures", schema="py_boilerplate")
     class UqcompFixtureEntity(Auditable, Deletable):
         uuid: UUID = key(pg_type="uuid")
         code: str = column(length=40, nullable=False, unique=("uqcomp_identity", 0))
@@ -101,7 +101,7 @@ def _declare_fixtures():
 
     @entity(
         "uqcomp_nnd_fixtures",
-        schema="boilerplate",
+        schema="py_boilerplate",
         unique_indexes=[{"name": "uqcomp_nnd", "nulls_not_distinct": True}],
     )
     class UqcompNndEntity(Auditable, Deletable):
@@ -120,7 +120,7 @@ def _service_for(decl):
     meta = {
         "entity": decl.entity_api_name if hasattr(decl, "entity_api_name") else "uqcomp_fixture",
         "translation_key": "uqcomp_fixture",
-        "entities_ns": "boilerplate",
+        "entities_ns": "py_boilerplate",
         "uid": "uuid",
         "columns": [],
     }
@@ -186,7 +186,7 @@ class TestUqcompPlane(unittest.TestCase):
         from primebrick_dal.authoring import Auditable, Deletable, column, entity, key
 
         with self.assertRaises(TypeError) as ctx:
-            @entity("uqcomp_bad", schema="boilerplate")
+            @entity("uqcomp_bad", schema="py_boilerplate")
             class BadEmpty(Auditable, Deletable):
                 uuid: UUID = key(pg_type="uuid")
                 code: str = column(length=40, nullable=False, unique=("", 0))
@@ -210,7 +210,7 @@ class TestUqcompPlane(unittest.TestCase):
             "uqcomp_identity", blob,
             "the group NAME is reported — the operator reads WHICH identity was violated",
         )
-        count = self._db("SELECT count(*) FROM boilerplate.uqcomp_fixtures WHERE code = %s", (f"c3innocent-{SUFFIX}",))
+        count = self._db("SELECT count(*) FROM py_boilerplate.uqcomp_fixtures WHERE code = %s", (f"c3innocent-{SUFFIX}",))
         self.assertEqual(count[0][0], 0, "the innocent sibling NEVER lands — atomic batch")
 
     # ── 4. same code, different sez → inserts ─────────────────────────────
@@ -312,7 +312,7 @@ class TestUqcompPlane(unittest.TestCase):
 
     def test_10_fixture_table_carries_partial_composite_unique_index(self):
         rows = self._db(
-            "SELECT indexdef FROM pg_indexes WHERE schemaname='boilerplate' AND tablename='uqcomp_fixtures' AND indexname='uqcomp_identity'"
+            "SELECT indexdef FROM pg_indexes WHERE schemaname='py_boilerplate' AND tablename='uqcomp_fixtures' AND indexname='uqcomp_identity'"
         )
         self.assertEqual(len(rows), 1, "the composite unique index exists")
         definition = rows[0][0].lower()
@@ -320,13 +320,13 @@ class TestUqcompPlane(unittest.TestCase):
         self.assertIn("deleted_at is null", definition, "the aliveOnly partial clause is present (deletable default)")
         # rule 4 — the nnd fixture carries the NULLS NOT DISTINCT clause physically
         nnd_rows = self._db(
-            "SELECT indexdef FROM pg_indexes WHERE schemaname='boilerplate' AND tablename='uqcomp_nnd_fixtures' AND indexname='uqcomp_nnd'"
+            "SELECT indexdef FROM pg_indexes WHERE schemaname='py_boilerplate' AND tablename='uqcomp_nnd_fixtures' AND indexname='uqcomp_nnd'"
         )
         self.assertEqual(len(nnd_rows), 1, "the nnd composite unique index exists")
         self.assertIn("nulls not distinct", nnd_rows[0][0].lower(), "nulls_not_distinct spec emits the physical clause (rule 4)")
         # rule 2 — the bare single unique carries the auto-named <table>_<col>_uq index
         solo_rows = self._db(
-            "SELECT indexdef FROM pg_indexes WHERE schemaname='boilerplate' AND tablename='uqcomp_fixtures' AND indexname='uqcomp_fixtures_solo_uq'"
+            "SELECT indexdef FROM pg_indexes WHERE schemaname='py_boilerplate' AND tablename='uqcomp_fixtures' AND indexname='uqcomp_fixtures_solo_uq'"
         )
         self.assertEqual(len(solo_rows), 1, "the auto-named single-column index exists (rule 2)")
 

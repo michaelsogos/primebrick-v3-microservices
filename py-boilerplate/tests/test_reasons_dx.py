@@ -108,8 +108,8 @@ def _request(port, method, path, body=None):
 
 def _reset_graph(conn):
     with conn.transaction():
-        conn.execute("DELETE FROM boilerplate.test_items_deleted_at_reason_graphs")
-        conn.execute("DELETE FROM boilerplate.test_items_deleted_at_reasons")
+        conn.execute("DELETE FROM py_boilerplate.test_items_deleted_at_reason_graphs")
+        conn.execute("DELETE FROM py_boilerplate.test_items_deleted_at_reasons")
 
 
 def _seed_vocab(conn, labels):
@@ -122,7 +122,7 @@ def _seed_vocab(conn, labels):
             # made NOT NULL — the seeds state it explicitly (uuid-derived:
             # unconditionally unique inside the shared dev surface).
             conn.execute(
-                "INSERT INTO boilerplate.test_items_deleted_at_reasons (uuid, sort, label_key, code) VALUES (%s, %s, %s, %s)",
+                "INSERT INTO py_boilerplate.test_items_deleted_at_reasons (uuid, sort, label_key, code) VALUES (%s, %s, %s, %s)",
                 (u, sort, label, f"v-{u[:8]}"),
             )
             out[label] = u
@@ -135,7 +135,7 @@ def _seed_graph(conn, rows):
         for sort, condition, value in rows:
             gu = str(uuid_mod.uuid4())
             conn.execute(
-                "INSERT INTO boilerplate.test_items_deleted_at_reason_graphs (uuid, sort, condition, value, code) VALUES (%s, %s, %s::jsonb, %s::jsonb, %s)",
+                "INSERT INTO py_boilerplate.test_items_deleted_at_reason_graphs (uuid, sort, condition, value, code) VALUES (%s, %s, %s::jsonb, %s::jsonb, %s)",
                 (gu, sort, json.dumps(condition) if condition is not None else None, json.dumps(value), f"g-{gu[:8]}"),
             )
 
@@ -143,8 +143,8 @@ def _seed_graph(conn, rows):
 class TestReasons(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import boilerplate.dal as brick_dal
-        from boilerplate.service_routes import build_route_handler
+        import py_boilerplate.dal as brick_dal
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
 
         class _AuthConfigStub:
@@ -217,13 +217,13 @@ class TestReasons(unittest.TestCase):
 
     def _reason_column(self, uuid_value):
         row = self.conn.execute(
-            "SELECT deleted_at_reason FROM boilerplate.test_items WHERE uuid = %s", (uuid_value,)
+            "SELECT deleted_at_reason FROM py_boilerplate.test_items WHERE uuid = %s", (uuid_value,)
         ).fetchone()
         return row[0] if row else "<missing>"
 
     def _alive(self, uuid_value):
         row = self.conn.execute(
-            "SELECT deleted_at FROM boilerplate.test_items WHERE uuid = %s", (uuid_value,)
+            "SELECT deleted_at FROM py_boilerplate.test_items WHERE uuid = %s", (uuid_value,)
         ).fetchone()
         return row is not None and row[0] is None
 
@@ -280,7 +280,7 @@ class TestReasons(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertEqual(self._reason_column(uuid_value), "duplicate")
         # restore — no reason rides; the column must null in the same statement
-        row = self.conn.execute("SELECT version FROM boilerplate.test_items WHERE uuid = %s", (uuid_value,)).fetchone()
+        row = self.conn.execute("SELECT version FROM py_boilerplate.test_items WHERE uuid = %s", (uuid_value,)).fetchone()
         st, body = _request(self.port, "POST", f"/api/v1/entities/test_item/{uuid_value}/restore?version={row[0]}")
         self.assertEqual(st, 200, f"restore must land — got {st}: {json.dumps(body)[:200]}")
         self.assertTrue(self._alive(uuid_value))
@@ -340,7 +340,7 @@ class TestReasons(unittest.TestCase):
         u2, _ = self._seed_row("t9b")
         items = []
         for u in (u1, u2):
-            row = self.conn.execute("SELECT version FROM boilerplate.test_items WHERE uuid = %s", (u,)).fetchone()
+            row = self.conn.execute("SELECT version FROM py_boilerplate.test_items WHERE uuid = %s", (u,)).fetchone()
             items.append({"uuid": u, "version": row[0]})
         # mandated-missing: no reasons on the query — the whole batch refused
         st, body = _request(self.port, "POST", "/api/v1/entities/test_item/bulk-delete", {"items": items})

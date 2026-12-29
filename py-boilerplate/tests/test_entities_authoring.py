@@ -1,7 +1,7 @@
 """Entities-authoring migration spec — the brick declares entities as
 DECORATED CLASSES, never hand-written EntityDecl inventories.
 
-This is the doctrinal pin of the DX-parity repair: the boilerplate is the
+This is the doctrinal pin of the DX-parity repair: the py_boilerplate is the
 clone-source every external brick author copies, so its declaration form IS
 the taught developer experience. The TS reference declares entity classes
 through decorators; python declares them through `@entity` + `column()` +
@@ -26,7 +26,7 @@ class TestAuthoringForm(unittest.TestCase):
     def test_entities_module_has_no_handwritten_decl_constructor(self):
         """entities.py never calls EntityDecl(...) directly — the decl is
         derived from the decorated class, always."""
-        import boilerplate.entities as mod
+        import py_boilerplate.entities as mod
         src = inspect.getsource(mod)
         self.assertNotIn(
             "EntityDecl(",
@@ -35,7 +35,7 @@ class TestAuthoringForm(unittest.TestCase):
         )
 
     def test_entities_are_decorated_classes(self):
-        from boilerplate.entities import ConfigEntryEntity, TestItemEntity
+        from py_boilerplate.entities import ConfigEntryEntity, TestItemEntity
         for cls in (TestItemEntity, ConfigEntryEntity):
             self.assertTrue(inspect.isclass(cls), f"{cls} is not a class")
             self.assertTrue(
@@ -53,11 +53,11 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         return list(decl.columns)
 
     def test_test_item_column_order_and_facts(self):
-        from boilerplate.entities import TestItemEntity
+        from py_boilerplate.entities import TestItemEntity
         decl = TestItemEntity.__entity_decl__
         self.assertEqual(decl.entity_class, "TestItemEntity")
         self.assertEqual(decl.table, "test_items")
-        self.assertEqual(decl.schema, "boilerplate")
+        self.assertEqual(decl.schema, "py_boilerplate")
         self.assertEqual(
             [c.name for c in self._cols(decl)],
             # W-DERIV.1 intentional evolution (disclosed): the inventory gains
@@ -154,7 +154,7 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertEqual(by["customer_uuid"].ref_entity, "test_customer")
 
     def test_test_item_domain_composition(self):
-        from boilerplate.entities import TestItemEntity
+        from py_boilerplate.entities import TestItemEntity
         decl = TestItemEntity.__entity_decl__
         self.assertEqual(
             [c.name for c in decl.domain_columns],
@@ -171,11 +171,11 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         )
 
     def test_config_entry_column_order_and_facts(self):
-        from boilerplate.entities import ConfigEntryEntity
+        from py_boilerplate.entities import ConfigEntryEntity
         decl = ConfigEntryEntity.__entity_decl__
         self.assertEqual(decl.entity_class, "ConfigEntryEntity")
         self.assertEqual(decl.table, "config_entries")
-        self.assertEqual(decl.schema, "boilerplate")
+        self.assertEqual(decl.schema, "py_boilerplate")
         self.assertEqual(
             [c.name for c in self._cols(decl)],
             ["created_at", "created_by", "updated_at", "updated_by", "version",
@@ -197,7 +197,7 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         self.assertTrue(by["group_key"].nullable)
 
     def test_config_entry_domain_composition(self):
-        from boilerplate.entities import ConfigEntryEntity
+        from py_boilerplate.entities import ConfigEntryEntity
         decl = ConfigEntryEntity.__entity_decl__
         self.assertEqual(
             [c.name for c in decl.domain_columns],
@@ -210,7 +210,7 @@ class TestDerivedDeclByteParity(unittest.TestCase):
         consumers never rewire; the objects ARE the derived decls.
         W-REFJOIN intentional evolution (disclosed): TEST_CUSTOMER_DECL joins
         the module surface — the ref-display target demonstration entity."""
-        from boilerplate.entities import (
+        from py_boilerplate.entities import (
             CONFIG_ENTRY_DECL,
             ENTITY_REGISTRY,
             TEST_CUSTOMER_DECL,

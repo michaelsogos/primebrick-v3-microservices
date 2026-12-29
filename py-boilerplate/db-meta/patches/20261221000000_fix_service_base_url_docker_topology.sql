@@ -3,7 +3,7 @@
 -- The seed shipped 'http://localhost:3020' — correct when the BE gateway ran
 -- on the dev host. The gateway now runs in a container on primebrick-infra-net
 -- (the vite-dev-hardening/docker-dev infrastructure wave), where localhost is
--- the gateway container itself: every /svc/boilerplate proxying dies with 502.
+-- the gateway container itself: every /svc/py_boilerplate proxying dies with 502.
 --
 -- The mirror contract is already in this seed family: be_base_url uses
 -- host.docker.internal for the brick→BE direction; the TS bricks advertise
@@ -16,6 +16,6 @@
 -- host.docker.internal:3020 both answer /health 200 from the gateway
 -- container; localhost refuses).
 
-UPDATE "boilerplate"."config_entries"
+UPDATE "py_boilerplate"."config_entries"
 SET "value" = 'http://host.docker.internal:3020', "updated_by" = 'system'
 WHERE "key" = 'service_base_url';
