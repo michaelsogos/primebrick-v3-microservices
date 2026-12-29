@@ -47,6 +47,8 @@ import { getOryConfig, type OryConfig } from "./ory/ory-config.js";
 import {
   oryPasswordLoginChain,
   oryTotpStepUpChain,
+  oryRefreshGrant,
+  oryRevokeToken,
   type OryPendingStepUp,
 } from "./ory/ory-login.orchestrator.js";
 import { randomUUID } from "node:crypto";
@@ -513,6 +515,34 @@ export class AuthSessionService {
       );
     }
 
+    // roles gate FIRST — a user without roles gets 403 and NO success audit,
+    // exactly like the casdoor path ordering.
+    const result = this.oryUserResultFromProfile(profile, identityId, loginKey, org, tokens);
+
+    await getAuthEventsService().insertEvent({
+      event_type: "login",
+      success: true,
+      user_profile_uuid: userUuid,
+      attempted_username: attemptedUsername,
+      request_ctx,
+    });
+
+    return result;
+  }
+
+  /**
+   * Pure construction of the ory session result from the local profile —
+   * roles extraction + gate + user_override shape. Shared by login, step-up
+   * completion and refresh (E2.3): the roles gate applies identically at
+   * every token issuance point, never only at login.
+   */
+  private oryUserResultFromProfile(
+    profile: UserProfileDetailDto,
+    identityId: string,
+    loginKey: string,
+    org: string,
+    tokens: TokenSet,
+  ) {
     // Roles ride the profile row — object shape {name, display_name, owner}
     // written by the migration (the column awaited exactly this use). The
     // entity declares string[] as a legacy guess; the jsonb truth is objects —
@@ -533,14 +563,6 @@ export class AuthSessionService {
       );
     }
 
-    await getAuthEventsService().insertEvent({
-      event_type: "login",
-      success: true,
-      user_profile_uuid: userUuid,
-      attempted_username: attemptedUsername,
-      request_ctx,
-    });
-
     // expires_at from the minted token's own exp — session metadata for the FE.
     const claims = this.decodeJwtPayload(tokens.access_token);
     const expiresAt = typeof claims.exp === "number" ? claims.exp * 1000 : Number(claims.exp) * 1000;
@@ -560,6 +582,76 @@ export class AuthSessionService {
         roles,
       },
     };
+  }
+
+  /**
+   * E2.3 — refresh on the ory chain. The grant runs against hydra with the
+   * measured rotation semantics: the response carries a NEW refresh token
+   * (the presented one dies, the predecessor access token dies). Pure token
+   * exchange parity with the casdoor path: NO profile sync, NO audit event
+   * (rationale bugfix-refresh-sync-requires-actor.md). Refusals are uniform
+   * — invalid_grant never leaks WHY (reuse detection is hydra's silent
+   * detonation, not our copy).
+   */
+  async refreshOry(refreshToken: string, oryCfg: OryConfig) {
+    if (!refreshToken) {
+      throw new UnauthorizedError("No refresh token provided", {
+        internal_code: "REFRESH_TOKEN_MISSING",
+      });
+    }
+
+    const outcome = await oryRefreshGrant(refreshToken, oryCfg);
+    if (!outcome.ok) {
+      if (outcome.reason === "invalid_grant") {
+        throw new UnauthorizedError("Invalid refresh token", {
+          internal_code: "REFRESH_TOKEN_INVALID",
+        });
+      }
+      throw new ApiError(
+        "/errors/internal-error",
+        "Authentication service error",
+        500,
+        "An error occurred while contacting the authentication service",
+        { internal_code: "AUTH_SERVICE_ERROR", severity: "HIGH" },
+      );
+    }
+
+    // the subject of the fresh token IS the identity truth — the profile
+    // lookup by idp_code needs no JIT (the user logged in to exist).
+    const claims = this.decodeJwtPayload(outcome.tokens.access_token);
+    const sub = typeof claims.sub === "string" ? claims.sub : "";
+    const profile = sub ? await this.users.getByIdpCode(sub) : null;
+    if (!profile) {
+      throw new UnauthorizedError("Invalid refresh token", {
+        internal_code: "REFRESH_TOKEN_INVALID",
+      });
+    }
+
+    const cfg = await getAuthConfig();
+    const org = cfg.idp_organization!;
+    return this.oryUserResultFromProfile(
+      profile,
+      sub,
+      profile.idp_username ?? sub,
+      org,
+      outcome.tokens,
+    );
+  }
+
+  /**
+   * E2.3 — server-side revocation for logout. Best-effort by contract: the
+   * user must always be able to leave, so a hydra hiccup is logged loudly
+   * and never blocks the cookie clearing. MEASURED symmetric cascade: the
+   * access token alone kills the whole grant — the path-scoped refresh
+   * cookie never needs to reach the logout endpoint.
+   */
+  async revokeOrySession(accessToken: string, oryCfg: OryConfig): Promise<void> {
+    const revoked = await oryRevokeToken(accessToken, oryCfg);
+    if (!revoked) {
+      logger.warn("ory session revocation refused or unreachable — cookies still cleared, grant may live until expiry", {
+        tags: ["auth", "ory"],
+      });
+    }
   }
 
   /**

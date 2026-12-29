@@ -414,3 +414,74 @@ export async function oryIntrospect(
     return null;
   }
 }
+
+/**
+ * The refresh grant leg (E2.3) — exchange a refresh token at the hydra
+ * token endpoint with the login client's credentials. Measured rotation
+ * semantics (plan :654-665): the response carries a NEW refresh token,
+ * the presented one dies, the predecessor access token dies. A rotated-out
+ * or revoked token answers invalid_grant — uniform refusal, never a hint
+ * about WHY (reuse detection is hydra's silent detonation, not our copy).
+ */
+export async function oryRefreshGrant(
+  refreshToken: string,
+  cfg: OryConfig,
+): Promise<
+  | { ok: true; tokens: OryTokenSet }
+  | { ok: false; reason: "invalid_grant" | "chain_error"; detail?: string }
+> {
+  const res = await rawFetch(`${cfg.hydra_public_url}/oauth2/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+      client_id: cfg.login_client_id,
+      client_secret: cfg.login_client_secret,
+    }),
+  });
+  const body = (await res.json().catch(() => null)) as any;
+  if (!body?.access_token) {
+    if (body?.error === "invalid_grant") {
+      return { ok: false, reason: "invalid_grant", detail: body?.error_description ?? "grant refused" };
+    }
+    return { ok: false, reason: "chain_error", detail: `refresh grant failed (hydra status ${res.status})` };
+  }
+  return {
+    ok: true,
+    tokens: {
+      access_token: body.access_token,
+      refresh_token: body.refresh_token,
+      expires_in: Number(body.expires_in),
+      id_token: body.id_token,
+    },
+  };
+}
+
+/**
+ * Revoke a token at hydra (RFC 7009). MEASURED symmetric cascade
+ * (revoke-semantics probe 2026-12-29, ledgered): presenting EITHER the
+ * access or the refresh token of a grant kills the whole grant — both
+ * sides die. This is what makes instant logout complete with only the
+ * access cookie in hand: the path-scoped pb_rt never reaches /auth/logout,
+ * and never needs to. Best-effort semantics — the caller decides whether
+ * a refusal is fatal (never is, for logout: the user must always be able
+ * to leave; a revocation failure is logged loudly instead).
+ */
+export async function oryRevokeToken(token: string, cfg: OryConfig): Promise<boolean> {
+  try {
+    const res = await rawFetch(`${cfg.hydra_public_url}/oauth2/revoke`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        token,
+        client_id: cfg.login_client_id,
+        client_secret: cfg.login_client_secret,
+      }),
+    });
+    // RFC 7009: 200 even for unknown/invalid tokens — anything 2xx is success
+    return res.status >= 200 && res.status < 300;
+  } catch {
+    return false;
+  }
+}
