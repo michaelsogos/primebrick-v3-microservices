@@ -20,11 +20,11 @@
 -- the rows. Empty graph = verdict none = reasons refused but never required:
 -- the absence of a graph row mandates nothing.
 
-CREATE SCHEMA IF NOT EXISTS "boilerplate";
+CREATE SCHEMA IF NOT EXISTS "py_boilerplate";
 
-ALTER TABLE "boilerplate"."test_items" ADD COLUMN IF NOT EXISTS "deleted_at_reason" varchar(100);
+ALTER TABLE "py_boilerplate"."test_items" ADD COLUMN IF NOT EXISTS "deleted_at_reason" varchar(100);
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."test_items_deleted_at_reasons" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."test_items_deleted_at_reasons" (
   "uuid" uuid DEFAULT uuidv7() NOT NULL,
   "sort" int4 NOT NULL DEFAULT 0,
   "label_key" varchar(100) NOT NULL,
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."test_items_deleted_at_reasons" (
   PRIMARY KEY ("uuid")
 );
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."test_items_deleted_at_reason_graphs" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."test_items_deleted_at_reason_graphs" (
   "uuid" uuid DEFAULT uuidv7() NOT NULL,
   "sort" int4 NOT NULL DEFAULT 0,
   "condition" jsonb,

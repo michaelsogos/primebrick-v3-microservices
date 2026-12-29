@@ -24,8 +24,8 @@
  * The verification container is a measurement load by construction: group
  * prime-bricks-specs (ratified taxonomy), ephemeral — destroyed in the SAME
  * spec run that creates it (the probe-dead lesson: a resource dies in the
- * command that births it). The python boilerplate is NOT a standing UAT
- * citizen — mirroring the TS boilerplate, absent from the UAT brick table:
+ * command that births it). The python py_boilerplate is NOT a standing UAT
+ * citizen — mirroring the TS py_boilerplate, absent from the UAT brick table:
  * the template is not fleet, the capability is.
  */
 
@@ -127,7 +127,7 @@ await check("contesto auto-contenuto: le tre librerie fisicamente dentro, payloa
     "libs/sdk/src/primebrick_sdk/create_microservice.py",
     "libs/dal/src/primebrick_dal/executor.py",
     "libs/core/src/primebrick_core/ext_json.py",
-    "src/boilerplate/__main__.py",
+    "src/py_boilerplate/__main__.py",
     "fe/boilerplate-pages.js",
     "dev_watch.py",
   ]) {
@@ -199,12 +199,12 @@ let IID;
 await check("registrazione: riga online con codice servizio puro e instance identity propria", async () => {
   const short = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
   for (let i = 0; i < 30; i++) {
-    const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);
+    const rows = psql("select instance_id from service_registry where code='py_boilerplate' and status='online'").split("\n").filter(Boolean);
     if (rows.includes(short)) { IID = short; break; }
     await sleep(1500);
   }
   assert.ok(IID, `istanza ${short} mai registrata online — la registrazione produzione non funziona`);
-  const url = psql(`select base_url from service_registry where code='boilerplate' and instance_id='${IID}'`);
+  const url = psql(`select base_url from service_registry where code='py_boilerplate' and instance_id='${IID}'`);
   assert.equal(url, `http://${CONTAINER}:3020`, `base_url ${url} — advertise override non onorato in produzione`);
 });
 
@@ -227,21 +227,21 @@ await check("attore e2e effimero mintato + login reale → cookie di sessione", 
 
 await check("pin end-to-end attraverso l'edge: l'istanza produzione risponde ESATTAMENTE al pin (2 volte)", async () => {
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
+    const r = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": IID, cookie: COOKIE });
     assert.equal(r.status, 200, `tentativo ${attempt}: status ${r.status} — ${r.body.slice(0, 160)}`);
     assert.equal(JSON.parse(r.body).instance_id, IID, `tentativo ${attempt}: servito da altra istanza — il pin non instrada in produzione`);
   }
 });
 
 await check("pin bogus → 502 esplicito, mai riconsegna silenziosa", async () => {
-  const r = await httpGet(`${EDGE}/svc/boilerplate/health`, { "x-pb-instance-pin": "000000000000", cookie: COOKIE });
+  const r = await httpGet(`${EDGE}/svc/py_boilerplate/health`, { "x-pb-instance-pin": "000000000000", cookie: COOKIE });
   assert.equal(r.status, 502, `status ${r.status}`);
   assert.ok(r.body.includes("PIN_INSTANCE_UNAVAILABLE"), `internal_code mancante: ${r.body.slice(0, 160)}`);
 });
 
 // ── fase 5: l'asset frontend del brick e' dentro l'immagine ────────────────
 await check("module-assets: boilerplate-pages.js servito attraverso il pin — fe/ e' nel build produzione", async () => {
-  const r = await httpGet(`${EDGE}/svc/boilerplate/api/v1/module-assets/boilerplate-pages.js`, { "x-pb-instance-pin": IID, cookie: COOKIE });
+  const r = await httpGet(`${EDGE}/svc/py_boilerplate/api/v1/module-assets/boilerplate-pages.js`, { "x-pb-instance-pin": IID, cookie: COOKIE });
   assert.equal(r.status, 200, `asset status ${r.status} — fe/ non e' entrata nell'immagine o il build boot-time non gira in slim`);
   assert.ok(r.body.length > 40, `asset troppo corto (${r.body.length}B) — contenuto sospetto`);
 });

@@ -3,9 +3,9 @@
 -- py/TS boilerplate shape: uuid v7 primary keys, audit column group stamped
 -- by the governed write path, soft delete.
 
-CREATE SCHEMA IF NOT EXISTS "rs_boilerplate";
+CREATE SCHEMA IF NOT EXISTS "boilerplate";
 
-CREATE TABLE IF NOT EXISTS "rs_boilerplate"."config_entries" (
+CREATE TABLE IF NOT EXISTS "boilerplate"."config_entries" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "created_by" text NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL,
@@ -25,4 +25,4 @@ CREATE TABLE IF NOT EXISTS "rs_boilerplate"."config_entries" (
   PRIMARY KEY ("uuid")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "config_entries_key_uq" ON "rs_boilerplate"."config_entries" ("key");
+CREATE UNIQUE INDEX IF NOT EXISTS "config_entries_key_uq" ON "boilerplate"."config_entries" ("key");

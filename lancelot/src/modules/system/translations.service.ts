@@ -264,6 +264,8 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
    */
   private serviceEntities: Map<string, TranslationEntityCtor> | null = null;
 
+
+
   /**
    * Enrollment-time entities keyed by module code. Unlike
    * `serviceEntities`, these are synthesized without consulting
@@ -309,22 +311,39 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
    */
   async resolveEntity(moduleCode: string): Promise<TranslationEntityCtor> {
     const code = moduleCode.toLowerCase();
-    // Sibling modules (`<code>-<id>` — emitted by discovery from
-    // `endpoints.nav.siblings`) own no service_registry row: their keys
-    // live in the PARENT's translations schema (`crm.settings.*` lives in
-    // `crm.translations`). Exact match wins first — a service literally
-    // named `foo-bar` keeps its own dict; only unresolved codes strip
-    // the last `-segment` and retry against the parent.
+    const found = await this.probeEntity(code);
+    if (found) return found;
+    // Lazy rediscovery-on-miss — the contract discoverServiceEntities
+    // documents: a service that registers after the first discovery is
+    // picked up on the next unknown-module resolve. No throttle window:
+    // the scan is one indexed query over the registry rows, the endpoint
+    // already sits behind authenticated RBAC and the platform rate limiter,
+    // and any window reopens the exact 404 the contract exists to close.
+    await this.discoverServiceEntities();
+    const retried = await this.probeEntity(code);
+    if (retried) return retried;
+    throw new NotFoundError(`Unknown translation module: '${moduleCode}'`);
+  }
+
+  /**
+   * Probe loop against the current discovery state. Sibling modules
+   * (`<code>-<id>` — emitted by discovery from `endpoints.nav.siblings`)
+   * own no service_registry row: their keys live in the PARENT's
+   * translations schema (`crm.settings.*` lives in `crm.translations`).
+   * Exact match wins first — a service literally named `foo-bar` keeps its
+   * own dict; only unresolved codes strip the last `-segment` and retry
+   * against the parent.
+   */
+  private async probeEntity(code: string): Promise<TranslationEntityCtor | null> {
     for (let probe = code; ; ) {
       const entity =
         MODULE_ENTITIES[probe] ??
         (this.serviceEntities ?? (await this.discoverServiceEntities())).get(probe);
       if (entity) return entity;
       const cut = probe.lastIndexOf("-");
-      if (cut <= 0) break;
+      if (cut <= 0) return null;
       probe = probe.slice(0, cut);
     }
-    throw new NotFoundError(`Unknown translation module: '${moduleCode}'`);
   }
 
   /**
@@ -423,7 +442,22 @@ export class TranslationsService extends DomainService<AppTranslationEntity & Re
       }
       throw e;
     }
-    const dict = (rows[0]?.dict ?? {}) as I18nDict;
+    let dict = (rows[0]?.dict ?? {}) as I18nDict;
+    // en-GB floor (ordine utente 2026-12-29 — "mai una chiave raw"): a key
+    // authored only in the reference language degrades to English in every
+    // other locale instead of rendering the raw key. The floor is composed
+    // BEFORE caching so the cached dict is the served truth; freshness is
+    // unaffected — max(updated_at) covers every language row of the table.
+    if (language !== "en-GB") {
+      const floorRows = (await this.svcFor(entity).query(
+        [Project.expr("jsonb_object_agg(key, value)", "dict")],
+        {
+          filters: [Filter.fieldValue(field(entity, "language"), "=", "en-GB")],
+        },
+      )) as { dict: I18nDict | null }[];
+      const floor = (floorRows[0]?.dict ?? {}) as I18nDict;
+      dict = { ...floor, ...dict };
+    }
     const entry = wrapCacheEntry(dict);
     await cache.setI18nDict(language, dict);
     return entry;

@@ -6,7 +6,7 @@
 -- foreign key constraint (degradation honesty is structural: orphans render
 -- the raw uuid text, never a wrong name).
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."test_customers" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."test_customers" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "created_by" text NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL,
@@ -20,5 +20,5 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."test_customers" (
   PRIMARY KEY ("uuid")
 );
 
-ALTER TABLE "boilerplate"."test_items"
+ALTER TABLE "py_boilerplate"."test_items"
   ADD COLUMN IF NOT EXISTS "customer_uuid" uuid;

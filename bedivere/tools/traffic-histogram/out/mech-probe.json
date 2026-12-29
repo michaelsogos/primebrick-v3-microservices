@@ -1,0 +1,298 @@
+{
+  "generated_at": "2026-12-28T22:19:40.180Z",
+  "config_db": {
+    "points": "300",
+    "duration": "300",
+    "enforce": "false"
+  },
+  "phases": {
+    "A": {
+      "ca052b59f8ed": [
+        {
+          "status": 200,
+          "keys": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 1,
+              "ttl": 298
+            }
+          ]
+        },
+        {
+          "status": 200,
+          "keys": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 1,
+              "ttl": 298
+            }
+          ]
+        },
+        {
+          "status": 200,
+          "keys": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 1,
+              "ttl": 298
+            }
+          ]
+        }
+      ],
+      "crm-compliance": [
+        {
+          "status": 200,
+          "keys": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 1,
+              "ttl": 298
+            }
+          ]
+        },
+        {
+          "status": 200,
+          "keys": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 1,
+              "ttl": 290
+            }
+          ]
+        },
+        {
+          "status": 200,
+          "keys": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 1,
+              "ttl": 297
+            }
+          ]
+        }
+      ]
+    },
+    "B": {
+      "pin": "ca052b59f8ed",
+      "statuses": {
+        "200": 310
+      },
+      "count_progression": [
+        {
+          "after_request": 50,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 50,
+              "ttl": 295
+            }
+          ]
+        },
+        {
+          "after_request": 100,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 100,
+              "ttl": 290
+            }
+          ]
+        },
+        {
+          "after_request": 150,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 150,
+              "ttl": 285
+            }
+          ]
+        },
+        {
+          "after_request": 200,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 200,
+              "ttl": 280
+            }
+          ]
+        },
+        {
+          "after_request": 250,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 250,
+              "ttl": 276
+            }
+          ]
+        },
+        {
+          "after_request": 300,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 300,
+              "ttl": 271
+            }
+          ]
+        },
+        {
+          "after_request": 310,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 310,
+              "ttl": 298
+            }
+          ]
+        }
+      ],
+      "elapsed_ms": 31093,
+      "per_container": {
+        "crm": {
+          "events": 10,
+          "first": "2026-12-28T22:21:03.219Z",
+          "retry_first": 300,
+          "retries": [
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300
+          ]
+        },
+        "crm-compliance": {
+          "events": 0,
+          "first": null,
+          "retry_first": null,
+          "retries": []
+        }
+      },
+      "final_state": [
+        {
+          "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+          "count": 310,
+          "ttl": 291
+        }
+      ]
+    },
+    "C": {
+      "pin": "crm-compliance",
+      "statuses": {
+        "200": 310
+      },
+      "count_progression": [
+        {
+          "after_request": 50,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 50,
+              "ttl": 295
+            }
+          ]
+        },
+        {
+          "after_request": 100,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 100,
+              "ttl": 290
+            }
+          ]
+        },
+        {
+          "after_request": 150,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 150,
+              "ttl": 286
+            }
+          ]
+        },
+        {
+          "after_request": 200,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 200,
+              "ttl": 283
+            }
+          ]
+        },
+        {
+          "after_request": 250,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 250,
+              "ttl": 279
+            }
+          ]
+        },
+        {
+          "after_request": 300,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 300,
+              "ttl": 275
+            }
+          ]
+        },
+        {
+          "after_request": 310,
+          "state": [
+            {
+              "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+              "count": 310,
+              "ttl": 298
+            }
+          ]
+        }
+      ],
+      "elapsed_ms": 26512,
+      "per_container": {
+        "crm": {
+          "events": 0,
+          "first": null,
+          "retry_first": null,
+          "retries": []
+        },
+        "crm-compliance": {
+          "events": 10,
+          "first": "2026-12-28T22:21:38.191Z",
+          "retry_first": 300,
+          "retries": [
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300
+          ]
+        }
+      },
+      "final_state": [
+        {
+          "key": "class:authed:01a2bebd-2f2f-7d66-bff8-533cd2ec7109",
+          "count": 310,
+          "ttl": 293
+        }
+      ]
+    }
+  }
+}

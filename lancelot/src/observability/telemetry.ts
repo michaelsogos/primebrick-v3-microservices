@@ -128,10 +128,16 @@ export async function initBackendTelemetry(name: string, version: string): Promi
 }
 
 /**
- * Called on every config_entries write (from ConfigEntriesService.reloadCache).
- * Reloads the telemetry rows, restarts the OTel pipeline in-process, applies
- * logger options, and broadcasts `config.changed` to all microservices.
- * Best-effort: never throws.
+ * Pure refresh — reloads the telemetry rows, restarts the OTel pipeline
+ * in-process, applies logger options. Best-effort: never throws.
+ *
+ * The `config.changed` broadcast does NOT live here anymore (security-lane
+ * TASK 25): it was inside this function until the multi-instance serve
+ * divergence proved the anatomy broken — any refresh triggered BY a
+ * broadcast would re-publish and amplify into a storm. The publish is a
+ * write-event concern and lives exclusively in the write path
+ * (ConfigEntriesService.reloadCache → publishConfigChanged), so a
+ * broadcast-driven reload can never emit another broadcast by construction.
  */
 export async function applyTelemetryConfigFromDb(): Promise<void> {
   try {
@@ -144,8 +150,20 @@ export async function applyTelemetryConfigFromDb(): Promise<void> {
   }
   applyLogOptions(cached);
   await restartTelemetry(toTelemetryConfig(cached), serviceName, serviceVersion);
+}
+
+/**
+ * The ONE publish door for `config.changed` — called only from the write
+ * path, never from refresh logic. Carries the content version of the write
+ * (epoch ms of max(updated_at)) so consumers know the convergence target
+ * when the serve-side lottery answers stale. Best-effort: never throws.
+ */
+export async function publishConfigChanged(configVersion: number | null): Promise<void> {
   try {
-    await NatsClient.publishEphemeralLossy(CONFIG_CHANGED_SUBJECT, { keys: [...TELEMETRY_KEYS] });
+    await NatsClient.publishEphemeralLossy(CONFIG_CHANGED_SUBJECT, {
+      keys: [...TELEMETRY_KEYS],
+      ...(configVersion !== null ? { config_version: configVersion } : {}),
+    });
   } catch (err) {
     logger.warn("config.changed broadcast failed (NATS down?)", { tags: ["telemetry"],
       error: err instanceof Error ? err.message : String(err),

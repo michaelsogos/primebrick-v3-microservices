@@ -58,10 +58,10 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-import boilerplate.dal as brick_dal
+import py_boilerplate.dal as brick_dal
 
 FIXTURE_DDL = """
-CREATE TABLE IF NOT EXISTS boilerplate.sequences (
+CREATE TABLE IF NOT EXISTS py_boilerplate.sequences (
   created_at timestamptz DEFAULT now() NOT NULL, created_by text DEFAULT 'system' NOT NULL,
   updated_at timestamptz DEFAULT now() NOT NULL, updated_by text DEFAULT 'system' NOT NULL,
   version int4 DEFAULT 1 NOT NULL, deleted_at timestamptz, deleted_by text,
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS boilerplate.sequences (
   expire_at timestamptz, switch_at timestamptz, default_from timestamptz,
   revived_from uuid, revived_at timestamptz, revived_by varchar(100)
 );
-CREATE TABLE IF NOT EXISTS boilerplate.sequence_counters (
+CREATE TABLE IF NOT EXISTS py_boilerplate.sequence_counters (
   created_at timestamptz DEFAULT now() NOT NULL, created_by text DEFAULT 'system' NOT NULL,
   updated_at timestamptz DEFAULT now() NOT NULL, updated_by text DEFAULT 'system' NOT NULL,
   version int4 DEFAULT 1 NOT NULL,
@@ -84,8 +84,8 @@ CREATE TABLE IF NOT EXISTS boilerplate.sequence_counters (
   last_alloc_at timestamptz, last_alloc_by varchar(100), last_alloc_count int8
 );
 CREATE UNIQUE INDEX IF NOT EXISTS sequence_counters_identity
-  ON boilerplate.sequence_counters (sequence_uuid, period_key, partition_key);
-CREATE TABLE IF NOT EXISTS boilerplate.seqnow2_invoices (
+  ON py_boilerplate.sequence_counters (sequence_uuid, period_key, partition_key);
+CREATE TABLE IF NOT EXISTS py_boilerplate.seqnow2_invoices (
   uuid uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text,
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS boilerplate.seqnow2_invoices (
 # owns only its invoice table; catalog/counter state resets are scoped to
 # its own binding namespace in setUp.
 FIXTURE_DROP = """
-DROP TABLE IF EXISTS boilerplate.seqnow2_invoices;
+DROP TABLE IF EXISTS py_boilerplate.seqnow2_invoices;
 """
 
 REVIVING_DECL = {
@@ -130,7 +130,7 @@ def sequence_bound_uuid_probe():
 def _declare_entity(sequence_decl=REVIVING_DECL):
     from primebrick_dal.authoring import Auditable, column, entity, key
 
-    @entity("seqnow2_invoices", schema="boilerplate")
+    @entity("seqnow2_invoices", schema="py_boilerplate")
     class Seqnow2InvoiceEntity(Auditable):
         uuid: UUID = key(pg_type="uuid")
         note: str = column(length=255, nullable=False)
@@ -145,7 +145,7 @@ def _service_for(decl):
     meta = {
         "entity": "seqnow2_invoice",
         "translation_key": "seqnow2_invoice",
-        "entities_ns": "boilerplate",
+        "entities_ns": "py_boilerplate",
         "uid": "uuid",
         "columns": [],
     }
@@ -163,7 +163,7 @@ def _revive(now, only_uuid=None):
     from primebrick_dal.sequence_runtime import sequence_revive
 
     return sequence_revive(
-        brick_dal.dal_pool().raw, "boilerplate", "system:seqnow2-spec",
+        brick_dal.dal_pool().raw, "py_boilerplate", "system:seqnow2-spec",
         now=now, only_uuid=only_uuid,
     )
 
@@ -197,12 +197,12 @@ class TestSeqnow2Revive(unittest.TestCase):
     def setUp(self):
         conn = brick_dal.dal_pool().raw
         cur = conn.cursor()
-        cur.execute("TRUNCATE boilerplate.seqnow2_invoices")
+        cur.execute("TRUNCATE py_boilerplate.seqnow2_invoices")
         cur.execute(
-            "DELETE FROM boilerplate.sequence_counters WHERE sequence_uuid IN"
-            " (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%')"
+            "DELETE FROM py_boilerplate.sequence_counters WHERE sequence_uuid IN"
+            " (SELECT uuid FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%')"
         )
-        cur.execute("DELETE FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
+        cur.execute("DELETE FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
         conn.commit()
         cur.close()
 
@@ -227,7 +227,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         catalog (the operator-managed surface) with fully controlled
         anchors, so sweep-time and allocation-time stay coherent."""
         self._db(
-            "INSERT INTO boilerplate.sequences "
+            "INSERT INTO py_boilerplate.sequences "
             "(uuid, name, pattern, step, start, tz, sez, revive_every, revive_grace,"
             " revive_slot, expire_at, switch_at, default_from, binding_key) "
             "VALUES (%s, %s, %s, 1, 1, 'UTC', %s, %s, %s, %s, %s::timestamptz, %s::timestamptz,"
@@ -280,7 +280,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         svc.create({"note": "anchor probe"})
         rows = self._db(
             "SELECT expire_at, switch_at, revive_every, revive_slot, sez, default_from "
-            "FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'"
+            "FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'"
         )
         self.assertEqual(len(rows), 1)
         expire_at, switch_at, every, slot, sez, default_from = rows[0]
@@ -297,7 +297,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         decl = _declare_entity({"pattern": "BRK-{seq:5}", "step": 1, "start": 1, "tz": "UTC"})
         svc = _service_for(decl)
         svc.create({"note": "plain"})
-        rows = self._db("SELECT expire_at, switch_at, revive_every FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
+        rows = self._db("SELECT expire_at, switch_at, revive_every FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0], (None, None, None), "non-reviving rows never grow anchors")
 
@@ -308,7 +308,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         res = _revive(now=_utc(2026, 3, 15))
         self.assertEqual(res["revived"], [], "nothing due before the boundary")
         self.assertEqual(res["switched"], [])
-        rows = self._db("SELECT count(*) FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
+        rows = self._db("SELECT count(*) FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
         self.assertEqual(rows[0][0], 1, "no successor appears pre-expiry")
 
     def test_04_expired_row_chains_successor(self):
@@ -322,7 +322,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         rows = self._db(
             "SELECT uuid::text, name, sez, expire_at, switch_at, default_from, binding_key, "
             "revive_every, revive_slot, revived_from::text, revived_by, pattern, step, start, tz "
-            "FROM boilerplate.sequences WHERE deleted_at IS NULL AND binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at"
+            "FROM py_boilerplate.sequences WHERE deleted_at IS NULL AND binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at"
         )
         self.assertEqual(len(rows), 2, "the successor is a real row, the predecessor survives inside grace")
         succ = rows[1]
@@ -355,7 +355,7 @@ class TestSeqnow2Revive(unittest.TestCase):
             "post-revive omission renders the advanced sezionale and restarts the counter",
         )
         counters = self._db(
-            "SELECT sequence_uuid::text, counter FROM boilerplate.sequence_counters WHERE sequence_uuid IN (SELECT uuid FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%') ORDER BY created_at"
+            "SELECT sequence_uuid::text, counter FROM py_boilerplate.sequence_counters WHERE sequence_uuid IN (SELECT uuid FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%') ORDER BY created_at"
         )
         self.assertEqual(len(counters), 2, "each generation owns its counter series")
         self.assertTrue(all(c[1] == 2 for c in counters), "both counters next-to-emit 2 after one claim each")
@@ -387,7 +387,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         self._seed_reviving(grace="5 days", switch="2026-01-06T00:00:00+00:00")
         svc.create({"note": "gen0 doc"})
         _revive(now=_utc(2026, 1, 7))
-        retired = self._db("SELECT count(*) FROM boilerplate.sequences WHERE deleted_at IS NOT NULL AND binding_key LIKE 'seqnow2_invoices%%'")
+        retired = self._db("SELECT count(*) FROM py_boilerplate.sequences WHERE deleted_at IS NOT NULL AND binding_key LIKE 'seqnow2_invoices%%'")
         self.assertEqual(retired[0][0], 1, "gen0 retired past the grace window")
         row = svc.create({"note": "gen1 doc"})
         self.assertEqual(
@@ -411,7 +411,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         # the chain advances one real period at a time until the generation
         # owning `fire` exists: 2023, 2024, 2025, 2026 — four successors.
         self.assertEqual(len(res["revived"]), 4, "every expired period chained in one sweep")
-        rows = self._db("SELECT sez FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at")
+        rows = self._db("SELECT sez FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at")
         sezs = [r[0] for r in rows]
         self.assertEqual(
             sezs, ["2022", "2023", "2024", "2025", "2026"],
@@ -420,7 +420,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         # the generation owning fire is the last chained — its window
         # (Jan-1-2026 → Jan-1-2027) contains June-2026.
         last = self._db(
-            "SELECT default_from, expire_at FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at DESC LIMIT 1"
+            "SELECT default_from, expire_at FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at DESC LIMIT 1"
         )[0]
         self.assertEqual(last[0], _utc(2026, 1, 1))
         self.assertEqual(last[1], _utc(2027, 1, 1))
@@ -434,15 +434,15 @@ class TestSeqnow2Revive(unittest.TestCase):
         gen0_uuid = self._seed_reviving(grace="30 days", switch="2026-01-31T00:00:00+00:00")
         # inside the grace window: expired but not yet switched — survives.
         _revive(now=_utc(2026, 1, 15))
-        alive = self._db("SELECT count(*) FROM boilerplate.sequences WHERE deleted_at IS NULL AND binding_key LIKE 'seqnow2_invoices%%'")
+        alive = self._db("SELECT count(*) FROM py_boilerplate.sequences WHERE deleted_at IS NULL AND binding_key LIKE 'seqnow2_invoices%%'")
         self.assertEqual(alive[0][0], 2, "the expired row survives inside grace — backdated resolution needs it")
         # past the grace window: retired (soft-deleted, history queryable).
         _revive(now=_utc(2026, 2, 1))
         states = self._db(
-            "SELECT deleted_at IS NOT NULL FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at"
+            "SELECT deleted_at IS NOT NULL FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at"
         )
         self.assertEqual([s[0] for s in states], [True, False], "gen0 retired, the successor lives")
-        physical = self._db("SELECT count(*) FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
+        physical = self._db("SELECT count(*) FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%'")
         self.assertEqual(physical[0][0], 2, "retirement is a soft delete — history stays physically queryable")
 
     # ── 9. at-pin fires once ─────────────────────────────────────────────
@@ -460,7 +460,7 @@ class TestSeqnow2Revive(unittest.TestCase):
         self.assertEqual(len(res["revived"]), 1)
         succ = self._db(
             "SELECT revive_every, revive_slot, expire_at, sez, switch_at, revive_grace, default_from "
-            "FROM boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at"
+            "FROM py_boilerplate.sequences WHERE binding_key LIKE 'seqnow2_invoices%%' ORDER BY created_at"
         )[1]
         self.assertEqual(
             succ[0], None, "the at-pin never propagates — successor revive_every sanitized NULL"

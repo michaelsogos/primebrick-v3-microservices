@@ -4,6 +4,8 @@
     "generated/conformity",
     "generated/security_anomalies",
     "generated/security_anomalies-create",
-    "generated/sequences"
+    "generated/sequences",
+    "generated/rate_limit_measurements",
+    "generated/rate_limit_recommendations"
   ]
 }

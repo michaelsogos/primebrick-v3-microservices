@@ -1,0 +1,149 @@
+{
+  "generated_at": "2026-12-28T21:12:36.713Z",
+  "method": "re-harvest retroattivo su log persistenti, lettura TUTTE le istanze crm* (fisso cecita crm-only)",
+  "iter3-300x300": {
+    "bot-puro": {
+      "requests": 3250,
+      "would_block": {
+        "at_sec": 51.1,
+        "after_requests": 531,
+        "total_events": 2688,
+        "retry_after": 250
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "smartbot": {
+      "requests": 251,
+      "would_block": null,
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x1": {
+      "requests": 231,
+      "would_block": null,
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x2": {
+      "requests": 454,
+      "would_block": null,
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x3": {
+      "requests": 577,
+      "would_block": {
+        "at_sec": 124.1,
+        "after_requests": 304,
+        "total_events": 139,
+        "retry_after": 300
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x4": {
+      "requests": 726,
+      "would_block": {
+        "at_sec": 103.5,
+        "after_requests": 308,
+        "total_events": 426,
+        "retry_after": 300
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    }
+  },
+  "iter2-120x60": {
+    "bot-puro": {
+      "requests": 4777,
+      "would_block": {
+        "at_sec": 8.1,
+        "after_requests": 129,
+        "total_events": 4417,
+        "retry_after": 292
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "smartbot": {
+      "requests": 253,
+      "would_block": {
+        "at_sec": 197.5,
+        "after_requests": 185,
+        "total_events": 35,
+        "retry_after": 103
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x1": {
+      "requests": 232,
+      "would_block": {
+        "at_sec": 152.1,
+        "after_requests": 122,
+        "total_events": 56,
+        "retry_after": 148
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x2": {
+      "requests": 360,
+      "would_block": {
+        "at_sec": 76.4,
+        "after_requests": 122,
+        "total_events": 99,
+        "retry_after": 224
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x3": {
+      "requests": 579,
+      "would_block": {
+        "at_sec": 51.8,
+        "after_requests": 121,
+        "total_events": 288,
+        "retry_after": 300
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    },
+    "user-x4": {
+      "requests": 800,
+      "would_block": {
+        "at_sec": 42.7,
+        "after_requests": 121,
+        "total_events": 661,
+        "retry_after": 300
+      },
+      "instances_read": [
+        "crm-compliance",
+        "crm"
+      ]
+    }
+  }
+}
