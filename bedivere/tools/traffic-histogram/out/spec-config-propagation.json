@@ -1,19 +1,19 @@
 {
-  "generated_at": "2026-12-29T11:32:18.285Z",
+  "generated_at": "2026-12-29T12:16:47.785Z",
   "flip": {
     "converged": true,
-    "lag_sec": 3.1,
+    "lag_sec": 3.5,
     "regression": false
   },
   "restore": {
     "converged": true,
-    "lag_sec": 4,
+    "lag_sec": 3.2,
     "regression": false
   },
   "samples": [
     {
       "label": "flip-300-290",
-      "t": 3.1,
+      "t": 3.5,
       "ttl": 288
     },
     {
@@ -23,32 +23,32 @@
     },
     {
       "label": "flip-300-290",
-      "t": 14.5,
+      "t": 14.4,
       "ttl": 288
     },
     {
       "label": "flip-300-290",
-      "t": 20.8,
+      "t": 19.8,
       "ttl": 288
     },
     {
       "label": "flip-290-300",
-      "t": 4,
+      "t": 3.2,
       "ttl": 298
     },
     {
       "label": "flip-290-300",
-      "t": 10.2,
+      "t": 8.5,
       "ttl": 298
     },
     {
       "label": "flip-290-300",
-      "t": 15.7,
+      "t": 13.7,
       "ttl": 298
     },
     {
       "label": "flip-290-300",
-      "t": 21.5,
+      "t": 18.9,
       "ttl": 298
     }
   ]
