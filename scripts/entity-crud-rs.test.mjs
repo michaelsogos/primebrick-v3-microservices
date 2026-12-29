@@ -230,6 +230,44 @@ async function main() {
     assert.equal(deleted_by, PROBE_USER, `deleted_by=${deleted_by} — delete stamp carries the service identity`);
   });
 
+  // ── 6c. entity-events — RS-W60 ─────────────────────────────────────
+  // END-USER RESULT: every write on the brick publishes a sealed domain
+  // event on the ENTITY_EVENTS stream — the machinery every trigger and
+  // automation listens to. Reference semantics (primebrick-dal-v3
+  // repository.ts:562-576 + entity-service.ts:201-211): emission is
+  // construction-integrated in the governed write path, emitted_by carries
+  // the per-request actor, envelopes are fabric-sealed. The probe is the
+  // governed fabric-events binary (same vault key material the brick uses):
+  // it declares STREAM EXISTS first — positive infrastructure evidence, so
+  // an empty capture is never vacuous. Today the brick is mute: emission
+  // does not exist, this case is RED by construction.
+  await check("6c. entity-events: write publishes sealed domain events stamped by the requesting user", async () => {
+    assert.ok(createdUuid, "no created row from case 5 — dependent evidence missing");
+    const PROBE_USER = "00000000-0000-0000-0000-000000000001";
+    const run = () => shq("docker", ["exec", DEV, "target/debug/fabric-events", "nats://nats:4222", "boilerplate", createdUuid]);
+    let capture = "";
+    let events = [];
+    for (let attempt = 0; attempt < 8; attempt++) {
+      capture = run();
+      const probeLines = capture.split("\n").filter((l) => l.trim().length > 0);
+      events = probeLines.slice(1).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      if (events.length >= 3) break;
+      await sleep(1000);
+    }
+    const lines = capture.split("\n").filter((l) => l.trim().length > 0);
+    assert.equal(lines[0], "STREAM EXISTS", `the ENTITY_EVENTS stream itself is missing — infrastructure evidence: ${lines[0]}`);
+    const actions = events.map((e) => e?.event?.action).sort();
+    assert.ok(actions.includes("create"), `no create event for the roundtrip row — actions captured: [${actions}]; the brick is mute`);
+    assert.ok(actions.includes("update"), `no update event — actions: [${actions}]`);
+    assert.ok(actions.includes("delete"), `no delete event — actions: [${actions}]`);
+    const createEvt = events.find((e) => e?.event?.action === "create");
+    assert.equal(createEvt.event.schema, 3, `envelope schema ${createEvt.event.schema} — contract is 3`);
+    assert.equal(createEvt.event.entity, "test_item", `event.entity=${createEvt.event.entity}`);
+    assert.equal(createEvt.event.uuid, createdUuid, "event.uuid does not name the written row");
+    assert.equal(createEvt.event.emitted_by, PROBE_USER, `emitted_by=${createEvt.event.emitted_by} — the event does not carry the requesting user`);
+    assert.ok(createEvt.entity_diff?.after?.name, "entity_diff.after does not carry the written row truth");
+  });
+
   // ── 7. nav in registry ────────────────────────────────────────────────
   await check("7. nav-in-registry: derived test_items leaves under /system/boilerplate", async () => {
     const out = psql("select endpoints::text from public.service_registry where code='boilerplate' and status='online' order by updated_at desc limit 1");

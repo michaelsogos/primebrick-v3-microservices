@@ -96,6 +96,10 @@ pub fn make_test_items_service() -> EntityService<'static> {
         None,
     )
     .expect("test_items service construction is infallible with the merged meta")
+    // the composition-time read seam — mirror of the python boilerplate
+    // services (test_items.py:44-57): the boot-wired process-global emission
+    // port, None before wiring = eventless writes by construction.
+    .with_event_port(primebrick_sdk::nats_events::get_entity_event_port())
 }
 
 // ─── router-facing adaptation ───────────────────────────────────────────────
