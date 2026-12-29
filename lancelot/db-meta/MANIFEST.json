@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-28T20:49:07.111Z",
+  "issued_at": "2026-12-29T10:53:31.861Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -86,6 +86,8 @@
     "20261228190000_p9_export_journey_translations": "4ee2df444b853e249a0cbeba6bb99bd569048711b515642d635a1d14764788d3",
     "20261229120000_i18n_bulk_editor": "9112194a5e692b5565916524cc8440e148184bd750a5d042fd8013f26755d522",
     "20261229130000_i18n_sequence_widget": "ce82f7f169f8b064e438afd2e882f02bed8d2525695ac8096e171bbd761c76bd",
+    "20261229160100_i18n_coverage_public": "7e0253489cebbf2659361ae4a39a392f91d7d6008e649aaec2a5302048bfeb2a",
+    "20261229160200_i18n_coverage_system": "1b3d412de10c70f435a9f33f07594a94ce55d59e9bc4f58cf976b8134746d2eb",
     "20261230100000_i18n_entity_list_scope": "145eb6bfe3bbf4a05ab6ee490071ca61edf61afb68c7b3df1bab5774fa442119",
     "20261230110000_i18n_sequence_set_dialog": "3a15df11046ad5a012850bcc8ef10310301d80966d32858f516a717de2a650dd",
     "20261230120000_i18n_sequence_pattern_widget": "bc43cda06d9a3c6b9327929c103e951b066852251407da0814d520d260b5d6ea",
@@ -136,5 +138,5 @@
     "20270109090100_security_rate_limit_surface2_uuidv7_correction": "58fa2f5e00090386c6744ec8d35751ec28ad02c7dcd70be54b5764d332517ee5",
     "20270109090200_security_rate_limit_login_uuidv7_correction": "6eae8102c1479273c7d2a7e1fd5c0b68ea8e654c2947489fc13028252a45b383"
   },
-  "signature": "oq21brkwVTXtoBiQGoLmh9cJ/jXOcixoeejO6xK7RKgv+HamyIeIjECuYU861hCaXxgCvqNfulvSIBrh9wLwAQ=="
+  "signature": "UngYxkQdNJynqwfwCoGp7bHZGJVlGWQN3rogK8kGKYaHPYqTeH9gpsquuwkbtcsvuRc/y6ekVEKrN7WemTp8BQ=="
 }
