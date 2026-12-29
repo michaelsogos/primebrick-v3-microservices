@@ -210,6 +210,26 @@ async function main() {
     assert.notEqual(deleted_at, "null", "deleted_at never populated — delete is not soft");
   });
 
+  // ── 6b. actor-per-request — RS-W59 ────────────────────────────────────
+  // END-USER RESULT: the audit stamps name the HUMAN who wrote, never the
+  // service identity. The probe asserts user uuid 00000000-0000-0000-0000-
+  // 000000000001 through the sanctioned x-user plane — so created_by /
+  // updated_by / deleted_by on the roundtrip row must carry exactly that
+  // uuid. Reference semantics (primebrick-v3-sdk/src/auth/session-context.ts):
+  // the router mirrors the resolved user into per-request context, the dal
+  // read it ambiently through a per-call supplier — never baked at service
+  // construction. Today the brick stamps system:boilerplate — the honest
+  // constant declared in entities.rs — and this case is RED by construction.
+  await check("6b. actor-per-request: write stamps carry the requesting user uuid, never the service identity", async () => {
+    assert.ok(createdUuid, "no created row from case 5 — dependent evidence missing");
+    const row = psql("select created_by || '|' || updated_by || '|' || coalesce(deleted_by,'null') from boilerplate.test_items where uuid='" + createdUuid + "'");
+    const [created_by, updated_by, deleted_by] = row.split("|");
+    const PROBE_USER = "00000000-0000-0000-0000-000000000001";
+    assert.equal(created_by, PROBE_USER, `created_by=${created_by} — write stamped by service identity, not the requesting user`);
+    assert.equal(updated_by, PROBE_USER, `updated_by=${updated_by} — update stamp carries the service identity`);
+    assert.equal(deleted_by, PROBE_USER, `deleted_by=${deleted_by} — delete stamp carries the service identity`);
+  });
+
   // ── 7. nav in registry ────────────────────────────────────────────────
   await check("7. nav-in-registry: derived test_items leaves under /system/boilerplate", async () => {
     const out = psql("select endpoints::text from public.service_registry where code='boilerplate' and status='online' order by updated_at desc limit 1");
