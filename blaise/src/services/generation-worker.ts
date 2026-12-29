@@ -23,7 +23,7 @@
  *      must carry
  */
 import { DomainService, Filter, field, Project } from "@primebrick/dal-pg";
-import { internalFetch, logger, runWithSession, extJsonStringify } from "@primebrick/sdk";
+import { internalFetch, logger, runWithSession, extJsonStringify, extJsonParse } from "@primebrick/sdk";
 import { NodeCompiler, PdfStandard } from "@myriaddreamin/typst-ts-node-compiler";
 import { createHash, randomUUID } from "node:crypto";
 import { GenerationRequestEntity, GenerationLogEntity, DocumentTemplateEntity } from "../domain/entities/registry.js";
@@ -239,7 +239,7 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
               const pullResp = await internalFetch(`${owner.base_url}/api/v1/internal/compliance-scan-pull`, {
                 method: "POST",
                 headers: { ...userHeaders, "content-type": "application/json" },
-                body: JSON.stringify({ object_uuid: scanRef.object_uuid }),
+                body: extJsonStringify({ object_uuid: scanRef.object_uuid }),
               });
               if (!pullResp.ok) {
                 lastError = new Error(`scan pull from ${owner.base_url}: HTTP ${pullResp.status}`);
@@ -256,7 +256,7 @@ export class GenerationWorkerService extends DomainService<GenerationRequestEnti
               `scan_ref hydration impossible: no online bedivere instance served object ${scanRef.object_uuid} — last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`,
             );
           }
-          (row.payload as Record<string, unknown>).scan = JSON.parse(scanBytes.toString("utf8"));
+          (row.payload as Record<string, unknown>).scan = extJsonParse(scanBytes.toString("utf8"));
         }
         const pdf = this.compiler.pdf(
           { mainFileContent: source, inputs: { payload: extJsonStringify(row.payload ?? {}), federation: federationInput } },
