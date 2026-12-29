@@ -1,6 +1,6 @@
-// py-boilerplate-sequences.spec.mjs — W-SEQ.1: il boilerplate python porta la patch sequences.
+// py-boilerplate-sequences.spec.mjs — W-SEQ.1: il py_boilerplate python porta la patch sequences.
 //
-// Contratto end-user: il brick python clonato dal boilerplate possiede la numerazione
+// Contratto end-user: il brick python clonato dal py_boilerplate possiede la numerazione
 // sequenziale documenti come ogni altro cittadino della flotta — la tabella sequences
 // nasce al boot, il ledger delle migrazioni la registra applicata, lo sweep orario
 // gira pulito (prova positiva, mai assenza-di-errore), e il runtime alloca numeri veri.
@@ -75,16 +75,16 @@ await check('restart boilerplate-py → boot sano (il verifier del manifest acce
 });
 
 // ── 4: le tabelle nascono con la forma chiave ────────────────────────────────
-await check('sequences, sequence_counters, sequences_audit esistono in schema boilerplate con colonne chiave', async () => {
-  const tables = psql("select table_name from information_schema.tables where table_schema='boilerplate'");
+await check('sequences, sequence_counters, sequences_audit esistono in schema py_boilerplate con colonne chiave', async () => {
+  const tables = psql("select table_name from information_schema.tables where table_schema='py_boilerplate'");
   for (const t of ['sequences', 'sequence_counters', 'sequences_audit']) {
     assert.ok(tables.split('\n').includes(t), `tabella ${t} mancante — presenti: ${tables}`);
   }
-  const cols = psql("select column_name from information_schema.columns where table_schema='boilerplate' and table_name='sequences'");
+  const cols = psql("select column_name from information_schema.columns where table_schema='py_boilerplate' and table_name='sequences'");
   for (const c of ['uuid', 'name', 'pattern', 'step', 'start', 'revive_every', 'binding_key']) {
     assert.ok(cols.split('\n').includes(c), `colonna sequences.${c} mancante`);
   }
-  const ccols = psql("select column_name from information_schema.columns where table_schema='boilerplate' and table_name='sequence_counters'");
+  const ccols = psql("select column_name from information_schema.columns where table_schema='py_boilerplate' and table_name='sequence_counters'");
   for (const c of ['sequence_uuid', 'period_key', 'partition_key', 'counter']) {
     assert.ok(ccols.split('\n').includes(c), `colonna sequence_counters.${c} mancante`);
   }
@@ -92,7 +92,7 @@ await check('sequences, sequence_counters, sequences_audit esistono in schema bo
 
 // ── 5: il ledger registra la patch applicata, firmata dev-python-bricks ─────
 await check('primebrick_database_patches: la patch sequences python e` applied, mai failed', async () => {
-  const rows = psql("select patch_name||'|'||status from boilerplate.primebrick_database_patches where patch_name like '%sequences%' and patch_name not like '20261223%'");
+  const rows = psql("select patch_name||'|'||status from py_boilerplate.primebrick_database_patches where patch_name like '%sequences%' and patch_name not like '20261223%'");
   assert.ok(rows.length > 0, 'nessuna riga ledger per la patch sequences python');
   assert.ok(/sequences\|applied/.test(rows), `stato non applied: ${rows}`);
 });
@@ -135,7 +135,7 @@ await check('sequence_allocate_on alloca un contatore reale attraverso il runtim
     'import psycopg',
     'from primebrick_dal.sequence_runtime import sequence_allocate_on',
     'conn = psycopg.connect(os.environ["DATABASE_URL"])',
-    'meta = SimpleNamespace(schema="boilerplate")',
+    'meta = SimpleNamespace(schema="py_boilerplate")',
     'row = sequence_allocate_on(conn, meta, sequence_uuid="11111111-1111-1111-1111-111111111111", period_key="", partition_key="", count=3, step=1, start=1, actor="spec")',
     'conn.commit()  # psycopg non e` autocommit — senza commit la claim muore col processo',
     'print("ALLOC_OK", row)',
@@ -144,13 +144,13 @@ await check('sequence_allocate_on alloca un contatore reale attraverso il runtim
   assert.equal(r.status, 0, `allocazione fallita: ${r.out.slice(0, 400)}`);
   // prova non vacua: il contatore consumato e` leggibile nel database —
   // la riga sequence_counters esiste per la sequenza di misura
-  const row = psql("select counter from boilerplate.sequence_counters where sequence_uuid='11111111-1111-1111-1111-111111111111'");
+  const row = psql("select counter from py_boilerplate.sequence_counters where sequence_uuid='11111111-1111-1111-1111-111111111111'");
   assert.ok(row.length > 0 && Number(row) >= 4, `contatore non consumato come atteso (start 1 + 3 step): '${row}'`);
   // zero residui: la riga di misura non resta nel database condiviso — la
   // prossima corsa riparte deterministica dallo stesso stato.
-  psql("delete from boilerplate.sequence_counters where sequence_uuid='11111111-1111-1111-1111-111111111111'");
+  psql("delete from py_boilerplate.sequence_counters where sequence_uuid='11111111-1111-1111-1111-111111111111'");
 });
 
 console.log(`\n=== esito: ${passed} ok, ${failed} falliti ===`);
 if (failed) process.exit(1);
-console.log('sequences nel boilerplate python: PROVATO');
+console.log('sequences nel py_boilerplate python: PROVATO');

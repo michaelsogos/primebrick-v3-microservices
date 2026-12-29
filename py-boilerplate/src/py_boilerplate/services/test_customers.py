@@ -19,7 +19,7 @@ from ..dal import dal_pool, mesh_custody
 from ..entities import TEST_CUSTOMER_DECL
 from ..test_customer_meta import TEST_CUSTOMER_META
 
-ACTOR = "system:boilerplate"
+ACTOR = "system:py_boilerplate"
 
 _svc = None
 

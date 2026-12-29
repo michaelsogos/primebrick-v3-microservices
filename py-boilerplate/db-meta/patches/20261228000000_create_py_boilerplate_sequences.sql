@@ -4,7 +4,7 @@
 -- exact columns) with ONE deliberate divergence, ledgered in
 -- arch-polyglot-python-microservices.md W-SEQ.1: the partman registration is
 -- defensive. partman keeps state in partman.part_config OUTSIDE this schema —
--- in the shared dev schema several boilerplate implementations (ts/py/rs)
+-- in the shared dev schema several py_boilerplate implementations (ts/py/rs)
 -- register the same parent_table and the unguarded create_parent fails with
 -- duplicate key (measured live: the TS patch row is `failed` in the dev ledger
 -- for exactly this reason). The DO guard makes the registration idempotent;
@@ -16,9 +16,9 @@
 -- NOTE: CREATE INDEX at birth is plain/transactional — CONCURRENTLY exists
 -- for live-table surgery and cannot run inside a migration transaction.
 
-CREATE SCHEMA IF NOT EXISTS "boilerplate";
+CREATE SCHEMA IF NOT EXISTS "py_boilerplate";
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."sequences" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."sequences" (
   "created_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
   "created_by" text DEFAULT 'system' NOT NULL,
   "updated_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."sequences" (
   PRIMARY KEY ("uuid")
 );
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."sequences_audit" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."sequences_audit" (
   "uuid" uuid NOT NULL DEFAULT uuidv7(),
   "entity_uuid" uuid NOT NULL,
   "action" text NOT NULL,
@@ -63,17 +63,17 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."sequences_audit" (
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM partman.part_config WHERE parent_table = 'boilerplate.sequences_audit') THEN
-    PERFORM partman.create_parent('boilerplate.sequences_audit', 'changed_at', '1 month', 'range');
+  IF NOT EXISTS (SELECT 1 FROM partman.part_config WHERE parent_table = 'py_boilerplate.sequences_audit') THEN
+    PERFORM partman.create_parent('py_boilerplate.sequences_audit', 'changed_at', '1 month', 'range');
   END IF;
 END $$;
-UPDATE partman.part_config SET retention = '12 months', retention_keep_table = false WHERE parent_table = 'boilerplate.sequences_audit';
+UPDATE partman.part_config SET retention = '12 months', retention_keep_table = false WHERE parent_table = 'py_boilerplate.sequences_audit';
 
-CREATE INDEX IF NOT EXISTS "sequences_audit_entity_uuid_idx" ON "boilerplate"."sequences_audit" ("entity_uuid");
-CREATE INDEX IF NOT EXISTS "sequences_audit_action_idx" ON "boilerplate"."sequences_audit" ("action");
-CREATE INDEX IF NOT EXISTS "sequences_binding_key_default_from_idx" ON "boilerplate"."sequences" ("binding_key", "default_from" DESC NULLS LAST) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS "sequences_audit_entity_uuid_idx" ON "py_boilerplate"."sequences_audit" ("entity_uuid");
+CREATE INDEX IF NOT EXISTS "sequences_audit_action_idx" ON "py_boilerplate"."sequences_audit" ("action");
+CREATE INDEX IF NOT EXISTS "sequences_binding_key_default_from_idx" ON "py_boilerplate"."sequences" ("binding_key", "default_from" DESC NULLS LAST) WHERE deleted_at IS NULL;
 
-CREATE TABLE IF NOT EXISTS "boilerplate"."sequence_counters" (
+CREATE TABLE IF NOT EXISTS "py_boilerplate"."sequence_counters" (
   "created_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
   "created_by" text DEFAULT 'system' NOT NULL,
   "updated_at" timestamptz DEFAULT clock_timestamp() NOT NULL,
@@ -90,4 +90,4 @@ CREATE TABLE IF NOT EXISTS "boilerplate"."sequence_counters" (
   PRIMARY KEY ("uuid")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "sequence_counters_identity" ON "boilerplate"."sequence_counters" ("sequence_uuid", "period_key", "partition_key");
+CREATE UNIQUE INDEX IF NOT EXISTS "sequence_counters_identity" ON "py_boilerplate"."sequence_counters" ("sequence_uuid", "period_key", "partition_key");

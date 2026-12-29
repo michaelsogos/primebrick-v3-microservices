@@ -1,4 +1,4 @@
-"""test actions — the boilerplate's example RPC surface, mirror of the TS
+"""test actions — the py_boilerplate's example RPC surface, mirror of the TS
 test-actions-route.ts (template parity, user decision 2026-12-18):
 
     GET  /api/v1/actions/test-ping   — hello-world liveness probe
@@ -23,7 +23,7 @@ async def ping_handler(ctx):
     now = datetime.now(timezone.utc)
     return {
         "pong": True,
-        "service": "boilerplate",
+        "service": "py_boilerplate",
         "at": now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z",
     }
 

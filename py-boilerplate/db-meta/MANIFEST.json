@@ -1,23 +1,23 @@
 {
  "version": 1,
  "key_id": "dev-python-bricks",
- "issued_at": "2026-12-28T12:11:21.346454Z",
+ "issued_at": "2026-12-29T00:25:48.911456Z",
  "patches": {
-  "20261215000000_boilerplate_infra": "a4c04c176728032bdae8ae57bd4248423886871105b725dbf974563488dd3f24",
-  "20261215000001_create_boilerplate_config_entries_boilerplate_test_items": "1575cd7b8b20b2fe0ce176556ec97cd78f49c1a786725f08c9bc29fac85ff573",
-  "20261215900000_seed_boilerplate_config": "c249ff3bb5d2e70e95ddb02b400a20abf96c436156a7db3636f6f532f4e5fd5b",
-  "20261215910000_seed_boilerplate_translations": "d32a735b38441b8e3afc7b51aeacc610c233dfd7fb511072ec0effe980b931a7",
-  "20261219910000_seed_boilerplate_rpc_demo_translations": "9574ec5b8243cdda529b1526db927e167fe1f7003df221c3dd7bb368920c9e15",
-  "20261221000000_fix_service_base_url_docker_topology": "5aa37a0e26915a0c5720dc92c8c6d07862bff303fa86b3095f389729d346b933",
-  "20261223000000_fle_secured_test_items": "0fdc214acaa2b81bb6e8d422a559f8e962e3a5d793a071bf359be36df72b18c2",
-  "20261223010000_fle_hot_secret_code": "fb0eff97916f04ef8be242d102e91255390288468c597026c3db63e8baf7946d",
-  "20261226000000_refjoin_test_customers": "da117713998673b12567c5dfcbe2025aa7d0abe62cd67f52d6e61dfc34a79c10",
-  "20261228000000_create_boilerplate_sequences": "e3ab11ad8949cc7d343e4cb89351043092d7c663d5353ce959a55f5094d5be19",
-  "20261230000000_reasons_test_items": "e89bbc44e76ad96b6af3c5dc1afdb70c0e464008278680a9fdb758df3deca4a1",
-  "20261231000000_reasons_companions_dict_shape": "4d946d5d49ff136ed2da0997cfc4244a7841ca3f5dfa1f0d62b9a9ee5a622da3",
-  "20261231010000_wmode_test_items": "5f2db396ae251dc92412a0db16b6eac9e1bc8ac9ce926a1f0772ed040ed3a42c",
-  "20261231020000_iana_test_items": "cf60e40809bf840f8f9b4cb0bb4e0a80138230c8da2005620b6365d9965e0d40",
-  "20261231030000_doc_number_test_items": "2d8acb7763b89be739952ac96d42f8662fef19e0809d15aecab1b39db68d231b"
+  "20261215000000_py_boilerplate_infra": "38d10bfbaf8851e11cd10f8a06cc56a67ce915e60a808c1d6b733fa1f671bba2",
+  "20261215000001_create_py_boilerplate_config_entries_py_boilerplate_test_items": "41582bc1b41a3546301bb9f4027c05139cdd716ed146b9bfa391e6a1f8b22c70",
+  "20261215900000_seed_py_boilerplate_config": "5b098b1ddaa4d3fbcb5261d72413ca24e268fde1b8d5127d6c8b4351e1b18594",
+  "20261215910000_seed_py_boilerplate_translations": "ffa89cb5e1d39ef05f60844af6e3351533e8c01d3eb0faebc0f5f4124847ce71",
+  "20261219910000_seed_py_boilerplate_rpc_demo_translations": "3033a651bf69c141ff04c3e910f9c5748c951671bc936fbbe73511e33c53d8cd",
+  "20261221000000_fix_service_base_url_docker_topology": "defd1459e12e85e615f3353c64842f557778de5579bbdfb67f9a2ef0c10250bb",
+  "20261223000000_fle_secured_test_items": "58235862ba88eb85abf2397558feed38cf0aa913ff43e95f79673915ef88a542",
+  "20261223010000_fle_hot_secret_code": "c26c10a0eee6ae45bd73d1fc095388505daab37a4d3d07372e9484e4c899b9ee",
+  "20261226000000_refjoin_test_customers": "82622ed972144da2d19a8716192235aab300d87093501ed3dffd90646cc45a8d",
+  "20261228000000_create_py_boilerplate_sequences": "cbbef5482d7019ed78debbb7c6c8ede471c7f55ae02a64cfcdbc1741aee69e72",
+  "20261230000000_reasons_test_items": "de5f1fbb02f26ef87b9d8757ce70881e702b5bacff95615f55cdbc27fd696ab9",
+  "20261231000000_reasons_companions_dict_shape": "3e6ac47fa3e92feee3966f0197fc7562259c8dd318836d8dae1b09459eb733b7",
+  "20261231010000_wmode_test_items": "609c380916ae726dca28e021c485dcf5e47451e6963230e3a6e06469f187ffcb",
+  "20261231020000_iana_test_items": "b3a118c23c11165a3d178441707917a631fd965acd88901f1b560547a9850039",
+  "20261231030000_doc_number_test_items": "984de93c94051b59c41e2cef0d3431cda5cfb2169019abefa49a73ad6cd6c782"
  },
- "signature": "2l4Uw+/ynf0kncDHYQmYTW8EGtDQeumGtdNsYgiRxaP1vNwh+UXqGHPUAd2ny5MMKoCH93MtO+A8nlwKu4VtAQ=="
+ "signature": "/B5fzUSoQ3Qr2wP3PEXCyQuzA7Y2Vi1twuc3E3tDjjzOlF3jDCajhfYsVGlGdILg53suaJ+WnMPkjhNQmGmoBQ=="
 }

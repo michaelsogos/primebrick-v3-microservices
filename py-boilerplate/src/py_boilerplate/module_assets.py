@@ -5,8 +5,8 @@ Mirror of the crm reference `module-assets-route.ts` (transport-only
 controller): maps a URL path to a file under `fe/dist`, answers bytes with
 the right content-type and cache policy. No domain logic.
 
-    /svc/boilerplate/api/v1/module-assets/boilerplate-pages.js     → fe/dist/boilerplate-pages.js
-    /svc/boilerplate/api/v1/module-assets/boilerplate-pages.sha256 → fe/dist/boilerplate-pages.sha256
+    /svc/py_boilerplate/api/v1/module-assets/boilerplate-pages.js     → fe/dist/boilerplate-pages.js
+    /svc/py_boilerplate/api/v1/module-assets/boilerplate-pages.sha256 → fe/dist/boilerplate-pages.sha256
 
 Cache policy mirror: content-hashed assets (`-<hash8>.<ext>`) are immutable;
 the predictable entry names and the sibling manifests are `no-cache` so a

@@ -88,7 +88,7 @@ const SEQ_UUID = expectedSeqUuid(SEQ_NAME);
 
 // ── 1: il binding esiste nella dichiarazione della classe ───────────────────
 await check('entities.py: test_item dichiara doc_number sequence-bound con pattern documentale', async () => {
-  const src = readFileSync(join(BRICK, 'src', 'boilerplate', 'entities.py'), 'utf8');
+  const src = readFileSync(join(BRICK, 'src', 'py_boilerplate', 'entities.py'), 'utf8');
   const m = src.match(/doc_number[^=]*=\s*column\(([^)]*)\)/s);
   assert.ok(m, 'doc_number non dichiarato in TestItemEntity');
   assert.ok(m[1].includes('sequence'), `il binding sequence manca nella dichiarazione: ${m[1].slice(0, 120)}`);
@@ -109,7 +109,7 @@ await check('la patch test_items doc_number esiste in db-meta/patches e MANIFEST
 
 // ── 3: il fragment authored dichiara la colonna (superficie, mai i fatti derivati) ──
 await check('test_item_meta.py: il fragment authored dichiara doc_number — e NON authora i fatti derivati', async () => {
-  const src = readFileSync(join(BRICK, 'src', 'boilerplate', 'test_item_meta.py'), 'utf8');
+  const src = readFileSync(join(BRICK, 'src', 'py_boilerplate', 'test_item_meta.py'), 'utf8');
   assert.ok(src.includes('"doc_number"') || src.includes("'doc_number'"), 'doc_number assente dal fragment authored');
   assert.ok(!/"system_generated"\s*:/.test(src) && !/'system_generated'\s*:/.test(src), 'il fragment authora system_generated — derivato, mai dichiarato a mano (la guardia costruzione lo rifiuterebbe al boot)');
 });
@@ -128,9 +128,9 @@ await check('restart boilerplate-py → boot sano (migrazione applicata, verifie
 });
 
 // ── 5: la colonna fisica esiste nel database ────────────────────────────────
-await check('boilerplate.test_items porta la colonna doc_number varchar nullable', async () => {
-  const row = psql("select data_type, is_nullable, character_maximum_length from information_schema.columns where table_schema='boilerplate' and table_name='test_items' and column_name='doc_number'");
-  assert.ok(row.length > 0, 'colonna doc_number assente in boilerplate.test_items');
+await check('py_boilerplate.test_items porta la colonna doc_number varchar nullable', async () => {
+  const row = psql("select data_type, is_nullable, character_maximum_length from information_schema.columns where table_schema='py_boilerplate' and table_name='test_items' and column_name='doc_number'");
+  assert.ok(row.length > 0, 'colonna doc_number assente in py_boilerplate.test_items');
   const [dt, nullable] = row.split('|');
   assert.equal(dt, 'character varying', `tipo fisico ${dt} — atteso varchar`);
   assert.equal(nullable, 'YES', 'la colonna deve essere nullable — il sistema la riempie, mai il client obbligato');
@@ -154,7 +154,7 @@ await check('attore e2e effimero mintato + login reale → cookie di sessione', 
 
 // ── 7: LA MISURA CENTRALE — la meta servita porta il fatto sequence ─────────
 await check('GET entities/test_item/meta: doc_number serve format:"sequence", system_generated, seq.uuid/name derivati byte-esatti', async () => {
-  const r = await http('GET', `${EDGE}/svc/boilerplate/api/v1/entities/test_item/meta`);
+  const r = await http('GET', `${EDGE}/svc/py_boilerplate/api/v1/entities/test_item/meta`);
   assert.equal(r.status, 200, `meta status ${r.status} — body: ${r.body.slice(0, 200)}`);
   const meta = JSON.parse(r.body);
   const col = (meta.columns ?? []).find((c) => c.key === 'doc_number');
@@ -170,7 +170,7 @@ await check('GET entities/test_item/meta: doc_number serve format:"sequence", sy
 let createdUuid = null;
 let firstNumber = null;
 await check('POST create omettendo doc_number → 201 e la riga porta un numero governato DOC-NNNNN', async () => {
-  const r = await http('POST', `${EDGE}/svc/boilerplate/api/v1/entities/test_item`, {
+  const r = await http('POST', `${EDGE}/svc/py_boilerplate/api/v1/entities/test_item`, {
     body: { entity: { name: `seqmeta-probe-${Date.now()}`, enabled: true } },
   });
   assert.equal(r.status, 201, `create status ${r.status} — body: ${r.body.slice(0, 240)}`);
@@ -185,7 +185,7 @@ await check('POST create omettendo doc_number → 201 e la riga porta un numero 
 // ── 9: la seconda omissione incrementa la serie ─────────────────────────────
 let createdUuid2 = null;
 await check('seconda create omittente → numero successivo nella stessa serie', async () => {
-  const r = await http('POST', `${EDGE}/svc/boilerplate/api/v1/entities/test_item`, {
+  const r = await http('POST', `${EDGE}/svc/py_boilerplate/api/v1/entities/test_item`, {
     body: { entity: { name: `seqmeta-probe2-${Date.now()}`, enabled: true } },
   });
   assert.equal(r.status, 201, `create status ${r.status}`);
@@ -199,7 +199,7 @@ await check('seconda create omittente → numero successivo nella stessa serie',
 
 // ── 10: letterale raw rifiutato typed ───────────────────────────────────────
 await check('POST con doc_number letterale raw → rifiuto typed (mai 201 — wire contract sequence)', async () => {
-  const r = await http('POST', `${EDGE}/svc/boilerplate/api/v1/entities/test_item`, {
+  const r = await http('POST', `${EDGE}/svc/py_boilerplate/api/v1/entities/test_item`, {
     body: { entity: { name: `seqmeta-literal-${Date.now()}`, enabled: true, doc_number: 'DOC-99999' } },
   });
   assert.notEqual(r.status, 201, `letterale accettato! status 201 — il wire contract e' violato (mai stringa libera)`);
@@ -208,14 +208,14 @@ await check('POST con doc_number letterale raw → rifiuto typed (mai 201 — wi
 
 // ── 11: update omettente — il valore persistito resta intoccato ─────────────
 await check('PATCH/PUT update omettendo doc_number → il numero allocato resta invariato (mai riallocazione)', async () => {
-  const before = psql(`select doc_number from boilerplate.test_items where uuid='${createdUuid}'`);
+  const before = psql(`select doc_number from py_boilerplate.test_items where uuid='${createdUuid}'`);
   assert.ok(before.length > 0, 'riga prova non trovata in db');
-  const version = psql(`select version from boilerplate.test_items where uuid='${createdUuid}'`);
-  const r = await http('PUT', `${EDGE}/svc/boilerplate/api/v1/entities/test_item/${createdUuid}`, {
+  const version = psql(`select version from py_boilerplate.test_items where uuid='${createdUuid}'`);
+  const r = await http('PUT', `${EDGE}/svc/py_boilerplate/api/v1/entities/test_item/${createdUuid}`, {
     body: { entity: { note: 'update probe — doc_number omesso', version: parseInt(version, 10) } },
   });
   assert.ok(r.status === 200 || r.status === 204, `update status ${r.status} — body: ${r.body.slice(0, 200)}`);
-  const after = psql(`select doc_number from boilerplate.test_items where uuid='${createdUuid}'`);
+  const after = psql(`select doc_number from py_boilerplate.test_items where uuid='${createdUuid}'`);
   assert.equal(after, before, `doc_number cambiato da update omettente: ${before} → ${after} — riallocazione vietata`);
 });
 
@@ -228,14 +228,14 @@ await check('pulizia: righe prova eliminate fisicamente, zero residui', async ()
   // NON e' accettabile: una delete che non cancella e' vacuita'.
   for (const u of [createdUuid, createdUuid2]) {
     if (!u) continue;
-    const v = psql(`select version from boilerplate.test_items where uuid='${u}'`);
-    const r = await http('DELETE', `${EDGE}/svc/boilerplate/api/v1/entities/test_item/${u}?version=${v}`);
+    const v = psql(`select version from py_boilerplate.test_items where uuid='${u}'`);
+    const r = await http('DELETE', `${EDGE}/svc/py_boilerplate/api/v1/entities/test_item/${u}?version=${v}`);
     assert.ok(r.status === 200 || r.status === 204, `soft-delete ${u}: status ${r.status} — ${r.body.slice(0, 120)}`);
-    const gone = psql(`select count(*) from boilerplate.test_items where uuid='${u}' and deleted_at is not null`);
+    const gone = psql(`select count(*) from py_boilerplate.test_items where uuid='${u}' and deleted_at is not null`);
     assert.equal(gone, '1', `la soft-delete non ha segnato la riga ${u}`);
   }
-  psql("delete from boilerplate.test_items where name like 'seqmeta-%'");
-  const left = psql("select count(*) from boilerplate.test_items where name like 'seqmeta-%'");
+  psql("delete from py_boilerplate.test_items where name like 'seqmeta-%'");
+  const left = psql("select count(*) from py_boilerplate.test_items where name like 'seqmeta-%'");
   assert.equal(left, '0', `righe prova residue: ${left}`);
   if (existsSync(JAR)) unlinkSync(JAR);
 });

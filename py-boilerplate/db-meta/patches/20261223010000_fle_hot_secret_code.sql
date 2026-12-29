@@ -5,4 +5,4 @@
 -- from a cold column, and that IS the doctrine made physical: query power
 -- lives in the owner-process RAM index, not in the storage layout.
 
-ALTER TABLE "boilerplate"."test_items_pii" ADD COLUMN IF NOT EXISTS "secret_code" text;
+ALTER TABLE "py_boilerplate"."test_items_pii" ADD COLUMN IF NOT EXISTS "secret_code" text;

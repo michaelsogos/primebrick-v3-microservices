@@ -39,7 +39,7 @@ from .entities import ENTITY_REGISTRY
 
 # actor honesty — the same governed `system:<code>` convention test_items
 # stamps (the audit-actors join machinery resolves it identically).
-ACTOR = "system:boilerplate"
+ACTOR = "system:py_boilerplate"
 
 # the derivation runs ONCE at class-load — pure scan of the registry,
 # never runtime-created rows. Mirror of withReasonCompanions(ENTITY_REGISTRY).

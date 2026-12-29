@@ -34,8 +34,8 @@ import threading
 import time
 import unittest
 
-import boilerplate.dal as brick_dal
-from boilerplate.service_routes import build_route_handler
+import py_boilerplate.dal as brick_dal
+from py_boilerplate.service_routes import build_route_handler
 
 SUFFIX = f"bc{int(time.time() * 1000) % 10_000_000}"
 NATS_URL = "nats://primebrick-nats:4222"
@@ -87,15 +87,15 @@ class TestBulkCreatePlane(unittest.TestCase):
                 cls.nc = await nats_mod.connect(NATS_URL)
                 from primebrick_sdk.nats_events import wire_entity_events
 
-                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="boilerplate")
-                import boilerplate.services.test_items as _ti
+                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="py_boilerplate")
+                import py_boilerplate.services.test_items as _ti
 
                 _ti._svc = None
 
                 async def cb(msg):
                     cls.collected.append((msg.subject, bytes(msg.data), time.time()))
 
-                await cls.nc.subscribe("events.boilerplate.test_item.>", cb=cb)
+                await cls.nc.subscribe("events.py_boilerplate.test_item.>", cb=cb)
             except Exception as exc:  # noqa: BLE001 — RED evidence capture
                 cls.boot_errors["events_wiring"] = f"{type(exc).__name__}: {exc}"
             return await create_http_server(
@@ -115,13 +115,13 @@ class TestBulkCreatePlane(unittest.TestCase):
         try:
             conn = brick_dal.dal_pool().raw
             cur = conn.cursor()
-            cur.execute("DELETE FROM boilerplate.test_items WHERE name LIKE %s", (f"bc%-{SUFFIX}",))
+            cur.execute("DELETE FROM py_boilerplate.test_items WHERE name LIKE %s", (f"bc%-{SUFFIX}",))
             conn.commit()
             cur.close()
         except Exception:
             pass
         try:
-            import boilerplate.services.test_items as _ti
+            import py_boilerplate.services.test_items as _ti
 
             _ti._svc = None
         except Exception:
@@ -135,7 +135,7 @@ class TestBulkCreatePlane(unittest.TestCase):
     # ── helpers ────────────────────────────────────────────────────────────
 
     def _svc(self):
-        import boilerplate.services.test_items as _ti
+        import py_boilerplate.services.test_items as _ti
 
         return _ti._entity_service()
 
@@ -155,7 +155,7 @@ class TestBulkCreatePlane(unittest.TestCase):
         return f"bc-{tag}-{SUFFIX}"
 
     def _count_by_name(self, tag):
-        return self._db("SELECT count(*) FROM boilerplate.test_items WHERE name = %s", (self._name(tag),))[0][0]
+        return self._db("SELECT count(*) FROM py_boilerplate.test_items WHERE name = %s", (self._name(tag),))[0][0]
 
     def _seed_one(self, tag):
         row = self._svc().create({"name": self._name(tag)})
@@ -172,7 +172,7 @@ class TestBulkCreatePlane(unittest.TestCase):
         for i in range(3):
             self.assertEqual(self._count_by_name(f"t1-{i}"), 1, f"row t1-{i} must physically exist")
         stamped = self._db(
-            "SELECT created_by, version FROM boilerplate.test_items WHERE name = %s", (self._name("t1-0"),)
+            "SELECT created_by, version FROM py_boilerplate.test_items WHERE name = %s", (self._name("t1-0"),)
         )
         self.assertTrue(len(stamped) == 1 and stamped[0][0] is not None, "created_by must be stamped with the actor")
         self.assertEqual(int(stamped[0][1]), 1, "a fresh insert carries version 1")
@@ -223,20 +223,20 @@ class TestBulkCreatePlane(unittest.TestCase):
         result = self._svc().bulk_create(rows)
         self.assertEqual(result.get("affected"), 2, "both rows land")
         base = self._db(
-            "SELECT uuid FROM boilerplate.test_items WHERE name = %s", (self._name("t5-a"),)
+            "SELECT uuid FROM py_boilerplate.test_items WHERE name = %s", (self._name("t5-a"),)
         )
         self.assertTrue(len(base) == 1, "base row physically present")
         # the physical truth of the split: the base table does not even HAVE
         # the secured column (it never existed there) — the ciphertext lives
         # only in the ext row of the <table>_pii plane.
         ext = self._db(
-            "SELECT secret_note FROM boilerplate.test_items_pii WHERE entity_uuid = %s",
+            "SELECT secret_note FROM py_boilerplate.test_items_pii WHERE entity_uuid = %s",
             (str(base[0][0]),),
         )
         self.assertTrue(len(ext) == 1 and ext[0][0] is not None, "the ext row carries the sealed ciphertext")
         self.assertNotEqual(str(ext[0][0]), f"classified-a-{SUFFIX}", "the ext bytes are ciphertext, never plaintext")
         keys = self._db(
-            "SELECT count(*) FROM boilerplate.crypto_keys WHERE subject_id = %s AND destroyed_at IS NULL",
+            "SELECT count(*) FROM py_boilerplate.crypto_keys WHERE subject_id = %s AND destroyed_at IS NULL",
             (str(base[0][0]),),
         )
         self.assertEqual(keys[0][0], 1, "the key custody row exists alive for the secured subject")
@@ -260,7 +260,7 @@ class TestBulkCreatePlane(unittest.TestCase):
         rows = [{"name": self._name("t6b"), "uuid": injected}]
         result = self._svc().bulk_create(rows)
         self.assertEqual(result.get("affected"), 1)
-        found = self._db("SELECT uuid FROM boilerplate.test_items WHERE name = %s", (self._name("t6b"),))
+        found = self._db("SELECT uuid FROM py_boilerplate.test_items WHERE name = %s", (self._name("t6b"),))
         self.assertEqual(str(found[0][0]), injected, "a valid app-injected uuid rides the insert verbatim")
 
     # ── 6c. mixed-null batch — first-row explicit null never drops siblings ──
@@ -279,13 +279,13 @@ class TestBulkCreatePlane(unittest.TestCase):
         ]
         result = self._svc().bulk_create(rows)
         self.assertEqual(result.get("affected"), 2, "both rows land")
-        found = self._db("SELECT note FROM boilerplate.test_items WHERE name = %s", (self._name("t6c-b"),))
+        found = self._db("SELECT note FROM py_boilerplate.test_items WHERE name = %s", (self._name("t6c-b"),))
         self.assertEqual(len(found), 1)
         self.assertEqual(
             found[0][0], f"real-note-{SUFFIX}",
             "the sibling's real value physically lands — an explicit null in the first row never drops it",
         )
-        null_row = self._db("SELECT note FROM boilerplate.test_items WHERE name = %s", (self._name("t6c-a"),))
+        null_row = self._db("SELECT note FROM py_boilerplate.test_items WHERE name = %s", (self._name("t6c-a"),))
         self.assertIsNone(null_row[0][0], "the explicit null itself writes NULL — reference-faithful both ways")
 
     # ── 7. events — thin, batch-correlated, complete ───────────────────────
@@ -295,12 +295,12 @@ class TestBulkCreatePlane(unittest.TestCase):
         before = time.time()
         self._svc().bulk_create(rows)
         inserted = self._db(
-            "SELECT uuid FROM boilerplate.test_items WHERE name LIKE %s", (f"bc-t7-%-{SUFFIX}",)
+            "SELECT uuid FROM py_boilerplate.test_items WHERE name LIKE %s", (f"bc-t7-%-{SUFFIX}",)
         )
         inserted_uuids = {str(r[0]) for r in inserted}
         self.assertEqual(len(inserted_uuids), 3, "seed truth — 3 rows inserted")
 
-        import boilerplate.dal as _bd
+        import py_boilerplate.dal as _bd
         from primebrick_core.ext_json import loads as ext_loads
         from primebrick_core.fabric_crypto import open_envelope
         from primebrick_sdk.message_key_provider import MessageKeyProvider

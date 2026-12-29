@@ -105,8 +105,8 @@ def _hot_query(port, needle):
 class TestBulkRestore(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import boilerplate.dal as brick_dal
-        from boilerplate.service_routes import build_route_handler
+        import py_boilerplate.dal as brick_dal
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
 
         class _AuthConfigStub:
@@ -136,18 +136,18 @@ class TestBulkRestore(unittest.TestCase):
                 cls.nc = await nats_mod.connect(NATS_URL)
                 from primebrick_sdk.nats_events import wire_entity_events
 
-                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="boilerplate")
+                await wire_entity_events(cls.nc, brick_dal.dal_pool(), service_code="py_boilerplate")
                 # the emission port identity changes at wiring time — drop the
                 # memoized service composition so the next use reconstructs
                 # with the LIVE port (see the events spec for the full note).
-                import boilerplate.services.test_items as _ti
+                import py_boilerplate.services.test_items as _ti
 
                 _ti._svc = None
 
                 async def cb(msg):
                     cls.collected.append((msg.subject, bytes(msg.data), time.time()))
 
-                await cls.nc.subscribe("events.boilerplate.test_item.>", cb=cb)
+                await cls.nc.subscribe("events.py_boilerplate.test_item.>", cb=cb)
             except Exception as exc:  # noqa: BLE001 — RED evidence capture
                 cls.boot_errors["events_wiring"] = f"{type(exc).__name__}: {exc}"
             return await create_http_server(
@@ -164,7 +164,7 @@ class TestBulkRestore(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         try:
-            import boilerplate.services.test_items as _ti
+            import py_boilerplate.services.test_items as _ti
 
             _ti._svc = None  # unpin the port this spec's boot captured
         except Exception:
@@ -213,7 +213,7 @@ class TestBulkRestore(unittest.TestCase):
             os.environ.get("DATABASE_URL", "postgresql://primebrick:primebrick_dev@postgres:5432/primebrick"),
             autocommit=True,
         )
-        cur = conn.execute('SELECT version, deleted_at IS NOT NULL FROM boilerplate.test_items WHERE uuid = %s', [uuid])
+        cur = conn.execute('SELECT version, deleted_at IS NOT NULL FROM py_boilerplate.test_items WHERE uuid = %s', [uuid])
         rec = cur.fetchone()
         conn.close()
         return rec
@@ -225,7 +225,7 @@ class TestBulkRestore(unittest.TestCase):
         return [r.get("uuid") for r in body.get("rows", [])]
 
     def _unseal_events(self, since):
-        import boilerplate.dal as brick_dal
+        import py_boilerplate.dal as brick_dal
         from primebrick_core.ext_json import loads as ext_loads
         from primebrick_core.fabric_crypto import open_envelope
         from primebrick_sdk.message_key_provider import MessageKeyProvider

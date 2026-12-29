@@ -1,4 +1,4 @@
-"""Served meta for `test_item` — mirror of the TS boilerplate
+"""Served meta for `test_item` — mirror of the TS py_boilerplate
 modules/test/test-item.meta.ts. Returned by GET /api/v1/entities/test_item/meta
 after the merge machinery derives the audit/soft-delete columns (never
 hand-written here). Default sort comes from HERE, never hardcoded in the FE.
@@ -21,14 +21,14 @@ _UPDATED_DESC = {"key": "updated_at", "dir": "desc"}
 
 
 def _f(column):
-    return f"boilerplate.entities.test_item.fields.{column}"
+    return f"py_boilerplate.entities.test_item.fields.{column}"
 
 
 TEST_ITEM_META = with_column_constraints(
     {
         "entity": "test_item",
         "translation_key": "test_item",
-        "entities_ns": "boilerplate",
+        "entities_ns": "py_boilerplate",
         "uid": "uuid",
         "display_field": "name",
         "columns": [

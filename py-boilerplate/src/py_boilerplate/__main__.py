@@ -1,9 +1,9 @@
-"""boilerplate microservice — boot entry (clone-source AND permanent
+"""py_boilerplate microservice — boot entry (clone-source AND permanent
 dev-stack citizen, option B 2026-12-18: what you clone IS what runs).
 
-Mirror of the TS boilerplate src/index.ts create_microservice wiring.
+Mirror of the TS py_boilerplate src/index.ts create_microservice wiring.
 Run with:
-    python -m boilerplate
+    python -m py_boilerplate
 """
 
 import asyncio
@@ -14,13 +14,13 @@ from pathlib import Path
 # product libraries (core/dal/sdk) from their workspace checkouts, exactly
 # like the conformance harness does. On clone nothing changes here.
 # Sibling-constellation resolution: this file lives at
-# <constellation>/primebrick-us-v3/py-boilerplate/src/boilerplate/__main__.py — parents[4]
+# <constellation>/primebrick-us-v3/py-boilerplate/src/py_boilerplate/__main__.py — parents[4]
 # is the constellation root in every layout (host machine, lane worktree, /ws mirror
 # container), so the product libraries resolve with zero mounts and zero PYTHONPATH
 # injection. (parents[3] — the original value — computed the us-v3 repo root, where the
 # probes NEVER exist: the mechanism was dead since birth and only PYTHONPATH saved the boot.)
 # Depth guard: in the production image this file sits at
-# /app/src/boilerplate/__main__.py — only four parents exist, so parents[4]
+# /app/src/py_boilerplate/__main__.py — only four parents exist, so parents[4]
 # would raise IndexError and kill the boot. There the vendored libraries are
 # carried by PYTHONPATH (the Dockerfile seam) and the sibling resolution must
 # no-op exactly as documented — never crash.
@@ -51,9 +51,9 @@ from .service_routes import build_route_handler  # noqa: E402
 
 
 async def main() -> None:
-    # The boilerplate IS a permanent dev-stack citizen by design (option B,
+    # The py_boilerplate IS a permanent dev-stack citizen by design (option B,
     # user decision 2026-12-18, plan §13.67): it boots as the self-named
-    # `boilerplate` service, so what you clone IS what runs — zero template
+    # `py_boilerplate` service, so what you clone IS what runs — zero template
     # drift possible. The historical guard died with the thin rewrite; the
     # clone procedure loses the rename-guard step entirely.
     # fe build first — materialize fe/dist (assets + sha256/deps siblings)
@@ -64,9 +64,9 @@ async def main() -> None:
         print(f"[fe-build] dist materialized: {', '.join(emitted)}", flush=True)
 
     await create_microservice(
-        service_name="boilerplate",
+        service_name="py_boilerplate",
         service_display_name="Boilerplate Service",
-        service_description="Clone-source template for new python microservices — rename <boilerplate> with your service code",
+        service_description="Clone-source template for new python microservices — rename <py_boilerplate> with your service code",
         icon="package",
         icon_type="icon",
         schemas=OWNED_SCHEMAS,
@@ -84,7 +84,7 @@ async def main() -> None:
         # Module nav self-declaration — persisted in service_registry.endpoints.nav
         # via service.register; the sdk derives the entity leaves/routes from the
         # SAME declarations that serve the CRUD and merges these cosmetics on top
-        # (mirror of the TS boilerplate wiring — the brick becomes visible in the
+        # (mirror of the TS py_boilerplate wiring — the brick becomes visible in the
         # launcher by construction, never hand-registered anywhere else).
         nav=BOILERPLATE_NAV,
         db_patches={
@@ -99,7 +99,7 @@ async def main() -> None:
         # the bus. The custody port itself threads into entity services at
         # composition time (services/test_items.py), constructed I/O-free.
         mesh_sync_port=sync_boilerplate_mesh,
-        # sequence-revive wiring (W-SEQNOW.2) — mirror of the TS boilerplate
+        # sequence-revive wiring (W-SEQNOW.2) — mirror of the TS py_boilerplate
         # `sequenceRevive: dalMigrations.makeSequenceReviveJob()`: every
         # dal-backed service fires the generational sweep in-process. The
         # conn resolver is lazy — the option is built before init_dal runs.

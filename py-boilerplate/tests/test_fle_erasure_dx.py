@@ -104,8 +104,8 @@ def _request(port, method, path, body=None):
 class TestFleErasureWire(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import boilerplate.dal as brick_dal
-        from boilerplate.service_routes import build_route_handler
+        import py_boilerplate.dal as brick_dal
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
 
         class _AuthConfigStub:

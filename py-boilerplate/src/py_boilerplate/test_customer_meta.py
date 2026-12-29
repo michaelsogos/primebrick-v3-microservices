@@ -19,14 +19,14 @@ _UPDATED_DESC = {"key": "updated_at", "dir": "desc"}
 
 
 def _f(column):
-    return f"boilerplate.entities.test_customer.fields.{column}"
+    return f"py_boilerplate.entities.test_customer.fields.{column}"
 
 
 TEST_CUSTOMER_META = with_column_constraints(
     {
         "entity": "test_customer",
         "translation_key": "test_customer",
-        "entities_ns": "boilerplate",
+        "entities_ns": "py_boilerplate",
         "uid": "uuid",
         "display_field": "ragione_sociale",
         # the composite template — ragione_sociale always present, codice

@@ -3,7 +3,7 @@ routers and /api/v1/openapi.json from ONE declaration. A route that exists
 but isn't documented (or vice versa) is impossible by construction.
 Importing this module is side-effect free (services are lazy factories).
 
-Mirror of the TS boilerplate controllers/http: entities-route.ts declares
+Mirror of the TS py_boilerplate controllers/http: entities-route.ts declares
 the entity CRUD with PER-ACTION permission sentinel lists (never a prefix
 object — the sdk reads per-action keys, anything else is invisible to the
 machinery); test-actions-route.ts carries the example RPC surface.
@@ -115,7 +115,7 @@ def build_route_handler():
             info=ServiceInfo(
                 title="Boilerplate Catalog",
                 version="0.1.0",
-                description="Microservice boilerplate — test_item entity CRUD (rename on clone)",
+                description="Microservice py_boilerplate — test_item entity CRUD (rename on clone)",
             ),
             server_url="http://localhost:3020",
             tags=[
