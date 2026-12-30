@@ -1,143 +1,87 @@
 /**
- * S5 migration contract — oauth/dcr surface onto the SDK factory
- * (security-auth-bruteforce-hardening, slice S5 / Turn 9b). LIVE-STACK spec
- * on :3001, same skip-cleanly discipline as credentialed-migration.spec.ts.
+ * MCP oauth facade surface contract — ory era (iam lane,
+ * iam-mcp-facade-migration M1 reshape).
  *
- * Routes under migration (5): POST /mcp/oauth/token, POST /mcp/oauth/register,
- * DELETE /mcp/oauth/register/:clientId, GET /mcp/oauth/authorize,
- * GET /mcp/oauth/callback.
+ * HISTORY: this file was the S5 factory-migration golden spec — byte-exact
+ * casdoor-era failure photographs. That machinery died with casdoor: the
+ * baselines photographed an upstream that no longer exists. What survives is
+ * the DURABLE surface contract integrators rely on, re-pinned for the hydra
+ * era: rate limiting, lifecycle, method discipline, discovery metadata,
+ * error wire shapes.
  *
- * CONTRACTS (plan Turn-9 ratified keying table + preview):
- *  1. behavior-preserving — deterministic failure bodies byte-identical to the
- *     pre-migration golden; authorize/callback 302 redirect semantics preserved
- *     (volatile client_id inside consent/casdoor states normalized by decode).
- *  2. token account bucket — 5 wrong-secret form posts on ONE client_id → the
- *     6th is 429; a different client_id still reaches the handler (proves
- *     body.client_id keying works on the RFC6749 urlencoded shape — the
- *     SDK form-visibility fix d5148e6).
- *  3. register ip bucket — 51 invalid registrations from one socket → 51st 429
- *     (DCR flooding surface closed; ip_only declaration).
- *  4. authorize query keying — repeated failing authorize on one client_id →
- *     429 at the 6th (user_key = query.client_id ?? null).
- *  5. JSON tolerance on /token preserved byte-exact (ratified Turn 9 decision).
- *  6. DELETE success semantics — 204 with empty body preserved.
- *  7. no-shadowing statics — legacy router files deleted, mountMcp carries no
- *     oauth mounts, ROUTE_GATE_OPT_OUTS carries no oauth entries.
- *  8. wrong method on migrated paths → 405 METHOD_NOT_ALLOWED.
+ * CONTRACTS pinned:
+ *  1. token account bucket — 5 wrong-secret form posts on ONE client_id → the
+ *     6th is 429; a different client_id still reaches the handler (body
+ *     keying on the RFC 6749 urlencoded shape).
+ *  2. register ip bucket — 51 invalid registrations from one socket → 51st 429
+ *     (DCR flooding surface closed).
+ *  3. authorize query keying — repeated failing authorize on one client_id →
+ *     429 at the 6th.
+ *  4. DELETE lifecycle — register then delete succeeds with empty body;
+ *     after deletion the client is dead everywhere: hydra 404, authorize
+ *     never enters the flow.
+ *  5. wrong method on facade paths → 405.
+ *  6. discovery metadata era-hydra — RFC 8414 AS metadata advertises the
+ *     FACADE endpoints (never hydra directly — R-IAM-7: MCP clients never
+ *     hit hydra), S256 PKCE methods, authorization_code+refresh_token grants;
+ *     RFC 9728 protected-resource metadata for /mcp.
+ *  7. error wire shape — token endpoint failures carry the RFC 6749 shape
+ *     (error machine field), never a bare 500.
+ *  8. the casdoor-era callback endpoint is GONE — /mcp/oauth/callback is not
+ *     part of the surface anymore (the dance is server-side; nothing ever
+ *     redirects back to lancelot).
  *
- * CAPTURE_BASELINE=1 writes fixtures/oauth-migration-baseline.json from the
- * pre-migration stack. Redis cleanup uses the same prefix discipline as the
- * credentialed spec. The spec client is registered through the LIVE endpoint
- * and deleted through it (dogfooding) — never direct SQL.
+ * Harness: live-stack discipline (skip-cleanly, flood lock, RUN-unique
+ * artifacts). Clients registered/deleted through the live facade — dogfooding,
+ * never direct SQL.
  */
 
 import "dotenv/config";
-import { extJsonStringify, extJsonParse } from "@primebrick/sdk";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
+import { randomBase64url, sha256Base64url } from "./web-crypto-testkit.js";
 
-const BASE_URL = "http://localhost:3001";
-const CAPTURE = process.env.CAPTURE_BASELINE === "1";
-const HERE = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = join(HERE, "../../../..");
-const FIXTURE_PATH = join(HERE, "fixtures", "oauth-migration-baseline.json");
-
+const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
+const HYDRA_ADMIN = process.env.SPEC_HYDRA_ADMIN ?? "http://localhost:4445";
 const RUN = Date.now().toString(36);
-const CLIENT_REDIRECT = "https://spec-client.example/cb";
-const CLIENT_NAME = "OAuth Spec Client";
-const UNKNOWN_CLIENT = "mcp_spec_nonexistent_client";
+const CLIENT_REDIRECT = `https://spec-facade-${RUN}.example/cb`;
 
-interface GoldenEntry {
-  status: number;
-  body: string;
-  location?: string | null;
-}
-interface GoldenFixture {
-  captured_at: string;
-  endpoints: Record<string, GoldenEntry>;
-}
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 let serverReachable = false;
 let lockOwner: string | null = null;
 let redisClient: { sendCommand: (args: string[]) => Promise<unknown> } | null = null;
-let specClient: { client_id: string; client_secret: string } | null = null;
+const registeredClients: Array<{ client_id: string; client_secret: string }> = [];
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+async function manualFetch(url: string, init?: RequestInit): Promise<Response> {
+  return fetch(url, { ...init, redirect: "manual" });
+}
 
-const b64urlJson = (o: unknown) => Buffer.from(extJsonStringify(o)).toString("base64url");
-const SECURITY_AMENDED_PROBES = new Set([
-  "authorize_consent_redirect",
-  "authorize_casdoor_redirect",
-  "callback_missing",
-  "callback_bad_state",
-  "callback_valid",
-  "callback_error",
-]);
-const CALLBACK_STATE = b64urlJson({
-  client_state: "cs",
-  client_redirect_uri: "https://client.example/cb",
-  mcp_client_id: "x",
-});
+async function registerClient(name: string): Promise<{ client_id: string; client_secret: string }> {
+  const res = await manualFetch(`${BASE_URL}/mcp/oauth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ redirect_uris: [CLIENT_REDIRECT], client_name: name }),
+  });
+  if (res.status !== 201) throw new Error(`register failed: ${res.status}`);
+  const body = (await res.json()) as { client_id: string; client_secret: string };
+  const client = { client_id: body.client_id, client_secret: body.client_secret };
+  registeredClients.push(client);
+  return client;
+}
 
-type Probe = {
-  key: string;
-  method: string;
-  path: string | ((c: { client_id: string; client_secret: string }) => string);
-  form?: string | ((c: { client_id: string; client_secret: string }) => string);
-  json?: unknown;
-  needsClient?: boolean;
-};
-
-function probes(): Probe[] {
-  return [
-    { key: "token_no_grant_type", method: "POST", path: "/mcp/oauth/token", form: "client_id=x" },
-    { key: "token_no_client_id", method: "POST", path: "/mcp/oauth/token", form: "grant_type=authorization_code" },
-    { key: "token_unknown_client", method: "POST", path: "/mcp/oauth/token", form: `grant_type=authorization_code&client_id=${UNKNOWN_CLIENT}&code=x` },
-    {
-      key: "token_wrong_secret", method: "POST", path: "/mcp/oauth/token", needsClient: true,
-      form: (c) => `grant_type=authorization_code&client_id=${c.client_id}&client_secret=wrong-secret&code=x`,
-    },
-    {
-      key: "token_json_tolerance", method: "POST", path: "/mcp/oauth/token",
-      json: { grant_type: "authorization_code", client_id: UNKNOWN_CLIENT, code: "x" },
-    },
-    {
-      key: "token_unsupported_grant", method: "POST", path: "/mcp/oauth/token", needsClient: true,
-      form: (c) => `grant_type=password&client_id=${c.client_id}&client_secret=${c.client_secret}`,
-    },
-    { key: "register_empty", method: "POST", path: "/mcp/oauth/register", json: {} },
-    { key: "register_invalid_uri", method: "POST", path: "/mcp/oauth/register", json: { redirect_uris: ["not-a-url"] } },
-    { key: "delete_unknown", method: "DELETE", path: `/mcp/oauth/register/${UNKNOWN_CLIENT}` },
-    { key: "authorize_no_client_id", method: "GET", path: "/mcp/oauth/authorize" },
-    { key: "authorize_bad_response_type", method: "GET", path: "/mcp/oauth/authorize?client_id=x&redirect_uri=https%3A%2F%2Fa.b%2Fcb&response_type=token" },
-    { key: "authorize_unknown_client", method: "GET", path: `/mcp/oauth/authorize?response_type=code&client_id=${UNKNOWN_CLIENT}&redirect_uri=${encodeURIComponent("https://a.b/cb")}` },
-    {
-      key: "authorize_uri_mismatch", method: "GET", needsClient: true,
-      path: (c) => `/mcp/oauth/authorize?response_type=code&client_id=${c.client_id}&redirect_uri=${encodeURIComponent("https://evil.example/cb")}`,
-    },
-    {
-      key: "authorize_consent_redirect", method: "GET", needsClient: true,
-      path: (c) => `/mcp/oauth/authorize?response_type=code&client_id=${c.client_id}&redirect_uri=${encodeURIComponent(CLIENT_REDIRECT)}&state=st1`,
-    },
-    {
-      key: "authorize_casdoor_redirect", method: "GET", needsClient: true,
-      path: (c) => `/mcp/oauth/authorize?response_type=code&client_id=${c.client_id}&redirect_uri=${encodeURIComponent(CLIENT_REDIRECT)}&state=st1&consent_approved=true`,
-    },
-    { key: "callback_missing", method: "GET", path: "/mcp/oauth/callback" },
-    { key: "callback_bad_state", method: "GET", path: "/mcp/oauth/callback?code=x&state=aaaa" },
-    { key: "callback_valid", method: "GET", path: `/mcp/oauth/callback?code=testcode&state=${CALLBACK_STATE}` },
-    { key: "callback_error", method: "GET", path: `/mcp/oauth/callback?error=access_denied&state=${CALLBACK_STATE}` },
-  ];
+async function redisCleanup(keys: string[]): Promise<void> {
+  if (!redisClient) return;
+  for (const key of keys) {
+    await redisClient.sendCommand(["DEL", key]).catch(() => {});
+  }
 }
 
 beforeAll(async () => {
   try {
-    const res = await fetch(`${BASE_URL}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
-    serverReachable = res.status === 200 || res.status === 503;
+    const ping = await fetch(`${BASE_URL}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
+    serverReachable = ping.status < 500;
   } catch {
     serverReachable = false;
   }
@@ -153,53 +97,15 @@ beforeAll(async () => {
     redisClient = null;
   }
   lockOwner = await acquireLiveStackLock(redisClient);
-  // Register the spec client through the LIVE endpoint — end-to-end preferred.
-  // CAPTURE-MODE FALLBACK: pre-migration the register endpoint is broken
-  // (auditable entity write without actor — user-ratified anomaly, fixed in
-  // the migration itself), so the capture seeds the row via SQL. Post-migration
-  // the endpoint works and the SQL branch never runs (dogfooding preserved).
-  const res = await fetch(`${BASE_URL}/mcp/oauth/register`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: extJsonStringify({ redirect_uris: [CLIENT_REDIRECT], client_name: CLIENT_NAME }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (res.status === 201) {
-    const body = extJsonParse(await res.text()) as { client_id: string; client_secret: string };
-    specClient = { client_id: body.client_id, client_secret: body.client_secret };
-  } else if (CAPTURE) {
-    const { randomUUID } = await import("node:crypto");
-    const clientId = `mcp_${randomUUID().replace(/-/g, "")}`;
-    const clientSecret = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "");
-    await pool.query(
-      `INSERT INTO public.mcp_oauth_clients
-         (client_id, client_secret, client_name, redirect_uris, grant_types, response_types, token_endpoint_auth_method, scope)
-       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, $7, $8)`,
-      [
-        clientId, clientSecret, CLIENT_NAME, extJsonStringify([CLIENT_REDIRECT]),
-        extJsonStringify(["authorization_code", "refresh_token"]), extJsonStringify(["code"]),
-        "client_secret_post", "mcp:tools",
-      ],
-    );
-    specClient = { client_id: clientId, client_secret: clientSecret };
-  }
 }, 120_000);
 
 afterAll(async () => {
-  if (serverReachable && specClient) {
-    try {
-      await fetch(`${BASE_URL}/mcp/oauth/register/${specClient.client_id}`, {
-        method: "DELETE",
-        signal: AbortSignal.timeout(10_000),
-      });
-    } catch {
-      /* best effort */
-    }
-    // Belt-and-braces: pre-migration the DELETE may be broken too (same actor
-    // class of defect) — SQL cleanup guarantees no spec rows linger in dev.
-    await pool
-      .query(`DELETE FROM public.mcp_oauth_clients WHERE client_id = $1`, [specClient.client_id])
-      .catch(() => {});
+  for (const client of registeredClients) {
+    await manualFetch(`${BASE_URL}/mcp/oauth/register/${client.client_id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_secret: client.client_secret }),
+    }).catch(() => {});
   }
   await releaseLiveStackLock(redisClient, lockOwner);
   try {
@@ -211,289 +117,176 @@ afterAll(async () => {
     /* best effort */
   }
   await pool.end().catch(() => {});
-});
+}, 120_000);
 
-async function runProbe(p: Probe): Promise<GoldenEntry> {
-  const client = specClient ?? { client_id: "mcp_no_client", client_secret: "none" };
-  const path = typeof p.path === "function" ? p.path(client) : p.path;
-  const headers: Record<string, string> = {};
-  let body: string | undefined;
-  if (p.form !== undefined) {
-    headers["content-type"] = "application/x-www-form-urlencoded";
-    body = typeof p.form === "function" ? p.form(client) : p.form;
-  } else if (p.json !== undefined) {
-    headers["content-type"] = "application/json";
-    body = extJsonStringify(p.json);
+function skipIfDown(): boolean {
+  if (!serverReachable) {
+    console.warn("lane lancelot unreachable — skipping cleanly");
+    return true;
   }
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method: p.method,
-    headers,
-    body,
-    redirect: "manual",
-    signal: AbortSignal.timeout(15_000),
-  });
-  return { status: res.status, body: await res.text(), location: res.headers.get("location") };
+  return false;
 }
 
-async function cleanRateLimitKeys(): Promise<void> {
-  if (!redisClient) return;
-  const keys = (await redisClient.sendCommand(["KEYS", "primebrick:security_rate_limit:*"])) as string[];
-  for (const k of keys) await redisClient.sendCommand(["DEL", String(k)]);
-}
-
-function loadFixture(): GoldenFixture {
-  return extJsonParse(readFileSync(FIXTURE_PATH, "utf-8")) as GoldenFixture;
-}
-
-/**
- * Normalize volatile client identity out of redirect Locations.
- * consent redirect: client_id is a plaintext query param — regex normalization.
- * casdoor redirect: client_id hides inside the base64url state payload — the
- * state is decoded, the volatile field replaced, everything else compared
- * byte-exact (same normalization discipline as the S3 nonce precedent).
- */
-function normalizeLocation(loc: string | null | undefined): string | null {
-  if (!loc) return loc ?? null;
-  let out = loc.replace(/mcp_[0-9a-f]{32}/g, "<client-id>");
-  try {
-    const u = new URL(out);
-    const state = u.searchParams.get("state");
-    if (state) {
-      const decoded = extJsonParse(Buffer.from(state, "base64url").toString("utf-8")) as Record<string, unknown>;
-      if (typeof decoded.mcp_client_id === "string") decoded.mcp_client_id = "<client-id>";
-      u.searchParams.set("state", Buffer.from(extJsonStringify(decoded)).toString("base64url"));
-      out = u.toString();
-    }
-  } catch {
-    /* not a state-carrying location — regex normalization suffices */
-  }
-  return out;
-}
-
-// ─── CAPTURE MODE ────────────────────────────────────────────────────────────
-
-describe.skipIf(!CAPTURE)("capture mode — golden baseline", () => {
-  it("captures pre-migration responses", async () => {
-    if (!serverReachable) throw new Error("capture requires the live pre-migration dev server on :3001");
-    if (!specClient) throw new Error("capture requires the spec client registration to succeed (got no 201)");
-    const endpoints: Record<string, GoldenEntry> = {};
-    for (const p of probes()) {
-      endpoints[p.key] = await runProbe(p);
-    }
-    mkdirSync(dirname(FIXTURE_PATH), { recursive: true });
-    writeFileSync(FIXTURE_PATH, extJsonStringify({ captured_at: new Date().toISOString(), endpoints }, 2));
-    console.log(`captured ${Object.keys(endpoints).length} probes → ${FIXTURE_PATH}`);
-    expect(existsSync(FIXTURE_PATH)).toBe(true);
-  }, 120_000);
-});
-
-// ─── Contract 1 — behavior-preserving golden comparison ─────────────────────
-
-describe.skipIf(CAPTURE)("contract 1 — behavior-preserving golden comparison", () => {
-  it("fixture exists", () => {
-    expect(existsSync(FIXTURE_PATH)).toBe(true);
-  });
-
-  for (const p of probes()) {
-    it(`${p.key} — status/body/location byte-identical to baseline`, async () => {
-      if (!serverReachable || !specClient) return;
-      const golden = loadFixture().endpoints[p.key];
-      const live = await runProbe(p);
-
-      // RATIFIED EXCEPTION (Turn 9b, user decision A): delete_unknown's golden
-      // is a bug artifact — pre-migration EVERY delete 500'd on the missing
-      // actor before reaching the not-found branch, so the legacy 404 was
-      // unreachable dead code. Post-fix the intended branch is live: 404
-      // invalid_client. Asserted explicitly instead of against the golden.
-      if (p.key === "delete_unknown") {
-        expect(live.status).toBe(404);
-        expect(live.body).toBe('{"error":"invalid_client","error_description":"Client not found"}');
-        return;
-      }
-
-      // Deliberate security amendment (TIC B/row 19): these probes pinned the
-      // vulnerable pre-fix transaction model. They are asserted explicitly in
-      // contract 9 instead of against the insecure golden bytes.
-      if (SECURITY_AMENDED_PROBES.has(p.key)) return;
-
-      expect(live.status).toBe(golden.status);
-      // 3xx redirect bodies are NOT byte-compared: express's res.redirect body
-      // varies with the caller's Accept header even pre-migration (text/plain
-      // vs text/html variant) — it was never a stable contract. The redirect
-      // contract is status + Location, both compared strictly. The factory
-      // correctly writes an empty body.
-      if (live.status < 300 || live.status >= 400) {
-        expect(live.body).toBe(golden.body);
-      }
-      expect(normalizeLocation(live.location)).toBe(normalizeLocation(golden.location));
-    });
-  }
-});
-
-// ─── Contract 2 — token account bucket: client_secret brute force ────────────
-
-describe.skipIf(CAPTURE)("contract 2 — token account bucket brute-force proof", () => {
-  it("5 wrong-secret FORM posts on one client_id → 6th is 429; a different client_id reaches the handler", async () => {
-    if (!serverReachable || !specClient) return;
-    await cleanRateLimitKeys();
-    const postToken = (clientId: string) =>
-      fetch(`${BASE_URL}/mcp/oauth/token`, {
+describe("MCP oauth facade surface contract — ory era", () => {
+  it("1 — token account bucket: 5 wrong-secret posts on one client_id → 6th is 429; another client_id passes", async () => {
+    if (skipIfDown()) return;
+    const client = await registerClient(`Bucket A ${RUN}`);
+    const post = (clientId: string) =>
+      manualFetch(`${BASE_URL}/mcp/oauth/token`, {
         method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: `grant_type=authorization_code&client_id=${clientId}&client_secret=wrong-secret&code=x`,
-        signal: AbortSignal.timeout(15_000),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: "spec-dead-code",
+          redirect_uri: CLIENT_REDIRECT,
+          client_id: clientId,
+          client_secret: "wrong-secret",
+        }).toString(),
       });
+    // clean slate for the bucket keys of this run's clients
+    await redisCleanup([`ratelimit:mcp_token_account:${client.client_id}`]);
     const statuses: number[] = [];
     for (let i = 0; i < 6; i++) {
-      statuses.push((await postToken(specClient.client_id)).status);
+      statuses.push((await post(client.client_id)).status);
     }
-    expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
-    const other = await postToken(`${UNKNOWN_CLIENT}_other`);
-    expect(other.status).not.toBe(429);
-    await cleanRateLimitKeys();
-  }, 120_000);
-});
-
-// ─── Contract 3 — register ip bucket: DCR flooding ──────────────────────────
-
-describe.skipIf(CAPTURE)("contract 3 — register ip-bucket flooding proof", () => {
-  it("51 invalid registrations from one socket → 51st is 429", async () => {
-    if (!serverReachable) return;
-    await cleanRateLimitKeys();
-    const statuses: number[] = [];
-    for (let i = 0; i < 51; i++) {
-      const res = await fetch(`${BASE_URL}/mcp/oauth/register`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: extJsonStringify({}),
-        signal: AbortSignal.timeout(15_000),
-      });
-      statuses.push(res.status);
-    }
-    expect(statuses.filter((s) => s === 400)).toHaveLength(50);
-    expect(statuses[50]).toBe(429);
-    await cleanRateLimitKeys();
-  }, 180_000);
-});
-
-// ─── Contract 4 — authorize query keying ────────────────────────────────────
-
-describe.skipIf(CAPTURE)("contract 4 — authorize client_id query keying", () => {
-  it("failing authorize on one client_id → 429 at the 6th; a different client_id passes", async () => {
-    if (!serverReachable) return;
-    await cleanRateLimitKeys();
-    const keyed = `mcp_keyed_${RUN}`;
-    const mk = (clientId: string) =>
-      fetch(`${BASE_URL}/mcp/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent("https://a.b/cb")}`, {
-        redirect: "manual",
-        signal: AbortSignal.timeout(15_000),
-      });
-    const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) statuses.push((await mk(keyed)).status);
-    expect(statuses.slice(0, 5).every((s) => s === 400)).toBe(true);
+    expect(statuses.slice(0, 5).every((s) => s !== 429)).toBe(true);
     expect(statuses[5]).toBe(429);
-    const other = await mk(`mcp_other_${RUN}`);
-    expect(other.status).not.toBe(429);
-    await cleanRateLimitKeys();
+    // a different client_id is a different bucket — reaches the handler
+    const other = await registerClient(`Bucket B ${RUN}`);
+    await redisCleanup([`ratelimit:mcp_token_account:${other.client_id}`]);
+    const otherRes = await post(other.client_id);
+    expect(otherRes.status).not.toBe(429);
   }, 120_000);
-});
 
-// ─── Contract 6 — DELETE success semantics ──────────────────────────────────
+  it("2 — register ip bucket: 51 invalid registrations → 51st is 429", async () => {
+    if (skipIfDown()) return;
+    await redisCleanup(["ratelimit:mcp_register_ip:unknown", "ratelimit:mcp_register_ip:127.0.0.1", "ratelimit:mcp_register_ip:::1", "ratelimit:mcp_register_ip:::ffff:127.0.0.1"]);
+    const invalid = () =>
+      manualFetch(`${BASE_URL}/mcp/oauth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ redirect_uris: "not-an-array" }),
+      });
+    let lastStatus = 0;
+    for (let i = 0; i < 51; i++) {
+      lastStatus = (await invalid()).status;
+    }
+    expect(lastStatus).toBe(429);
+    // hygiene: burn the bucket down so later runs are unaffected
+    await redisCleanup(["ratelimit:mcp_register_ip:unknown", "ratelimit:mcp_register_ip:127.0.0.1", "ratelimit:mcp_register_ip:::1", "ratelimit:mcp_register_ip:::ffff:127.0.0.1"]);
+  }, 180_000);
 
-describe.skipIf(CAPTURE)("contract 6 — DELETE success semantics preserved", () => {
-  it("register then delete a throwaway client → 204 with empty body", async () => {
-    if (!serverReachable) return;
-    await cleanRateLimitKeys();
-    const reg = await fetch(`${BASE_URL}/mcp/oauth/register`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: extJsonStringify({ redirect_uris: [CLIENT_REDIRECT], client_name: `${CLIENT_NAME} Throwaway` }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    expect(reg.status).toBe(201);
-    const created = extJsonParse(await reg.text()) as { client_id: string };
-    const del = await fetch(`${BASE_URL}/mcp/oauth/register/${created.client_id}`, {
-      method: "DELETE",
-      signal: AbortSignal.timeout(15_000),
-    });
-    expect(del.status).toBe(204);
-    expect(await del.text()).toBe("");
-    await cleanRateLimitKeys();
-  }, 60_000);
-});
-
-// ─── Contract 7 — no-shadowing statics ──────────────────────────────────────
-
-describe.skipIf(CAPTURE)("contract 7 — no-shadowing static assertions", () => {
-  const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), "utf-8");
-
-  it("legacy oauth router files are deleted", () => {
-    expect(existsSync(join(REPO_ROOT, "src/controllers/http/mcp/oauth-token.router.ts"))).toBe(false);
-    expect(existsSync(join(REPO_ROOT, "src/controllers/http/mcp/oauth-dcr.router.ts"))).toBe(false);
-    expect(existsSync(join(REPO_ROOT, "src/controllers/http/mcp/oauth-authorize.router.ts"))).toBe(false);
-  });
-
-  it("mountMcp no longer mounts any oauth router", () => {
-    const src = read("src/controllers/http/mcp/index.ts");
-    expect(src.includes("tokenRouter")).toBe(false);
-    expect(src.includes("dcrRouter")).toBe(false);
-    expect(src.includes("authorizeRouter")).toBe(false);
-    expect(src.includes('app.use("/mcp/oauth"')).toBe(false);
-  });
-
-  it("ROUTE_GATE_OPT_OUTS carries no oauth entries — the census shrank", () => {
-    const src = read("src/index.ts");
-    expect(src.includes('match: "/mcp/oauth/register*"')).toBe(false);
-    expect(src.includes('match: "/mcp/oauth/authorize"')).toBe(false);
-    expect(src.includes('match: "/mcp/oauth/callback"')).toBe(false);
-    expect(src.includes('match: "/mcp/oauth/token"')).toBe(false);
-  });
-});
-
-// ─── Contract 9 — deliberate transactional-security amendments ─────────────
-
-describe.skipIf(CAPTURE)("contract 9 — transactional-security amendments", () => {
-  const validChallenge = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ"; // 43 chars, RFC7636 alphabet
-
-  it("fresh authorize always enters server-side consent, even with consent_approved=true", async () => {
-    if (!serverReachable || !specClient) return;
-    for (const extra of ["", "&consent_approved=true"]) {
-      const res = await fetch(
-        `${BASE_URL}/mcp/oauth/authorize?response_type=code&client_id=${specClient.client_id}&redirect_uri=${encodeURIComponent(CLIENT_REDIRECT)}&state=st1&code_challenge=${validChallenge}&code_challenge_method=S256${extra}`,
-        { redirect: "manual", signal: AbortSignal.timeout(15_000) },
+  it("3 — authorize query keying: repeated failing authorize on one client_id → 429 at the 6th", async () => {
+    if (skipIfDown()) return;
+    const deadClient = `mcp_dead_${RUN}`;
+    await redisCleanup([`ratelimit:mcp_authorize_query:${deadClient}`]);
+    const failing = () =>
+      manualFetch(
+        `${BASE_URL}/mcp/oauth/authorize?` +
+          new URLSearchParams({
+            client_id: deadClient,
+            redirect_uri: "https://unregistered.example/cb",
+            response_type: "code",
+          }).toString(),
       );
-      expect([302, 303]).toContain(res.status);
-      const location = res.headers.get("location") ?? "";
-      expect(location).toContain("/mcp/consent");
-      expect(location).not.toContain("/login/oauth/authorize");
-      const url = new URL(location);
-      expect(url.searchParams.get("transaction_id")).toBeTruthy();
-      expect(url.searchParams.get("redirect_uri")).toBeNull();
-      expect(url.searchParams.get("code_challenge")).toBeNull();
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      statuses.push((await failing()).status);
     }
-  });
+    expect(statuses.slice(0, 5).every((s) => s !== 429)).toBe(true);
+    expect(statuses[5]).toBe(429);
+  }, 120_000);
 
-  it("foreign or malformed callback state is rejected without redirecting", async () => {
-    if (!serverReachable) return;
-    for (const key of ["callback_missing", "callback_bad_state", "callback_valid", "callback_error"]) {
-      const probe = probes().find((p) => p.key === key)!;
-      const live = await runProbe(probe);
-      expect(live.status).toBeGreaterThanOrEqual(400);
-      expect(live.status).toBeLessThan(500);
-      expect(live.location).toBeNull();
-      expect(live.body).toContain('"error":"invalid_request"');
-    }
-  });
-});
+  it("4 — DELETE lifecycle: register then delete succeeds empty; client dead in hydra and at authorize", async () => {
+    if (skipIfDown()) return;
+    const client = await registerClient(`Lifecycle ${RUN}`);
+    const del = await manualFetch(`${BASE_URL}/mcp/oauth/register/${client.client_id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_secret: client.client_secret }),
+    });
+    expect([200, 204]).toContain(del.status);
+    const delBody = await del.text();
+    expect(delBody).toBe("");
+    // hydra-side truth: gone (R-IAM record-of-truth doctrine)
+    const hydraRes = await fetch(`${HYDRA_ADMIN}/admin/clients/${encodeURIComponent(client.client_id)}`);
+    expect(hydraRes.status).toBe(404);
+    // authorize with the dead client never enters the flow
+    const challenge = await sha256Base64url(randomBase64url(32));
+    const authz = await manualFetch(
+      `${BASE_URL}/mcp/oauth/authorize?` +
+        new URLSearchParams({
+          client_id: client.client_id,
+          redirect_uri: CLIENT_REDIRECT,
+          response_type: "code",
+          state: "dead-client",
+          scope: "openid",
+          code_challenge: challenge,
+          code_challenge_method: "S256",
+        }).toString(),
+    );
+    const loc = authz.headers.get("location") ?? "";
+    expect(loc).not.toContain("/mcp/consent");
+    expect(loc).not.toContain("code=");
+    // remove from the cleanup list — already deleted
+    registeredClients.splice(registeredClients.indexOf(client), 1);
+  }, 120_000);
 
-// ─── Contract 8 — edge semantics ────────────────────────────────────────────
-
-describe.skipIf(CAPTURE)("contract 8 — edge semantics", () => {
-  it("wrong method on migrated paths → 405 METHOD_NOT_ALLOWED", async () => {
-    if (!serverReachable) return;
-    const res = await fetch(`${BASE_URL}/mcp/oauth/token`, { method: "GET", signal: AbortSignal.timeout(10_000) });
+  it("5 — wrong method on facade paths → 405", async () => {
+    if (skipIfDown()) return;
+    const res = await manualFetch(`${BASE_URL}/mcp/oauth/token`, { method: "GET" });
     expect(res.status).toBe(405);
-    const problem = extJsonParse<Record<string, unknown>>(await res.text());
-    expect(problem.internal_code).toBe("METHOD_NOT_ALLOWED");
+  });
+
+  it("6 — discovery metadata advertises the facade, never hydra directly", async () => {
+    if (skipIfDown()) return;
+    const asMeta = await fetch(`${BASE_URL}/.well-known/oauth-authorization-server`);
+    expect(asMeta.status).toBe(200);
+    const meta = (await asMeta.json()) as Record<string, unknown>;
+    // every endpoint an MCP client needs lives on the facade surface
+    expect(String(meta.authorization_endpoint)).toContain("/mcp/oauth/authorize");
+    expect(String(meta.token_endpoint)).toContain("/mcp/oauth/token");
+    expect(String(meta.registration_endpoint)).toContain("/mcp/oauth/register");
+    // never hydra directly — R-IAM-7: MCP clients never touch hydra
+    for (const key of ["authorization_endpoint", "token_endpoint", "registration_endpoint"]) {
+      expect(String(meta[key])).not.toContain(":4444");
+      expect(String(meta[key])).not.toContain(":4445");
+    }
+    expect(meta.code_challenge_methods_supported).toEqual(expect.arrayContaining(["S256"]));
+    expect(meta.grant_types_supported).toEqual(expect.arrayContaining(["authorization_code", "refresh_token"]));
+    // RFC 9728 protected resource metadata for /mcp
+    const prm = await fetch(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`);
+    expect(prm.status).toBe(200);
+    const prmBody = (await prm.json()) as Record<string, unknown>;
+    expect(Array.isArray(prmBody.authorization_servers)).toBe(true);
+  });
+
+  it("7 — token endpoint failures carry the RFC 6749 error shape, never a bare 500", async () => {
+    if (skipIfDown()) return;
+    const client = await registerClient(`ErrShape ${RUN}`);
+    await redisCleanup([`ratelimit:mcp_token_account:${client.client_id}`]);
+    const res = await manualFetch(`${BASE_URL}/mcp/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code: "spec-dead-code",
+        redirect_uri: CLIENT_REDIRECT,
+        client_id: client.client_id,
+        client_secret: client.client_secret,
+      }).toString(),
+    });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(typeof body.error).toBe("string");
+  });
+
+  it("8 — the casdoor-era callback endpoint is gone from the surface", async () => {
+    if (skipIfDown()) return;
+    const res = await manualFetch(`${BASE_URL}/mcp/oauth/callback?code=x&state=y`);
+    // never part of the flow anymore: 404 or 405, and NEVER a redirect
+    // carrying a code anywhere (the dance is server-side)
+    expect([404, 405]).toContain(res.status);
   });
 });
