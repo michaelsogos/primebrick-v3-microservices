@@ -51,7 +51,7 @@ beforeAll(async () => {
   } catch {
     serverReachable = false;
   }
-});
+}, 120_000);
 
 afterAll(async () => {
   await releaseLiveStackLock(redisClient, lockOwner);
