@@ -20,6 +20,7 @@ import {
 import { kmsRouteHandler } from "./service-routes.js";
 import { KMS_EVENTS } from "./events-declaration.js";
 import { bootKmsRuntime } from "./services/kms-runtime.js";
+import { bootEnrollmentChannel } from "./services/enrollment-verifier.js";
 
 async function main(): Promise<void> {
   await createMicroservice({
@@ -87,6 +88,10 @@ async function main(): Promise<void> {
       // rendezvous + PG anchor probe, then the ceremony machine over real
       // ports. Fail-loud — a KMS without its mesh is no KMS at all.
       await bootKmsRuntime();
+      // Wave-3 module certification: the plaintext enrollment channel on
+      // the governed `service.enroll` seam. Additive-only — nothing in the
+      // brick boot path depends on it yet (gates arrive in waves 4/5).
+      await bootEnrollmentChannel();
     },
   });
 }

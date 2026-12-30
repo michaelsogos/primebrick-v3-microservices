@@ -2,11 +2,25 @@
  * primebrick-waker — infra-transversal lifecycle adapter (arch-service-tiering
  * Parte G, ratified 2026-12-14; first consumer: avscan, S4.5).
  *
- * The ONLY docker.sock holder in the platform. It exposes exactly one
- * capability: start a stopped container from a hardcoded allowlist. It cannot
- * create containers, cannot exec, cannot stop or remove, cannot pull — even
- * fully compromised, the worst it can do is start an already-existing
- * primebrick container. The ACL is the implementation, not a policy layer.
+ * The ONLY docker.sock holder in the platform. It exposes exactly two
+ * capabilities: start a stopped container from a hardcoded allowlist, and —
+ * user re-ratification 2026-12-30 ("OPZIONE B", supersedes the original
+ * never-create letter) — CREATE the container when it is missing entirely,
+ * exclusively from a byte-hardcoded spec fixed in this source file. No
+ * input-derived byte ever enters the spec: the NATS token selects WHICH
+ * hardcoded spec applies, never its content. It cannot exec, cannot stop or
+ * remove, cannot pull, cannot create anything outside the hardcoded set —
+ * even fully compromised, the worst it can do is start or recreate an
+ * already-known primebrick container in its exact reviewed shape. The ACL
+ * is the implementation, not a policy layer.
+ *
+ * Why create-on-wake exists: avscan is stopped-but-existing by design for
+ * most of its life (ephemeral drain-and-exit), which makes it prune-bait —
+ * any `docker container/system prune` removes it silently, and every scan
+ * then strands in pending forever because a waker that can only start what
+ * exists has nothing to start. Measured live 2026-12-30: 495 object
+ * versions backlogged after a silent mid-life removal. Healing at the wake
+ * moment is the demand-exact fix: creation happens when scan work exists.
  *
  * Wire: NATS core subject `system.wake.<token>` (fire-and-forget by design —
  * the publisher never waits). Token `avscan` maps to container
@@ -40,17 +54,20 @@ function log(level: "info" | "warn" | "error", msg: string, meta?: Record<string
 }
 
 /** Minimal Docker Engine API call over the unix socket — raw HTTP/1.1, zero
- *  dependencies. Returns the status code; body is drained and discarded. */
-function dockerApi(method: "GET" | "POST", path: string): Promise<{ status: number; body: string }> {
+ *  dependencies. `payload` is the JSON body for create-style POSTs. */
+function dockerApi(method: "GET" | "POST", path: string, payload?: unknown): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
+    const bodyBytes = payload === undefined ? Buffer.alloc(0) : Buffer.from(JSON.stringify(payload), "utf8");
     const socket: Socket = netConnect({ path: DOCKER_SOCKET }, () => {
       socket.write(
         `${method} /${DOCKER_API_VERSION}${path} HTTP/1.1\r\n` +
           `Host: docker\r\n` +
           `Connection: close\r\n` +
-          `Content-Length: 0\r\n` +
+          `Content-Type: application/json\r\n` +
+          `Content-Length: ${bodyBytes.length}\r\n` +
           `\r\n`,
       );
+      if (bodyBytes.length > 0) socket.write(bodyBytes);
     });
     const chunks: Buffer[] = [];
     socket.on("data", (chunk) => chunks.push(chunk));
@@ -69,9 +86,74 @@ function dockerApi(method: "GET" | "POST", path: string): Promise<{ status: numb
   });
 }
 
-/** Idempotent container start: 204 = started now, 304 = already running —
+/**
+ * Byte-hardcoded create specs (OPZIONE B, user-ratified 2026-12-30) — one
+ * entry per allowlisted token. STRUCTURE is fixed here byte-per-byte; the
+ * only runtime values are the AVSCAN_* environment entries, read from the
+ * waker's OWN env (operator-controlled boot config — the compose file
+ * carries them next to avscan's own so both drift or neither does, and the
+ * secrets never duplicate into source).
+ *
+ * The compose labels are byte-copied from what `docker compose` stamps on
+ * the real service (project prime-infra, config-hash of the current compose
+ * service definition): a waker-created container is ADOPTED by compose as
+ * its own — `docker compose ps` sees it, and the boot-time reconcile
+ * (`docker compose up`, provision-avscan.mjs) never conflicts on the name.
+ * If the compose service definition drifts later, the config-hash stops
+ * matching and the next compose up recreates the container — convergence is
+ * correct in both directions, never a stale silent fork.
+ */
+const AVSCAN_ENV_KEYS = [
+  "AVSCAN_DATABASE_URL",
+  "AVSCAN_NATS_URL",
+  "AVSCAN_SEAWEEDFS_S3_ENDPOINT",
+  "AVSCAN_SEAWEEDFS_ACCESS_KEY",
+  "AVSCAN_SEAWEEDFS_SECRET_KEY",
+] as const;
+
+function avscanCreateSpec(): { spec?: Record<string, unknown>; missingEnv?: string[] } {
+  const missing = AVSCAN_ENV_KEYS.filter((k) => !process.env[k]);
+  if (missing.length > 0) return { missingEnv: missing };
+  return {
+    spec: {
+      Image: "primebrick-avscan:dev",
+      Env: AVSCAN_ENV_KEYS.map((k) => `${k}=${process.env[k]}`),
+      Labels: {
+        "com.docker.compose.config-hash": "f5c71332960316577718beb27d8b34c50b013ebaa9a791dc173f5cba4afc747c",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.depends_on": "",
+        "com.docker.compose.image": "sha256:1d73ad4269f76d9c3dd4b9a09781897b389244c4e06eca63c0e853a42f70a325",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "prime-infra",
+        "com.docker.compose.project.config_files": "D:\\git\\primebrick\\primebrick-workspace\\infra\\docker-compose.postgres.yml",
+        "com.docker.compose.project.working_dir": "D:\\git\\primebrick\\primebrick-workspace\\infra",
+        "com.docker.compose.service": "avscan",
+        "com.docker.compose.version": "5.8.1",
+      },
+      HostConfig: {
+        Binds: ["primebrick-clamav-db:/var/lib/clamav:rw"],
+        RestartPolicy: { Name: "no", MaximumRetryCount: 0 },
+        NetworkMode: "primebrick-infra-net",
+      },
+      NetworkingConfig: {
+        EndpointsConfig: {
+          "primebrick-infra-net": { Aliases: ["avscan", "primebrick-avscan"] },
+        },
+      },
+    },
+  };
+}
+
+const CREATE_SPECS: Readonly<Record<string, () => { spec?: Record<string, unknown>; missingEnv?: string[] }>> = {
+  avscan: avscanCreateSpec,
+};
+
+/** Ensure-then-start: probe existence, create from the byte-hardcoded spec
+ *  when missing (404), then start. 204 = started now, 304 = already running —
  *  both are success by design (concurrent wakes are the norm, not a race to
- *  fear). Everything else is an honest error in the log. */
+ *  fear). Everything else is an honest error in the log. A failed create
+ *  leaves the scan job persisted in JetStream: the next wake re-enters here,
+ *  so the healing retry is demand-driven, never a hot loop. */
 async function wakeContainer(token: string): Promise<void> {
   const container = WAKE_ALLOWLIST[token];
   if (!container) {
@@ -79,6 +161,32 @@ async function wakeContainer(token: string): Promise<void> {
     return;
   }
   try {
+    const probe = await dockerApi("GET", `/containers/${encodeURIComponent(container)}/json`);
+    if (probe.status === 404) {
+      const build = CREATE_SPECS[token]?.();
+      if (!build?.spec) {
+        log("error", "container missing and create spec incomplete — healing refused", {
+          token,
+          container,
+          missing_env: build?.missingEnv ?? [],
+        });
+        return;
+      }
+      const create = await dockerApi("POST", `/containers/create?name=${encodeURIComponent(container)}`, build.spec);
+      if (create.status !== 201) {
+        log("error", "docker create failed — scan work stays stranded until the next wake", {
+          token,
+          container,
+          status: create.status,
+          body: create.body.slice(0, 300),
+        });
+        return;
+      }
+      log("info", "container recreated from hardcoded spec — self-heal after mid-life removal", { token, container });
+    } else if (probe.status !== 200) {
+      log("error", "docker probe failed", { token, container, status: probe.status, body: probe.body.slice(0, 300) });
+      return;
+    }
     const res = await dockerApi("POST", `/containers/${encodeURIComponent(container)}/start`);
     if (res.status === 204) {
       log("info", "container started", { token, container });

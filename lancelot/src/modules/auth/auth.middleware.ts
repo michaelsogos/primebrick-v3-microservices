@@ -124,6 +124,29 @@ async function verifyOryIntrospection(
 }
 
 /**
+ * Bearer verification for tokens minted to FOREIGN oauth clients — MCP
+ * DCR-registered third-party clients and machine credentials share one
+ * truth: the token is never an edge attestation (attestations are minted
+ * for the platform login client only), so live introspection is the
+ * correct validation in EVERY frontier topology. The composition is the
+ * canonical one — audience law (R-IAM-7), subject-class discrimination
+ * (R3.2), identity facts from the local master record. Exported for the
+ * MCP module token verifier; the middleware's own ory-interim path below
+ * is the same composition with the token extracted from the request.
+ */
+export async function verifyForeignBearerToken(token: string, ports: AuthPorts): Promise<AuthUser> {
+  const oryCfg = await getOryConfig();
+  if (!oryCfg) {
+    throw new UnauthorizedError("Ory identity stack is not configured", { internal_code: "AUTH_STACK_MISCONFIGURED" });
+  }
+  const intro = await oryIntrospect(token, oryCfg);
+  if (!intro?.active || !intro.sub) {
+    throw new UnauthorizedError("Invalid or expired access token", { internal_code: "AUTH_TOKEN_INVALID" });
+  }
+  return composeOryAuthUser(intro.sub, token, ports, { client_id: intro.client_id, aud: intro.aud });
+}
+
+/**
  * R-IAM-7 semantic enforcement (R3.5-B, ratified strict 2026-12-30) — the
  * audience law of the frontier, intrinsic and always-on: a token is valid
  * for this surface only if it was emitted FOR this surface. The canonical
