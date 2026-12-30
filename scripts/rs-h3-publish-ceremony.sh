@@ -18,8 +18,15 @@
 # train fits the initial burst, no pacing needed.
 set -euo pipefail
 
-TOKEN_FILE="${1:-C:/Users/Micha/.crates-io-bootstrap-token}"
-LANE_HOST="D:/git/primebrick/_lanes/rs"
+# Self-locating (chain-container.sh pattern): the script resolves its own
+# repo position — replicable on any machine where the lane tree exists,
+# never hardcoded to one user's filesystem.
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if WIN_REPO="$(cd "$REPO_ROOT" && pwd -W 2>/dev/null)"; then :; else WIN_REPO="$REPO_ROOT"; fi
+WIN_REPO="${WIN_REPO%/.}"
+# LANE_HOST = the parent of the lane repos (the dir holding all five rust repos)
+LANE_HOST="$(dirname "$WIN_REPO")"
+TOKEN_FILE="${1:-${WIN_REPO}/.secrets/crates-io-bootstrap-token}"
 IMAGE="primebrick-v3-dal-rs:dev"
 TRANSCRIPT="$(cd "$(dirname "$0")/.." && pwd)/out/rs-h3-publish-transcript.txt"
 mkdir -p "$(dirname "$TRANSCRIPT")"
