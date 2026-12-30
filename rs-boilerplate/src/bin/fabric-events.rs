@@ -207,7 +207,18 @@ async fn main() {
                     continue;
                 }
             }
-            println!("{}", ext_json_stringify(&opened.payload, None));
+            // RS-P4: the consumer-visible output carries the sealing generation
+            // alongside the payload — rotation-survival measurements assert which
+            // generation sealed each frame, never just that the frame opened.
+            let line = match opened.payload {
+                Value::Object(entries) => {
+                    let mut merged = entries;
+                    merged.insert("gen".to_string(), Value::bigint(gen_num));
+                    ext_json_stringify(&Value::Object(merged), None)
+                }
+                other => ext_json_stringify(&other, None),
+            };
+            println!("{}", line);
         }
         if count == 0 {
             break;
