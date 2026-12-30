@@ -32,9 +32,12 @@ const REBUILD = process.argv.includes('--rebuild');
 
 const CLAMAV_VOLUME = 'primebrick-clamav-db';
 const AVSCAN_IMAGE = 'primebrick-avscan:dev';
-const AVSCAN_CONTAINER = 'primebrick-avscan';
+// plain fleet naming (prime-infra reshape 2026-12-28): containers are
+// compose-declared as avscan/waker — provisioning must CONVERGE on them,
+// never spawn legacy-named duplicates that steal wake tokens.
+const AVSCAN_CONTAINER = 'avscan';
 const WAKER_IMAGE = 'primebrick-waker:dev';
-const WAKER_CONTAINER = 'primebrick-waker';
+const WAKER_CONTAINER = 'waker';
 
 const run = (cmd, args, opts = {}) => {
   console.log(`+ ${cmd} ${args.join(' ')}`);
@@ -66,7 +69,7 @@ if (REBUILD || !imageExists(WAKER_IMAGE) || !existsSync(resolve(WAKER_DIR, 'dist
 // seaweed credential resolution — the credentials are an EXTERNAL system
 // credential (patch 20261215100000 doctrine): they must match the seaweed
 // SERVER's own config, which is the one true source. The dev values live in
-// primebrick-be-v3/infra/seaweedfs-conf/s3-config.json — provisioning reads
+// primebrick-workspace/infra/seaweedfs-conf/s3-config.json — provisioning reads
 // them there. Container-env injection keeps the worker PG-free by
 // construction; the storage service's vault copies are its own runtime
 // resolution, never the worker's business.
@@ -85,14 +88,14 @@ if (!probe('docker', ['volume', 'inspect', CLAMAV_VOLUME])) {
 // ── 4. scan-substrate containers — lifecycle delegated to compose ──────────
 // User directive 2026-12-19: "prime-avscan come lo è seaweed è prime-infra".
 // The waker+avscan service definitions live in the canonical infra compose
-// file (primebrick-be-v3/infra/docker-compose.postgres.yml) so an infra
+// file (primebrick-workspace/infra/docker-compose.postgres.yml) so an infra
 // restart resurrects them by construction. This script NEVER raw-creates the
 // containers anymore: it asks compose to reconcile exactly these two
 // services. compose up starts avscan once — it drains any JetStream scan
 // backlog (the crash-recovery case) and self-exits into the stopped state
 // the waker can start. Ephemeral lifecycle unchanged (arch-object-storage
 // :985): waker-start / idle-self-shutdown, never daemon-revived.
-const COMPOSE_FILE = resolve(US_V3, '..', 'primebrick-be-v3', 'infra', 'docker-compose.postgres.yml');
+const COMPOSE_FILE = resolve(US_V3, '..', 'primebrick-workspace', 'infra', 'docker-compose.postgres.yml');
 const composeProbe = probe('docker', ['compose', '-f', COMPOSE_FILE, 'config', '--quiet']);
 if (composeProbe === null) {
   // compose config --quiet exits non-zero on ANY error and prints nothing on

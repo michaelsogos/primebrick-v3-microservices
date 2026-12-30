@@ -123,6 +123,33 @@ export const PRODUCT_DEFAULT_RULES: ProductDefaultRuleDecl[] = [
       engine: { kind: "path", path: "$.entity_diff.after.engine" },
     },
   },
+  // RATE-LIMIT RECOMMENDATION — the surfacing of the continuous measurement
+  // machinery (TASK 26, arch-security-detection-alerting-breach-response frame
+  // canonico). The event is the AUTOMATIC entity event on the
+  // rate_limit_recommendation create — the row is sparse by construction
+  // (state-change or heartbeat only), so every create IS a signal worth
+  // mailing; no volume risk exists. The row itself is mail-ready: verdict,
+  // the human recommendation note and the canonical snapshot it evaluates.
+  // Fixed language: recipients are the static security-team address — admin
+  // retunes per installation, same as the quarantine defaults.
+  {
+    system_key: "herald.default.rate_limit_recommendation",
+    name: "Rate-limit recommendation — measurement machinery advisory",
+    event_subject: "events.bedivere.rate_limit_recommendation.>",
+    channel: "email",
+    template_code: "rate_limit_recommendation",
+    language_mode: "fixed",
+    language: "en-US",
+    recipients: [{ kind: "config_ref", key: "sec_it_email" }],
+    filter: [{ field: "event.action", op: "eq", value: "create" }],
+    variables_map: {
+      verdict: { kind: "path", path: "$.entity_diff.after.verdict" },
+      recommendation_text: { kind: "path", path: "$.entity_diff.after.recommendation_text" },
+      canonical_points: { kind: "path", path: "$.entity_diff.after.canonical_points" },
+      canonical_duration_sec: { kind: "path", path: "$.entity_diff.after.canonical_duration_sec" },
+      consumption_fact: { kind: "path", path: "$.entity_diff.after.evidence.threshold_margin_consumption" },
+    },
+  },
 ];
 
 /** Boot reconcile — creation-only. Best-effort with loud logging: a failed

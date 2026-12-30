@@ -31,7 +31,7 @@ from primebrick_dal.meta_merge import with_column_constraints
 # ── fixture entity — the appointments mirror of the oracle fixture: starts_at
 #    the instant, starts_at_tz its IANA zone partner (iana_of binding), both
 #    nullable so every coherence shape is expressible. ─────────────────────
-@entity("iana_appointments", schema="boilerplate")
+@entity("iana_appointments", schema="py_boilerplate")
 class IanaAppointmentEntity(Auditable):
     uuid: str = key(pg_type="uuid")
     title: str = column(length=255, nullable=False)

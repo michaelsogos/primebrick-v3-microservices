@@ -1,0 +1,59 @@
+---
+title: Create Security anomaly
+description: Create a new security anomaly.
+entity: security_anomaly
+---
+
+Create a new security anomaly.
+
+The page is visible with the `access.system.bedivere.security_anomalies.create` grant.
+
+## Pages routes
+
+- `/system/bedivere/security_anomalies` — List, search and manage all security anomalies.
+- `/system/bedivere/security_anomalies/create` — Create a new security anomaly. *(this page)*
+
+## What you can do here
+
+### How to create a new security anomaly
+1. On the **Security Anomalies** list page, click **New** in the toolbar.
+2. Fill in the fields below — required: **Type**, **Severity**, **Detected at**, **Evidence**.
+3. Click **Save** — the new security anomaly is created.
+
+## Fields
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| **Type** | required | max 40; min 5 |
+| **Severity** | required | max 10 |
+| **Actor** | optional | — |
+| **IP address** | optional | max 45 |
+| **Subject** | optional | — |
+| **Detecting service** | optional | max 40 |
+| **Detected at** | required | — |
+| **Evidence** | required | — |
+
+- The **Type** field is a required field that allows up to 40 characters and requires at least 5 characters.
+- The **Severity** field is a required field that allows up to 10 characters.
+- The **Actor** field is an optional field.
+- The **IP address** field is an optional field that allows up to 45 characters.
+- The **Subject** field is an optional field.
+- The **Detecting service** field is an optional field that allows up to 40 characters.
+- The **Detected at** field is a required field.
+- The **Evidence** field is a required field.
+
+## Actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **Save** | ENABLED | `bedivere.security_anomaly.create.single` | Validates the form and creates the security anomaly | no |
+| **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
+
+- The **Save** action is available on this page — validates the form and creates the security anomaly and it requires the `bedivere.security_anomaly.create.single` permission.
+- The **Cancel** action is available on this page — discards changes and returns to the previous page.
+
+## Doc references
+
+- [Security Anomalies](/docs/user-guide/generated/security_anomalies)
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

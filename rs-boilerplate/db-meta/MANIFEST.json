@@ -1,11 +1,14 @@
 {
   "version": 1,
   "key_id": "dev-rust-bricks",
-  "issued_at": "2026-12-27T15:34:16.346Z",
+  "issued_at": "2026-12-30T11:48:26.017Z",
   "patches": {
-    "20261227000000_rs_boilerplate_infra": "ddbe25bcb901a9e8e1c325c3b56b67f5eadf6cf7bed582d8d402752069da3b46",
-    "20261227000001_create_rs_boilerplate_config_entries": "9a2867a9b4bae0258d855a88063f2050b736770e0d8272378fadf2cd5c38091c",
-    "20261227900000_seed_rs_boilerplate_config": "4584c95707d286f7915bb7adb45af17694267822a99187a2eb14c89cef178674"
+    "20261227000000_rs_boilerplate_infra": "65948e8b5fe592720ffb2d23d7d8d71d0af6033f07d9103e64160d9c3f088ba3",
+    "20261227000001_create_rs_boilerplate_config_entries": "90e21ae46d901a9220a0315a7101d95babfcd5570131a567bfefa1d789bdef17",
+    "20261227000002_create_rs_boilerplate_test_items": "6d98703b70e8fca9bafe127f1ff5735ba04c8fb17c894d2b492f4f64c455acb3",
+    "20261227900000_seed_rs_boilerplate_config": "d1f9a732bb6d24ec3ac06f3e878fa59380faee1b563649f5db2c2d08e9683a95",
+    "20261227900001_seed_rs_boilerplate_test_items": "ea14d5442ae51c28e0f22877dfde17ada1f39e551fef8d8ce58ae834d9712d2f",
+    "20261230000000_create_rs_boilerplate_test_items_audit": "6c0e46707b7668e40c8ab25379cbe334cc5d91de1cf38e24ead08243191f3263"
   },
-  "signature": "6tZ23bRfoOGMTt43Pc1ck/k6Z0WUeHgbMex0dVWhiNJZVY9IVnQ/FXcE4h4tI+XOHGDzkdAUkQzdaV9tXxQ/Bg=="
+  "signature": "4/YrbhMvTvPIha5X1HvJUm4k7zJfzShkeO5ZFJNd6w/+Z0Mmv8knmweGfai5hr5W8U7SJqi8yTAHdqI3xzzZCw=="
 }

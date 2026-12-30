@@ -4,7 +4,7 @@ import "./observability/logging-init.js"; // must stay first import — async co
 import cors from "cors";
 import express, { type Response } from "express";
 import cookieParser from "cookie-parser";
-import { extJsonMiddleware, extJsonBodyParser, extJsonParse, Permission, NatsClient, subscribeSharedConfig, logModuleStartup, logServiceStartup, resolveHttpBindHost, makeRpcRouter, composeRouteHandlers, createHttpServer } from "@primebrick/sdk";
+import { extJsonMiddleware, extJsonBodyParser, extJsonParse, Permission, NatsClient, subscribeSharedConfig, subscribeConfigChanged, logModuleStartup, logServiceStartup, resolveHttpBindHost, makeRpcRouter, composeRouteHandlers, createHttpServer } from "@primebrick/sdk";
 import type { NatsConnection } from "@nats-io/transport-node";
 import { mountModules } from "./modules/index.js";
 import CasdoorSDK from "casdoor-nodejs-sdk";
@@ -38,6 +38,7 @@ import { authPublicRoutes } from "./controllers/http/auth/auth-public.routes.js"
 import { authCredentialedRoutes } from "./controllers/http/auth/auth-credentialed.routes.js";
 import { oauthPublicRoutes } from "./controllers/http/mcp/oauth-public.routes.js";
 import { refreshSecurityRateLimitConfig, getSecurityRateLimitShared } from "./modules/auth/security-rate-limit-config.js";
+import { getConfigVersion } from "./modules/auth/config-version.js";
 import { refreshSecurityDetectionConfig, getSecurityDetectionShared } from "./modules/auth/security-detection-config.js";
 import { mountSecurityDetectionJob } from "./modules/auth/security-detection-job.js";
 import { collaborationRoutes } from "./controllers/http/collaboration.routes.js";
@@ -105,6 +106,19 @@ const factoryRouteHandler = composeRouteHandlers(
   makeRpcRouter(authCredentialedRoutes, edgeAuthDeps),
   makeRpcRouter(collaborationRoutes, edgeAuthDeps),
 );
+// Mount the MCP endpoint at /mcp BEFORE the ext-json body parser — wire
+// sovereignty (mcp-facade-migration, measured 2026-12-30): the MCP surface
+// speaks STANDARD JSON-RPC, a foreign protocol wire — ext-json coerces every
+// integer to native bigint, and a bigint JSON-RPC id is neither string nor
+// number for the MCP SDK schema, so every initialize died in validation.
+// Mounted here, req.body is undefined and the transport owns the raw stream
+// with plain JSON semantics. Auth is handled by requireBearerAuth inside
+// mountMcp — NOT by the global authMiddleware, because MCP uses its own
+// OAuth token verifier that populates req.auth (the MCP SDK's expected auth
+// shape) rather than req.user. OAuth metadata is built lazily on each
+// request so mountMcp is synchronous.
+mountMcp(app, "/mcp");
+
 // Use ext-json body parser instead of native express.json() to preserve
 // BigInt precision in request bodies (e.g. config values for bigint type).
 // ext-json is a superset of JSON: standard JSON is parsed correctly, and
@@ -145,13 +159,6 @@ apiRouter.get("/modules", rbacHandler([Permission.AUTHENTICATED_USER]), async (r
 app.use("/api/v1", apiRouter);
 // Mount all feature routers (organizations / system / auth).
 mountModules(app);
-
-// Mount the MCP endpoint at /mcp (Streamable HTTP transport, stateless mode).
-// Auth is handled by requireBearerAuth inside mountMcp — NOT by the global
-// authMiddleware, because MCP uses its own OAuth token verifier that populates
-// req.auth (the MCP SDK's expected auth shape) rather than req.user.
-// OAuth metadata is built lazily on each request so mountMcp is synchronous.
-mountMcp(app, "/mcp");
 
 app.use(errorHandler);
 
@@ -330,6 +337,11 @@ async function refreshAuthConfig(): Promise<void> {
     await initBackendTelemetry("primebrick-api", BACKEND_VERSION);
     await refreshSecurityRateLimitConfig();
     await refreshSecurityDetectionConfig();
+    // The anti-regression anchor (security-lane TASK 25): bootstraps the
+    // content version served in config.get — refreshed on every write and
+    // on every broadcast-driven reload from here on.
+    const { refreshConfigVersion } = await import("./modules/auth/config-version.js");
+    await refreshConfigVersion();
   } catch (err) {
     logger.warn(
       "loadAuthConfig failed (database unavailable?). Retrying in 5s.",
@@ -379,7 +391,31 @@ async function startServiceLifecycle(): Promise<void> {
     // (redis_url, telemetry) to microservices at boot and on config.changed.
     await subscribeSharedConfig(NatsClient, () => {
       const cfg = getAuthConfig();
-      return { redis_url: cfg.redis_url, telemetry: getTelemetryShared(), ...getSecurityRateLimitShared(), ...getSecurityDetectionShared() };
+      const version = getConfigVersion();
+      return {
+        redis_url: cfg.redis_url, telemetry: getTelemetryShared(),
+        ...getSecurityRateLimitShared(), ...getSecurityDetectionShared(),
+        ...(version !== null ? { config_version: version } : {}),
+      };
+    });
+    // Multi-instance serve healing (security-lane TASK 25, ratifica A+D
+    // 2026-12-29): every lancelot instance re-reads the database when any
+    // config write lands anywhere in the fleet, so every in-memory snapshot
+    // answering config.get converges within milliseconds of the write and
+    // the shared queue can never serve stale content past one broadcast.
+    // reloadCacheFromBroadcast never publishes — loop-free by construction
+    // (the publish lives exclusively in the write path).
+    await subscribeConfigChanged(NatsClient, async () => {
+      try {
+        await getConfigEntriesService().reloadCacheFromBroadcast();
+        logger.done("config snapshot refreshed from broadcast", {
+          tags: ["core"], config_version: getConfigVersion() ?? undefined,
+        });
+      } catch (err) {
+        logger.warn("broadcast-driven config reload failed — keeping previous snapshot", {
+          tags: ["core"], error: err instanceof Error ? err.message : String(err),
+        });
+      }
     });
     // Config-secret vault (arch-vault-kms V2) — post-NATS (rotation hint
     // subscription needs the broker), post-initCache (the mesh rendezvous is

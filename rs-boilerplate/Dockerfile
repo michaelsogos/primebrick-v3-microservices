@@ -15,21 +15,13 @@
 # dependencies reach sibling repos — exact-pin crates.io packaging is
 # RS-HARDENING scope, never improvised here.
 
-# -- runtime -- production baseline ------------------------------------------
-FROM debian:trixie-slim AS runtime
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates \
- && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY --from=builder /out/rs-boilerplate /app/rs-boilerplate
-ENV DATABASE_URL=""
-# the brick reads its port from config_entries — the process binds whatever
-# the seed declares; EXPOSE is documentation-only and must match the seed.
-EXPOSE 3021
-ENTRYPOINT ["/app/rs-boilerplate"]
-
 # -- builder -- release compile over the workspace-root context --------------
 FROM rust:1.100.1-slim-trixie AS builder
+# throttled link jobs — the measured docker-desktop OOM wedge (2026-12-29
+# cross-lane note): parallel codegen peaks memory with job count, not source
+# size. Same counter pattern as harness/testee-throttled.Dockerfile.
+ARG CARGO_BUILD_JOBS=4
+ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
 WORKDIR /ws
 COPY primebrick-v3-core-rs/ primebrick-v3-core-rs/
 COPY primebrick-decimal-rs/ primebrick-decimal-rs/
@@ -38,12 +30,37 @@ COPY primebrick-v3-sdk-rs/ primebrick-v3-sdk-rs/
 COPY primebrick-us-v3/rs-boilerplate/ primebrick-us-v3/rs-boilerplate/
 WORKDIR /ws/primebrick-us-v3/rs-boilerplate
 RUN cargo build --release --locked \
+ && mkdir -p /out \
  && cp target/release/rs-boilerplate /out/rs-boilerplate
+
+# -- runtime -- production baseline ------------------------------------------
+FROM debian:trixie-slim AS runtime
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=builder /out/rs-boilerplate /app/rs-boilerplate
+# NODE_ENV=production is load-bearing, never cosmetic: the sdk bind-host
+# policy (byte port of the TS reference resolveHttpBindHost) binds 0.0.0.0
+# ONLY under production — without it the brick listens on the container
+# loopback and the edge can never reach it. TS/python images carry this
+# in-image; the rust runtime stage missed it (RS-H1 measurement catch —
+# first real boot of the prod shape, 2026-12-30).
+ENV NODE_ENV=production
+ENV DATABASE_URL=""
+# the brick reads its port from config_entries — the process binds whatever
+# the seed declares; EXPOSE is documentation-only and must match the seed
+# (boilerplate.config_entries http_port=3020 — measured live 2026-12-28;
+# the 3021 of the machine-dev era was a host-network uniqueness artifact).
+EXPOSE 3020
+ENTRYPOINT ["/app/rs-boilerplate"]
 
 # -- dev -- additive layer: toolchain + watcher, sources mounted at runtime --
 FROM rust:1.100.1-slim-trixie AS dev
+# bash is toolchain here, never a convenience: dev-watch.sh declares
+# `#!/usr/bin/env bash` and uses pipefail — debian-slim carries only dash.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates \
+ && apt-get install -y --no-install-recommends git ca-certificates bash \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /ws/primebrick-us-v3/rs-boilerplate
 # no ENTRYPOINT here — the invoker (dev-stack entry, operator) carries the

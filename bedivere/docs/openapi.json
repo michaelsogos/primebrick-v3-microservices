@@ -27,6 +27,22 @@
     {
       "name": "security_anomalies",
       "description": "security anomaly"
+    },
+    {
+      "name": "compliance_artifacts",
+      "description": "compliance artifact"
+    },
+    {
+      "name": "service_registry_refs",
+      "description": "service registry ref"
+    },
+    {
+      "name": "rate_limit_measurements",
+      "description": "rate limit measurement"
+    },
+    {
+      "name": "rate_limit_recommendations",
+      "description": "rate limit recommendation"
     }
   ],
   "paths": {
@@ -490,6 +506,28 @@
         }
       }
     },
+    "/api/v1/entities/security_anomaly/export": {
+      "get": {
+        "tags": [
+          "security_anomalies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "export_security_anomalies",
+        "summary": "Export security_anomalies",
+        "responses": {
+          "200": {
+            "description": "Export file stream"
+          }
+        }
+      }
+    },
     "/api/v1/entities/security_anomaly/{uuid}": {
       "get": {
         "tags": [
@@ -832,6 +870,433 @@
           },
           "409": {
             "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/compliance_artifact/meta": {
+      "get": {
+        "tags": [
+          "compliance_artifacts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_compliance_artifacts_meta",
+        "summary": "Get compliance artifact entity metadata",
+        "description": "Field schema, supported operations and actions for the compliance_artifacts entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/compliance_artifact/list": {
+      "get": {
+        "tags": [
+          "compliance_artifacts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_compliance_artifacts",
+        "summary": "List compliance_artifacts",
+        "description": "Paginated list of compliance_artifacts. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "compliance artifact list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/compliance_artifact/{uuid}": {
+      "get": {
+        "tags": [
+          "compliance_artifacts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_compliance_artifact",
+        "summary": "Get a compliance artifact by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "compliance artifact details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/compliance_artifact/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "compliance_artifacts"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_compliance_artifact_audit",
+        "summary": "Audit history for a compliance artifact",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/service_registry_ref/meta": {
+      "get": {
+        "tags": [
+          "service_registry_refs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_service_registry_refs_meta",
+        "summary": "Get service registry ref entity metadata",
+        "description": "Field schema, supported operations and actions for the service_registry_refs entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/service_registry_ref/list": {
+      "get": {
+        "tags": [
+          "service_registry_refs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_service_registry_refs",
+        "summary": "List service_registry_refs",
+        "description": "Paginated list of service_registry_refs. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "service registry ref list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/service_registry_ref/{uuid}": {
+      "get": {
+        "tags": [
+          "service_registry_refs"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_service_registry_ref",
+        "summary": "Get a service registry ref by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "service registry ref details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/meta": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_measurements_meta",
+        "summary": "Get rate limit measurement entity metadata",
+        "description": "Field schema, supported operations and actions for the rate_limit_measurements entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/list": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_rate_limit_measurements",
+        "summary": "List rate_limit_measurements",
+        "description": "Paginated list of rate_limit_measurements. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "rate limit measurement list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/{uuid}": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_measurement",
+        "summary": "Get a rate limit measurement by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rate limit measurement details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_measurement/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "rate_limit_measurements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_measurement_audit",
+        "summary": "Audit history for a rate limit measurement",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/meta": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_recommendations_meta",
+        "summary": "Get rate limit recommendation entity metadata",
+        "description": "Field schema, supported operations and actions for the rate_limit_recommendations entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/list": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_rate_limit_recommendations",
+        "summary": "List rate_limit_recommendations",
+        "description": "Paginated list of rate_limit_recommendations. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "rate limit recommendation list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/{uuid}": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_recommendation",
+        "summary": "Get a rate limit recommendation by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rate limit recommendation details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/rate_limit_recommendation/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "rate_limit_recommendations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_rate_limit_recommendation_audit",
+        "summary": "Audit history for a rate limit recommendation",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
           }
         }
       }
@@ -1356,6 +1821,147 @@
           },
           "400": {
             "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/compliance_artifact_download": {
+      "post": {
+        "operationId": "create_actions_compliance_artifact_download",
+        "summary": "Download a compliance archive artifact byte-exact",
+        "description": "Authenticated, permission-gated archive read: the artifact bytes are machine-downloaded from the brick's own protected drive (the only legal read path — brick drives are machine-only by avalon construction), integrity-verified against the custody sha256 at serve time, and streamed byte-exact as application/pdf. Unknown uuids are existence-hiding 404 — never bearer, never anonymous.",
+        "tags": [
+          "compliance"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/compliance_vpat_scan_deposit": {
+      "post": {
+        "operationId": "create_actions_compliance_vpat_scan_deposit",
+        "summary": "Deposit an accessibility scan and trigger the living-VPAT generation",
+        "description": "Authenticated, permission-gated measurement intake: the accessibility scan produced by the E2E scan suite is shape-validated (coverage census mandatory — total/tested/untested must add up) and republished machine-lane as a blaise generation request for the vpat template. The rendered PDF enters the P6 compliance custody automatically. Oversize scans refuse loudly (413-class) — a truncated truth is never a document.",
+        "tags": [
+          "compliance"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/internal/compliance-scan-pull": {
+      "post": {
+        "operationId": "create_internal_compliance_scan_pull",
+        "summary": "Machine-to-machine pull of a custodied VPAT scan",
+        "description": "Internal signed-channel door: Blaise pulls the custodied scan bytes by avalon object reference at render time — the generation payload carries only the reference, never the scan. Evaluated AS the depositor through the sealed user context; same permission as the deposit.",
+        "tags": [
+          "compliance"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/module-assets/{file*}": {
+      "get": {
+        "operationId": "get_module_assets_file*",
+        "summary": "Serve a module FE asset (remote page chunk)",
+        "description": "Streams a precompiled frontend asset from the module's fe/dist build output. Used by RemotePageMount to load module-owned pages as ESM chunks.",
+        "tags": [
+          "module-assets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file*",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
           },
           "401": {
             "description": "Unauthorized"

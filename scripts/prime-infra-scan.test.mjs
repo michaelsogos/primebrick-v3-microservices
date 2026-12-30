@@ -5,7 +5,7 @@
  * lo è seaweed è prime-infra — la sua resilienza non è una prova").
  *
  * END-USER TRUTH under test: when the infra is restarted with the canonical
- * command (`docker compose -f infra/docker-compose.postgres.yml up -d`),
+ * command (`docker compose -f primebrick-workspace/infra/docker-compose.postgres.yml up -d`),
  * the waker comes back with it and the avscan container exists for the
  * waker to start — nobody needs to know a separate provisioning script
  * exists. The ephemeral avscan lifecycle (waker-start / idle-self-shutdown,
@@ -25,8 +25,8 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const US_V3 = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const COMPOSE = resolve(US_V3, '..', 'primebrick-be-v3', 'infra', 'docker-compose.postgres.yml');
-const S3CONF = resolve(US_V3, '..', 'primebrick-be-v3', 'infra', 'seaweedfs-conf', 's3-config.json');
+const COMPOSE = resolve(US_V3, '..', 'primebrick-workspace', 'infra', 'docker-compose.postgres.yml');
+const S3CONF = resolve(US_V3, '..', 'primebrick-workspace', 'infra', 'seaweedfs-conf', 's3-config.json');
 const PROVISION = resolve(US_V3, 'scripts', 'provision-avscan.mjs');
 
 let pass = 0, fail = 0;

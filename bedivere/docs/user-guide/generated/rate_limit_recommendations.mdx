@@ -1,0 +1,80 @@
+---
+title: Rate-limit recommendations List
+description: List, search and manage all rate-limit recommendations.
+entity: rate_limit_recommendation
+---
+
+List, search and manage all rate-limit recommendations.
+
+Each row shows the Verdict, the Window start, the Window end, the Recommendation, the Canonical limit, the Window seconds, the Created because.
+
+The page is visible with the `access.system.bedivere.rate_limit_recommendations` grant.
+
+## What you can do here
+
+### How to view the change history of a rate-limit recommendation
+1. Open the row actions menu on the rate-limit recommendation and click **Audit history**.
+2. The version history of the rate-limit recommendation will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **Verdict** | yes | yes | yes |  |
+| **Window start** | yes | yes | yes |  |
+| **Window end** | yes | yes | yes |  |
+| **Recommendation** | yes | yes | yes |  |
+| **Canonical limit** | yes | yes | yes |  |
+| **Window seconds** | yes | yes | yes |  |
+| **Created because** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **Evidence** | no | yes | yes |  |
+
+- The Verdict column is shown by default and can be sorted and filtered.
+- The Window start column is shown by default and can be sorted and filtered.
+- The Window end column is shown by default and can be sorted and filtered.
+- The Recommendation column is shown by default and can be sorted and filtered.
+- The Canonical limit column is shown by default and can be sorted and filtered.
+- The Window seconds column is shown by default and can be sorted and filtered.
+- The Created because column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The Evidence column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | DISABLED | — | Creates a new rate-limit recommendation | no |
+| **update** | DISABLED | — | Opens the rate-limit recommendation for editing | no |
+| **delete** | DISABLED | — | Marks the rate-limit recommendation as deleted but keeps it so it can be restored | no |
+| **restore** | DISABLED | — | Brings a soft-deleted rate-limit recommendation back | no |
+| **purge** | DISABLED | — | Removes the rate-limit recommendation forever | no |
+| **audit history** | ENABLED | `bedivere.rate_limit_recommendation.read.audit` | Shows the change history of the rate-limit recommendation | no |
+
+- Creating a new rate-limit recommendation is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Editing a rate-limit recommendation is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Soft-deleting a rate-limit recommendation is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Restoring a soft-deleted rate-limit recommendation is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Permanently deleting a rate-limit recommendation is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Viewing the change history of a rate-limit recommendation is available on this page — every rate-limit recommendation keeps a full version history and it requires the `bedivere.rate_limit_recommendation.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected rate-limit recommendations as deleted | no |
+| **restore** | DISABLED | — | Restores the selected rate-limit recommendations | no |
+| **duplicate** | DISABLED | — | Duplicates the selected rate-limit recommendations | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected rate-limit recommendations is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Restoring the selected rate-limit recommendations is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Duplicating the selected rate-limit recommendations is not available on this page — no permission is declared for it on rate-limit recommendations.
+- Exporting the list is not available on this page — no permission is declared for it on rate-limit recommendations.
+
+## Doc references
+
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

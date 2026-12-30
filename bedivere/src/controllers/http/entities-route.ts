@@ -30,6 +30,10 @@ import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../../domain/entities/securit
 import { ComplianceArtifactsService } from "../../modules/compliance/compliance-artifacts.service.js";
 import { complianceArtifactMeta } from "../../modules/compliance/compliance-artifact.meta.js";
 import { ServiceRegistryRefService, serviceRegistryRefMeta } from "../../modules/compliance/service-registry-ref.service.js";
+import { RateLimitMeasurementsService } from "../../modules/security/rate-limit-measurements.service.js";
+import { rateLimitMeasurementMeta } from "../../modules/security/rate-limit-measurement.meta.js";
+import { RateLimitRecommendationsService } from "../../modules/security/rate-limit-recommendations.service.js";
+import { rateLimitRecommendationMeta } from "../../modules/security/rate-limit-recommendation.meta.js";
 
 const P = {
   meta: [Permission.BEDIVERE_SECURITY_ANOMALY_READ_ALL],
@@ -40,6 +44,7 @@ const P = {
   delete: [Permission.BEDIVERE_SECURITY_ANOMALY_DELETE_SINGLE],
   restore: [Permission.BEDIVERE_SECURITY_ANOMALY_RESTORE_SINGLE],
   audit: [Permission.BEDIVERE_SECURITY_ANOMALY_READ_AUDIT],
+  export: [Permission.BEDIVERE_SECURITY_ANOMALY_EXPORT],
   bulkDelete: [Permission.BEDIVERE_SECURITY_ANOMALY_DELETE_BULK],
   bulkRestore: [Permission.BEDIVERE_SECURITY_ANOMALY_RESTORE_BULK],
   bulkUpdate: [Permission.BEDIVERE_SECURITY_ANOMALY_UPDATE_BULK],
@@ -79,7 +84,7 @@ export const bedivereEntityDecls: EntityRouteDecl[] = [
     schemas: { createBody: entityBody, updateBody: entityBody },
     permissions: {
       meta: P.meta, list: P.list, get: P.get,
-      create: P.create, update: P.update,
+      create: P.create, update: P.update, export: P.export,
       delete: P.delete, restore: P.restore, audit: P.audit,
       bulkDelete: P.bulkDelete, bulkRestore: P.bulkRestore, bulkUpdate: P.bulkUpdate,
     },
@@ -118,6 +123,39 @@ export const bedivereEntityDecls: EntityRouteDecl[] = [
       meta: [Permission.BEDIVERE_SERVICE_REGISTRY_REF_READ_ALL],
       list: [Permission.BEDIVERE_SERVICE_REGISTRY_REF_READ_ALL],
       get: [Permission.BEDIVERE_SERVICE_REGISTRY_REF_READ_SINGLE],
+    },
+  },
+  {
+    // The continuous rate-limit measurement series — READ-ONLY BY CONSTRUCTION
+    // (compliance_artifact precedent): rows are machine-written by the
+    // bedivere.rate_limit_measurement system job — no human write path exists,
+    // therefore no write grant exists. This IS the paginetta of the frame
+    // canonico: the measurement evidence composed through the standard entity
+    // console, zero custom UI machinery.
+    entityName: "rate_limit_measurement",
+    spec: { tag: "rate_limit_measurements", label: "rate limit measurement" },
+    service: new RateLimitMeasurementsService() as unknown as EntityServiceLike,
+    meta: rateLimitMeasurementMeta,
+    permissions: {
+      meta: [Permission.BEDIVERE_RATE_LIMIT_MEASUREMENT_READ_ALL],
+      list: [Permission.BEDIVERE_RATE_LIMIT_MEASUREMENT_READ_ALL],
+      get: [Permission.BEDIVERE_RATE_LIMIT_MEASUREMENT_READ_SINGLE],
+      audit: [Permission.BEDIVERE_RATE_LIMIT_MEASUREMENT_READ_AUDIT],
+    },
+  },
+  {
+    // The recommendation insight rows — same read-only shape. The automatic
+    // entity event on create is the herald mail-path trigger (quarantine
+    // precedent); the console page is the human drill-down surface.
+    entityName: "rate_limit_recommendation",
+    spec: { tag: "rate_limit_recommendations", label: "rate limit recommendation" },
+    service: new RateLimitRecommendationsService() as unknown as EntityServiceLike,
+    meta: rateLimitRecommendationMeta,
+    permissions: {
+      meta: [Permission.BEDIVERE_RATE_LIMIT_RECOMMENDATION_READ_ALL],
+      list: [Permission.BEDIVERE_RATE_LIMIT_RECOMMENDATION_READ_ALL],
+      get: [Permission.BEDIVERE_RATE_LIMIT_RECOMMENDATION_READ_SINGLE],
+      audit: [Permission.BEDIVERE_RATE_LIMIT_RECOMMENDATION_READ_AUDIT],
     },
   },
 ];

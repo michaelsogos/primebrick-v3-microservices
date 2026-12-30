@@ -14,10 +14,30 @@
 set -u
 set -o pipefail
 
-cd /ws/primebrick-us-v3/rs-boilerplate
+# The brick dir is script-relative, never a hardcoded root: the governed lane
+# shape (dev-stack lane) bind-mounts the lane root at the virtiofs-mirrored
+# host path and /ws simply does not exist there — the legacy machine-dev
+# geometry is dead (dev-stack v1.1 doctrine). Layout independence is the
+# point: the same script serves every mount geometry.
+cd "$(dirname "$0")/.."
 
+# The watch signature covers the brick AND the sibling rust libraries: they
+# are cargo path-deps, so a change in sdk-rs/dal-rs/core-rs IS a change in
+# this brick's build inputs — the parity the typescript watcher always had
+# (its --watch roots list the sibling libs). Missing siblings contribute
+# nothing (find errors are eaten): the constellation check is dev-stack's
+# job, the watcher degrades rather than dies.
 sig() {
-  find src db-meta/patches Cargo.toml -type f -printf '%T@ %p\n' 2>/dev/null | sort | sha256sum | cut -d' ' -f1
+  {
+    find src db-meta/patches Cargo.toml -type f -printf '%T@ %p\n' 2>/dev/null
+    # sibling path-deps, layout measured 2026-12-28: core-rs and sdk-rs are
+    # single crates (src/ at root); dal-rs is a cargo workspace whose crates
+    # live under crates/ (primebrick-dal-pg + primebrick-dal-macros — the
+    # proc-macro crate is a build input as real as any source file).
+    find ../../primebrick-v3-core-rs/src ../../primebrick-v3-core-rs/Cargo.toml -type f -printf '%T@ %p\n' 2>/dev/null
+    find ../../primebrick-v3-sdk-rs/src ../../primebrick-v3-sdk-rs/Cargo.toml -type f -printf '%T@ %p\n' 2>/dev/null
+    find ../../primebrick-v3-dal-rs/crates ../../primebrick-v3-dal-rs/Cargo.toml -type f -printf '%T@ %p\n' 2>/dev/null
+  } | sort | sha256sum | cut -d' ' -f1
 }
 
 build() {
@@ -53,7 +73,7 @@ while [ "$stop_requested" = 0 ]; do
         break
       fi
     done
-    [ "$stop_requested" != 0 ] && { wait "$pid" 2>/dev/null; exit 0; }
+    [ "$stop_requested" != 0 ] && { wait "$pid" 2>/dev/null; exit $?; }
     # if the process died on its own, wait before relaunch to avoid hot loops
     kill -0 "$pid" 2>/dev/null || sleep 2
   else
@@ -62,7 +82,7 @@ while [ "$stop_requested" = 0 ]; do
       sleep 3 &
       wait $! 2>/dev/null
     done
-    [ "$stop_requested" != 0 ] && exit 0
+    [ "$stop_requested" != 0 ] && exit 0  # build-fail loop: no child exit to propagate — 0 is the honest truth there
     last="$(sig)"
   fi
 done

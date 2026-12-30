@@ -1,0 +1,19 @@
+=== spec propagazione config — contratto end-user (TASK 25) ===
+  ok 1. preflight: crm-security in esecuzione (dev-stack lane crm security)
+  ok 2. preflight: lancelot-security in esecuzione (dev-stack lane lancelot security)
+--- flip 1: duration 300 -> 290 (write-path canonica) ---
+  [flip-300-290] convergenza a t+23.9s (TTL=295)
+  [flip-300-290] REGRESSIONE a t+32.1s (TTL=297 tornato alla finestra vecchia)
+  [flip-300-290] REGRESSIONE a t+36.9s (TTL=298 tornato alla finestra vecchia)
+--- flip 2: restore 290 -> 300 ---
+--- oracle end-user ---
+  ok 3. flip 300->290: convergenza entro 25s
+  FAIL flip 300->290: zero regressioni post-convergenza
+  FAIL restore 290->300: convergenza entro 25s — mai convergente nella finestra di osservazione
+  FAIL restore 290->300: zero regressioni post-convergenza
+  ok 7. valore canonico ripristinato nel DB (300)
+
+=== esito: 4 ok, 3 falliti ===
+  FAIL — flip 300->290: zero regressioni post-convergenza
+  FAIL — restore 290->300: convergenza entro 25s
+  FAIL — restore 290->300: zero regressioni post-convergenza

@@ -116,8 +116,8 @@ def _request(port, method, path, body=None):
 class TestCacheIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import boilerplate.dal as brick_dal
-        from boilerplate.service_routes import build_route_handler
+        import py_boilerplate.dal as brick_dal
+        from py_boilerplate.service_routes import build_route_handler
         from primebrick_sdk.auth_config import init_auth_config, load_auth_config
 
         class _AuthConfigStub:
@@ -223,11 +223,11 @@ class TestCacheIntegration(unittest.TestCase):
                             "the cached row must be pre-decrypt — never plaintext at rest in redis")
 
         # out-of-band mutation — raw SQL outside any service path
-        import boilerplate.dal as brick_dal
+        import py_boilerplate.dal as brick_dal
 
         conn = brick_dal.dal_pool().raw
         cur = conn.cursor()
-        cur.execute("UPDATE boilerplate.test_items SET note = %s WHERE uuid = %s",
+        cur.execute("UPDATE py_boilerplate.test_items SET note = %s WHERE uuid = %s",
                     ("OOB-MUTATED", uuid_value))
         conn.commit()
         cur.close()
@@ -236,7 +236,7 @@ class TestCacheIntegration(unittest.TestCase):
         # read: the door answers from the cached row, so the mutation is
         # invisible to it (non-vacuous proof it never hit the DB).
         repo = brick_dal.cached_repository()
-        from boilerplate.entities import TestItemEntity
+        from py_boilerplate.entities import TestItemEntity
 
         door_row = repo.find_by_uuid(TestItemEntity, uuid_value, throw_if_not_found=False)
         self.assertIsNotNone(door_row, "the key-access door must answer for a populated row")

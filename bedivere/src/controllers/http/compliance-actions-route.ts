@@ -15,7 +15,8 @@
  * integrity is not an archive. Mismatch is a loud 500-class failure, never
  * silently served bytes.
  */
-import { Permission, ValidationError, logger, NatsClient, systemAuthUser, buildNatsAuthHeaders, getAuthConfig, extJsonStringify } from "@primebrick/sdk";
+import type { RpcRoute } from "@primebrick/sdk";
+import { Permission, ValidationError, logger, NatsClient, systemAuthUser, buildNatsAuthHeaders, getAuthConfig, extJsonStringify, newUuidV7 } from "@primebrick/sdk";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { ComplianceArtifactsService } from "../../modules/compliance/compliance-artifacts.service.js";
@@ -30,7 +31,7 @@ const downloadBody = (raw: unknown): { uuid: string } => {
   return parsed.data;
 };
 
-export const complianceActionRoutes = [
+export const complianceActionRoutes: RpcRoute[] = [
   {
     method: "POST" as const,
     path: "/api/v1/actions/compliance_artifact_download",
@@ -43,9 +44,10 @@ export const complianceActionRoutes = [
       tags: ["compliance"],
     },
     body: (raw: unknown) => downloadBody(raw),
-    handler: async (ctx: { body: { uuid: string }; res: { writeHead: (s: number, h: Record<string, string | number>) => void; end: (b?: Buffer | string) => void } }) => {
+    handler: async (ctx) => {
+      const body = ctx.body as { uuid: string };
       const service = new ComplianceArtifactsService();
-      const artifact = await service.get(ctx.body.uuid).catch(() => null);
+      const artifact = await service.get(body.uuid).catch(() => null);
       if (!artifact) {
         // Existence-hiding — the probe learns exactly what a nonexistent
         // artifact teaches, indistinguishable either way.
@@ -65,7 +67,7 @@ export const complianceActionRoutes = [
       if (actualSha !== row.sha256) {
         // The archive that cannot prove integrity is not an archive —
         // loud failure, never silently served bytes.
-        logger.error(`custody integrity mismatch at serve for artifact ${ctx.body.uuid}: custody ${row.sha256} != stored ${actualSha}`, {
+        logger.error(`custody integrity mismatch at serve for artifact ${body.uuid}: custody ${row.sha256} != stored ${actualSha}`, {
           tags: ["compliance-actions"],
         });
         throw new Error("custody integrity mismatch — the stored bytes do not hash to the custody digest");
@@ -140,37 +142,94 @@ export const complianceActionRoutes = [
       }
       return parsed.data;
     },
-    handler: async (ctx: { body: { scan: Record<string, unknown> }; user?: { id?: string }; res: { writeHead: (s: number, h: Record<string, string | number>) => void; end: (b?: Buffer | string) => void } }) => {
+    handler: async (ctx) => {
       // Transport cap — same doctrine as the custody deposit (bytes ride NATS
       // for this class, with a loud cap): the scan is the payload of the
       // generation request, base64-free (already JSON) so the raw serialized
       // size is the honest measure. 600KB leaves headroom under the 1MB
       // transport ceiling; a scan outgrowing it is a design conversation,
       // never a silent truncation.
-      const SCAN_CAP_BYTES = 600 * 1024;
-      const scanJson = extJsonStringify(ctx.body.scan);
-      if (Buffer.byteLength(scanJson, "utf8") > SCAN_CAP_BYTES) {
-        ctx.res.writeHead(413, { "Content-Type": "application/problem+json" });
-        ctx.res.end(extJsonStringify({
-          type: "https://primebrick.io/errors/SCAN_OVERSIZE",
-          title: "Scan payload oversize",
-          status: 413,
-          detail: `scan is ${Buffer.byteLength(scanJson, "utf8")} bytes > cap ${SCAN_CAP_BYTES} — refused loudly, never truncated`,
-        }));
-        return;
+      // P8/M7 retrofit — reference-only generation payload: the scan is heavy
+      // content and heavy content lives in avalon (dottrina file ratificata
+      // 2026-12-23), NEVER in the generation payload that persists in
+      // blaise.generation_requests. The bytes are deposited in the brick's
+      // own protected drive; the payload carries only the object reference
+      // plus the depositor's serialized user context — Blaise pulls the scan
+      // back through the internal door at render time, evaluated AS the
+      // depositor (the exact symmetric of the entity-export pull). The old
+      // 600KB cap dies with its rationale: it guarded the NATS transport
+      // ceiling, and the scan no longer travels NATS at all.
+      const body = ctx.body as { scan: Record<string, unknown> };
+      const scanJson = extJsonStringify(body.scan);
+      const config = new ConfigEntriesService();
+      const baseUrl = await config.configValue("avalon_base_url");
+      if (!baseUrl) {
+        throw new Error("avalon_base_url config missing in bedivere — scan deposit impossible, loud failure never silent");
       }
+      const files = new AvalonFileClient(baseUrl);
+      const scanKey = `compliance-archive/vpat-scan/scan-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      const uploaded = await files.uploadBytes(scanKey, Buffer.from(scanJson, "utf8"), "application/json");
+      const userHeaders: Record<string, string> = {};
+      for (const [k, v] of Object.entries((ctx.req?.headers ?? {}) as Record<string, string | string[] | undefined>)) {
+        if (k.startsWith("x-user-") && typeof v === "string") userHeaders[k] = v;
+      }
+      const generationUuid = newUuidV7();
       const trigger = {
+        generation_uuid: generationUuid,
         template_code: "vpat",
-        payload: { scan: ctx.body.scan },
+        payload: { scan_ref: { object_uuid: uploaded.object_uuid }, user_headers: userHeaders },
         requester_user_uuid: ctx.user?.id ?? null,
       };
       const authHeaders = buildNatsAuthHeaders(systemAuthUser("system:bedivere"), await getAuthConfig());
       await NatsClient.publish("blaise.generate.document", trigger, authHeaders);
-      logger.info(`vpat scan deposit accepted from ${ctx.user?.id ?? "unknown"} — generation triggered (${scanJson.length} bytes scan)`, {
+      logger.info(`vpat scan deposit accepted from ${ctx.user?.id ?? "unknown"} — scan custodied at ${scanKey} (${scanJson.length} bytes), reference-only generation triggered`, {
         tags: ["compliance-actions"],
       });
       ctx.res.writeHead(202, { "Content-Type": "application/json" });
-      ctx.res.end(extJsonStringify({ accepted: true, template_code: "vpat" }));
+      ctx.res.end(extJsonStringify({ accepted: true, template_code: "vpat", generation_uuid: generationUuid }));
+    },
+  },
+  {
+    // ── internal compliance-scan-pull — the machine-to-machine read-back
+    // door of the VPAT scan truth (P8/M7, architettura owner-pull ratificata:
+    // Blaise renders NEVER from payload-embedded content, it pulls the scan
+    // bytes from the OWNER over the signed internal channel). Symmetric of
+    // the entity-export pull: the depositor's serialized user context rides
+    // the sealed headers and the door evaluates THE SAME permission that
+    // gated the deposit — who could deposit the truth may serve its
+    // read-back. Brick-drive bytes are machine-only by avalon construction,
+    // so this door is the ONLY legal read path: bedivere downloads from its
+    // own protected drive and re-serves byte-exact. Reference-carrying
+    // payloads stay small in blaise.generation_requests forever.
+    method: "POST" as const,
+    path: "/api/v1/internal/compliance-scan-pull",
+    auth: "user" as const,
+    traffic: { class: "internal" as const },
+    permissions: [Permission.BEDIVERE_DEPOSIT_SCAN],
+    openapi: {
+      summary: "Machine-to-machine pull of a custodied VPAT scan",
+      description:
+        "Internal signed-channel door: Blaise pulls the custodied scan bytes by avalon object reference at render time — the generation payload carries only the reference, never the scan. Evaluated AS the depositor through the sealed user context; same permission as the deposit.",
+      tags: ["compliance"],
+    },
+    body: (raw: unknown) => {
+      const parsed = z.object({ object_uuid: z.string().uuid() }).strict().safeParse(raw);
+      if (!parsed.success) {
+        throw new ValidationError("Request body must be { object_uuid: <uuid> }");
+      }
+      return parsed.data;
+    },
+    handler: async (ctx) => {
+      const body = ctx.body as { object_uuid: string };
+      const config = new ConfigEntriesService();
+      const baseUrl = await config.configValue("avalon_base_url");
+      if (!baseUrl) {
+        throw new Error("avalon_base_url config missing in bedivere — scan pull impossible, loud failure never silent");
+      }
+      const files = new AvalonFileClient(baseUrl);
+      const bytes = await files.downloadBytes(body.object_uuid);
+      ctx.res.writeHead(200, { "Content-Type": "application/json", "Content-Length": bytes.length });
+      ctx.res.end(bytes);
     },
   },
 ];

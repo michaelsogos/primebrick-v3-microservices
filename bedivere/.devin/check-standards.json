@@ -46,6 +46,7 @@
   "i18n_key_ref_exempt": [
     "20261116900000_seed_bedivere_config.sql",
     "20261223000003_seed_bedivere_config.sql",
-    "20261226120100_seed_bedivere_avalon_base_url.sql"
+    "20261226120100_seed_bedivere_avalon_base_url.sql",
+    "20261229131000_seed_rate_limit_measurement_machinery.sql"
   ]
 }

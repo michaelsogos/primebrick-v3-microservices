@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-27T20:36:14.496Z",
+  "generatedAt": "2026-12-30T16:59:31.746Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
@@ -2172,11 +2172,12 @@
         }
       }
     },
-    "public.api_keys": {
+    "public.machine_profiles": {
       "kind": "table",
       "schema": "public",
-      "name": "api_keys",
-      "entityClassName": "ApiKeyEntity",
+      "name": "machine_profiles",
+      "entityClassName": "MachineProfileEntity",
+      "isAuditable": true,
       "columns": {
         "created_at": {
           "name": "created_at",
@@ -2250,31 +2251,9 @@
           "isNullable": false,
           "defaultSql": "uuidv7()"
         },
-        "key_hash": {
-          "name": "key_hash",
-          "ordinalPosition": 7,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": true,
-          "isPostgresIdentity": false,
-          "propertyKey": "key_hash",
-          "isNullable": false
-        },
-        "key_prefix": {
-          "name": "key_prefix",
-          "ordinalPosition": 8,
-          "dataType": "varchar(20)",
-          "typname": "varchar(20)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "key_prefix",
-          "isNullable": false
-        },
         "name": {
           "name": "name",
-          "ordinalPosition": 9,
+          "ordinalPosition": 7,
           "dataType": "varchar(100)",
           "typname": "varchar(100)",
           "isPrimaryKey": false,
@@ -2285,7 +2264,7 @@
         },
         "description": {
           "name": "description",
-          "ordinalPosition": 10,
+          "ordinalPosition": 8,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -2294,9 +2273,42 @@
           "propertyKey": "description",
           "isNullable": true
         },
+        "hydra_client_id": {
+          "name": "hydra_client_id",
+          "ordinalPosition": 9,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "hydra_client_id",
+          "isNullable": true
+        },
+        "static_key_hash": {
+          "name": "static_key_hash",
+          "ordinalPosition": 10,
+          "dataType": "text",
+          "typname": "text",
+          "isPrimaryKey": false,
+          "isUnique": true,
+          "isPostgresIdentity": false,
+          "propertyKey": "static_key_hash",
+          "isNullable": true
+        },
+        "static_key_prefix": {
+          "name": "static_key_prefix",
+          "ordinalPosition": 11,
+          "dataType": "varchar(20)",
+          "typname": "varchar(20)",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "static_key_prefix",
+          "isNullable": true
+        },
         "permissions": {
           "name": "permissions",
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "dataType": "jsonb",
           "typname": "jsonb",
           "isPrimaryKey": false,
@@ -2308,7 +2320,7 @@
         },
         "is_system": {
           "name": "is_system",
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,
@@ -2320,7 +2332,7 @@
         },
         "is_active": {
           "name": "is_active",
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,
@@ -2332,7 +2344,7 @@
         },
         "expires_at": {
           "name": "expires_at",
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,
@@ -2344,210 +2356,17 @@
       },
       "indexes": [
         {
-          "name": "api_keys_key_hash_uq",
+          "name": "machine_profiles_hydra_client_id_uq",
           "columns": [
-            "key_hash"
+            "hydra_client_id"
           ],
           "using": "btree",
           "isUnique": true
-        }
-      ]
-    },
-    "public.mcp_oauth_clients": {
-      "kind": "table",
-      "schema": "public",
-      "name": "mcp_oauth_clients",
-      "entityClassName": "McpOauthClientEntity",
-      "columns": {
-        "created_at": {
-          "name": "created_at",
-          "ordinalPosition": 1,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "created_at",
-          "isNullable": false,
-          "defaultSql": "clock_timestamp()"
         },
-        "created_by": {
-          "name": "created_by",
-          "ordinalPosition": 2,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "created_by",
-          "isNullable": false,
-          "defaultSql": "'system'"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "ordinalPosition": 3,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "updated_at",
-          "isNullable": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "ordinalPosition": 4,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "updated_by",
-          "isNullable": false,
-          "defaultSql": "'system'"
-        },
-        "version": {
-          "name": "version",
-          "ordinalPosition": 5,
-          "dataType": "int4",
-          "typname": "int4",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "version",
-          "isNullable": false,
-          "defaultSql": "1"
-        },
-        "uuid": {
-          "name": "uuid",
-          "ordinalPosition": 6,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "isPrimaryKey": true,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "uuid",
-          "isNullable": false,
-          "defaultSql": "uuidv7()"
-        },
-        "client_id": {
-          "name": "client_id",
-          "ordinalPosition": 7,
-          "dataType": "varchar(255)",
-          "typname": "varchar(255)",
-          "isPrimaryKey": false,
-          "isUnique": true,
-          "isPostgresIdentity": false,
-          "propertyKey": "client_id",
-          "isNullable": false
-        },
-        "client_secret": {
-          "name": "client_secret",
-          "ordinalPosition": 8,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "client_secret",
-          "isNullable": true
-        },
-        "client_name": {
-          "name": "client_name",
-          "ordinalPosition": 9,
-          "dataType": "varchar(255)",
-          "typname": "varchar(255)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "client_name",
-          "isNullable": true
-        },
-        "redirect_uris": {
-          "name": "redirect_uris",
-          "ordinalPosition": 10,
-          "dataType": "jsonb",
-          "typname": "jsonb",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "redirect_uris",
-          "isNullable": true
-        },
-        "grant_types": {
-          "name": "grant_types",
-          "ordinalPosition": 11,
-          "dataType": "jsonb",
-          "typname": "jsonb",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "grant_types",
-          "isNullable": true
-        },
-        "response_types": {
-          "name": "response_types",
-          "ordinalPosition": 12,
-          "dataType": "jsonb",
-          "typname": "jsonb",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "response_types",
-          "isNullable": true
-        },
-        "token_endpoint_auth_method": {
-          "name": "token_endpoint_auth_method",
-          "ordinalPosition": 13,
-          "dataType": "varchar(50)",
-          "typname": "varchar(50)",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "token_endpoint_auth_method",
-          "isNullable": true
-        },
-        "scope": {
-          "name": "scope",
-          "ordinalPosition": 14,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "scope",
-          "isNullable": true
-        },
-        "client_id_issued_at": {
-          "name": "client_id_issued_at",
-          "ordinalPosition": 15,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "client_id_issued_at",
-          "isNullable": true,
-          "defaultSql": "clock_timestamp()"
-        },
-        "client_secret_expires_at": {
-          "name": "client_secret_expires_at",
-          "ordinalPosition": 16,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "client_secret_expires_at",
-          "isNullable": true
-        }
-      },
-      "indexes": [
         {
-          "name": "mcp_oauth_clients_client_id_uq",
+          "name": "machine_profiles_static_key_hash_uq",
           "columns": [
-            "client_id"
+            "static_key_hash"
           ],
           "using": "btree",
           "isUnique": true

@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-12-29T14:05:47.410Z",
+  "phases": [
+    {
+      "phase": "burst",
+      "sent": 555,
+      "ok200": 555,
+      "seconds": 10
+    }
+  ],
+  "finished_at": "2026-12-29T14:07:41.797Z",
+  "result": {
+    "passed": 13,
+    "failed": 0
+  }
+}

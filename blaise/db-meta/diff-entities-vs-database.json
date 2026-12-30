@@ -1,12 +1,13 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-24T18:45:10.485Z",
+  "generatedAt": "2026-12-28T18:27:41.027Z",
   "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
   "tables": {
-    "blaise.document_templates": {
+    "blaise.generation_logs": {
       "onlyInEntityColumns": [
-        "assembly"
+        "tracking_token",
+        "opened_at"
       ],
       "onlyInDatabaseColumns": [],
       "likelyRenames": [],
@@ -14,7 +15,9 @@
       "nullabilityMismatches": [],
       "defaultMismatches": [],
       "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [],
+      "onlyInDatabaseIndexes": [
+        "generation_logs_owner_user_uuid_idx"
+      ],
       "indexMismatches": [],
       "onlyInEntityForeignKeys": [],
       "onlyInDatabaseForeignKeys": [],

@@ -11,7 +11,6 @@
  */
 
 import { buildOAuthProtectedResourceMetadata } from "@modelcontextprotocol/server";
-import type { AuthConfig } from "@primebrick/sdk";
 
 /**
  * Determine the public base URL of the BE.
@@ -38,7 +37,7 @@ export function getPublicBaseUrl(req?: { protocol: string; get: (name: string) =
  * Build the RFC 8414 Authorization Server Metadata document.
  * Points to the BE's own OAuth endpoints (authorize, token, register).
  */
-export async function buildAuthorizationServerMetadata(baseUrl: string, cfg: AuthConfig): Promise<Record<string, unknown>> {
+export async function buildAuthorizationServerMetadata(baseUrl: string): Promise<Record<string, unknown>> {
   const issuer = baseUrl;
 
   return {
@@ -51,9 +50,6 @@ export async function buildAuthorizationServerMetadata(baseUrl: string, cfg: Aut
     token_endpoint_auth_methods_supported: ["client_secret_post", "none"],
     code_challenge_methods_supported: ["S256"],
     scopes_supported: ["mcp:tools", "openid", "profile", "email"],
-    revocation_endpoint: cfg.idp_endpoint
-      ? `${cfg.idp_endpoint}/api/login/oauth/revoke`
-      : undefined,
     service_documentation: `${baseUrl}/api/v1/openapi.json`,
   };
 }

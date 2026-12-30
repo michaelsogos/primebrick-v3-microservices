@@ -61,7 +61,7 @@ def _make_secured_class():
 
     from primebrick_dal.authoring import Auditable, column, entity, key
 
-    @entity("probe_secured_items", schema="boilerplate")
+    @entity("probe_secured_items", schema="py_boilerplate")
     class ProbeSecuredEntity(Auditable):
         uuid: UUID = key(pg_type="uuid")
         name: str = column(length=100, nullable=False)
@@ -75,7 +75,7 @@ def _make_plain_class():
 
     from primebrick_dal.authoring import Auditable, column, entity, key
 
-    @entity("probe_plain_items", schema="boilerplate")
+    @entity("probe_plain_items", schema="py_boilerplate")
     class ProbePlainEntity(Auditable):
         uuid: UUID = key(pg_type="uuid")
         name: str = column(length=100, nullable=False)
@@ -128,7 +128,7 @@ class TestAnonymizedAtInjection(unittest.TestCase):
     def test_brick_test_item_gains_anonymized_at(self):
         """The production declaration: test_item carries the field_secured
         secret_note (W-FLE.3) — the derived decl must gain the marker."""
-        from boilerplate.entities import TestItemEntity
+        from py_boilerplate.entities import TestItemEntity
         decl = TestItemEntity.__entity_decl__
         col = decl.column("anonymized_at")
         self.assertIsNotNone(
@@ -151,7 +151,7 @@ class TestBootTimeValidation(unittest.TestCase):
 
         from primebrick_dal.authoring import entity
 
-        @entity("probe_invalid", schema="boilerplate")
+        @entity("probe_invalid", schema="py_boilerplate")
         class ProbeInvalid:
             pass
 
@@ -166,7 +166,7 @@ class TestBootTimeValidation(unittest.TestCase):
 
         with self.assertRaises(TypeError, msg="iana_of binding a nonexistent partner derived silently"):
 
-            @entity("probe_iana_missing", schema="boilerplate")
+            @entity("probe_iana_missing", schema="py_boilerplate")
             class ProbeIanaMissing(Auditable):
                 uuid: UUID = key(pg_type="uuid")
                 zone: str = column(iana_of="nonexistent")
@@ -180,7 +180,7 @@ class TestBootTimeValidation(unittest.TestCase):
 
         with self.assertRaises(TypeError, msg="sequence on non-text storage derived silently"):
 
-            @entity("probe_seq_int", schema="boilerplate")
+            @entity("probe_seq_int", schema="py_boilerplate")
             class ProbeSeqInt(Auditable):
                 uuid: UUID = key(pg_type="uuid")
                 num: int = column(sequence={"pattern": "N{seq:6}", "step": 1, "start": 1})
@@ -195,7 +195,7 @@ class TestBootTimeValidation(unittest.TestCase):
 
         with self.assertRaises(TypeError, msg="iana_of+sequence combination derived silently"):
 
-            @entity("probe_iana_seq", schema="boilerplate")
+            @entity("probe_iana_seq", schema="py_boilerplate")
             class ProbeIanaSeq(Auditable):
                 uuid: UUID = key(pg_type="uuid")
                 ts: datetime = column(nullable=False)

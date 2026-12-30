@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-23T17:25:55.243Z",
+  "key_id": "dev-micha",
+  "issued_at": "2026-12-29T18:46:22.544Z",
   "patches": {
     "0001_herald_schema": "accb36a7ae3205509321da568d933a3b296a2db7229d43f66bd5912e5ca80604",
     "0002_seed_config": "410d8ef95ab3e96f3ccbbdb9e6bfcd62e0a8fe71ad66eb3eabc75a3955f3a73d",
@@ -44,7 +44,10 @@
     "20261221180000_email_d5_final_polish": "291dd757a4eb15b42f8ef3a96cfee7c2bdea88c7357e045c8776254cad7bcf21",
     "20261221190000_email_d6_hash_keyed_strips": "653e84dd1748b302007d53e1956e8174181038cb07a7c1d632a1d36b466e0d91",
     "20261223160000_seed_document_ready_template": "2c623876e933a98224262a81a643359565053dbf641326fcb878d95a67641582",
+    "20261229130000_document_ready_family_chrome": "e21f79db05e92602497af3c0000ce21c165f259695c12049e7a83439e792e598",
     "20261229130000_i18n_herald_settings_sequences": "587abd32ff7c97259abc1f2f52443408d1fed46cf746a256c173b2634054d854",
+    "20261229131500_seed_rate_limit_recommendation_template": "20b6d7dac0072a09c64204680891573086eefee682ab206206cf6a785eb1f611",
+    "20261229160600_i18n_coverage_completion": "6f2420ca5d6c6a487e716e006ffc0c2a0ea5e8544f7a85c69ef16267860d2186",
     "20261230100000_i18n_purge_deleted_translations": "5ac2fea40a367ae6702aa619495f2eeb7b6141af48c38f02fac5959aaf5b082b",
     "20261231240000_i18n_sequence_form_contract": "e7dd03c21a2b44100f21445c9431f48ca2f49ec4cd5671442536395aea2023d0",
     "20270101100000_sequence_revive_spec_varchar40": "a239c4e4e7ebef8522c98d35e06a16737c1654bfbdb48eb6facb1bc2e34a5f78",
@@ -59,9 +62,10 @@
     "20270104100000_sassets_avalon_base_url_and_template_migration": "d36062ef341df42bd765006d234b632ac034bcc9a72fa05d67b9cf13fd4a745b",
     "20270104110000_sassets_sections_migration": "7b718744237a0c4bf62427a5ca98eb91cacb791112b417414935a7a3d1054477",
     "20270109100000_kms_share_family_chrome": "7e3e4b67ad976e4b92132820fe499c4916c5f09049454ad029772f17f70bf566",
+    "20270110140000_i18n_fields_meta_census": "f2741b395681d2da372d887c25d08e1b01ef993c26ea2ba06a2c7a7caa68f502",
     "20270120100000_seed_drive_share_link_template": "c6bc1ab2bf633c680c64bc6a72ca221dbfbddd63618a96a743f7ef599ba0ac67",
     "20270121100000_secret_variable_declarations": "64d2c5f1d2ccce14dba8af68b4bb924e9a3a55bda3f2ae1a053e2769213a7a8a",
     "20270121140000_outbound_guard_config_translations": "d96acd05b8d9fcedc99a37b82637b12c2195741e3c0d3198f56099047aa5edaa"
   },
-  "signature": "cCuGvVpc7jX37r2hSsWyjo1H7HDragjKXZzUt+5LsUTMEwaWV0d7wuk7rIQZPKTvCoQppekUoTFPh6cn1VRCCg=="
+  "signature": "Pku3kh7Xhn3MTV30ybKQldeCpjNe/u2ygFvujydYj3x7VXaxfynv5dKgiVc/aDvId+bUrr9cM/ggrW8ofZObBw=="
 }

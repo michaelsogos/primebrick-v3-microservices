@@ -26,11 +26,11 @@ import unittest
 import uuid as uuid_mod
 from datetime import datetime
 
-import boilerplate.dal as brick_dal
+import py_boilerplate.dal as brick_dal
 
 REDIS_URL = "redis://redis:6379/9"
 DEAD_REDIS_URL = "redis://redis:6399/9"
-FIXTURE_SCHEMA = "boilerplate"
+FIXTURE_SCHEMA = "py_boilerplate"
 
 ITEM_UUID = "00000000-0000-7000-8000-0000000000aa"
 

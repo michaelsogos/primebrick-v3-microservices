@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-27T20:36:14.515Z",
+  "generatedAt": "2026-12-30T16:59:31.762Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -2559,10 +2559,10 @@
         }
       }
     },
-    "public.api_keys": {
+    "public.machine_profiles": {
       "kind": "table",
       "schema": "public",
-      "name": "api_keys",
+      "name": "machine_profiles",
       "columns": {
         "uuid": {
           "name": "uuid",
@@ -2578,8 +2578,8 @@
           "isPrimaryKey": true,
           "defaultSql": "uuidv7()"
         },
-        "key_hash": {
-          "name": "key_hash",
+        "static_key_hash": {
+          "name": "static_key_hash",
           "ordinalPosition": 3,
           "dataType": "text",
           "typname": "text",
@@ -2588,11 +2588,11 @@
           "formatType": "text",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": false,
+          "isNullable": true,
           "isPrimaryKey": false
         },
-        "key_prefix": {
-          "name": "key_prefix",
+        "static_key_prefix": {
+          "name": "static_key_prefix",
           "ordinalPosition": 4,
           "dataType": "varchar",
           "typname": "varchar",
@@ -2601,7 +2601,7 @@
           "formatType": "character varying(20)",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": false,
+          "isNullable": true,
           "isPrimaryKey": false
         },
         "name": {
@@ -2754,214 +2754,9 @@
           "isNullable": false,
           "isPrimaryKey": false,
           "defaultSql": "1"
-        }
-      },
-      "indexes": [
-        {
-          "name": "api_keys_key_hash_uq",
-          "using": "btree",
-          "isUnique": true,
-          "columns": [
-            "key_hash"
-          ],
-          "definition": "CREATE UNIQUE INDEX api_keys_key_hash_uq ON public.api_keys USING btree (key_hash)"
-        }
-      ]
-    },
-    "public.mcp_oauth_clients": {
-      "kind": "table",
-      "schema": "public",
-      "name": "mcp_oauth_clients",
-      "columns": {
-        "uuid": {
-          "name": "uuid",
-          "ordinalPosition": 2,
-          "dataType": "uuid",
-          "typname": "uuid",
-          "typeOid": 2950,
-          "typcategory": "U",
-          "formatType": "uuid",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": true,
-          "defaultSql": "uuidv7()"
         },
-        "client_id": {
-          "name": "client_id",
-          "ordinalPosition": 3,
-          "dataType": "varchar",
-          "typname": "varchar",
-          "typeOid": 1043,
-          "typcategory": "S",
-          "formatType": "character varying(255)",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false
-        },
-        "client_secret": {
-          "name": "client_secret",
-          "ordinalPosition": 4,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "client_name": {
-          "name": "client_name",
-          "ordinalPosition": 5,
-          "dataType": "varchar",
-          "typname": "varchar",
-          "typeOid": 1043,
-          "typcategory": "S",
-          "formatType": "character varying(255)",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "redirect_uris": {
-          "name": "redirect_uris",
-          "ordinalPosition": 6,
-          "dataType": "jsonb",
-          "typname": "jsonb",
-          "typeOid": 3802,
-          "typcategory": "U",
-          "formatType": "jsonb",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "grant_types": {
-          "name": "grant_types",
-          "ordinalPosition": 7,
-          "dataType": "jsonb",
-          "typname": "jsonb",
-          "typeOid": 3802,
-          "typcategory": "U",
-          "formatType": "jsonb",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "response_types": {
-          "name": "response_types",
-          "ordinalPosition": 8,
-          "dataType": "jsonb",
-          "typname": "jsonb",
-          "typeOid": 3802,
-          "typcategory": "U",
-          "formatType": "jsonb",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "token_endpoint_auth_method": {
-          "name": "token_endpoint_auth_method",
-          "ordinalPosition": 9,
-          "dataType": "varchar",
-          "typname": "varchar",
-          "typeOid": 1043,
-          "typcategory": "S",
-          "formatType": "character varying(50)",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "scope": {
-          "name": "scope",
-          "ordinalPosition": 10,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "client_id_issued_at": {
-          "name": "client_id_issued_at",
-          "ordinalPosition": 11,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "typeOid": 1184,
-          "typcategory": "D",
-          "formatType": "timestamp with time zone",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "client_secret_expires_at": {
-          "name": "client_secret_expires_at",
-          "ordinalPosition": 12,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "typeOid": 1184,
-          "typcategory": "D",
-          "formatType": "timestamp with time zone",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": true,
-          "isPrimaryKey": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "ordinalPosition": 13,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "typeOid": 1184,
-          "typcategory": "D",
-          "formatType": "timestamp with time zone",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "ordinalPosition": 14,
-          "dataType": "timestamptz",
-          "typname": "timestamptz",
-          "typeOid": 1184,
-          "typcategory": "D",
-          "formatType": "timestamp with time zone",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "clock_timestamp()"
-        },
-        "version": {
-          "name": "version",
-          "ordinalPosition": 15,
-          "dataType": "int4",
-          "typname": "int4",
-          "typeOid": 23,
-          "typcategory": "N",
-          "formatType": "integer",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "1"
-        },
-        "created_by": {
-          "name": "created_by",
+        "hydra_client_id": {
+          "name": "hydra_client_id",
           "ordinalPosition": 16,
           "dataType": "text",
           "typname": "text",
@@ -2970,34 +2765,28 @@
           "formatType": "text",
           "numericPrecision": null,
           "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "'system'::text"
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "ordinalPosition": 17,
-          "dataType": "text",
-          "typname": "text",
-          "typeOid": 25,
-          "typcategory": "S",
-          "formatType": "text",
-          "numericPrecision": null,
-          "numericScale": null,
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultSql": "'system'::text"
+          "isNullable": true,
+          "isPrimaryKey": false
         }
       },
       "indexes": [
         {
-          "name": "mcp_oauth_clients_client_id_uq",
+          "name": "machine_profiles_static_key_hash_uq",
           "using": "btree",
           "isUnique": true,
           "columns": [
-            "client_id"
+            "static_key_hash"
           ],
-          "definition": "CREATE UNIQUE INDEX mcp_oauth_clients_client_id_uq ON public.mcp_oauth_clients USING btree (client_id)"
+          "definition": "CREATE UNIQUE INDEX machine_profiles_static_key_hash_uq ON public.machine_profiles USING btree (static_key_hash)"
+        },
+        {
+          "name": "machine_profiles_hydra_client_id_uq",
+          "using": "btree",
+          "isUnique": true,
+          "columns": [
+            "hydra_client_id"
+          ],
+          "definition": "CREATE UNIQUE INDEX machine_profiles_hydra_client_id_uq ON public.machine_profiles USING btree (hydra_client_id)"
         }
       ]
     },
