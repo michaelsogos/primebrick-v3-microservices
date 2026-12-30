@@ -1,12 +1,12 @@
 ---
 title: Compliance archive
-description: List, search and manage all compliance artifacts.
+description: List, search and manage all compliance documents.
 entity: compliance_artifact
 ---
 
-List, search and manage all compliance artifacts.
+List, search and manage all compliance documents.
 
-Each row shows the file name, the template code, the document class, the file path, the bytes, the sha256, the generated at, the created at.
+Each row shows the File name, the Template to use, the Document class, the File, the Size, the Checksum, the Generated at, the Created at.
 
 The page is visible with the `access.system.bedivere.compliance_artifacts` grant.
 
@@ -20,29 +20,29 @@ The page is visible with the `access.system.bedivere.compliance_artifacts` grant
 
 | Column | Visible | Sortable | Filterable | Notes |
 |--------|---------|----------|------------|-------|
-| **file name** | yes | yes | yes |  |
-| **template code** | yes | yes | yes |  |
-| **document class** | yes | yes | yes |  |
-| **file path** | yes | yes | yes |  |
-| **bytes** | yes | yes | yes |  |
-| **sha256** | yes | yes | yes |  |
-| **generated at** | yes | yes | yes |  |
+| **File name** | yes | yes | yes |  |
+| **Template to use** | yes | yes | yes |  |
+| **Document class** | yes | yes | yes |  |
+| **File** | yes | yes | yes |  |
+| **Size** | yes | yes | yes |  |
+| **Checksum** | yes | yes | yes |  |
+| **Generated at** | yes | yes | yes |  |
 | **UUID** | no | yes | yes |  |
-| **generation log uuid** | no | yes | yes |  |
-| **requester user uuid** | no | yes | yes |  |
-| **object uuid** | no | yes | yes |  |
+| **Generation log** | no | yes | yes |  |
+| **Requested by** | no | yes | yes |  |
+| **File** | no | yes | yes |  |
 
-- The file name column is shown by default and can be sorted and filtered.
-- The template code column is shown by default and can be sorted and filtered.
-- The document class column is shown by default and can be sorted and filtered.
-- The file path column is shown by default and can be sorted and filtered.
-- The bytes column is shown by default and can be sorted and filtered.
-- The sha256 column is shown by default and can be sorted and filtered.
-- The generated at column is shown by default and can be sorted and filtered.
+- The File name column is shown by default and can be sorted and filtered.
+- The Template to use column is shown by default and can be sorted and filtered.
+- The Document class column is shown by default and can be sorted and filtered.
+- The File column is shown by default and can be sorted and filtered.
+- The Size column is shown by default and can be sorted and filtered.
+- The Checksum column is shown by default and can be sorted and filtered.
+- The Generated at column is shown by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
-- The generation log uuid column is hidden by default and can be sorted and filtered.
-- The requester user uuid column is hidden by default and can be sorted and filtered.
-- The object uuid column is hidden by default and can be sorted and filtered.
+- The Generation log column is hidden by default and can be sorted and filtered.
+- The Requested by column is hidden by default and can be sorted and filtered.
+- The File column is hidden by default and can be sorted and filtered.
 
 ## Actions
 
@@ -57,26 +57,26 @@ The page is visible with the `access.system.bedivere.compliance_artifacts` grant
 | **purge** | DISABLED | — | Removes the compliance artifact forever | no |
 | **audit history** | ENABLED | `bedivere.compliance_artifact.read.audit` | Shows the change history of the compliance artifact | no |
 
-- Creating a new compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
-- Editing a compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
-- Soft-deleting a compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
-- Restoring a soft-deleted compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
-- Permanently deleting a compliance artifact is not available on this page — no permission is declared for it on compliance artifacts.
+- Creating a new compliance artifact is not available on this page — no permission is declared for it on compliance documents.
+- Editing a compliance artifact is not available on this page — no permission is declared for it on compliance documents.
+- Soft-deleting a compliance artifact is not available on this page — no permission is declared for it on compliance documents.
+- Restoring a soft-deleted compliance artifact is not available on this page — no permission is declared for it on compliance documents.
+- Permanently deleting a compliance artifact is not available on this page — no permission is declared for it on compliance documents.
 - Viewing the change history of a compliance artifact is available on this page — every compliance artifact keeps a full version history and it requires the `bedivere.compliance_artifact.read.audit` permission.
 
 ### Bulk actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **delete** | DISABLED | — | Marks the selected compliance artifacts as deleted | no |
-| **restore** | DISABLED | — | Restores the selected compliance artifacts | no |
-| **duplicate** | DISABLED | — | Duplicates the selected compliance artifacts | no |
+| **delete** | DISABLED | — | Marks the selected compliance documents as deleted | no |
+| **restore** | DISABLED | — | Restores the selected compliance documents | no |
+| **duplicate** | DISABLED | — | Duplicates the selected compliance documents | no |
 | **export** | DISABLED | — | Exports the list | no |
 
-- Soft-deleting the selected compliance artifacts is not available on this page — no permission is declared for it on compliance artifacts.
-- Restoring the selected compliance artifacts is not available on this page — no permission is declared for it on compliance artifacts.
-- Duplicating the selected compliance artifacts is not available on this page — no permission is declared for it on compliance artifacts.
-- Exporting the list is not available on this page — no permission is declared for it on compliance artifacts.
+- Soft-deleting the selected compliance documents is not available on this page — no permission is declared for it on compliance documents.
+- Restoring the selected compliance documents is not available on this page — no permission is declared for it on compliance documents.
+- Duplicating the selected compliance documents is not available on this page — no permission is declared for it on compliance documents.
+- Exporting the list is not available on this page — no permission is declared for it on compliance documents.
 
 ## Doc references
 
