@@ -25,7 +25,7 @@ use crate::dal::client;
 /// column families parent-first (the mixin order of the reference chain);
 /// the struct carries only the key and the domain columns.
 #[allow(dead_code)]
-#[entity(table = "test_items", schema = "boilerplate", auditable, deletable)]
+#[entity(table = "test_items", schema = "boilerplate", auditable, deletable, audit_trail)]
 pub struct TestItemEntity {
     #[key]
     #[column(pg_type = "uuid")]
@@ -159,6 +159,7 @@ pub fn test_item_router_service() -> RouterEntityService {
     let update_svc = StdArc::clone(&svc);
     let delete_svc = StdArc::clone(&svc);
     let check_exists_svc = StdArc::clone(&svc);
+    let audit_svc = StdArc::clone(&svc);
     RouterEntityService {
         list: Some(StdArc::new(move |q: Value| {
             let svc = StdArc::clone(&list_svc);
@@ -200,6 +201,13 @@ pub fn test_item_router_service() -> RouterEntityService {
         check_exists: Some(StdArc::new(move |filters: Value| {
             let svc = StdArc::clone(&check_exists_svc);
             Box::pin(async move { svc.check_exists(&filters).await.map_err(to_router_error) })
+                as std::pin::Pin<
+                    Box<dyn std::future::Future<Output = Result<Value, RouterError>> + Send>,
+                >
+        })),
+        audit: Some(StdArc::new(move |(uuid, page, limit): (String, i64, i64)| {
+            let svc = StdArc::clone(&audit_svc);
+            Box::pin(async move { svc.audit(&uuid, page, limit).await.map_err(to_router_error) })
                 as std::pin::Pin<
                     Box<dyn std::future::Future<Output = Result<Value, RouterError>> + Send>,
                 >

@@ -42,6 +42,7 @@ fn build_inner() -> RouteHandler {
             ("meta".to_string(), perms(&READ_PERMS)),
             ("list".to_string(), perms(&READ_PERMS)),
             ("get".to_string(), perms(&READ_PERMS)),
+            ("audit".to_string(), perms(&READ_PERMS)),
             ("create".to_string(), perms(&WRITE_PERMS)),
             ("update".to_string(), perms(&WRITE_PERMS)),
             ("delete".to_string(), perms(&WRITE_PERMS)),
