@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "key_id": "dev-micha-3",
-  "issued_at": "2026-12-30T13:35:48.452Z",
+  "key_id": "dev-micha",
+  "issued_at": "2026-12-30T17:03:55.684Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -94,6 +94,7 @@
     "20261230101000_audit_changed_by_name_everywhere": "3c15d048e0dd6b6ec2af71263bde23efc69cb1e21ec1014337bc4b91c976f4e2",
     "20261230110000_i18n_sequence_set_dialog": "3a15df11046ad5a012850bcc8ef10310301d80966d32858f516a717de2a650dd",
     "20261230120000_i18n_sequence_pattern_widget": "bc43cda06d9a3c6b9327929c103e951b066852251407da0814d520d260b5d6ea",
+    "20261230170122_mcp_oauth_clients_death": "623b8452b94e6ffc25d9e800c3802117317e2878858116754b2524d692f3c0fb",
     "20261231120000_i18n_sequence_pattern_time_tokens": "5db8fd1bf176051eb1c7b08e96c94c46d4f75bee5380e45617aa885ebdd2ee11",
     "20261231200000_i18n_app_dict_hints": "d7cfb90a7ef88c0725a77a38ee2102689d8a14b3d6833998d97944e5d83b46dd",
     "20261231210000_i18n_sequence_pattern_label_cleanup": "a162d61d4b698b0271596fd4681854c47f6dd2eab1adf594d661241c1eb5d619",
@@ -143,5 +144,5 @@
     "20270110120000_i18n_nav_static_census": "6ed347ee6b13bb9380d1893fc2c85aa879f024e713756f02f3b21498d90efd8f",
     "20270110150000_i18n_app_chunk_keys": "d1fa4350926d9478f701353f264c493393d2c24d74d6677cf3aaf4b215637db0"
   },
-  "signature": "TDgSGJEf761q489uxAHgODdOdpxqkNpL5h6PfTnOlgyI0YdzSBTshSWggXXCVUTc87LvWwybkPdOcSGjH8dtAg=="
+  "signature": "lCqZZVSV11/nV+nPJ7t6Bs8oresmGtFmNATqwC7ypOpqggYFIzt/yCxAmIBt3ufjkGejxPMEUDzh1aZqbZGxCA=="
 }

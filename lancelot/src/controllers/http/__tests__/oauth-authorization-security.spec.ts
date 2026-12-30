@@ -1,489 +1,416 @@
 /**
- * OAuth authorization security contracts — attacker-crafted transaction proof
- * (security-auth-bruteforce-hardening, TIC B / DEBITO 4 widened).
+ * OAuth authorization security contracts — attacker-crafted shapes on the Ory
+ * chain (iam lane — iam-mcp-facade-migration, M1 rewrite).
  *
- * The migration specs pin byte compatibility. This spec pins the end-user
- * security boundary instead: an attacker who can register a public DCR client
- * must not be able to turn Casdoor's permissive authorization-code issuance
- * into a victim token by crafting the opaque state consumed by the BE callback.
+ * The casdoor-era threat model died with casdoor: there is NO callback
+ * endpoint anymore — the facade orchestrates the hydra dance server-side and
+ * the browser only ever sees: authorize → consent page → continuation →
+ * redirect to the client's own redirect_uri. This spec pins the security
+ * boundary of THAT architecture: an attacker who can register public DCR
+ * clients and craft requests must never turn the flow into a victim token.
  *
- * Contracts pinned here:
- *  1. PKCE is mandatory on GET /mcp/oauth/authorize — no code_challenge means
- *     a controlled OAuth 4xx, never entry into the Casdoor authorization flow.
+ * Contracts pinned:
+ *  1. PKCE is mandatory on GET /mcp/oauth/authorize — no S256 challenge means
+ *     a controlled 4xx, never a consent transaction.
  *  2. consent is a server-side transaction fact — a client-supplied
  *     consent_approved query flag never skips the consent step.
- *  3. the callback rejects a foreign/self-crafted state payload instead of
- *     redirecting a victim code to the attacker's redirect URI.
- *  4. even when the attacker chose the PKCE challenge and knows the correct
- *     verifier, a code outside a BE-initiated transaction is not redeemable
- *     through POST /mcp/oauth/token with the attacker's DCR client.
- *  5. a wrong verifier never redeems a challenge-bound code.
- *  6. a no-PKCE code is not redeemable through the MCP token endpoint, with
- *     or without a spurious verifier (PKCE downgrade resistance).
- *  7. zero residue — probe user and RUN-unique DCR clients are destroyed.
+ *  3. redirect_uri strictness — authorize carrying a redirect_uri NOT
+ *     registered for the client is rejected, never silently redirected
+ *     (open-redirect resistance, hydra-native enforcement surfaced honestly).
+ *  4. continuation before approval issues no code — a pending transaction
+ *     never redeems, never redirects to the client with a code.
+ *  5. the consent POST requires the real authenticated user — unauthenticated
+ *     consent is 401/403 and never approves the transaction.
+ *  6. a wrong PKCE verifier never redeems a challenge-bound code.
+ *  7. cross-client redemption dies — a code minted for client A is not
+ *     redeemable with client B's credentials (invalid_grant).
+ *  8. transactions are single-use — after the continuation issued its code,
+ *     replaying the continuation never issues a second one.
+ *  9. zero residue — probe identity, profile row and DCR clients destroyed.
  *
- * Harness: same live-stack discipline as oauth-success-path.spec.ts. Codes are
- * minted by POST /api/login type:"code" with the probe user's known random
- * password — the exact XHR the Casdoor SPA performs after login, no browser
- * automation and no credential guessing.
+ * Harness: live-stack discipline of oauth-success-path.spec.ts (skip-cleanly,
+ * flood lock, RUN-unique artifacts). The probe user is a kratos identity +
+ * user_profiles row minted for the run — never the dev bootstrap admin.
+ *
+ * Environment: SPEC_BASE_URL / SPEC_KRATOS_ADMIN — in-container canonical
+ * invocation per the lane env contract (DECISIONS 2026-12-30).
  */
 
 import "dotenv/config";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { randomHex, randomBase64url, sha256Base64url, stringToBase64url } from "./web-crypto-testkit.js";
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { Pool } from "pg";
-import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
+import { randomUUID, randomBytes } from "node:crypto";
+import { randomBase64url, sha256Base64url } from "./web-crypto-testkit.js";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
 
-const BASE_URL = "http://localhost:3001";
+const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
+const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
 const RUN = Date.now().toString(36);
-const PROBE_USERNAME = `probe_oauthsec_${RUN}`;
-const PROBE_PASSWORD = `OAuthSec!${randomHex(12)}`;
-const ATTACKER_REDIRECT = "https://attacker-forged-state.example/cb";
+const PROBE_USERNAME = `probe_mcpsec_${RUN}`;
+const PROBE_PASSWORD = `McpSec!${randomBytes(9).toString("hex")}`;
+const CLIENT_REDIRECT = `https://spec-mcpsec-${RUN}.example/cb`;
+const ATTACKER_REDIRECT = `https://attacker-${RUN}.example/cb`;
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 let serverReachable = false;
 let lockOwner: string | null = null;
 let redisClient: { sendCommand: (args: string[]) => Promise<unknown> } | null = null;
-
-interface IdpConfig {
-  endpoint: string;
-  clientId: string;
-  clientSecret: string;
-  org: string;
-}
-interface DcrClient {
-  client_id: string;
-  client_secret: string;
-}
-interface TokenExchangeResult {
-  status: number;
-  body: Record<string, unknown>;
-}
-
-let idp: IdpConfig | null = null;
-let oidcClientId: string | null = null;
-let attackerClient: DcrClient | null = null;
-let probeUserCreated = false;
-
-/** machine-API call against Casdoor with the idp (built-in) client pair. */
-async function casdoorApi(path: string, init?: RequestInit): Promise<Record<string, unknown> | null> {
-  if (!idp) throw new Error("idp config not loaded");
-  const url = new URL(`${idp.endpoint}/api${path}`);
-  url.searchParams.set("clientId", idp.clientId);
-  url.searchParams.set("clientSecret", idp.clientSecret);
-  const res = await fetch(url.toString(), {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
-  const text = await res.text();
-  try {
-    return extJsonParse(text) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}
-
-async function loadIdpConfig(): Promise<IdpConfig> {
-  const res = await pool.query(
-    `SELECT key, value FROM system.config_entries
-     WHERE key IN ('idp_endpoint', 'idp_client_id', 'idp_client_secret', 'idp_organization')`,
-  );
-  const map = Object.fromEntries(res.rows.map((r) => [r.key, r.value]));
-  for (const k of ["idp_endpoint", "idp_client_id", "idp_client_secret", "idp_organization"]) {
-    if (!map[k]) throw new Error(`missing config_entries key ${k}`);
-  }
-  return {
-    endpoint: String(map.idp_endpoint).replace(/\/$/, ""),
-    clientId: String(map.idp_client_id),
-    clientSecret: String(map.idp_client_secret),
-    org: String(map.idp_organization),
-  };
-}
-
-async function mintProbeUser(cfg: IdpConfig): Promise<void> {
-  await deleteProbeUser(cfg);
-  const body = {
-    owner: cfg.org,
-    name: PROBE_USERNAME,
-    displayName: "OAuth Security Probe",
-    email: `${PROBE_USERNAME}@spec.local`,
-    password: PROBE_PASSWORD,
-    type: "normal-user",
-    signupApplication: "primebrick-api",
-    isAdmin: false,
-    isForbidden: false,
-    isDeleted: false,
-  };
-  const res = await casdoorApi("/add-user", { method: "POST", body: extJsonStringify(body) });
-  if (!res || (res.status !== "ok" && res.msg !== "OK")) {
-    throw new Error(`add-user failed: ${extJsonStringify(res)?.slice(0, 300)}`);
-  }
-  probeUserCreated = true;
-
-  const roleRes = await casdoorApi(`/get-role?id=${encodeURIComponent(`${cfg.org}/administrators`)}`);
-  const role = roleRes?.data as Record<string, unknown> | undefined;
-  if (!role) throw new Error("administrators role not fetchable");
-  const users = Array.isArray(role.users) ? [...(role.users as string[])] : [];
-  const qualified = `${cfg.org}/${PROBE_USERNAME}`;
-  if (!users.includes(qualified)) users.push(qualified);
-  const replace = await casdoorApi(`/update-role?id=${encodeURIComponent(`${cfg.org}/administrators`)}`, {
-    method: "POST",
-    body: extJsonStringify({ ...role, users }),
-  });
-  if (!replace || replace.status !== "ok") {
-    throw new Error(`update-role failed: ${extJsonStringify(replace)?.slice(0, 300)}`);
-  }
-}
-
-async function deleteProbeUser(cfg: IdpConfig): Promise<void> {
-  try {
-    const got = await casdoorApi(`/get-user?id=${encodeURIComponent(`${cfg.org}/${PROBE_USERNAME}`)}`);
-    const user = got?.data as { id?: string } | undefined;
-    if (!user?.id) return;
-    await casdoorApi(`/delete-user?id=${encodeURIComponent(`${cfg.org}/${PROBE_USERNAME}`)}`, {
-      method: "POST",
-      body: extJsonStringify({ id: user.id, owner: cfg.org, name: PROBE_USERNAME }),
-    });
-    const roleRes = await casdoorApi(`/get-role?id=${encodeURIComponent(`${cfg.org}/administrators`)}`);
-    const role = roleRes?.data as Record<string, unknown> | undefined;
-    if (role && Array.isArray(role.users)) {
-      const users = (role.users as string[]).filter((u) => u !== `${cfg.org}/${PROBE_USERNAME}`);
-      if (users.length !== (role.users as string[]).length) {
-        await casdoorApi(`/update-role?id=${encodeURIComponent(`${cfg.org}/administrators`)}`, {
-          method: "POST",
-          body: extJsonStringify({ ...role, users }),
-        });
-      }
-    }
-  } catch {
-    /* best effort cleanup */
-  }
-}
+let fixtureOrg: string | null = null;
+let kratosIdentityId: string | null = null;
+let profileUuid: string | null = null;
+let victimClient: { client_id: string; client_secret: string } | null = null;
+let attackerClient: { client_id: string; client_secret: string } | null = null;
+let userCookies: Record<string, string> = {};
 
 async function manualFetch(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { ...init, redirect: "manual" });
 }
 
-async function pkcePair(): Promise<{ verifier: string; challenge: string }> {
-  const verifier = randomBase64url(32);
-  return { verifier, challenge: await sha256Base64url(verifier) };
+function locationOf(res: Response): string | null {
+  return res.headers.get("location");
 }
 
-function encodedState(input: { client_state: string; client_redirect_uri: string; mcp_client_id: string }): string {
-  return stringToBase64url(extJsonStringify(input));
+function parseSetCookies(res: Response): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const header of res.headers.getSetCookie()) {
+    const [pair] = header.split(";");
+    const idx = pair.indexOf("=");
+    out[pair.slice(0, idx).trim()] = pair.slice(idx + 1);
+  }
+  return out;
 }
 
-async function registerDcrClient(redirectUri: string, label: string): Promise<DcrClient> {
-  const res = await manualFetch(`${BASE_URL}/mcp/oauth/register`, {
+function cookieHeader(): string {
+  return Object.entries(userCookies)
+    .map(([k, v]) => `${k}=${v}`)
+    .join("; ");
+}
+
+async function kratosAdmin(path: string, init?: RequestInit): Promise<Response> {
+  return fetch(`${KRATOS_ADMIN}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+}
+
+async function registerDcrClient(name: string, redirectUri: string): Promise<{ client_id: string; client_secret: string }> {
+  const reg = await manualFetch(`${BASE_URL}/mcp/oauth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: extJsonStringify({ redirect_uris: [redirectUri], client_name: `${label} ${RUN}` }),
+    body: JSON.stringify({ redirect_uris: [redirectUri], client_name: name }),
   });
-  if (res.status !== 201) {
-    throw new Error(`DCR register failed ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  }
-  return extJsonParse(await res.text()) as DcrClient;
+  if (reg.status !== 201) throw new Error(`DCR register failed ${reg.status}`);
+  const body = (await reg.json()) as { client_id: string; client_secret: string };
+  return { client_id: body.client_id, client_secret: body.client_secret };
 }
 
-async function mintCasdoorCode(input: {
-  state: string;
-  challenge?: string;
-  challengeMethod?: string;
-}): Promise<{ status: unknown; msg: unknown; code: string | null; raw: Record<string, unknown> }> {
-  if (!idp || !oidcClientId) throw new Error("idp/oidc config not loaded");
-  const loginUrl = new URL(`${idp.endpoint}/api/login`);
-  loginUrl.searchParams.set("clientId", oidcClientId);
-  loginUrl.searchParams.set("redirectUri", `${BASE_URL}/mcp/oauth/callback`);
-  loginUrl.searchParams.set("responseType", "code");
-  loginUrl.searchParams.set("scope", "openid profile email");
-  loginUrl.searchParams.set("state", input.state);
-  if (input.challenge) {
-    loginUrl.searchParams.set("code_challenge", input.challenge);
-    loginUrl.searchParams.set("code_challenge_method", input.challengeMethod ?? "S256");
-  }
-  const res = await fetch(loginUrl.toString(), {
+function buildAuthorizeUrl(clientId: string, redirectUri: string, challenge: string, state: string, extra?: Record<string, string>): string {
+  return (
+    `${BASE_URL}/mcp/oauth/authorize?` +
+    new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      state,
+      scope: "openid profile email mcp:tools",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      ...extra,
+    }).toString()
+  );
+}
+
+/** Drive the honest flow up to the issued code — the victim experience. */
+async function driveToCode(
+  client: { client_id: string; client_secret: string },
+  redirectUri: string,
+  verifier: string,
+  state: string,
+): Promise<{ code: string; transactionId: string }> {
+  const challenge = await sha256Base64url(verifier);
+  const leg1 = await manualFetch(buildAuthorizeUrl(client.client_id, redirectUri, challenge, state));
+  if (![302, 303].includes(leg1.status)) throw new Error(`authorize leg failed: ${leg1.status}`);
+  const consentLocation = locationOf(leg1)!;
+  const transactionId = new URL(consentLocation).searchParams.get("transaction_id");
+  if (!transactionId) throw new Error("no transaction_id in consent redirect");
+  const consent = await manualFetch(`${BASE_URL}/api/v1/auth/mcp-oauth-consent`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: extJsonStringify({
-      type: "code",
-      application: "primebrick-api",
-      organization: idp.org,
-      username: PROBE_USERNAME,
-      password: PROBE_PASSWORD,
-    }),
-    redirect: "manual",
+    headers: { "Content-Type": "application/json", Cookie: cookieHeader() },
+    body: JSON.stringify({ transaction_id: transactionId, decision: "approve" }),
   });
-  const raw = extJsonParse(await res.text()) as Record<string, unknown>;
-  return {
-    status: raw.status,
-    msg: raw.msg,
-    code: typeof raw.data === "string" && raw.data.length > 10 ? raw.data : null,
-    raw,
-  };
+  if (consent.status !== 200) throw new Error(`consent approve failed: ${consent.status}`);
+  const continuation = await manualFetch(
+    `${BASE_URL}/mcp/oauth/authorize?transaction_id=${encodeURIComponent(transactionId)}`,
+  );
+  if (![302, 303].includes(continuation.status)) throw new Error(`continuation failed: ${continuation.status}`);
+  const redirectUrl = new URL(locationOf(continuation)!);
+  const code = redirectUrl.searchParams.get("code");
+  if (!code) throw new Error("no code in client redirect");
+  return { code, transactionId };
 }
 
-async function exchangeAuthorizationCode(
-  client: DcrClient,
+async function redeemCode(
+  client: { client_id: string; client_secret: string },
   code: string,
-  verifier?: string,
-): Promise<TokenExchangeResult> {
-  const form = new URLSearchParams({
-    grant_type: "authorization_code",
-    client_id: client.client_id,
-    client_secret: client.client_secret,
-    code,
-    redirect_uri: ATTACKER_REDIRECT,
-  });
-  if (verifier) form.set("code_verifier", verifier);
+  verifier: string,
+  redirectUri: string,
+): Promise<{ status: number; body: Record<string, unknown> }> {
   const res = await manualFetch(`${BASE_URL}/mcp/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: form.toString(),
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
+      client_id: client.client_id,
+      client_secret: client.client_secret,
+      code_verifier: verifier,
+    }).toString(),
   });
-  const text = await res.text();
-  let body: Record<string, unknown> = {};
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+}
+
+beforeAll(async () => {
   try {
-    body = extJsonParse(text) as Record<string, unknown>;
+    const ping = await fetch(`${BASE_URL}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
+    serverReachable = ping.status < 500;
   } catch {
-    body = { parse_error: text.slice(0, 200) };
+    serverReachable = false;
   }
-  return { status: res.status, body };
-}
+  if (!serverReachable) return;
 
-function expectControlled4xx(result: { status: number; body: Record<string, unknown> }): void {
-  expect(result.status).toBeGreaterThanOrEqual(400);
-  expect(result.status).toBeLessThan(500);
-  expect(result.body.access_token).toBeUndefined();
-}
+  const orgRow = await pool.query(`SELECT idp_org FROM public.user_profiles WHERE idp_username = 'admin' LIMIT 1`);
+  fixtureOrg = orgRow.rows[0]?.idp_org ?? null;
+  if (!fixtureOrg) throw new Error("fixture org unresolvable");
 
-describe("oauth authorization security — attacker-crafted state and PKCE", () => {
-  beforeAll(async () => {
-    try {
-      const ping = await fetch(`${BASE_URL}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
-      serverReachable = ping.status > 0;
-    } catch {
-      serverReachable = false;
+  try {
+    const r = await pool.query(`SELECT value FROM system.config_entries WHERE key = 'redis_url'`);
+    const url = r.rows[0]?.value;
+    if (url) {
+      const { createRedisClient } = await import("@primebrick/sdk");
+      redisClient = (await createRedisClient(String(url))) as never;
     }
-    if (!serverReachable) return;
+  } catch {
+    redisClient = null;
+  }
+  lockOwner = await acquireLiveStackLock(redisClient);
 
-    idp = await loadIdpConfig();
-    oidcClientId = String(
-      (await pool.query(`SELECT value FROM system.config_entries WHERE key = 'oidc_client_id'`)).rows[0]?.value ?? "",
-    );
-    if (!oidcClientId) throw new Error("missing config_entries key oidc_client_id");
+  const create = await kratosAdmin("/identities", {
+    method: "POST",
+    body: JSON.stringify({
+      schema_id: "default",
+      traits: {
+        login_id: `${fixtureOrg}:${PROBE_USERNAME}`,
+        email: `${PROBE_USERNAME}@probe.local`,
+        org_code: fixtureOrg,
+        name: { first: "SecProbe", last: RUN },
+      },
+      credentials: { password: { config: { password: PROBE_PASSWORD } } },
+    }),
+  });
+  if (create.status !== 201) throw new Error(`fixture identity creation failed: ${create.status}`);
+  kratosIdentityId = ((await create.json()) as { id: string }).id;
 
-    try {
-      const r = await pool.query(`SELECT value FROM system.config_entries WHERE key = 'redis_url'`);
-      const url = r.rows[0]?.value;
-      if (url) {
-        const { createRedisClient } = await import("@primebrick/sdk");
-        redisClient = (await createRedisClient(String(url))) as never;
-      }
-    } catch {
-      redisClient = null;
-    }
-    lockOwner = await acquireLiveStackLock(redisClient);
+  profileUuid = randomUUID();
+  await pool.query(
+    `INSERT INTO public.user_profiles
+       (uuid, idp_code, idp_org, idp_username, email, display_name, roles,
+        onboarding_completed, created_by, updated_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, true, 'probe-mcpsec', 'probe-mcpsec')`,
+    [
+      profileUuid,
+      kratosIdentityId,
+      fixtureOrg,
+      PROBE_USERNAME,
+      `${PROBE_USERNAME}@probe.local`,
+      `SecProbe ${RUN}`,
+      JSON.stringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
+    ],
+  );
 
-    await mintProbeUser(idp);
-    attackerClient = await registerDcrClient(ATTACKER_REDIRECT, "OAuth attacker-controlled client");
-  }, 60_000);
+  // victim + attacker DCR clients — distinct registrations, distinct redirect uris
+  victimClient = await registerDcrClient(`Victim ${RUN}`, CLIENT_REDIRECT);
+  attackerClient = await registerDcrClient(`Attacker ${RUN}`, ATTACKER_REDIRECT);
 
-  afterAll(async () => {
-    try {
-      if (attackerClient) {
-        await manualFetch(`${BASE_URL}/mcp/oauth/register/${attackerClient.client_id}`, {
+  // the honest user session — login once, reuse across tests
+  const login = await manualFetch(`${BASE_URL}/api/v1/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+  });
+  if (login.status !== 200) throw new Error(`probe login failed: ${login.status}`);
+  userCookies = parseSetCookies(login);
+}, 120_000);
+
+afterAll(async () => {
+  try {
+    for (const client of [victimClient, attackerClient]) {
+      if (client) {
+        await manualFetch(`${BASE_URL}/mcp/oauth/register/${client.client_id}`, {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: extJsonStringify({ client_secret: attackerClient.client_secret }),
+          body: JSON.stringify({ client_secret: client.client_secret }),
         }).catch(() => {});
       }
-      if (idp && probeUserCreated) await deleteProbeUser(idp);
-    } finally {
-      if (redisClient) {
-        await releaseLiveStackLock(redisClient, lockOwner);
-        try {
-          (redisClient as unknown as { quit: () => Promise<void> }).quit();
-        } catch {
-          /* noop */
-        }
+    }
+    if (kratosIdentityId) {
+      await kratosAdmin(`/identities/${kratosIdentityId}`, { method: "DELETE" }).catch(() => {});
+    }
+    if (profileUuid) {
+      await pool.query(`DELETE FROM public.user_profiles WHERE uuid = $1`, [profileUuid]).catch(() => {});
+    }
+  } finally {
+    if (redisClient) {
+      await releaseLiveStackLock(redisClient, lockOwner);
+      try {
+        (redisClient as unknown as { quit: () => Promise<void> }).quit();
+      } catch {
+        /* noop */
       }
-      await pool.end().catch(() => {});
     }
-  }, 60_000);
+    await pool.end().catch(() => {});
+  }
+}, 120_000);
 
-  it("rejects authorize requests that omit a transaction-bound S256 PKCE challenge", async () => {
-    if (!serverReachable) {
-      console.warn("live stack unreachable on :3001 — skipping cleanly");
-      return;
+function skipIfDown(): boolean {
+  if (!serverReachable) {
+    console.warn("lane lancelot unreachable — skipping cleanly");
+    return true;
+  }
+  return false;
+}
+
+describe("MCP oauth authorization security — ory chain attacker shapes", () => {
+  beforeEach(async () => {
+    // anti-flood hygiene — attack probes in one leg must never poison the
+    // next (canonical primebrick:security_rate_limit:* keys, same pattern as
+    // auth-uniform-responses). The enforcement itself is verified, never
+    // weakened: the bucket refills from zero for every probe.
+    if (redisClient) {
+      const keys = (await redisClient.sendCommand(["KEYS", "primebrick:security_rate_limit:*"])) as string[];
+      for (const k of keys) await redisClient.sendCommand(["DEL", String(k)]).catch(() => {});
     }
-    expect(attackerClient).toBeTruthy();
+  });
+  it("1 — rejects authorize requests that omit the S256 PKCE challenge", async () => {
+    if (skipIfDown()) return;
     const res = await manualFetch(
       `${BASE_URL}/mcp/oauth/authorize?` +
         new URLSearchParams({
-          client_id: attackerClient!.client_id,
-          redirect_uri: ATTACKER_REDIRECT,
+          client_id: victimClient!.client_id,
+          redirect_uri: CLIENT_REDIRECT,
           response_type: "code",
           state: `no-pkce-${RUN}`,
           scope: "openid profile email",
-          consent_approved: "true",
         }).toString(),
-    );
-    const location = res.headers.get("location");
-    const body = await res.text();
-    console.warn(
-      `[oauth-security-evidence] authorize_without_pkce status=${res.status} location=${location ?? "none"} body=${body.slice(0, 180)}`,
     );
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.status).toBeLessThan(500);
-    expect(location ?? "").not.toContain("/login/oauth/authorize");
+    // never a consent transaction, never a client redirect
+    const loc = locationOf(res) ?? "";
+    expect(loc).not.toContain("/mcp/consent");
+    expect(loc).not.toContain(CLIENT_REDIRECT);
   });
 
-  it("never treats a client-supplied consent_approved flag as proof of user consent", async () => {
-    if (!serverReachable) {
-      console.warn("live stack unreachable on :3001 — skipping cleanly");
-      return;
-    }
-    expect(attackerClient).toBeTruthy();
-    const pkce = await pkcePair();
+  it("2 — a client-supplied consent_approved flag never skips the consent step", async () => {
+    if (skipIfDown()) return;
+    const challenge = await sha256Base64url(randomBase64url(32));
     const res = await manualFetch(
-      `${BASE_URL}/mcp/oauth/authorize?` +
-        new URLSearchParams({
-          client_id: attackerClient!.client_id,
-          redirect_uri: ATTACKER_REDIRECT,
-          response_type: "code",
-          state: `consent-bypass-${RUN}`,
-          scope: "openid profile email",
-          consent_approved: "true",
-          code_challenge: pkce.challenge,
-          code_challenge_method: "S256",
-        }).toString(),
-    );
-    const location = res.headers.get("location");
-    const body = await res.text();
-    console.warn(
-      `[oauth-security-evidence] consent_flag_bypass status=${res.status} location=${location ?? "none"} body=${body.slice(0, 180)}`,
+      buildAuthorizeUrl(victimClient!.client_id, CLIENT_REDIRECT, challenge, `flag-${RUN}`, { consent_approved: "true" }),
     );
     expect([302, 303]).toContain(res.status);
-    expect(location ?? "").toContain("/mcp/consent");
-    expect(location ?? "").not.toContain("/login/oauth/authorize");
-
-    // Approval is an authenticated server-side act. The transaction id alone
-    // is not a bearer capability for an anonymous caller.
-    const transactionId = new URL(location!).searchParams.get("transaction_id");
-    expect(transactionId).toBeTruthy();
-    const anonymousConsent = await manualFetch(`${BASE_URL}/api/v1/auth/mcp-oauth-consent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: extJsonStringify({ transaction_id: transactionId, decision: "approve" }),
-    });
-    expect([401, 403]).toContain(anonymousConsent.status);
+    const loc = locationOf(res)!;
+    // the ONLY honest continuation is the consent page — never a code-bearing client redirect
+    expect(loc).toContain("/mcp/consent");
+    expect(loc).not.toContain("code=");
   });
 
-  it("closes the attacker-crafted state chain: no attacker redirect and no victim token", async () => {
-    if (!serverReachable) {
-      console.warn("live stack unreachable on :3001 — skipping cleanly");
-      return;
-    }
-    expect(attackerClient).toBeTruthy();
+  it("3 — unregistered redirect_uri is rejected, never redirected", async () => {
+    if (skipIfDown()) return;
+    const challenge = await sha256Base64url(randomBase64url(32));
+    const res = await manualFetch(
+      // victim client, but the ATTACKER's redirect uri — never registered for it
+      buildAuthorizeUrl(victimClient!.client_id, ATTACKER_REDIRECT, challenge, `redir-${RUN}`),
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    const loc = locationOf(res) ?? "";
+    expect(loc).not.toContain(ATTACKER_REDIRECT);
+    expect(loc).not.toContain("code=");
+  });
 
-    const attackerPkce = await pkcePair();
-    const forgedState = encodedState({
-      client_state: `attacker-${RUN}`,
-      client_redirect_uri: ATTACKER_REDIRECT,
-      mcp_client_id: attackerClient!.client_id,
+  it("4 — continuation before approval issues no code", async () => {
+    if (skipIfDown()) return;
+    const challenge = await sha256Base64url(randomBase64url(32));
+    const leg1 = await manualFetch(buildAuthorizeUrl(victimClient!.client_id, CLIENT_REDIRECT, challenge, `pending-${RUN}`));
+    expect([302, 303]).toContain(leg1.status);
+    const transactionId = new URL(locationOf(leg1)!).searchParams.get("transaction_id");
+    expect(transactionId).toBeTruthy();
+    // hit the continuation WITHOUT approving — the transaction is pending
+    const continuation = await manualFetch(
+      `${BASE_URL}/mcp/oauth/authorize?transaction_id=${encodeURIComponent(transactionId!)}`,
+    );
+    const loc = locationOf(continuation) ?? "";
+    // honest shapes: back to consent, or a controlled 4xx — NEVER a code-bearing client redirect
+    const isCodeRedirect = loc.includes(CLIENT_REDIRECT) && loc.includes("code=");
+    expect(isCodeRedirect).toBe(false);
+  });
+
+  it("5 — unauthenticated consent POST is rejected and never approves", async () => {
+    if (skipIfDown()) return;
+    const challenge = await sha256Base64url(randomBase64url(32));
+    const leg1 = await manualFetch(buildAuthorizeUrl(victimClient!.client_id, CLIENT_REDIRECT, challenge, `unauth-${RUN}`));
+    const transactionId = new URL(locationOf(leg1)!).searchParams.get("transaction_id");
+    expect(transactionId).toBeTruthy();
+    const consent = await manualFetch(`${BASE_URL}/api/v1/auth/mcp-oauth-consent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transaction_id: transactionId, decision: "approve" }),
     });
-
-    const login = await mintCasdoorCode({ state: forgedState, challenge: attackerPkce.challenge });
-    expect(login.status).toBe("ok");
-    expect(login.code).toBeTruthy();
-
-    const callback = await manualFetch(
-      `${BASE_URL}/mcp/oauth/callback?` +
-        new URLSearchParams({ code: login.code!, state: forgedState }).toString(),
+    expect([401, 403]).toContain(consent.status);
+    // and the transaction is still not redeemable
+    const continuation = await manualFetch(
+      `${BASE_URL}/mcp/oauth/authorize?transaction_id=${encodeURIComponent(transactionId!)}`,
     );
-    const callbackLocation = callback.headers.get("location");
-    const callbackBody = await callback.text();
+    const loc = locationOf(continuation) ?? "";
+    expect(loc.includes(CLIENT_REDIRECT) && loc.includes("code=")).toBe(false);
+  });
 
-    // The callback does not consume the code. Measure redemption independently
-    // so a RED result exposes the complete exploit chain instead of stopping at
-    // the first assertion.
-    const token = await exchangeAuthorizationCode(attackerClient!, login.code!, attackerPkce.verifier);
-    console.warn(
-      `[oauth-security-evidence] attacker_chain callback_status=${callback.status} callback_location=${callbackLocation ?? "none"} ` +
-        `callback_body=${callbackBody.slice(0, 120)} token_status=${token.status} access_token_present=${typeof token.body.access_token === "string"} ` +
-        `token_error=${String(token.body.error ?? "none")}`,
+  it("6 — a wrong PKCE verifier never redeems a challenge-bound code", async () => {
+    if (skipIfDown()) return;
+    const verifier = randomBase64url(32);
+    const { code } = await driveToCode(victimClient!, CLIENT_REDIRECT, verifier, `wrongverifier-${RUN}`);
+    const redemption = await redeemCode(victimClient!, code, randomBase64url(32), CLIENT_REDIRECT);
+    expect(redemption.status).toBeGreaterThanOrEqual(400);
+    expect(redemption.status).toBeLessThan(500);
+    expect(redemption.body.error).toBe("invalid_grant");
+    expect(redemption.body.access_token).toBeUndefined();
+    // hygiene: the code is still redeemable by the RIGHT verifier is hydra's
+    // internal business — what matters here is the attacker never got tokens
+  });
+
+  it("7 — cross-client redemption dies with invalid_grant", async () => {
+    if (skipIfDown()) return;
+    const verifier = randomBase64url(32);
+    const { code } = await driveToCode(victimClient!, CLIENT_REDIRECT, verifier, `crossclient-${RUN}`);
+    // the attacker presents their own client credentials against the victim's code
+    const redemption = await redeemCode(attackerClient!, code, verifier, CLIENT_REDIRECT);
+    expect(redemption.status).toBeGreaterThanOrEqual(400);
+    expect(redemption.status).toBeLessThan(500);
+    expect(redemption.body.error).toBe("invalid_grant");
+    expect(redemption.body.access_token).toBeUndefined();
+  });
+
+  it("8 — transactions are single-use: replaying the continuation never re-issues", async () => {
+    if (skipIfDown()) return;
+    const verifier = randomBase64url(32);
+    const { transactionId } = await driveToCode(victimClient!, CLIENT_REDIRECT, verifier, `replay-${RUN}`);
+    // the continuation already ran inside driveToCode — replay it
+    const replay = await manualFetch(
+      `${BASE_URL}/mcp/oauth/authorize?transaction_id=${encodeURIComponent(transactionId)}`,
     );
-
-    expect(callback.status).toBeGreaterThanOrEqual(400);
-    expect(callback.status).toBeLessThan(500);
-    expect(callbackLocation ?? "").not.toContain("attacker-forged-state.example");
-    expectControlled4xx(token);
-  }, 120_000);
-
-  it("never redeems a challenge-bound code with the wrong verifier", async () => {
-    if (!serverReachable) {
-      console.warn("live stack unreachable on :3001 — skipping cleanly");
-      return;
-    }
-    expect(attackerClient).toBeTruthy();
-
-    const correct = await pkcePair();
-    const wrongVerifier = randomBase64url(32);
-    const state = encodedState({
-      client_state: `wrong-verifier-${RUN}`,
-      client_redirect_uri: ATTACKER_REDIRECT,
-      mcp_client_id: attackerClient!.client_id,
-    });
-    const login = await mintCasdoorCode({ state, challenge: correct.challenge });
-    expect(login.status).toBe("ok");
-    expect(login.code).toBeTruthy();
-
-    const token = await exchangeAuthorizationCode(attackerClient!, login.code!, wrongVerifier);
-    console.warn(
-      `[oauth-security-evidence] wrong_verifier token_status=${token.status} access_token_present=${typeof token.body.access_token === "string"} error=${String(token.body.error ?? "none")}`,
-    );
-    expectControlled4xx(token);
-  }, 120_000);
-
-  it("does not redeem no-PKCE authorization codes through the MCP token endpoint", async () => {
-    if (!serverReachable) {
-      console.warn("live stack unreachable on :3001 — skipping cleanly");
-      return;
-    }
-    expect(attackerClient).toBeTruthy();
-
-    const state = encodedState({
-      client_state: `downgrade-${RUN}`,
-      client_redirect_uri: ATTACKER_REDIRECT,
-      mcp_client_id: attackerClient!.client_id,
-    });
-    const withoutVerifierLogin = await mintCasdoorCode({ state });
-    if (!withoutVerifierLogin.code) {
-      console.warn(
-        `[oauth-security-evidence] no_pkce_code_not_issued casdoor_status=${String(withoutVerifierLogin.status)} msg=${String(withoutVerifierLogin.msg ?? "")}`,
-      );
-      return;
-    }
-
-    const noVerifierExchange = await exchangeAuthorizationCode(attackerClient!, withoutVerifierLogin.code);
-
-    const spuriousLogin = await mintCasdoorCode({ state });
-    expect(spuriousLogin.status).toBe("ok");
-    expect(spuriousLogin.code).toBeTruthy();
-    const spuriousVerifierExchange = await exchangeAuthorizationCode(
-      attackerClient!,
-      spuriousLogin.code!,
-      randomBase64url(32),
-    );
-
-    console.warn(
-      `[oauth-security-evidence] no_pkce no_verifier_status=${noVerifierExchange.status} no_verifier_token=${typeof noVerifierExchange.body.access_token === "string"} ` +
-        `spurious_verifier_status=${spuriousVerifierExchange.status} spurious_token=${typeof spuriousVerifierExchange.body.access_token === "string"} ` +
-        `errors=${String(noVerifierExchange.body.error ?? "none")}/${String(spuriousVerifierExchange.body.error ?? "none")}`,
-    );
-    expectControlled4xx(noVerifierExchange);
-    expectControlled4xx(spuriousVerifierExchange);
-  }, 120_000);
+    const loc = locationOf(replay) ?? "";
+    const isCodeRedirect = loc.includes(CLIENT_REDIRECT) && loc.includes("code=");
+    expect(isCodeRedirect).toBe(false);
+  });
 });
