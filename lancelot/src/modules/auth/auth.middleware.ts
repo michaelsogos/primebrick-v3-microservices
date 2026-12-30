@@ -124,20 +124,21 @@ async function verifyOryIntrospection(
 }
 
 /**
- * R-IAM-7 semantic enforcement (R3.5) — the audience law of the frontier.
- * Measured hydra truth (2026-12-29): a client_credentials token requested
- * WITHOUT audience carries aud=[] even when the client is allowlisted —
- * so the law cannot require presence. What it forbids is the ALIEN
- * binding: a non-empty audience that does not include the canonical
- * PrimeBrick resource-id dies here, whatever the issuer allowed. This is
- * uniform across subject classes — user-plane clients never carry an
- * audience allowlist (their aud is always empty), so the people plane is
- * untouched by construction.
+ * R-IAM-7 semantic enforcement (R3.5-B, ratified strict 2026-12-30) — the
+ * audience law of the frontier, intrinsic and always-on: a token is valid
+ * for this surface only if it was emitted FOR this surface. The canonical
+ * resource-id must be present — missing/empty dies exactly like alien.
+ * Uniform across subject classes: machines carry it by integrator contract
+ * (the audience parameter at mint), persons by transparent consent
+ * injection in the login orchestration. This is authorization, never
+ * authentication — it lives here and never in the edge because the edge is
+ * replaceable and this law is not (R-IAM-7). Rollout note: tokens emitted
+ * before the strict law carry aud=[] and die at first validation — the
+ * operator-visible effect is one forced re-login per session, never data
+ * loss.
  */
 function enforceAudienceBinding(aud: string[] | string | undefined): void {
-  if (!aud) return;
-  const list = Array.isArray(aud) ? aud : [aud];
-  if (list.length === 0) return;
+  const list = aud === undefined ? [] : Array.isArray(aud) ? aud : [aud];
   if (!list.includes(PRIMEBRICK_API_AUDIENCE)) {
     throw new UnauthorizedError("Token audience is not bound to this resource", {
       internal_code: "AUTH_TOKEN_ALIEN_AUDIENCE",

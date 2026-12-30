@@ -61,6 +61,10 @@ const RUN = Date.now().toString(36);
 const PROBE_USERNAME = `probe_r3_${RUN}`;
 const PROBE_PASSWORD = `R3!${randomBytes(9).toString("hex")}`;
 const MACHINE_NAME = `probe-machine-${RUN}`;
+// R3.5-B — the canonical PrimeBrick resource-id: every composition-bound
+// token must carry it since the strict enforcement. Mirrors the platform
+// constant in machine-profile.service.ts (PRIMEBRICK_API_AUDIENCE).
+const PRIMEBRICK_AUDIENCE = "https://api.primebrick.local";
 
 let laneReachable = false;
 let kratosIdentityId: string | null = null;
@@ -291,7 +295,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
   it("leg 2 — a registered machine is recognized BY NAME, and no ghost user is born", async () => {
     if (skipIfUnreachable()) return;
     if (!provisioned) return;
-    const { status, token } = await mintMachineToken(provisioned.client_id, provisioned.client_secret);
+    const { status, token } = await mintMachineToken(provisioned.client_id, provisioned.client_secret, PRIMEBRICK_AUDIENCE);
     expect(status).toBe(200);
     expect(token).toBeTruthy();
 
@@ -330,12 +334,16 @@ describe("R3 — the machine identity plane, end-user contract", () => {
         client_secret: alienSecret,
         grant_types: ["client_credentials"],
         token_endpoint_auth_method: "client_secret_post",
+        // audience-capable by construction: the token must pass the audience
+        // enforcement so that what kills it is genuinely the registry gate —
+        // the truth this leg exists to prove
+        audience: [PRIMEBRICK_AUDIENCE],
       }),
     });
     expect(create.status).toBe(201);
     createdHydraClients.push(alienClientId);
 
-    const { status, token } = await mintMachineToken(alienClientId, alienSecret);
+    const { status, token } = await mintMachineToken(alienClientId, alienSecret, PRIMEBRICK_AUDIENCE);
     expect(status).toBe(200);
     expect(token).toBeTruthy();
 
@@ -376,7 +384,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     });
     expect(put.status).toBe(200);
 
-    const { status, token } = await mintMachineToken(provisioned.client_id, provisioned.client_secret);
+    const { status, token } = await mintMachineToken(provisioned.client_id, provisioned.client_secret, PRIMEBRICK_AUDIENCE);
     expect(status).toBe(200);
     const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -528,7 +536,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     // the machine writes: updates its own description through the governed
     // entity surface — the write is audit-stamped updated_by = machine:<uuid>
     // by construction (session actor), no machine input can forge it.
-    const { token } = await mintMachineToken(m.client_id, m.client_secret);
+    const { token } = await mintMachineToken(m.client_id, m.client_secret, PRIMEBRICK_AUDIENCE);
     const readBefore = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${m.uuid}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -645,7 +653,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     createdHydraClients.push(m.client_id);
 
     // pre-condition: the original secret composes identity — the machine is alive
-    const preMint = await mintMachineToken(m.client_id, m.client_secret);
+    const preMint = await mintMachineToken(m.client_id, m.client_secret, PRIMEBRICK_AUDIENCE);
     expect(preMint.status).toBe(200);
 
     // THE OPERATOR ACT — one governed call rotates the strong credential
@@ -663,12 +671,12 @@ describe("R3 — the machine identity plane, end-user contract", () => {
 
     // truth 2 — the old secret is dead IMMEDIATELY (compromise containment
     // is the whole point of the act — a dead secret that still mints is no rotation)
-    const mintOld = await mintMachineToken(m.client_id, m.client_secret);
+    const mintOld = await mintMachineToken(m.client_id, m.client_secret, PRIMEBRICK_AUDIENCE);
     expect(mintOld.status).not.toBe(200);
 
     // truth 3 — the new secret mints and composes the machine BY NAME —
     // the identity survives the rotation untouched
-    const mintNew = await mintMachineToken(m.client_id, rotateBody.client_secret!);
+    const mintNew = await mintMachineToken(m.client_id, rotateBody.client_secret!, PRIMEBRICK_AUDIENCE);
     expect(mintNew.status).toBe(200);
     const me = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       headers: { Authorization: `Bearer ${mintNew.token}` },
@@ -707,5 +715,59 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     });
     expect(rotateGhost.status).toBeGreaterThanOrEqual(400);
     expect(rotateGhost.status).toBeLessThan(500);
+  });
+
+  it("leg 11 — strict audience enforcement: a machine token WITHOUT the resource binding dies, the bound one lives (R3.5-B)", async () => {
+    if (skipIfUnreachable()) return;
+    if (!provisioned) return;
+
+    // the negative truth — the integrator who forgets the audience parameter
+    // mints a hydra-valid token that the platform refuses: enforcement is
+    // intrinsic in Lancelot (R-IAM-7), never delegated to the edge
+    const unbound = await mintMachineToken(provisioned.client_id, provisioned.client_secret);
+    expect(unbound.status).toBe(200);
+    expect(unbound.token).toBeTruthy();
+    const dead = await fetch(`${BASE_URL}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${unbound.token}` },
+    });
+    expect(dead.status).toBe(401);
+
+    // the positive truth — the same machine, same secret, one parameter more:
+    // the bound token composes the machine identity by name
+    const bound = await mintMachineToken(provisioned.client_id, provisioned.client_secret, PRIMEBRICK_AUDIENCE);
+    expect(bound.status).toBe(200);
+    const alive = await fetch(`${BASE_URL}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${bound.token}` },
+    });
+    expect(alive.status).toBe(200);
+    const body = (await alive.json()) as { profile?: { display_name?: string | null } | null };
+    expect(body.profile?.display_name).toBe(MACHINE_NAME);
+  });
+
+  it("leg 12 — the people plane emits bound tokens: the browser login carries the canonical audience and keeps composing (R3.5-B)", async () => {
+    if (skipIfUnreachable()) return;
+
+    // the person login through the real chain — the emission-side half of
+    // the strict design: consent injection binds every person token to the
+    // canonical resource transparently, the user never knows
+    const pbAt = await loginAdmin();
+
+    // the token physically carries the audience — verified at the issuer,
+    // never inferred from behavior downstream
+    const introspect = await hydraAdmin("/oauth2/introspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token: pbAt }).toString(),
+    });
+    const intro = (await introspect.json()) as { active?: boolean; aud?: string[] };
+    expect(intro.active).toBe(true);
+    expect(intro.aud ?? []).toContain(PRIMEBRICK_AUDIENCE);
+
+    // and the composition keeps working — the people plane is untouched in
+    // practice: same login, same me, zero friction for the user
+    const me = await fetch(`${BASE_URL}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${pbAt}` },
+    });
+    expect(me.status).toBe(200);
   });
 });

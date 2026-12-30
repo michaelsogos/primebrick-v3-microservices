@@ -24,6 +24,7 @@
 
 import { randomBytes } from "node:crypto";
 import type { OryConfig } from "./ory-config.js";
+import { PRIMEBRICK_API_AUDIENCE } from "../machine-profile.service.js";
 
 export interface OryTokenSet {
   access_token: string;
@@ -296,6 +297,13 @@ async function completeHydraDance(
         headers: POST_JSON,
         body: JSON.stringify({
           grant_scope: ["openid", "offline_access"],
+          // R3.5-B — the people plane is resource-bound at emission: every
+          // browser-login token carries the canonical PrimeBrick audience,
+          // transparently (the user never consents to it — it is the
+          // platform's own resource). The mechanism is the one R-IAM-7
+          // ratified for the facade; hydra preserves the binding across
+          // refresh as long as the client allowlist admits it (seeded).
+          grant_access_token_audience: [PRIMEBRICK_API_AUDIENCE],
           remember: false,
           session: { access_token: { acr: `urn:primebrick:${aal}`, amr }, id_token: {} },
         }),
