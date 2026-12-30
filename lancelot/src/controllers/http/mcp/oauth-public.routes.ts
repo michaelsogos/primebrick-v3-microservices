@@ -417,7 +417,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
             redirect_uri: tx.client_redirect_uri,
             scope: tx.scope,
             code_challenge: tx.code_challenge,
-            subject: tx.consent_idp_code,
+            subject: peek.consent_idp_code,
             resource_audience: mcpResourceAudience(baseUrl),
           });
           if (!dance.ok) {

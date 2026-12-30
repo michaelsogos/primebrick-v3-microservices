@@ -37,6 +37,12 @@ import { CasdoorService } from "./casdoor.service.js";
 import { InvitationService } from "./invitation.service.js";
 import { sendEmail } from "./email-sender.js";
 import { getAuthConfig } from "../config.js";
+import { getOryConfig } from "./ory/ory-config.js";
+import {
+  createKratosIdentity,
+  deleteKratosIdentity,
+  findKratosIdentityByLoginId,
+} from "./ory/kratos-admin.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
 import { parsePasswordPolicy, type PasswordPolicy } from "../password-policy.js";
 import { requireActor } from "@primebrick/sdk";
@@ -599,93 +605,78 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     const calculatedInitials = avatar_initials || computeInitials(display_name);
     const defaultColor = avatar_color || avatarPaletteHex(calculatedInitials);
 
-    // 1. Create in Casdoor (if configured)
-    const cdClient = await this.casdoor.getClient();
+    // 1. Create the identity in kratos — the authentication system of record
+    // (E4 casdoor retirement). The composite login_id `{org}:{username}` is
+    // the credential identifier users type at login; the kratos uuid becomes
+    // idp_code on the local mirror row.
     const cfg = await getAuthConfig();
-    let casdoorUserId: string | null = null;
-    let idpOrg = idp_org || cfg.idp_organization!;
-    let idpUsername = username;
+    const oryCfg = await getOryConfig();
+    if (!oryCfg) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Identity stack is not configured",
+        503,
+        "The Ory identity stack is not configured; user provisioning requires the ory engine",
+        { internal_code: "AUTH_STACK_MISCONFIGURED", severity: "HIGH" },
+      );
+    }
+    const idpOrg = idp_org || cfg.idp_organization!;
+    const idpUsername = username;
 
-    if (cdClient) {
-      const { generateHexagonAvatarSvg } = await import("../avatar-svg-generator.js");
-      const svgDataUri = generateHexagonAvatarSvg(calculatedInitials, defaultColor);
-
-      const newUser = await cdClient.addUser({
-        owner: idpOrg,
-        name: username,
-        displayName: display_name,
-        email,
-        // When send_invitation is true, password is optional — Casdoor will
-        // create the user without a password, and the user will set it via
-        // the welcome page. We pass a random placeholder if no password is
-        // provided, because Casdoor requires a non-empty password field.
-        password: password || (send_invitation ? randomHex(16) : undefined),
-        roles: (roles || []).map((r) => ({ name: r })),
-        customFields: {
-          app_avatar_color: defaultColor,
-          app_avatar_shape: "hexagon",
-          app_avatar_letters: calculatedInitials,
-        },
-        avatar: svgDataUri,
-        // New users are never suspended/deleted at birth → isForbidden false.
-        isForbidden: false,
-        isAdmin: idp_is_admin,
-        isVerified: idp_is_verified,
-        emailVerified: idp_email_verified,
-      });
-      if (!newUser || !newUser.id) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Failed to create user",
-          500,
-          "Casdoor™ user creation did not return a UUID",
-          { internal_code: "USER_CREATE_FAILED", severity: "HIGH" },
-        );
-      }
-      casdoorUserId = newUser.id;
-      idpOrg = newUser.owner || cfg.idp_organization!;
-      idpUsername = newUser.name || username;
-
-      // Link the user into each assigned role's `users` list — Casdoor only
-      // emits the JWT `roles` claim for users present there. The `roles`
-      // field on the user object alone leaves the token role-less and the
-      // login fails with user_no_permission.
-      const userKey = `${idpOrg}/${idpUsername}`;
-      for (const roleName of roles ?? []) {
-        const linked = await cdClient.addUserToRole(userKey, roleName, idpOrg);
-        if (!linked) {
-          throw new ApiError(
-            "/errors/internal-error",
-            "Failed to create user",
-            500,
-            `Casdoor™ role assignment failed for role "${roleName}"`,
-            { internal_code: "USER_ROLE_ASSIGN_FAILED", severity: "HIGH" },
-          );
-        }
-      }
+    const duplicate = await findKratosIdentityByLoginId(idpOrg, idpUsername);
+    if (duplicate) {
+      throw new ApiError(
+        "/errors/conflict",
+        "User already exists",
+        409,
+        `A user with username "${idpUsername}" already exists in organization "${idpOrg}"`,
+        { internal_code: "USER_ALREADY_EXISTS", severity: "LOW" },
+      );
     }
 
-    // 2. Create local profile via DAL (repo.add — no manual audit field setting)
-    const idpCode = casdoorUserId;
-    const newUuid = newUuidV7();
-    const idp_issuer = cfg.idp_endpoint || null;
-
-    await this.createProfile({
-      uuid: newUuid,
-      idp_code: idpCode,
+    // When send_invitation is true the invitee replaces the random placeholder
+    // at onboarding completion — same contract the casdoor era carried.
+    const identity = await createKratosIdentity({
+      org: idpOrg,
+      username: idpUsername,
       email,
+      password: password ?? randomHex(16),
       display_name,
-      idp_org: idpOrg,
-      idp_username: idpUsername,
-      avatar_color: defaultColor,
-      avatar_initials: calculatedInitials,
-      idp_is_admin,
-      idp_is_verified,
-      idp_email_verified,
-      idp_issuer,
-      roles: roles ?? null,
-      last_synced_at: DAL_NOW,
     });
+
+    // 2. Create local profile via DAL (repo.add — no manual audit field setting).
+    // Compensation: a failed mirror deletes the kratos identity — never an
+    // orphan authentication record disconnected from the platform registry.
+    const newUuid = newUuidV7();
+    const idp_issuer = oryCfg.hydra_public_url;
+
+    // roles ride the row as the object shape the login contract consumes
+    // ({name, display_name, owner} — auth-session.service.ts:548 ledgers the
+    // jsonb truth; the entity's string[] is the legacy guess, the cast is the
+    // boundary of that honest shape).
+    const rolesTruth = (roles ?? []).map((name) => ({ name, display_name: name, owner: idpOrg }));
+
+    try {
+      await this.createProfile({
+        uuid: newUuid,
+        idp_code: identity.id,
+        email,
+        display_name,
+        idp_org: idpOrg,
+        idp_username: idpUsername,
+        avatar_color: defaultColor,
+        avatar_initials: calculatedInitials,
+        idp_is_admin,
+        idp_is_verified,
+        idp_email_verified,
+        idp_issuer,
+        roles: rolesTruth as unknown as string[],
+        last_synced_at: DAL_NOW,
+      });
+    } catch (mirrorError) {
+      await deleteKratosIdentity(identity.id).catch(() => {});
+      throw mirrorError;
+    }
 
     const profile = await this.getByUuid(newUuid);
     if (!profile) {
