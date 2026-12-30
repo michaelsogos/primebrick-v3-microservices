@@ -46,20 +46,20 @@ const TARGETS = {
   rs_boilerplate: {
     lang: "rust", image: "primebrick-rs-boilerplate:uat", container: "rsperf-rs",
     service: "boilerplate", entity: "test_item", port: 3020,
-    payload: (i, tag) => ({ name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true }),
-    updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),
+    payload: (i, tag) => ({ entity: { name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true } }),
+    updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),  /* fields only — uuid/version injected at call time */
   },
   py_boilerplate: {
     lang: "python", image: "primebrick-py-boilerplate:prod-verify", container: "rsperf-py",
     service: "boilerplate", entity: "test_item", port: 3020,
-    payload: (i, tag) => ({ name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true }),
-    updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),
+    payload: (i, tag) => ({ entity: { name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true } }),
+    updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),  /* fields only — uuid/version injected at call time */
   },
   ts_boilerplate: {
     lang: "typescript", image: "primebrick-boilerplate:uat-3b284baaee03", container: "rsperf-ts",
     service: "boilerplate", entity: "test_item", port: 3020,
-    payload: (i, tag) => ({ name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true }),
-    updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),
+    payload: (i, tag) => ({ entity: { name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true } }),
+    updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),  /* fields only — uuid/version injected at call time */
   },
 };
 
@@ -184,7 +184,7 @@ async function measureLatency(key, t) {
     const r = await call("POST", base, t.payload(i, tag), t.container);
     if (r.status === 200 || r.status === 201) {
       creates.push(r.ms);
-      try { const b = JSON.parse(r.text); ids.push(b.uuid ?? b.data?.uuid); } catch { /* skip */ }
+      try { const b = JSON.parse(r.text); ids.push(b.entity?.uuid ?? b.uuid ?? b.data?.uuid); } catch { /* skip */ }
     } else if (i === 0) {
       throw new Error(`${key} first create ${r.status}: ${r.text.slice(0, 200)}`);
     }
@@ -201,8 +201,8 @@ async function measureLatency(key, t) {
     const id = ids[i % ids.length];
     const cur = await call("GET", `${base}/${id}`, null, t.container);
     let ver = null;
-    try { const pj = JSON.parse(cur.text); ver = pj.version ?? pj.data?.version; } catch { /* skip */ }
-    const body = { ...t.updatePayload(), uuid: id, version: ver };
+    try { const pj = JSON.parse(cur.text); ver = pj.entity?.version ?? pj.version ?? pj.data?.version; } catch { /* skip */ }
+    const body = { entity: { ...t.updatePayload(), uuid: id, version: ver } };
     const r = await call("PUT", `${base}/${id}`, body, t.container);
     if (r.status === 200) updates.push(r.ms);
   }
