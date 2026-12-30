@@ -220,6 +220,12 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
       console.warn("lane lancelot unreachable — skipping cleanly");
       return;
     }
+    // anti-flood hygiene — sister suites burning buckets in the same run must
+    // never poison this flow (canonical primebrick:security_rate_limit:* keys)
+    if (redisClient) {
+      const keys = (await redisClient.sendCommand(["KEYS", "primebrick:security_rate_limit:*"])) as string[];
+      for (const k of keys) await redisClient.sendCommand(["DEL", String(k)]).catch(() => {});
+    }
 
     // ─── leg 1: DCR register — RFC 7591 shape + hydra persistence truth ─────
     const reg = await manualFetch(`${BASE_URL}/mcp/oauth/register`, {
@@ -342,7 +348,53 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
     expect(introBody.sub).toBe(kratosIdentityId);
     expect(introBody.client_id).toBe(specClient.client_id);
 
-    // ─── leg 7: single-use — replaying the code dies with invalid_grant ─────
+    // ─── leg 7: MCP consumption — the whole point of the flow ───────────────
+    const mcpCall = await fetch(`${BASE_URL}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "mcp-spec-probe", version: "1.0.0" },
+        },
+      }),
+    });
+    const mcpText = await mcpCall.text();
+    expect(mcpCall.status, `mcp initialize body: ${mcpText}`).toBe(200);
+    expect(mcpText).toContain("serverInfo");
+
+    // ─── leg 8: refresh grant — fresh access token through the same facade ──
+    // ORDER MATTERS: hydra rotation kills the predecessor access token —
+    // consumption above must use the original token BEFORE this leg runs.
+    const refresh = await manualFetch(`${BASE_URL}/mcp/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: specClient.client_id,
+        client_secret: specClient.client_secret,
+      }).toString(),
+    });
+    expect(refresh.status).toBe(200);
+    const refreshBody = (await refresh.json()) as Record<string, unknown>;
+    expect(typeof refreshBody.access_token).toBe("string");
+    expect(refreshBody.token_type).toBe("Bearer");
+    expect(refreshBody.access_token).not.toBe(accessToken);
+
+    // ─── leg 9: single-use — replaying the code dies with invalid_grant ─────
+    // LAST on purpose: hydra implements RFC 6819 §4.4.1.1 replay revocation —
+    // a replayed code revokes the token chain issued from it (a security
+    // property casdoor never had). Anything after a replay would measure the
+    // revoked chain, so the replay probe closes the flow.
     const replay = await manualFetch(`${BASE_URL}/mcp/oauth/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -360,45 +412,5 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
     const replayBody = (await replay.json()) as Record<string, unknown>;
     expect(replayBody.error).toBe("invalid_grant");
     expect(replayBody.access_token).toBeUndefined();
-
-    // ─── leg 8: refresh grant — fresh access token through the same facade ──
-    const refresh = await manualFetch(`${BASE_URL}/mcp/oauth/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: refreshToken,
-        client_id: specClient.client_id,
-        client_secret: specClient.client_secret,
-      }).toString(),
-    });
-    expect(refresh.status).toBe(200);
-    const refreshBody = (await refresh.json()) as Record<string, unknown>;
-    expect(typeof refreshBody.access_token).toBe("string");
-    expect(refreshBody.token_type).toBe("Bearer");
-    expect(refreshBody.access_token).not.toBe(accessToken);
-
-    // ─── leg 9: MCP consumption — the whole point of the flow ───────────────
-    const mcpCall = await fetch(`${BASE_URL}/mcp`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: {
-          protocolVersion: "2025-03-26",
-          capabilities: {},
-          clientInfo: { name: "mcp-spec-probe", version: "1.0.0" },
-        },
-      }),
-    });
-    expect(mcpCall.status).toBe(200);
-    const mcpText = await mcpCall.text();
-    expect(mcpText).toContain("serverInfo");
   }, 120_000);
 });

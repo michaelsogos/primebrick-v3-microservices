@@ -37,7 +37,7 @@
  */
 
 import "dotenv/config";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { Pool } from "pg";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
 import { randomBase64url, sha256Base64url } from "./web-crypto-testkit.js";
@@ -69,6 +69,19 @@ async function registerClient(name: string): Promise<{ client_id: string; client
   const client = { client_id: body.client_id, client_secret: body.client_secret };
   registeredClients.push(client);
   return client;
+}
+
+/**
+ * Canonical anti-flood hygiene (auth-uniform-responses pattern): the platform
+ * enforcement keys live under primebrick:security_rate_limit:* — the era-ory
+ * facade enforces through the SDK traffic classes, so the old mcp-specific
+ * bucket keys are dead. Cross-test pollution is real (measured 2026-12-30:
+ * 429 on register poisoning downstream legs) — clean between tests.
+ */
+async function cleanSecurityRateLimitKeys(): Promise<void> {
+  if (!redisClient) return;
+  const keys = (await redisClient.sendCommand(["KEYS", "primebrick:security_rate_limit:*"])) as string[];
+  for (const k of keys) await redisClient.sendCommand(["DEL", String(k)]).catch(() => {});
 }
 
 async function redisCleanup(keys: string[]): Promise<void> {
@@ -128,6 +141,10 @@ function skipIfDown(): boolean {
 }
 
 describe("MCP oauth facade surface contract — ory era", () => {
+  beforeEach(async () => {
+    await cleanSecurityRateLimitKeys();
+  });
+
   it("1 — token account bucket: 5 wrong-secret posts on one client_id → 6th is 429; another client_id passes", async () => {
     if (skipIfDown()) return;
     const client = await registerClient(`Bucket A ${RUN}`);

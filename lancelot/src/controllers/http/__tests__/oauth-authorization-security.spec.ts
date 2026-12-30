@@ -37,7 +37,7 @@
  */
 
 import "dotenv/config";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
 import { randomBase64url, sha256Base64url } from "./web-crypto-testkit.js";
@@ -282,6 +282,16 @@ function skipIfDown(): boolean {
 }
 
 describe("MCP oauth authorization security — ory chain attacker shapes", () => {
+  beforeEach(async () => {
+    // anti-flood hygiene — attack probes in one leg must never poison the
+    // next (canonical primebrick:security_rate_limit:* keys, same pattern as
+    // auth-uniform-responses). The enforcement itself is verified, never
+    // weakened: the bucket refills from zero for every probe.
+    if (redisClient) {
+      const keys = (await redisClient.sendCommand(["KEYS", "primebrick:security_rate_limit:*"])) as string[];
+      for (const k of keys) await redisClient.sendCommand(["DEL", String(k)]).catch(() => {});
+    }
+  });
   it("1 — rejects authorize requests that omit the S256 PKCE challenge", async () => {
     if (skipIfDown()) return;
     const res = await manualFetch(
