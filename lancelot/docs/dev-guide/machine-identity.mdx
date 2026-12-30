@@ -1,0 +1,141 @@
+---
+title: Machine identity
+description: "Machine-to-machine authentication contract: provisioning, the mandatory audience binding at token mint, rotation, revocation, and webhook static keys."
+---
+
+# Machine identity
+
+Machine-to-machine access uses pre-registered machine identities. A machine
+is a first-class actor: it has a name, a permission set, an audit trail, and
+credentials issued by the platform identity provider (Ory Hydra, OAuth2
+`client_credentials` grant). Machines never share user accounts and never
+mint tokens anonymously — an unregistered client is rejected at the API
+frontier even when its token is technically valid.
+
+## Provisioning
+
+Birth is a single orchestrated action performed by an administrator:
+
+```bash
+curl -X POST http://localhost:3001/api/v1/actions/machine_provision \
+  -H "Authorization: Bearer <admin-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "billing-importer",
+    "description": "Nightly import of invoices from the ERP",
+    "permissions": ["customer.read.all", "invoice.write.all"],
+    "expires_at": "2027-12-31T00:00:00Z"
+  }'
+```
+
+```json
+{
+  "success": true,
+  "machine": {
+    "uuid": "0a41c4f1-....",
+    "client_id": "machine:0a41c4f1-....",
+    "client_secret": "shown-once-strong-secret"
+  }
+}
+```
+
+The `client_secret` is disclosed **exactly once** in this response. It is
+never stored retrievable and never repeated — custody of the secret material
+belongs to the identity provider. If the secret is lost, rotate it (below);
+there is no recovery path.
+
+`expires_at` is optional. `permissions` is a flat array of permission
+patterns with the same semantics as user permissions — the machine cannot
+exceed them regardless of what its token technically carries.
+
+## Minting tokens — the audience binding is MANDATORY
+
+Tokens are minted at the Hydra token endpoint of the deployment
+(in development: `http://localhost:4444/oauth2/token`):
+
+```bash
+curl -X POST http://localhost:4444/oauth2/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials" \
+  -d "client_id=machine:0a41c4f1-...." \
+  -d "client_secret=shown-once-strong-secret" \
+  -d "audience=https://api.primebrick.local"
+```
+
+**The `audience` parameter is not optional in practice.** Since the strict
+audience enforcement law (R3.5-B), every token the platform accepts must
+have been emitted explicitly for the PrimeBrick API resource
+`https://api.primebrick.local`:
+
+- a token minted **without** the audience parameter is issued by Hydra but
+  **dies with 401 at the first API call** — the enforcement is inside the
+  services, never delegated to an edge component;
+- a token minted for a **different** audience cannot even be issued: the
+  Hydra client of a provisioned machine is restricted to the canonical
+  audience, so the request is rejected at mint time;
+- the same law applies uniformly to user (browser) sessions — the audience
+  is injected invisibly at login consent and survives token refresh.
+
+Use the token as a standard Bearer credential:
+
+```bash
+curl http://localhost:3001/api/v1/entities/customer/list \
+  -H "Authorization: Bearer <machine-token>"
+```
+
+Tokens are short-lived OAuth2 access tokens. Machines re-mint on expiry —
+there is no refresh flow for `client_credentials`.
+
+## Rotation
+
+When a secret is compromised or simply due for rotation:
+
+```bash
+curl -X POST http://localhost:3001/api/v1/actions/machine_rotate_secret \
+  -H "Authorization: Bearer <admin-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"uuid": "0a41c4f1-...."}'
+```
+
+The response carries the new `client_secret`, shown once, same custody rule
+as provisioning. Rotation is a **substitution with no overlap window**: the
+old secret stops minting valid tokens immediately. Plan rotation as a
+two-step deploy — update the machine's configuration first, then rotate —
+or accept a brief authentication outage.
+
+## Revocation and death
+
+Machines die by revocation, not deletion: update the entity with
+`is_active: false` and revocation bites on the very next request — minted
+tokens die immediately regardless of their natural expiry. The row and its
+audit trail survive for forensics.
+
+## Audit visibility
+
+Every write a machine performs is recorded in the entity audit trail with
+the machine's **name** as the actor — operators reading a row's history see
+`billing-importer`, never a raw client string. The machine's own lifecycle
+(provisioning, rotation, revocation) is equally audited on the
+`machine_profile` entity.
+
+## Webhook static keys — the weak credential, deliberately confined
+
+Some machines only need to *receive* platform webhooks or call narrow
+ingestion endpoints. For these, a static key is mintable:
+
+```bash
+curl -X POST http://localhost:3001/api/v1/actions/machine_mint_static_key \
+  -H "Authorization: Bearer <admin-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"uuid": "0a41c4f1-...."}'
+```
+
+The response carries a `pbk_…` key, shown once (only its SHA-256 hash and
+display prefix are stored). **Static keys are never accepted at the API
+frontier** — they authenticate nothing outside their narrow webhook
+contract. A machine that needs API access must use the OAuth2 flow above.
+
+## Next steps
+
+- [Authentication](./authentication.mdx) — the user-plane login flow and auth middleware
+- [RBAC](./rbac.mdx) — the permission pattern language shared by users and machines

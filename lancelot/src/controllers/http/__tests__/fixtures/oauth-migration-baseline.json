@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-09T21:24:30.533Z",
+  "captured_at": "2026-12-30T12:28:12.674Z",
   "endpoints": {
     "token_no_grant_type": {
       "status": 400,
@@ -42,8 +42,8 @@
       "location": null
     },
     "delete_unknown": {
-      "status": 500,
-      "body": "{\"error\":\"server_error\",\"error_description\":\"Write on auditable entity McpOauthClientEntity requires options.actor — audit columns cannot be stamped without it\"}",
+      "status": 404,
+      "body": "{\"error\":\"invalid_client\",\"error_description\":\"Client not found\"}",
       "location": null
     },
     "authorize_no_client_id": {
@@ -67,34 +67,34 @@
       "location": null
     },
     "authorize_consent_redirect": {
-      "status": 302,
-      "body": "Found. Redirecting to http://localhost:5173/mcp/consent?client_id=mcp_e0a56454c67f4ae4a954fbb3f9bd49ee&redirect_uri=https%3A%2F%2Fspec-client.example%2Fcb&response_type=code&mcp_client_name=OAuth+Spec+Client&scope=mcp%3Atools&state=st1",
-      "location": "http://localhost:5173/mcp/consent?client_id=mcp_e0a56454c67f4ae4a954fbb3f9bd49ee&redirect_uri=https%3A%2F%2Fspec-client.example%2Fcb&response_type=code&mcp_client_name=OAuth+Spec+Client&scope=mcp%3Atools&state=st1"
+      "status": 400,
+      "body": "{\"error\":\"invalid_request\",\"error_description\":\"code_challenge is required and must be a valid PKCE challenge\"}",
+      "location": null
     },
     "authorize_casdoor_redirect": {
-      "status": 302,
-      "body": "Found. Redirecting to http://localhost:8000/login/oauth/authorize?client_id=pb-client-id-secure&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A3001%2Fmcp%2Foauth%2Fcallback&scope=openid+profile+email&state=eyJjbGllbnRfc3RhdGUiOiJzdDEiLCJjbGllbnRfcmVkaXJlY3RfdXJpIjoiaHR0cHM6Ly9zcGVjLWNsaWVudC5leGFtcGxlL2NiIiwibWNwX2NsaWVudF9pZCI6Im1jcF9lMGE1NjQ1NGM2N2Y0YWU0YTk1NGZiYjNmOWJkNDllZSJ9",
-      "location": "http://localhost:8000/login/oauth/authorize?client_id=pb-client-id-secure&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A3001%2Fmcp%2Foauth%2Fcallback&scope=openid+profile+email&state=eyJjbGllbnRfc3RhdGUiOiJzdDEiLCJjbGllbnRfcmVkaXJlY3RfdXJpIjoiaHR0cHM6Ly9zcGVjLWNsaWVudC5leGFtcGxlL2NiIiwibWNwX2NsaWVudF9pZCI6Im1jcF9lMGE1NjQ1NGM2N2Y0YWU0YTk1NGZiYjNmOWJkNDllZSJ9"
+      "status": 400,
+      "body": "{\"error\":\"invalid_request\",\"error_description\":\"code_challenge is required and must be a valid PKCE challenge\"}",
+      "location": null
     },
     "callback_missing": {
       "status": 400,
-      "body": "{\"error\":\"invalid_request\",\"error_description\":\"Missing code or state parameter from Casdoor callback\"}",
+      "body": "{\"error\":\"invalid_request\",\"error_description\":\"Missing state parameter from Casdoor callback\"}",
       "location": null
     },
     "callback_bad_state": {
       "status": 400,
-      "body": "{\"error\":\"invalid_request\",\"error_description\":\"Invalid state parameter\"}",
+      "body": "{\"error\":\"invalid_request\",\"error_description\":\"Invalid, expired, or already-used state parameter\"}",
       "location": null
     },
     "callback_valid": {
-      "status": 302,
-      "body": "Found. Redirecting to https://client.example/cb?code=testcode&state=cs",
-      "location": "https://client.example/cb?code=testcode&state=cs"
+      "status": 400,
+      "body": "{\"error\":\"invalid_request\",\"error_description\":\"Invalid, expired, or already-used state parameter\"}",
+      "location": null
     },
     "callback_error": {
-      "status": 302,
-      "body": "Found. Redirecting to https://client.example/cb?error=access_denied",
-      "location": "https://client.example/cb?error=access_denied"
+      "status": 400,
+      "body": "{\"error\":\"invalid_request\",\"error_description\":\"Invalid, expired, or already-used state parameter\"}",
+      "location": null
     }
   }
 }

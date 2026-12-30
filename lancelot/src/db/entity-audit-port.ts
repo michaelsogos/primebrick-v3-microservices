@@ -1,5 +1,5 @@
 import type { AuditPort, AuditParams, AuditWriteResult, Repository } from "@primebrick/dal-pg";
-import { AuditLogEntity, AuditAction, Project, field } from "@primebrick/dal-pg";
+import { AuditLogEntity, AuditAction, Project, field, resolveActorName } from "@primebrick/dal-pg";
 import { NatsClient, publishEntityChanged, getClientSessionId, type EntityChangedMarker } from "@primebrick/sdk";
 import { getPresenceStore } from "../modules/collaboration/presence-store-holder.js";
 import { resolveEntityName } from "./entity-name-registry.js";
@@ -24,19 +24,25 @@ import { resolveEntityName } from "./entity-name-registry.js";
  * proxies `add` through the governed internal repo). Lets the adapter be
  * constructed from the gateway without extracting a repository handle.
  */
-type AuditWriter = Pick<Repository, "add">;
+type AuditWriter = Pick<Repository, "add" | "findAll">;
 
 export class EntityAuditPort implements AuditPort {
   constructor(private repo: AuditWriter) {}
 
   async writeAudit(params: AuditParams): Promise<AuditWriteResult> {
     // AuditParams contains: entityClassName, tableName (e.g. "customers"),
-    //   entityId, entityUuid, action, changedAt, version, changedBy, delta
+    //   tableSchema (the audited entity's own resolved schema), entityId,
+    //   entityUuid, action, changedAt, version, changedBy, delta
     //
-    // The audit table name is derived by appending "_audit" to the entity table name.
-    // This convention is explicit here (single source of truth) and matches the
-    // BE's existing AuditService behavior: `${getTableName(entityClass)}_audit`.
-    const auditTableName = `${params.tableName}_audit`;
+    // The audit table lives BESIDE the audited entity (ratified 2026-12-30,
+    // option A — the platform audit repair): the override is schema-qualified
+    // from the entity's own schema — public for shared entities (one shared
+    // history, never per-service fragments), the service primary for domain
+    // entities. qualifiedTableRef in the write path emits the dotted form
+    // verbatim; the bare legacy form is kept for callers without the schema.
+    const auditTableName = params.tableSchema
+      ? `${params.tableSchema}.${params.tableName}_audit`
+      : `${params.tableName}_audit`;
 
     const inserted = await this.repo.add(AuditLogEntity, {
       // `entity_id` exists only on pre-migration audit tables — omit the key
@@ -46,6 +52,11 @@ export class EntityAuditPort implements AuditPort {
       action: params.action,
       changed_at: params.changedAt,
       changed_by: params.changedBy,
+      // Frozen write-time attribution snapshot — the canonical dal
+      // resolution (person uuid → user_profiles, machine:<uuid> →
+      // machine_profiles, anything else self-describing). Survives profile
+      // erasure by design; NULL for orphan actors — the read path falls back.
+      changed_by_name: await resolveActorName(this.repo as Repository, params.changedBy),
       version: params.version,
       delta: params.delta,
     }, {

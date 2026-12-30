@@ -29,6 +29,7 @@ import { configEntriesRouter } from "./config-entries.router.js";
 import { teamsRouter } from "./teams.router.js";
 import { shareGranteeRouter } from "./share-grantee.router.js";
 import { teamMembersRouter } from "./team-members.router.js";
+import { machineProfilesRouter } from "./machine-profiles.router.js";
 
 export function authRouter() {
   const router = Router();
@@ -63,6 +64,10 @@ export function authRouter() {
   // Team / team_member entity CRUD (pure-platform — no IdP sync).
   router.use(teamsRouter());
   router.use(teamMembersRouter());
+
+  // Machine identity plane (R3) — registry entity surface + orchestrated
+  // provisioning/mint actions.
+  router.use(machineProfilesRouter());
 
   // Sharing dialog grantee resolution (drive S-SHARE — legacy carrier, see
   // the router header for the factory-chain auth impossibility evidence).
