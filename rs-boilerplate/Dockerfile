@@ -40,6 +40,13 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /out/rs-boilerplate /app/rs-boilerplate
+# NODE_ENV=production is load-bearing, never cosmetic: the sdk bind-host
+# policy (byte port of the TS reference resolveHttpBindHost) binds 0.0.0.0
+# ONLY under production — without it the brick listens on the container
+# loopback and the edge can never reach it. TS/python images carry this
+# in-image; the rust runtime stage missed it (RS-H1 measurement catch —
+# first real boot of the prod shape, 2026-12-30).
+ENV NODE_ENV=production
 ENV DATABASE_URL=""
 # the brick reads its port from config_entries — the process binds whatever
 # the seed declares; EXPOSE is documentation-only and must match the seed
