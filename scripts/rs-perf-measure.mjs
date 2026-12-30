@@ -37,25 +37,29 @@ const docker = (args, allowFail = false) => {
   try { return shq("docker", args); } catch (e) { if (allowFail) return null; throw e; }
 };
 
-/* measurement targets — production-shaped images, own instances */
+/* measurement targets — the SAME logical brick (test_item) in the three
+ * languages, production-shaped images, own instances. The TS comparator is
+ * the typescript boilerplate itself: zero NATS subscriptions (placeholder
+ * onReady), so no fleet-queue disturbance — herald was rejected for exactly
+ * that reason (JetStream durable consumers would steal fleet mail work). */
 const TARGETS = {
   rs_boilerplate: {
     lang: "rust", image: "primebrick-rs-boilerplate:uat", container: "rsperf-rs",
-    service: "boilerplate", entity: "test_item",
+    service: "boilerplate", entity: "test_item", port: 3020,
     payload: (i, tag) => ({ name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true }),
     updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),
   },
   py_boilerplate: {
     lang: "python", image: "primebrick-py-boilerplate:prod-verify", container: "rsperf-py",
-    service: "py_boilerplate", entity: "test_item",
+    service: "py_boilerplate", entity: "test_item", port: 3020,
     payload: (i, tag) => ({ name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true }),
     updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),
   },
-  ts_comparator: {
-    lang: "typescript", image: "primebrick-herald:uat-bea2d4b774ba", container: "rsperf-ts",
-    service: "herald", entity: "email_template",
-    payload: (i, tag) => ({ code: `perf-${tag}-${i}`, language_iso: "en", subject: "perf", body_text: "perf measurement row" }),
-    updatePayload: () => ({ body_text: `perf-updated-${Date.now()}` }),
+  ts_boilerplate: {
+    lang: "typescript", image: "primebrick-boilerplate:uat-3b284baaee03", container: "rsperf-ts",
+    service: "boilerplate", entity: "test_item", port: 3020,
+    payload: (i, tag) => ({ name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true }),
+    updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),
   },
 };
 
@@ -63,7 +67,7 @@ const report = {
   measured_at: new Date().toISOString(),
   edge: "http://lancelot:3001 (in-network edge, production path)",
   actor_class: "ephemeral-user-session",
-  ts_comparator_declared_shape: "herald.email_template — real TS fleet brick, small row (code+language+subject+body); NOT the test_item shape: entity-shape difference declared, fixed-cost platform measurement frame",
+  comparison_frame: "same logical brick (boilerplate/test_item) in the three languages — rust and typescript share the service code `boilerplate` (designation inversion not yet live in the running images), instances distinguished by exact pin",
   bricks: {},
 };
 
@@ -76,16 +80,14 @@ process.on("exit", cleanup);
 /* pre-clean fossils of crashed runs */
 cleanup();
 
-/* ---------- env copying: the reference live container's env shape ---------- */
-function referenceEnv(refContainer) {
-  const raw = docker(["inspect", refContainer, "--format", "{{json .Config.Env}}"]);
-  const env = JSON.parse(raw ?? "[]");
-  const keep = [];
-  for (const kv of env) {
-    const k = kv.split("=")[0];
-    if (/^(DATABASE_URL|NATS|REDIS|PRIMEBRICK|KMS|SERVICE|HTTP_PORT|PORT|CONFIG|OTEL|VAULT|FLE|MIGRATION)/.test(k)) keep.push(kv);
-  }
-  return keep;
+/* ---------- governed spawn env (dev-stack-uat.mjs reconcileBrick shape) ---------- */
+function governedEnv(t) {
+  return [
+    "DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick",
+    "PRIMEBRICK_MIGRATION_TRUST=dev",
+    `PRIMEBRICK_ADVERTISE_URL=http://${t.container}:${t.port}`,
+    "FORCE_COLOR=1",
+  ];
 }
 
 /* ---------- auth ---------- */
@@ -248,11 +250,9 @@ TOKEN = await login();
 console.log("  login ok");
 
 for (const [key, t] of Object.entries(TARGETS)) {
-  const ref = { rs_boilerplate: "rs-boilerplate-rs", py_boilerplate: "py-boilerplate-py", ts_comparator: "herald" }[key];
-  const env = referenceEnv(ref);
   const args = ["create", "--name", t.container, "--hostname", t.container,
     "--network", NET, "--label", "com.docker.compose.project=prime-bricks-dev"];
-  for (const kv of env) args.push("-e", kv);
+  for (const kv of governedEnv(t)) args.push("-e", kv);
   args.push(t.image);
   docker(["rm", "-f", t.container], true);
   shq("docker", args);

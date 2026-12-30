@@ -8,9 +8,9 @@
  * The report is the deliverable the user reads; this spec is its contract:
  *
  *   1. the report file exists and parses (rs-perf-report.json in scripts/out);
- *   2. all three bricks are present: rs_boilerplate (rust), py_boilerplate
- *      (python), one declared typescript comparator — same logical brick for
- *      rs/py, declared entity-shape difference for the TS baseline;
+ *   2. all three bricks present: rs_boilerplate (rust), py_boilerplate
+ *      (python), ts_boilerplate (typescript) — the SAME logical brick
+ *      (test_item) in the three languages, the cleanest comparison frame;
  *   3. boot_ms / rss_idle_mb / rss_peak_mb: exactly 3 repetitions each per
  *      brick, every value a positive finite number (median is computed by
  *      the report consumer, never pre-collapsed — samples stay traceable);
@@ -64,7 +64,7 @@ await check("the performance report exists and parses", async () => {
 });
 
 if (report) {
-  const BRICKS = ["rs_boilerplate", "py_boilerplate", "ts_comparator"];
+  const BRICKS = ["rs_boilerplate", "py_boilerplate", "ts_boilerplate"];
   await check("all three bricks present with declared language", async () => {
     for (const b of BRICKS) {
       assert.ok(report.bricks?.[b], `brick ${b} missing`);
@@ -73,7 +73,7 @@ if (report) {
     }
     assert.equal(report.bricks.rs_boilerplate.lang, "rust");
     assert.equal(report.bricks.py_boilerplate.lang, "python");
-    assert.equal(report.bricks.ts_comparator.lang, "typescript");
+    assert.equal(report.bricks.ts_boilerplate.lang, "typescript");
   });
 
   await check("boot/rss: 3 repetitions each, positive finite, per brick", async () => {
@@ -118,7 +118,7 @@ if (report) {
     assert.ok(typeof report.measured_at === "string" && report.measured_at.length >= 10, "measured_at missing");
     assert.ok(typeof report.edge === "string" && report.edge.startsWith("http"), "edge base missing");
     assert.ok(report.actor_class === "ephemeral-user-session", `actor_class ${report.actor_class} — the measurement must go through a real user session, never a synthetic shortcut`);
-    assert.equal(typeof report.ts_comparator_declared_shape, "string", "the TS comparator entity-shape difference must be declared honestly");
+    assert.equal(typeof report.comparison_frame, "string", "the comparison frame must be declared honestly");
   });
 }
 
