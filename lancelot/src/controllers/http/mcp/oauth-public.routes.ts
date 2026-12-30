@@ -34,7 +34,6 @@
 import type { IncomingMessage } from "node:http";
 import {
   logger,
-  getAuthConfig,
   extJsonParse,
   OAuthError,
   type RpcRoute,
@@ -136,7 +135,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     handler: async ({ req, res }) => {
       try {
         const baseUrl = publicBaseUrl(req);
-        sendJson(res, await buildAuthorizationServerMetadata(baseUrl, getAuthConfig()));
+        sendJson(res, await buildAuthorizationServerMetadata(baseUrl));
       } catch (err) {
         logger.error("AS metadata error:", { tags: ["mcp"], error: err });
         sendJson(res, {
@@ -154,7 +153,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     handler: async ({ req, res }) => {
       try {
         const baseUrl = publicBaseUrl(req);
-        const oauthMetadata = await buildAuthorizationServerMetadata(baseUrl, getAuthConfig());
+        const oauthMetadata = await buildAuthorizationServerMetadata(baseUrl);
         const resourceServerUrl = new URL(`${baseUrl}/mcp`);
         sendJson(res, buildProtectedResourceMetadata(oauthMetadata, resourceServerUrl));
       } catch (err) {
