@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-30T09:54:41.629Z",
+  "generatedAt": "2026-12-30T13:39:10.449Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
