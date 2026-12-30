@@ -37,9 +37,11 @@ import {
   Unique,
   EntityBase,
   Auditable,
+  AuditTrail,
 } from "@primebrick/dal-pg";
 
 @PublicEntity("machine_profiles")
+@AuditTrail()
 export class MachineProfileEntity
   extends Auditable(EntityBase) {
   @Key()

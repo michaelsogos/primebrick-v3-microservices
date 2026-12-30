@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T19:28:55.963Z",
+  "issued_at": "2026-12-30T09:00:28.261Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -90,6 +90,8 @@
     "20261229160200_i18n_coverage_system": "1b3d412de10c70f435a9f33f07594a94ce55d59e9bc4f58cf976b8134746d2eb",
     "20261229191621_machine_profiles_rename": "1cf3da609dbc833e45af4e4332136df2bfe4b27951cb5fdf801748e1c8b79985",
     "20261230100000_i18n_entity_list_scope": "145eb6bfe3bbf4a05ab6ee490071ca61edf61afb68c7b3df1bab5774fa442119",
+    "20261230100000_machine_profiles_audit": "244e4a53a30b6fadcd6030acc1e9238ee5d00ec7748104123e323ee20f4d1759",
+    "20261230101000_audit_changed_by_name_everywhere": "3c15d048e0dd6b6ec2af71263bde23efc69cb1e21ec1014337bc4b91c976f4e2",
     "20261230110000_i18n_sequence_set_dialog": "3a15df11046ad5a012850bcc8ef10310301d80966d32858f516a717de2a650dd",
     "20261230120000_i18n_sequence_pattern_widget": "bc43cda06d9a3c6b9327929c103e951b066852251407da0814d520d260b5d6ea",
     "20261231120000_i18n_sequence_pattern_time_tokens": "5db8fd1bf176051eb1c7b08e96c94c46d4f75bee5380e45617aa885ebdd2ee11",
@@ -139,5 +141,5 @@
     "20270109090100_security_rate_limit_surface2_uuidv7_correction": "58fa2f5e00090386c6744ec8d35751ec28ad02c7dcd70be54b5764d332517ee5",
     "20270109090200_security_rate_limit_login_uuidv7_correction": "6eae8102c1479273c7d2a7e1fd5c0b68ea8e654c2947489fc13028252a45b383"
   },
-  "signature": "xR6EfzGfKvP8uaZPbY8X4YRILf0yFb8gXkjpuZFf9qH090cM7ushiU4Pd7GjhU53xue1Vk6lu5hlpRMc1j58CA=="
+  "signature": "K0HEUe0l0v8yiSJ3/wolAbWctB7vpWXV8hI2rSwI/BqIDT6hQaOKC6+E6XRcpX68id6o8nANGwUGUky6DxG0Ag=="
 }

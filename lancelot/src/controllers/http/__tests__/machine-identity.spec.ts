@@ -388,12 +388,16 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const reread = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
       headers: { Authorization: `Bearer ${pbAt}` },
     });
-    const rereadEntity = ((await reread.json()) as { entity?: Record<string, unknown> }).entity ?? {};
-    await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
+    const rereadRaw = (await reread.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const rereadEntity = rereadRaw.entity ?? rereadRaw;
+    const restore = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
       body: JSON.stringify({ entity: { is_active: true, version: rereadEntity.version } }),
     });
+    // never fire-and-forget: a restore that fails leaves the machine dead and
+    // every later leg silently tests a revoked machine — a misleading green.
+    expect(restore.status).toBe(200);
   });
 
   it("leg 5 — alien audience dies: provisioned machines cannot mint it, hand-crafted alien tokens die at Lancelot", async () => {
@@ -499,5 +503,124 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     });
     const text = await read.text();
     expect(text).not.toContain(mintBody.static_key!);
+  });
+
+  it("leg 8 — a machine's writes carry its NAME in the audit resolution, never the raw actor string (R3.6a)", async () => {
+    if (skipIfUnreachable()) return;
+    const pbAt = await loginAdmin();
+
+    // provision a machine empowered to write its own registry row — the
+    // direct-grant RBAC on the row, exactly the integrator shape.
+    const res = await fetch(`${BASE_URL}/api/v1/actions/machine_provision`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
+      body: JSON.stringify({
+        name: `audit-writer-${RUN}`,
+        permissions: ["machine_profile.read.single", "machine_profile.update.single"],
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { machine?: { uuid: string; client_id: string; client_secret: string } };
+    const m = body.machine!;
+    createdMachineUuids.push(m.uuid);
+    createdHydraClients.push(m.client_id);
+
+    // the machine writes: updates its own description through the governed
+    // entity surface — the write is audit-stamped updated_by = machine:<uuid>
+    // by construction (session actor), no machine input can forge it.
+    const { token } = await mintMachineToken(m.client_id, m.client_secret);
+    const readBefore = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${m.uuid}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(readBefore.status).toBe(200);
+    const beforeRaw = (await readBefore.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const before = beforeRaw.entity ?? beforeRaw;
+    const write = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${m.uuid}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ entity: { description: "rewritten by the machine itself", version: before.version } }),
+    });
+    expect(write.status).toBe(200);
+
+    // THE END-USER TRUTH — the operator reads the row and sees WHO wrote
+    // by name: the machine's own name, never the raw machine:<uuid> string.
+    const readAfter = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${m.uuid}`, {
+      headers: { Authorization: `Bearer ${pbAt}` },
+    });
+    expect(readAfter.status).toBe(200);
+    const afterRaw = (await readAfter.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const after = afterRaw.entity ?? afterRaw;
+    expect(after.updated_by).toBe(`machine:${m.uuid}`);
+    expect(after.updated_by_name).toBe(`audit-writer-${RUN}`);
+    expect(after.updated_by_ref_entity).toBe("machine_profile");
+    expect(after.updated_by_ref_key).toBe(m.uuid);
+
+    // and the audit trail surface resolves the same way — the operator
+    // investigating the row's history reads the machine's name.
+    const audit = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${m.uuid}/audit`, {
+      headers: { Authorization: `Bearer ${pbAt}` },
+    });
+    expect(audit.status).toBe(200);
+    const auditBody = (await audit.json()) as { data?: Array<Record<string, unknown>>; items?: Array<Record<string, unknown>> } & Record<string, unknown>;
+    const auditRows = (auditBody.data ?? auditBody.items ?? auditBody.rows ?? []) as Array<Record<string, unknown>>;
+    const machineWrites = auditRows.filter((r) => r.changed_by === `machine:${m.uuid}`);
+    expect(machineWrites.length).toBeGreaterThan(0);
+    expect(machineWrites[0].changed_by_display_name).toBe(`audit-writer-${RUN}`);
+  });
+
+  it("leg 9 — the platform audit repair: writes on a shared public entity land in the audit trail again, beside the entity (option A)", async () => {
+    if (skipIfUnreachable()) return;
+    const pbAt = await loginAdmin();
+
+    // the end-user act: the operator governs a TEAM — a full-CRUD shared
+    // public entity, the ordinary write of the people plane. Before the
+    // repair this write left NO trace anywhere: the audit row died silently
+    // because the resolution targeted system.teams_audit, which never existed.
+    // (user_profile itself is read-only on the governed surface by design —
+    // its lifecycle writes ride /api/v1/auth/users RPC endpoints; the team
+    // surface is the honest full-CRUD shared-entity act.)
+    const create = await fetch(`${BASE_URL}/api/v1/entities/team`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
+      body: JSON.stringify({ entity: { code: `probe-team-${RUN}`, name: `Probe Team ${RUN}` } }),
+    });
+    expect(create.status).toBeLessThan(300);
+    const createdRaw = (await create.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const createdTeam = (createdRaw.entity ?? createdRaw) as { uuid: string; version: number };
+    expect(createdTeam.uuid).toBeTruthy();
+    try {
+      const write = await fetch(`${BASE_URL}/api/v1/entities/team/${createdTeam.uuid}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
+        body: JSON.stringify({ entity: { name: `Probe Team renamed ${RUN}`, version: createdTeam.version } }),
+      });
+      expect(write.status).toBe(200);
+
+      // THE PHYSICAL TRUTH — the rows land beside the entity, in
+      // public.teams_audit, where the platform's shared history lives. The
+      // physical assertion is the sharpest proof of the repair: resolution
+      // correct means the write physically EXISTS, never just a read that
+      // stops crashing.
+      const physical = await pool.query(
+        `SELECT changed_by, action FROM public.teams_audit WHERE entity_uuid = $1 ORDER BY changed_at DESC`,
+        [createdTeam.uuid],
+      );
+      expect(physical.rows.length).toBeGreaterThanOrEqual(2);
+      expect(physical.rows.map((r: { action: string }) => r.action)).toContain("INSERT");
+      expect(physical.rows.map((r: { action: string }) => r.action)).toContain("UPDATE");
+
+      // and the audit surface answers — never the 500 of the broken era.
+      const audit = await fetch(`${BASE_URL}/api/v1/entities/team/${createdTeam.uuid}/audit`, {
+        headers: { Authorization: `Bearer ${pbAt}` },
+      });
+      expect(audit.status).toBe(200);
+      const auditBody = (await audit.json()) as { data?: Array<Record<string, unknown>>; items?: Array<Record<string, unknown>> } & Record<string, unknown>;
+      const auditRows = (auditBody.data ?? auditBody.items ?? auditBody.rows ?? []) as Array<Record<string, unknown>>;
+      expect(auditRows.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      // the probe team dies here — shared state never touched
+      await pool.query(`DELETE FROM public.teams_audit WHERE entity_uuid = $1`, [createdTeam.uuid]).catch(() => {});
+      await pool.query(`DELETE FROM public.teams WHERE uuid = $1`, [createdTeam.uuid]).catch(() => {});
+    }
   });
 });
