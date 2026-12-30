@@ -20,6 +20,9 @@
  *       the client_secret shown exactly once
  *   POST /api/v1/actions/machine_mint_static_key      → the weak webhook
  *       credential mint: pbk_ key shown once, hash-only at rest
+ *   POST /api/v1/actions/machine_rotate_secret        → compromise containment:
+ *       the strong credential re-emitted on the SAME hydra client (substitution,
+ *       never rebirth) — the new secret shown once, the old one dead at once
  */
 
 import { z } from "zod";
@@ -104,6 +107,22 @@ export function machineProfilesRouter() {
         const input = req.body as z.infer<typeof MachineMintStaticKeyBodySchema>;
         const minted = await service.mintStaticKey(input.uuid);
         res.json({ success: true, static_key: minted.static_key });
+      }),
+    },
+    {
+      method: "post",
+      path: "/api/v1/actions/machine_rotate_secret",
+      permission: rbacHandler([Permission.MACHINE_PROFILE_UPDATE_SINGLE]),
+      middlewares: [validateBody(MachineMintStaticKeyBodySchema)],
+      handler: asyncHandler(async (req, res) => {
+        const input = req.body as z.infer<typeof MachineMintStaticKeyBodySchema>;
+        const rotated = await service.rotateSecret(input.uuid);
+        res.json({
+          success: true,
+          // shown ONCE here — custody is hydra's, never ours: the response
+          // is the one and only disclosure of the new strong secret.
+          client_secret: rotated.client_secret,
+        });
       }),
     },
   ]);

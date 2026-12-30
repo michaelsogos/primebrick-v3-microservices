@@ -197,6 +197,76 @@ export class MachineProfileService extends DomainService<MachineProfileEntity & 
     } as Record<string, unknown> & { version: bigint });
     return { static_key: key };
   }
+
+  /**
+   * SECRET ROTATION — the compromise-containment act (R3.4, design
+   * `iam-ory-replaces-casdoor.md` §6: rotation is re-emission on the SAME
+   * hydra client — substitution, never rebirth): a fresh secret replaces
+   * the old one at the issuer, shown ONCE here, never stored anywhere on
+   * our side (the row carries no secret material by construction — nothing
+   * to update). The machine's identity is untouched: same uuid, same
+   * hydra_client_id, the actor string and the audit trail stay continuous.
+   * Measured mechanics (probe 2026-12-30): hydra PATCH replace
+   * /client_secret — the old secret dies at the issuer immediately.
+   * Refused for machines that do not exist or are not active: a secret is
+   * never emitted into the void.
+   */
+  async rotateSecret(uuid: string): Promise<{ client_secret: string }> {
+    const machine = await this.getMachineByUuid(uuid);
+    if (!machine) {
+      throw new NotFoundError("Machine not found", { internal_code: "MACHINE_NOT_FOUND" });
+    }
+    if (!machine.is_active) {
+      throw new ApiError(
+        "about:blank",
+        "Machine is not active",
+        409,
+        "The machine is revoked — reactivate it before rotating its credential. No secret was emitted.",
+        { internal_code: "MACHINE_ROTATE_INACTIVE" },
+      );
+    }
+    if (!machine.hydra_client_id) {
+      throw new ApiError(
+        "about:blank",
+        "Machine has no strong credential",
+        409,
+        "The machine carries no hydra client binding — there is no strong secret to rotate.",
+        { internal_code: "MACHINE_ROTATE_NO_CLIENT" },
+      );
+    }
+    const oryCfg = await getOryConfig();
+    if (!oryCfg) {
+      throw new ApiError(
+        "about:blank",
+        "Ory engine not configured",
+        503,
+        "Secret rotation requires the ory engine — the deployment runs another auth engine.",
+        { internal_code: "MACHINE_ROTATE_NO_ORY" },
+      );
+    }
+
+    const newSecret = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+
+    const patchRes = await fetch(`${oryCfg.hydra_admin_url}/clients/${encodeURIComponent(machine.hydra_client_id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify([{ op: "replace", path: "/client_secret", value: newSecret }]),
+    });
+    if (!patchRes.ok) {
+      const detail = await patchRes.text().catch(() => "");
+      throw new ApiError(
+        "about:blank",
+        "Hydra client secret rotation failed",
+        502,
+        `The identity provider refused the secret rotation (${patchRes.status}): ${detail.slice(0, 200)}`,
+        { internal_code: "MACHINE_ROTATE_HYDRA_FAILED" },
+      );
+    }
+    // shown ONCE here — custody is hydra's, never ours: nothing to persist.
+    return { client_secret: newSecret };
+  }
 }
 
 let instance: MachineProfileService | null = null;

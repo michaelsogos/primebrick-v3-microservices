@@ -623,4 +623,89 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       await pool.query(`DELETE FROM public.teams WHERE uuid = $1`, [createdTeam.uuid]).catch(() => {});
     }
   });
+
+  it("leg 10 — secret rotation: the old secret dies at once, the new one composes the same machine, identity untouched (R3.4)", async () => {
+    if (skipIfUnreachable()) return;
+    const pbAt = await loginAdmin();
+
+    // provision a rotation candidate — the machine exists before the act,
+    // exactly like production: rotation is maintenance, never birth.
+    const res = await fetch(`${BASE_URL}/api/v1/actions/machine_provision`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
+      body: JSON.stringify({
+        name: `rotation-candidate-${RUN}`,
+        permissions: ["machine_profile.read.single"],
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { machine?: { uuid: string; client_id: string; client_secret: string } };
+    const m = body.machine!;
+    createdMachineUuids.push(m.uuid);
+    createdHydraClients.push(m.client_id);
+
+    // pre-condition: the original secret composes identity — the machine is alive
+    const preMint = await mintMachineToken(m.client_id, m.client_secret);
+    expect(preMint.status).toBe(200);
+
+    // THE OPERATOR ACT — one governed call rotates the strong credential
+    const rotate = await fetch(`${BASE_URL}/api/v1/actions/machine_rotate_secret`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
+      body: JSON.stringify({ uuid: m.uuid }),
+    });
+    expect(rotate.status).toBe(200);
+    const rotateBody = (await rotate.json()) as { success?: boolean; client_secret?: string };
+    expect(rotateBody.success).toBe(true);
+    // truth 1 — the new secret is shown once, and it is NOT the old one
+    expect(rotateBody.client_secret).toBeTruthy();
+    expect(rotateBody.client_secret).not.toBe(m.client_secret);
+
+    // truth 2 — the old secret is dead IMMEDIATELY (compromise containment
+    // is the whole point of the act — a dead secret that still mints is no rotation)
+    const mintOld = await mintMachineToken(m.client_id, m.client_secret);
+    expect(mintOld.status).not.toBe(200);
+
+    // truth 3 — the new secret mints and composes the machine BY NAME —
+    // the identity survives the rotation untouched
+    const mintNew = await mintMachineToken(m.client_id, rotateBody.client_secret!);
+    expect(mintNew.status).toBe(200);
+    const me = await fetch(`${BASE_URL}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${mintNew.token}` },
+    });
+    expect(me.status).toBe(200);
+    const meBody = (await me.json()) as {
+      success: boolean;
+      profile?: { uuid?: string; display_name?: string | null } | null;
+    };
+    expect(meBody.profile?.uuid).toBe(m.uuid);
+    expect(meBody.profile?.display_name).toBe(`rotation-candidate-${RUN}`);
+
+    // truth 4 — the machine is the SAME: uuid and client_id immutable —
+    // rotation is never rebirth (the audit trail and actor string stay continuous)
+    const row = await pool.query(
+      `SELECT hydra_client_id, is_active FROM public.machine_profiles WHERE uuid = $1`,
+      [m.uuid],
+    );
+    expect(row.rows[0].hydra_client_id).toBe(m.client_id);
+    expect(row.rows[0].is_active).toBe(true);
+
+    // truth 5 — the secret is never retrievable again: the rotation response
+    // was the one and only disclosure (the registry carries no secret material)
+    const read = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${m.uuid}`, {
+      headers: { Authorization: `Bearer ${pbAt}` },
+    });
+    const text = await read.text();
+    expect(text).not.toContain(rotateBody.client_secret!);
+
+    // truth 6 — governed failure: rotating a machine that does not exist
+    // is a governed error, never a secret emitted into the void
+    const rotateGhost = await fetch(`${BASE_URL}/api/v1/actions/machine_rotate_secret`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
+      body: JSON.stringify({ uuid: randomUUID() }),
+    });
+    expect(rotateGhost.status).toBeGreaterThanOrEqual(400);
+    expect(rotateGhost.status).toBeLessThan(500);
+  });
 });
