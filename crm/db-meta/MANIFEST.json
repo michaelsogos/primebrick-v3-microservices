@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T10:53:32.093Z",
+  "issued_at": "2026-12-29T23:07:07.535Z",
   "patches": {
     "0001_crm_schema": "0bb8274fe1964b41393c3025b91f8a2add1f9f19b30570388b6ad14977bd955e",
     "0002_seed_config": "d6b8c2fccb80d686e38648920428be561a1d96fd57d8651c6996bf7eddcd4994",
@@ -69,7 +69,10 @@
     "20270102090000_audit_snapshot": "a7cea989803582ce861f22a69825f7dfce116a78ab92539c6cc18056e4aa22db",
     "20270102100000_i18n_nav_semantic_groups_x7": "acdb1ee88ff24e4a1535818c117f4dc55e8d813a4c1de09bcc960828e643f55e",
     "20270102170000_i18n_entity_nav_label_cleanup": "7bdad2461050400d4d9ec40582c765570f8ebd577bb9117ffb414067248849da",
-    "20270104090000_i18n_anonymize_cta": "24a54770bdf57b478a838a40203b2cf416af9c1ba7da0f03f73c701838c43552"
+    "20270104090000_i18n_anonymize_cta": "24a54770bdf57b478a838a40203b2cf416af9c1ba7da0f03f73c701838c43552",
+    "20270110130000_i18n_fields_static_census": "de56d8afd1a2f2073a8d95585ae0923a29d770b6387b09042e7a226ea7bc8ebd",
+    "20270110140000_i18n_fields_meta_census": "243e03c62baf2c7967d38f2ef65bdeaa104eec10059a53955751f85f2ea0d952",
+    "20270110170000_i18n_plural_composition_inputs": "401ff05819ae1fe76b1ff3399c03e7263ede5079ccae436e61570f72af172c97"
   },
-  "signature": "bxpxXsL0fZw560r1uRv1hsOTAI6jHBMQflp03u0XeCMQOhFo5fZC10wraE4TTZ/Fs9EHgsPA8QM+aCX3CEUEDQ=="
+  "signature": "imaHEZe8pPs3VQIKt2erAg5Gu3X24O7U6g9YYOpfeHs+ukeK1m7i1noF/3HThMxaDrsSzTsH0AWsKQ4yzL8DCw=="
 }

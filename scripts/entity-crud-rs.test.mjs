@@ -34,7 +34,11 @@
  * Rows created by the roundtrip are soft-deleted by the test itself and
  * use a unique run-tag — never destructive, never colliding.
  *
- * Run: node scripts/entity-crud-rs.test.mjs  (host; infra + rs-boilerplate-rs up)
+ * Run — INSIDE the governed specbox, never the host node runtime
+ * (DECISIONS.md 2026-12-21: development executes inside docker; RS-W61):
+ *   MSYS_NO_PATHCONV=1 docker run --rm  *     -v /var/run/docker.sock:/var/run/docker.sock  *     -v /mnt/host/d/git/primebrick:/mnt/host/d/git/primebrick  *     -w /mnt/host/d/git/primebrick/_lanes/rs/primebrick-us-v3  *     primebrick-us-specbox:dev  *     bun scripts/entity-crud-rs.test.mjs
+ * (infra + rs-boilerplate-rs up; the box image builds once from
+ * scripts/specbox/Dockerfile — build/run contract in its header)
  */
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -210,6 +214,64 @@ async function main() {
     assert.notEqual(deleted_at, "null", "deleted_at never populated — delete is not soft");
   });
 
+  // ── 6b. actor-per-request — RS-W59 ────────────────────────────────────
+  // END-USER RESULT: the audit stamps name the HUMAN who wrote, never the
+  // service identity. The probe asserts user uuid 00000000-0000-0000-0000-
+  // 000000000001 through the sanctioned x-user plane — so created_by /
+  // updated_by / deleted_by on the roundtrip row must carry exactly that
+  // uuid. Reference semantics (primebrick-v3-sdk/src/auth/session-context.ts):
+  // the router mirrors the resolved user into per-request context, the dal
+  // read it ambiently through a per-call supplier — never baked at service
+  // construction. Today the brick stamps system:boilerplate — the honest
+  // constant declared in entities.rs — and this case is RED by construction.
+  await check("6b. actor-per-request: write stamps carry the requesting user uuid, never the service identity", async () => {
+    assert.ok(createdUuid, "no created row from case 5 — dependent evidence missing");
+    const row = psql("select created_by || '|' || updated_by || '|' || coalesce(deleted_by,'null') from boilerplate.test_items where uuid='" + createdUuid + "'");
+    const [created_by, updated_by, deleted_by] = row.split("|");
+    const PROBE_USER = "00000000-0000-0000-0000-000000000001";
+    assert.equal(created_by, PROBE_USER, `created_by=${created_by} — write stamped by service identity, not the requesting user`);
+    assert.equal(updated_by, PROBE_USER, `updated_by=${updated_by} — update stamp carries the service identity`);
+    assert.equal(deleted_by, PROBE_USER, `deleted_by=${deleted_by} — delete stamp carries the service identity`);
+  });
+
+  // ── 6c. entity-events — RS-W60 ─────────────────────────────────────
+  // END-USER RESULT: every write on the brick publishes a sealed domain
+  // event on the ENTITY_EVENTS stream — the machinery every trigger and
+  // automation listens to. Reference semantics (primebrick-dal-v3
+  // repository.ts:562-576 + entity-service.ts:201-211): emission is
+  // construction-integrated in the governed write path, emitted_by carries
+  // the per-request actor, envelopes are fabric-sealed. The probe is the
+  // governed fabric-events binary (same vault key material the brick uses):
+  // it declares STREAM EXISTS first — positive infrastructure evidence, so
+  // an empty capture is never vacuous. Today the brick is mute: emission
+  // does not exist, this case is RED by construction.
+  await check("6c. entity-events: write publishes sealed domain events stamped by the requesting user", async () => {
+    assert.ok(createdUuid, "no created row from case 5 — dependent evidence missing");
+    const PROBE_USER = "00000000-0000-0000-0000-000000000001";
+    const run = () => shq("docker", ["exec", DEV, "target/debug/fabric-events", "nats://nats:4222", "boilerplate", createdUuid]);
+    let capture = "";
+    let events = [];
+    for (let attempt = 0; attempt < 8; attempt++) {
+      capture = run();
+      const probeLines = capture.split("\n").filter((l) => l.trim().length > 0);
+      events = probeLines.slice(1).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      if (events.length >= 3) break;
+      await sleep(1000);
+    }
+    const lines = capture.split("\n").filter((l) => l.trim().length > 0);
+    assert.equal(lines[0], "STREAM EXISTS", `the ENTITY_EVENTS stream itself is missing — infrastructure evidence: ${lines[0]}`);
+    const actions = events.map((e) => e?.event?.action).sort();
+    assert.ok(actions.includes("create"), `no create event for the roundtrip row — actions captured: [${actions}]; the brick is mute`);
+    assert.ok(actions.includes("update"), `no update event — actions: [${actions}]`);
+    assert.ok(actions.includes("delete"), `no delete event — actions: [${actions}]`);
+    const createEvt = events.find((e) => e?.event?.action === "create");
+    assert.equal(createEvt.event.schema, 3, `envelope schema ${createEvt.event.schema} — contract is 3`);
+    assert.equal(createEvt.event.entity, "test_item", `event.entity=${createEvt.event.entity}`);
+    assert.equal(createEvt.event.uuid, createdUuid, "event.uuid does not name the written row");
+    assert.equal(createEvt.event.emitted_by, PROBE_USER, `emitted_by=${createEvt.event.emitted_by} — the event does not carry the requesting user`);
+    assert.ok(createEvt.entity_diff?.after?.name, "entity_diff.after does not carry the written row truth");
+  });
+
   // ── 7. nav in registry ────────────────────────────────────────────────
   await check("7. nav-in-registry: derived test_items leaves under /system/boilerplate", async () => {
     const out = psql("select endpoints::text from public.service_registry where code='boilerplate' and status='online' order by updated_at desc limit 1");
@@ -297,6 +359,96 @@ async function main() {
     const version = current.body?.entity?.version ?? current.body?.version;
     const del = probe(`/api/v1/entities/test_item/${probeUuid}?version=${version}`, { method: "DELETE" });
     assert.ok([200, 201, 204].includes(del.status), `probe-row cleanup delete status ${del.status}`);
+  });
+
+
+  // ── 10/11/12. dal-error channel end-to-end (RS-W58) ───────────────────
+  // reference contract (sdk errors/dal-error-mapper.ts:137-161 — read this
+  // session): unique conflicts raise ERR04/ERR05 through pg_raise with a
+  // jsonb detail (entity/table/uuid/constraint/keys); the server boundary
+  // runs the mapper FIRST and serves 409 + typed RFC 7807 body carrying the
+  // detail payload in extra — NEVER a 500. End-user meaning: the create
+  // form shows the precise conflict (which record, which keys), exactly
+  // like a typescript brick does.
+  await check("10. duplicate-create-409: unique conflict serves typed 409 with detail extras, never 500", async () => {
+    const name = `${RUNTAG}-dup`;
+    const first = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dup probe", enabled: true } },
+    });
+    assert.equal(first.status, 201, `first create status ${first.status} — spec precondition broken`);
+    const firstUuid = first.body?.entity?.uuid ?? first.body?.uuid;
+
+    const dup = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dup probe second", enabled: true } },
+    });
+    assert.equal(dup.status, 409, `duplicate create must be 409 — got ${dup.status}: ${JSON.stringify(dup.body).slice(0, 200)}`);
+    assert.equal(dup.body?.internal_code, "ERR04", `internal_code must be ERR04 — got ${dup.body?.internal_code}`);
+    assert.equal(dup.body?.title, "Record already exists", `title mismatch — got ${dup.body?.title}`);
+    assert.ok(String(dup.body?.detail ?? "").includes("unique constraint violation"), `detail must carry the raise message — got ${JSON.stringify(dup.body?.detail).slice(0, 120)}`);
+    assert.ok(dup.body?.extra?.constraint, `extra.constraint missing — the detail jsonb never arrived: ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
+    assert.ok(dup.body?.extra?.keys && typeof dup.body.extra.keys === "object", `extra.keys missing/object — ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
+    assert.equal(dup.body?.extra?.entity, "TestItemEntity", `extra.entity must carry the entity class name byte-canonical (repository.ts:2368 escapeLiteral(meta.entityClassName)) — got ${JSON.stringify(dup.body?.extra?.entity)}`);
+
+    // cleanup the first row — the second never existed.
+    const current = probe(`/api/v1/entities/test_item/${firstUuid}`);
+    const version = current.body?.entity?.version ?? current.body?.version;
+    const del = probe(`/api/v1/entities/test_item/${firstUuid}?version=${version}`, { method: "DELETE" });
+    assert.ok([200, 201, 204].includes(del.status), `dup-probe cleanup delete status ${del.status}`);
+  });
+
+  await check("11. duplicate-deleted-err05: conflict on a soft-deleted row carries the restore hint", async () => {
+    const name = `${RUNTAG}-dupdel`;
+    const first = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dupdel probe", enabled: true } },
+    });
+    assert.equal(first.status, 201, `first create status ${first.status}`);
+    const firstUuid = first.body?.entity?.uuid ?? first.body?.uuid;
+
+    const cur = probe(`/api/v1/entities/test_item/${firstUuid}`);
+    const version = cur.body?.entity?.version ?? cur.body?.version;
+    const del = probe(`/api/v1/entities/test_item/${firstUuid}?version=${version}`, { method: "DELETE" });
+    assert.ok([200, 201, 204].includes(del.status), `delete status ${del.status} — spec precondition broken`);
+
+    const dup = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "dupdel re-create", enabled: true } },
+    });
+    assert.equal(dup.status, 409, `deleted-conflict create must be 409 — got ${dup.status}: ${JSON.stringify(dup.body).slice(0, 200)}`);
+    assert.equal(dup.body?.internal_code, "ERR05", `internal_code must be ERR05 — got ${dup.body?.internal_code}`);
+    assert.equal(dup.body?.title, "Record already exists (deleted)", `title mismatch — got ${dup.body?.title}`);
+    assert.equal(dup.body?.extra?.deleted, true, `extra.deleted must be true — ${JSON.stringify(dup.body?.extra).slice(0, 150)}`);
+    assert.equal(dup.body?.extra?.uuid, firstUuid, `extra.uuid must identify the deleted row — got ${dup.body?.extra?.uuid} vs ${firstUuid}`);
+  });
+
+  await check("12. detail-lossless-proof: keys payload names the conflicting unique fields", async () => {
+    const name = `${RUNTAG}-keys`;
+    const first = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "keys probe", enabled: true } },
+    });
+    assert.equal(first.status, 201, `first create status ${first.status}`);
+    const firstUuid = first.body?.entity?.uuid ?? first.body?.uuid;
+
+    const dup = probe("/api/v1/entities/test_item", {
+      method: "POST",
+      body: { entity: { name, note: "keys probe second", enabled: false } },
+    });
+    if (dup.status === 409 && dup.body?.extra?.keys) {
+      // the detail jsonb travels intact iff the keys object names the very
+      // unique column that conflicted — never re-derived, never invented.
+      const keysJson = JSON.stringify(dup.body.extra.keys);
+      assert.ok(keysJson.includes("name"), `extra.keys must name the conflicting column 'name' — got ${keysJson.slice(0, 150)}`);
+    } else {
+      assert.fail(`precondition for the lossless proof missing — status ${dup.status}, keys ${JSON.stringify(dup.body?.extra?.keys ?? null)}`);
+    }
+
+    const current = probe(`/api/v1/entities/test_item/${firstUuid}`);
+    const version = current.body?.entity?.version ?? current.body?.version;
+    const del = probe(`/api/v1/entities/test_item/${firstUuid}?version=${version}`, { method: "DELETE" });
+    assert.ok([200, 201, 204].includes(del.status), `keys-probe cleanup delete status ${del.status}`);
   });
 
   const passed = results.filter(([v]) => v === "PASS").length;

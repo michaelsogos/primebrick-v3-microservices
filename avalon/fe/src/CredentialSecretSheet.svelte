@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * CredentialSecretSheet — `storage.credential_secret` remote sheet content
+   * CredentialSecretSheet — `avalon.credential_secret` remote sheet content
    * (module-owned): the display-once credential reveal (recovery-codes
    * pattern).
    *
@@ -36,19 +36,19 @@
   {/snippet}
 
   {#snippet title()}
-    {t('storage.credential_secret.title')}
+    {t('avalon.credential_secret.title')}
   {/snippet}
 
   <div class="flex flex-col gap-4" data-testid="storage-credential-secret-sheet">
     <p class="text-sm text-muted-foreground">
-      {t('storage.credential_secret.intro')}
+      {t('avalon.credential_secret.intro')}
     </p>
 
     <!-- Access key id — the public half of the pair: visible on the list
          anytime, copied here for convenience beside the secret. -->
     <div class="flex flex-col gap-1">
       <span class="text-xs font-medium text-muted-foreground">
-        {t('storage.credential_secret.access_key')}
+        {t('avalon.credential_secret.access_key')}
       </span>
       <div class="flex items-center gap-2">
         <code class="min-w-0 flex-1 truncate rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-xs" data-testid="credential-access-key">{access_key_id}</code>
@@ -59,7 +59,7 @@
     <!-- The secret — the one-time reveal itself. -->
     <div class="flex flex-col gap-1">
       <span class="text-xs font-medium text-muted-foreground">
-        {t('storage.credential_secret.secret_key')}
+        {t('avalon.credential_secret.secret_key')}
       </span>
       <div class="flex items-center gap-2">
         <code class="min-w-0 flex-1 break-all rounded-md border border-warning/40 bg-warning/10 px-2 py-1.5 font-mono text-xs" data-testid="credential-secret-key">{secret_key}</code>
@@ -69,7 +69,7 @@
 
     {#if expires_display}
       <p class="text-xs text-muted-foreground" data-testid="credential-expires-at">
-        {t('storage.credential_secret.expires_at', { when: expires_display })}
+        {t('avalon.credential_secret.expires_at', { when: expires_display })}
       </p>
     {/if}
 
@@ -78,7 +78,7 @@
     <div class="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3" data-testid="credential-secret-warning">
       <TriangleAlert class="mt-0.5 size-4 shrink-0 text-warning" />
       <p class="text-xs text-foreground">
-        {t('storage.credential_secret.warning')}
+        {t('avalon.credential_secret.warning')}
       </p>
     </div>
   </div>

@@ -42,6 +42,7 @@ const DEPLOY_CONTEXT_ENTRIES = [
   "scripts",
   "docs",
   "templates",
+  "fe",
   "THIRD-PARTY-NOTICES.md",
   "licensing-manifest.json",
   "licensing-sbom.spdx.json",
@@ -52,7 +53,7 @@ const DEPLOY_CONTEXT_ENTRIES = [
 // that only blaise ships a templates/ tree — requiring it universally made
 // the deploy path fail for every other brick. COPY-when-present is the
 // correct contract (syncDeployContextEntries already skips absent entries).
-const OPTIONAL_CONTEXT_ENTRIES = new Set(["templates"]);
+const OPTIONAL_CONTEXT_ENTRIES = new Set(["templates", "fe"]);
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -76,11 +77,12 @@ if (!existsSync("/.dockerenv") && process.env.BUILDBOX_HOST !== "1") {
     "run", "--rm",
     "--network", process.env.BUILDBOX_NETWORK ?? "primebrick-infra-net",
     "-v", `${treeRoot}:${virtiofsRoot}:rw`,
+    "-v", "primebrick-pnpm-store:/pnpm-store",
     "-w", virtioRepo,
     // the .npmrc store-dir carries the host-native path shape — inside the
     // container the same bytes live at the virtiofs mirror. pnpm honors
     // npm_config_* env over rc files.
-    "-e", `npm_config_store_dir=${virtiofsRoot}/.pnpm-store`,
+    "-e", `npm_config_store_dir=/pnpm-store`,
     // db:check boots the brick and the brick's .env carries the HOST-shaped
     // loopback DATABASE_URL — inside the infra network the correct coordinate
     // is the postgres container. DATABASE_URL is one of the two sanctioned

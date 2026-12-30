@@ -4,13 +4,14 @@
 #   docker build -f primebrick-us-v3/nimue/Dockerfile <primebrick>/temp/deploy-out/nimue
 # The deployed package.json has workspace deps pinned to real versions and
 # node_modules vendored — no install/build inside the image.
-FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS runtime
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS runtime
 
 WORKDIR /app
 
 COPY package.json ./
 COPY node_modules ./node_modules
 COPY dist ./dist
+COPY fe ./fe
 COPY db-meta ./db-meta
 COPY scripts ./scripts
 COPY docs ./docs
@@ -27,14 +28,14 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 CMD ["bun", "dist/index.js"]
 
-FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS dev
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS dev
 
 ENV NODE_ENV=production
 EXPOSE 3004
 
 # git + ssh client: in-container clone/branch/push per the dev-container
 # doctrine. Credentials are runtime-injected ONLY — never baked in.
-RUN apk add --no-cache git openssh-client ca-certificates
+RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client ca-certificates && rm -rf /var/lib/apt/lists/*
 
 ENV BRICK_DEV=1
 # The virtiofs path of the workspace tree INSIDE the container — injected
@@ -49,4 +50,4 @@ ENV WORKSPACE_ROOT_IN_CONTAINER=""
 # forwarding SIGTERM so `docker stop` unregisters cleanly. Watch roots:
 # the brick sources + db-meta + the workspace library sources the
 # `development` export condition resolves into (mirror of dev-hot.mjs).
-CMD ["sh", "-c", "test -n \"$WORKSPACE_ROOT_IN_CONTAINER\" || { echo 'dev: WORKSPACE_ROOT_IN_CONTAINER unset — boot through dev-stack.mjs, never raw docker run' >&2; exit 2; }; exec bun \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/scripts/dev-watch.mjs\" --cwd \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/ai\" --watch \"src,db-meta,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-sdk/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-dal-v3/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-core/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-decimal/src\" -- bun --conditions=development src/index.ts"]
+CMD ["sh", "-c", "test -n \"$WORKSPACE_ROOT_IN_CONTAINER\" || { echo 'dev: WORKSPACE_ROOT_IN_CONTAINER unset — boot through dev-stack.mjs, never raw docker run' >&2; exit 2; }; exec bun \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/scripts/dev-watch.mjs\" --cwd \"$WORKSPACE_ROOT_IN_CONTAINER/primebrick-us-v3/nimue\" --watch \"src,db-meta,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-sdk/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-dal-v3/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-v3-core/src,$WORKSPACE_ROOT_IN_CONTAINER/primebrick-decimal/src\" -- bun --conditions=development src/index.ts"]

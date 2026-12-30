@@ -32,6 +32,7 @@ let cachedVersion: number | null = null;
 // standards-exempt: getPool — governed seam for non-entity infrastructure SQL: the version is an aggregate over the whole config surface, never entity access
 export async function refreshConfigVersion(): Promise<void> {
   try {
+    // standards-exempt: getPool — governed seam for non-entity infrastructure SQL: the version is an aggregate over the whole config surface, never entity access
     const res = await getPool().query(
       "SELECT floor(extract(epoch from max(updated_at)) * 1000)::bigint AS v FROM system.config_entries",
     );

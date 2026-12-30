@@ -1682,6 +1682,8 @@ dependencies = [
 name = "rs-boilerplate"
 version = "0.1.0"
 dependencies = [
+ "async-nats",
+ "futures-util",
  "primebrick-core",
  "primebrick-dal-pg",
  "primebrick-sdk",

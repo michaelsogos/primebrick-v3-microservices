@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T14:15:02.871Z",
+  "issued_at": "2026-12-29T23:07:08.146Z",
   "patches": {
     "20261223000000_bedivere_infra": "f7312cf5128ff0d47b75630ebc48329dae3e4d26832c9018fa20687b7e664726",
     "20261223000001_create_bedivere_config_entries": "7c527d05430953440107137c8959a49d0be4b126bc12ec9f7dd888608cc34162",
@@ -17,7 +17,11 @@
     "20261229130802_create_bedivere_rate_limit_measurements_bedivere_rate_limit_recommendati": "baab6f622cd6400e6ad6b98a9bffc62412853b80a6c0d46a2509b51d249b9f72",
     "20261229131000_seed_rate_limit_measurement_machinery": "a4b37b920f3a23b2beb67e22d040842cfacccd4a0438406d0201f41eed9c4e45",
     "20261229160800_i18n_coverage_completion": "2a148416595705130e21b94f1525ea1c12070145c91078d5add28b6160c188c7",
-    "20261229170000_i18n_ratelimit_entities_coverage": "528d5e69ba53fe78e5989c92e18326c60b063a1a1c6c803c4e547e149a08f984"
+    "20261229170000_i18n_ratelimit_entities_coverage": "528d5e69ba53fe78e5989c92e18326c60b063a1a1c6c803c4e547e149a08f984",
+    "20270110120000_i18n_nav_static_census": "283900934522b601bcce3291ecf54467356d5bb6caf91649ab265e0a24857813",
+    "20270110140000_i18n_fields_meta_census": "819f8b978f446670c6abd7e48ea045951d032d686575b5499c7ab343d546f9cd",
+    "20270110160000_i18n_postrebuild_census": "5e7569247e8c8dd3128dba8982d2cbb2b1e9fb705496b9947f305392045bdbce",
+    "20270110170000_i18n_plural_composition_inputs": "a57d271b1d6d2c4c834dbbfe6e54aac6c5c920839835d3cbd9539b4c96bd6ff3"
   },
-  "signature": "XodZNI28Yjib5xZeLiHZRSDboeG1HxSI2iUX8wGSlyU0r5XxD5+hON02A/1Q4B2DbQRgp2P8eQnp6obIdpuTBA=="
+  "signature": "M4Irsno3AssZmGQL4WxzD6g3qySgiaZ9Eyw9Ul7Q4mmrs5rM2IPeJBnzz3NuZR1OmSm5wyOe/bJCPU6KOMemCA=="
 }

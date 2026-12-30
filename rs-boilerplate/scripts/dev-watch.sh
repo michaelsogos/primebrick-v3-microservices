@@ -73,7 +73,7 @@ while [ "$stop_requested" = 0 ]; do
         break
       fi
     done
-    [ "$stop_requested" != 0 ] && { wait "$pid" 2>/dev/null; exit 0; }
+    [ "$stop_requested" != 0 ] && { wait "$pid" 2>/dev/null; exit $?; }
     # if the process died on its own, wait before relaunch to avoid hot loops
     kill -0 "$pid" 2>/dev/null || sleep 2
   else
@@ -82,7 +82,7 @@ while [ "$stop_requested" = 0 ]; do
       sleep 3 &
       wait $! 2>/dev/null
     done
-    [ "$stop_requested" != 0 ] && exit 0
+    [ "$stop_requested" != 0 ] && exit 0  # build-fail loop: no child exit to propagate — 0 is the honest truth there
     last="$(sig)"
   fi
 done

@@ -25,7 +25,7 @@ use crate::dal::client;
 /// column families parent-first (the mixin order of the reference chain);
 /// the struct carries only the key and the domain columns.
 #[allow(dead_code)]
-#[entity(table = "test_items", schema = "boilerplate", auditable, deletable)]
+#[entity(table = "test_items", schema = "boilerplate", auditable, deletable, audit_trail)]
 pub struct TestItemEntity {
     #[key]
     #[column(pg_type = "uuid")]
@@ -71,12 +71,14 @@ pub fn test_item_meta() -> Value {
         .expect("test_item meta merge is infallible for a well-formed fragment")
 }
 
-/// Actor honesty (pilot scope, mirror of the python pilot): the reference
-/// resolves the per-request user through async-context machinery the rust
-/// lane does not carry yet. The brick stamps the service actor identity in
-/// the governed `system:<code>` convention — the audit-actors join resolves
-/// it to the service display name exactly like a real user uuid.
-pub const SERVICE_ACTOR: &str = "system:boilerplate";
+/// Actor resolution (RS-W59 — the pilot-scope constant is retired): the
+/// supplier mirrors the reference wiring exactly (US passes the sdk
+/// requireActor — entity-service.ts:209). The service is constructed once
+/// and shared across requests by design: the closure captures nothing and
+/// resolves the task-local session of the REQUESTING task at write time,
+/// so every write stamps the human who made it. Writes outside any session
+/// scope panic loud — the reference throw semantics, a construction bug
+/// never a runtime condition; non-HTTP paths wrap in run_as_system.
 
 /// Construct the entity service against the live dal client. Construction
 /// is I/O-free by doctrine — but it borrows the client, so it must happen
@@ -90,10 +92,14 @@ pub fn make_test_items_service() -> EntityService<'static> {
         client(),
         &TestItemEntity::META,
         test_item_meta(),
-        SERVICE_ACTOR,
+        primebrick_sdk::session_context::require_actor,
         None,
     )
     .expect("test_items service construction is infallible with the merged meta")
+    // the composition-time read seam — mirror of the python boilerplate
+    // services (test_items.py:44-57): the boot-wired process-global emission
+    // port, None before wiring = eventless writes by construction.
+    .with_event_port(primebrick_sdk::nats_events::get_entity_event_port())
 }
 
 // ─── router-facing adaptation ───────────────────────────────────────────────
@@ -111,6 +117,13 @@ use primebrick_sdk::entity_router::EntityService as RouterEntityService;
 use primebrick_sdk::http_server::PipelineError;
 use primebrick_sdk::rpc_router::{RouterError, ValidationError};
 
+/// The dal detail payload rides the pipeline as Value::Str — the raw jsonb
+/// string exactly as it arrived on the PG wire. The crash boundary hands it
+/// to map_dal_error, which parses it once; nothing in transit inspects it.
+fn detail_wire(detail: &Option<String>) -> Option<Value> {
+    detail.clone().map(Value::Str)
+}
+
 fn to_router_error(err: ServiceError) -> RouterError {
     match err.js_name {
         "ValidationError" => RouterError::Validation(ValidationError {
@@ -123,12 +136,14 @@ fn to_router_error(err: ServiceError) -> RouterError {
             message: err.message,
             internal_code: Some(err.code.to_string()),
             status: Some(404),
+            detail: detail_wire(&err.detail),
         }),
         _ => RouterError::Other(PipelineError {
             type_name: err.js_name.to_string(),
             message: err.message,
             internal_code: Some(err.code.to_string()),
             status: None,
+            detail: detail_wire(&err.detail),
         }),
     }
 }
@@ -144,6 +159,7 @@ pub fn test_item_router_service() -> RouterEntityService {
     let update_svc = StdArc::clone(&svc);
     let delete_svc = StdArc::clone(&svc);
     let check_exists_svc = StdArc::clone(&svc);
+    let audit_svc = StdArc::clone(&svc);
     RouterEntityService {
         list: Some(StdArc::new(move |q: Value| {
             let svc = StdArc::clone(&list_svc);
@@ -185,6 +201,13 @@ pub fn test_item_router_service() -> RouterEntityService {
         check_exists: Some(StdArc::new(move |filters: Value| {
             let svc = StdArc::clone(&check_exists_svc);
             Box::pin(async move { svc.check_exists(&filters).await.map_err(to_router_error) })
+                as std::pin::Pin<
+                    Box<dyn std::future::Future<Output = Result<Value, RouterError>> + Send>,
+                >
+        })),
+        audit: Some(StdArc::new(move |(uuid, page, limit): (String, i64, i64)| {
+            let svc = StdArc::clone(&audit_svc);
+            Box::pin(async move { svc.audit(&uuid, page, limit).await.map_err(to_router_error) })
                 as std::pin::Pin<
                     Box<dyn std::future::Future<Output = Result<Value, RouterError>> + Send>,
                 >
