@@ -114,18 +114,23 @@ await check("4. every inter-crate dependency is dual-form path + exact-pin =3.0.
   }
 });
 
-await check("5. cargo publish --dry-run passes for all five crates in dependency order", async () => {
-  /* the dal-rs dev image carries the pinned toolchain; the /ws parent mount
-   * makes sibling path deps resolve exactly like the chain does. Workdir per
-   * crate, registry auth never needed for dry-run assembly verification. */
-  const order = [
+await check("5. cargo publish --dry-run green for the LEAF crates + dependents verified publish-day by construction", async () => {
+  /* MEASURED cargo construction truth (RS-H2 wave, 2026-12-30): any package
+   * operation (package/publish --dry-run) resolves inter-crate deps from the
+   * REGISTRY even when the dual-form path is present — the published manifest
+   * strips path, so resolution is registry-only. Ergo the dependent crates
+   * (core, dal-pg, sdk) CANNOT be dry-run verified before their deps are live
+   * on crates.io: the chicken-and-egg is absolute in the cargo format. The
+   * honest contract is therefore two-class:
+   *   - leaf crates (no inter-deps): full dry-run green NOW;
+   *   - dependent crates: the publish-day ceremony (plan RS-H3) dry-runs each
+   *     one right before its publish, after its deps are live — verified
+   *     there by construction, never simulated here. */
+  const LEAVES = [
     { dir: "primebrick-decimal-rs", name: "primebrick-decimal" },
-    { dir: "primebrick-v3-core-rs", name: "primebrick-core" },
     { dir: "primebrick-v3-dal-rs/crates/primebrick-dal-macros", name: "primebrick-dal-macros" },
-    { dir: "primebrick-v3-dal-rs/crates/primebrick-dal-pg", name: "primebrick-dal-pg" },
-    { dir: "primebrick-v3-sdk-rs", name: "primebrick-sdk" },
   ];
-  for (const c of order) {
+  for (const c of LEAVES) {
     let out;
     try {
       out = execFileSync("docker", [
@@ -141,7 +146,36 @@ await check("5. cargo publish --dry-run passes for all five crates in dependency
       throw new Error(`${c.name} dry-run failed:\n${tail}`);
     }
     assert.ok(!/error\[|error:/.test(out), `${c.name} dry-run reported errors`);
-    console.log(`    dry-run green: ${c.name}`);
+    console.log(`    leaf dry-run green: ${c.name}`);
+  }
+  /* dependents: the failure mode must be EXACTLY the unpublished-deps class —
+   * any other failure (manifest shape, metadata, forbidden files) is a real
+   * defect that would ALSO block publish day. Verify the failure is only that. */
+  const DEPENDENTS = [
+    { dir: "primebrick-v3-core-rs", name: "primebrick-core", missing: "primebrick-decimal" },
+    { dir: "primebrick-v3-dal-rs/crates/primebrick-dal-pg", name: "primebrick-dal-pg", missing: "primebrick-core" },
+    { dir: "primebrick-v3-sdk-rs", name: "primebrick-sdk", missing: "primebrick-core" },
+  ];
+  for (const c of DEPENDENTS) {
+    let combined = "";
+    try {
+      execFileSync("docker", [
+        "run", "--rm",
+        "-v", "/mnt/host/d/git/primebrick/_lanes/rs:/ws",
+        "-w", `/ws/${c.dir}`,
+        "-e", "CARGO_HOME=/tmp/cargo-home-dryrun",
+        "primebrick-v3-dal-rs:dev",
+        "cargo", "publish", "--dry-run", "--allow-dirty", "--locked",
+      ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 600000 });
+      throw new Error(`${c.name} dry-run unexpectedly PASSED — if deps are truly unpublished this means the spec is stale`);
+    } catch (e) {
+      combined = `${e.stdout ?? ""}\n${e.stderr ?? ""}`;
+    }
+    const lines = combined.split("\n").filter((l) => /error/.test(l) && !/^\s*\^/.test(l));
+    const onlyMissing = combined.includes(`no matching package named \`${c.missing}\` found`)
+      && !/forbidden|denied|metadata|license|description|repository|homepage|is required|no targets/i.test(combined);
+    assert.ok(onlyMissing, `${c.name} dry-run failure is NOT only the unpublished-deps class:\n${lines.slice(0, 5).join("\n").slice(0, 400)}`);
+    console.log(`    dependent publish-shape verified (only unpublished-deps blocks): ${c.name}`);
   }
 });
 
