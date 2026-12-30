@@ -47,6 +47,34 @@ digest), OS tooling receives security backports within the frozen Alpine
 release, and the measured versions above are the documented baseline. If a
 build ever installs *older* versions than these, treat it as an anomaly.
 
+## The glibc-native exception class (amendment 2026-12-30)
+
+The fleet default is alpine/musl — but a service whose dependency tree carries
+a native addon published **without musl prebuilds** cannot boot there at all.
+Measured on nimue: `@huggingface/transformers` → `onnxruntime-node` ships linux
+glibc binaries only; the addon's own boot error prescribes the cure
+("glibc-targeted native addons cannot be loaded on Alpine/musl even with
+gcompat"). Building onnxruntime from source for musl is a custom C++ toolchain
+outside the contract — rejected.
+
+The exception class: these services pin the **Debian build of the SAME bun
+version** — the exact digest the buildbox already carries doctrinally
+(`oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8`).
+Same runtime version, same pinning discipline, different libc family.
+
+Membership rules — enforced by `docker-image-doctrine.test.mjs` D1:
+
+- a service enters ONLY with measured evidence that its native dependency
+  ships no musl prebuild (the evidence lives in the spec next to the list);
+- musl-prebuild natives (sharp, which publishes `@img/sharp-linuxmusl-*`) do
+  NOT qualify — they run fine on alpine and stay there;
+- the dev stage of a glibc-class service installs OS deps with `apt-get`
+  (Debian), never `apk`.
+
+Current members: **nimue** (`@huggingface/transformers` → onnxruntime-node —
+measured in-container 2026-12-30: `bin/napi-v6/linux/` carries x64/arm64 glibc
+builds only, zero musl variants in the package).
+
 ## The canonical template is the boilerplate — the only one
 
 `boilerplate/Dockerfile` is THE structural template. New services clone the

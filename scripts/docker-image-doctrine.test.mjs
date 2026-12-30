@@ -42,6 +42,21 @@ const RUNTIME_IMAGE = 'oven/bun:1.5.0-alpine';
 const RUNTIME_DIGEST = 'sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645';
 const RUNTIME_PIN = `${RUNTIME_IMAGE}@${RUNTIME_DIGEST}`;
 
+// Glibc-native exception class (ratified amendment 2026-12-30): a service whose
+// dependency tree carries a native addon with NO musl prebuild cannot boot on
+// alpine — measured nimue: @huggingface/transformers → onnxruntime-node@1.30.0
+// ships linux x64/arm64 GLIBC binaries only ("glibc-targeted native addons
+// cannot be loaded on Alpine/musl even with gcompat" — the addon's own error).
+// These services pin the DEBIAN build of the SAME bun version — the exact pin
+// the buildbox already carries doctrinally (D3): same runtime version, same
+// pinning discipline, different libc family. Membership is hand-written and
+// audit-bearing by design: a service enters with its measured evidence here,
+// never by convenience — musl-prebuild natives (sharp et al.) do NOT qualify.
+const GLIBC_RUNTIME_PIN = 'oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8';
+const GLIBC_NATIVE_SERVICES = new Set([
+  'nimue', // @huggingface/transformers → onnxruntime-node — zero prebuild musl nel pacchetto (misura in-container 2026-12-30)
+]);
+
 // Mechanical census — never a hand-written list: a new service enters the
 // gate by existing, not by someone remembering to add it (the waker was
 // missed by exactly such a list on 2026-12-21 — the spec author himself).
@@ -60,11 +75,12 @@ test('D1 — every fleet service pins the doctrinal runtime with digest, in ever
     assert.ok(df.length > 0, `${svc}/Dockerfile missing`);
     const froms = df.match(/^FROM .+$/gm) ?? [];
     assert.ok(froms.length > 0, `${svc}: no FROM line`);
+    const expected = GLIBC_NATIVE_SERVICES.has(svc) ? GLIBC_RUNTIME_PIN : RUNTIME_PIN;
     for (const from of froms) {
       if (!from.includes('oven/bun')) continue; // infra bases (e.g. none today in services) censused separately
       assert.ok(
-        from.includes(RUNTIME_PIN),
-        `${svc}: '${from}' ≠ doctrinal pin ${RUNTIME_PIN}`
+        from.includes(expected),
+        `${svc}: '${from}' ≠ doctrinal pin ${expected}${GLIBC_NATIVE_SERVICES.has(svc) ? ' (glibc-native exception class)' : ''}`
       );
     }
   }
