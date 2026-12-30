@@ -1,25 +1,30 @@
 /**
  * OAuthTokenVerifier implementation for the MCP server.
  *
- * Reuses the existing `verifyAuth()` from `@primebrick/sdk` to validate
- * Casdoor JWTs. The verifier is called by `requireBearerAuth` middleware
- * on every MCP request. The resulting `AuthInfo` is attached to `req.auth`
- * and surfaced to tool handlers via `ctx.http.authInfo`.
+ * Ory era (mcp-facade-migration): an MCP bearer token is a hydra token
+ * minted to a FOREIGN third-party client — never an edge attestation —
+ * so the validation is the canonical foreign-token composition exported
+ * by the auth middleware: live introspection, audience law, subject-class
+ * discrimination. The SDK standalone JWT path is structurally unusable
+ * here (hydra's discovery jwks_uri is the public issuer — unreachable
+ * in-network by topology) and wrong in every frontier topology.
  *
- * The verifier also populates the ALS session so that BE service layer
- * calls (in-process dispatch) can use `requireActor()` as usual.
+ * The verifier is called by `requireBearerAuth` middleware on every MCP
+ * request. The resulting `AuthInfo` is attached to `req.auth` and surfaced
+ * to tool handlers via `ctx.http.authInfo`. It also populates the ALS
+ * session so that BE service layer calls (in-process dispatch) can use
+ * `requireActor()` as usual.
  */
 
 import type { AuthInfo, OAuthTokenVerifier } from "@modelcontextprotocol/server";
 import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 import {
-  verifyAuth,
-  getAuthConfig,
   runWithSession,
   type Session,
   type AuthUser,
-  type AuthPorts,
-  type HeaderProvider, extJsonParse } from "@primebrick/sdk";
+  type AuthPorts, extJsonParse } from "@primebrick/sdk";
+import { verifyForeignBearerToken } from "../auth/auth.middleware.js";
+import { logger } from "@primebrick/sdk";
 
 // Cached ports — set during MCP module initialization.
 // These are the same port instances used by authMiddleware().
@@ -31,26 +36,6 @@ let cachedPorts: AuthPorts | null = null;
  */
 export function setAuthPorts(ports: AuthPorts): void {
   cachedPorts = ports;
-}
-
-/**
- * Build a minimal HeaderProvider that wraps a raw Bearer token.
- * The SDK's `verifyAuth` expects a HeaderProvider, so we synthesize one
- * that returns the token in the Authorization header.
- */
-class BearerTokenHeaderProvider implements HeaderProvider {
-  private token: string;
-
-  constructor(token: string) {
-    this.token = token;
-  }
-
-  getHeader(name: string): string | undefined {
-    if (name.toLowerCase() === "authorization") {
-      return `Bearer ${this.token}`;
-    }
-    return undefined;
-  }
 }
 
 /**
@@ -121,12 +106,13 @@ export const tokenVerifier: OAuthTokenVerifier = {
 
     let user: AuthUser;
     try {
-      const cfg = await getAuthConfig();
-      const headers = new BearerTokenHeaderProvider(token);
-      user = await verifyAuth(headers, cfg, cachedPorts);
+      user = await verifyForeignBearerToken(token, cachedPorts);
     } catch (err) {
-      // Map auth errors to OAuth errors so the middleware returns proper 401 challenges.
+      // Map auth errors to OAuth errors so the middleware returns proper 401
+      // challenges. The underlying cause is logged (never the token) — auth
+      // failures on a protocol surface are operationally invisible otherwise.
       const message = err instanceof Error ? err.message : "Token verification failed";
+      logger.warn("[mcp] bearer token verification failed", { reason: message });
       throw new OAuthError(OAuthErrorCode.InvalidToken, message);
     }
 

@@ -1,0 +1,22 @@
+-- mcp_oauth_clients — physical death (M7 iam-lane, decision ratified
+-- 2026-12-29: ai-plans/iam-mcp-facade-migration.md "Q1 RATIFICATA — opzione A").
+--
+-- The table was the RFC 7591 dynamic-client store of the casdoor-era MCP OAuth
+-- facade: casdoor had no per-client concept, so the platform invented one
+-- locally. In the hydra era the client is a NATIVE hydra concept — hydra is
+-- the sole system of record (registration, secret, redirect_uris, metadata),
+-- and a local shadow copy would be drift-by-construction with zero consumers:
+-- the full-platform census measured no reader outside the facade itself, no
+-- FE surface, no other microservice.
+--
+-- The rows inside are dev-test artifacts and production rows are
+-- self-healing by protocol: MCP clients re-register dynamically (that is
+-- what RFC 7591 exists for). Registration/revocation EVENTS stay audited in
+-- the platform audit log — the history is not lost with the table.
+--
+-- No inbound foreign keys (measured: zero rows in pg_constraint with
+-- confrelid = mcp_oauth_clients). No audit twin ever materialized
+-- (mcp_oauth_clients_audit absent from the catalog). Triggers and indexes
+-- die with the table.
+
+DROP TABLE IF EXISTS "public"."mcp_oauth_clients";
