@@ -51,7 +51,7 @@ const TARGETS = {
   },
   py_boilerplate: {
     lang: "python", image: "primebrick-py-boilerplate:prod-verify", container: "rsperf-py",
-    service: "py_boilerplate", entity: "test_item", port: 3020,
+    service: "boilerplate", entity: "test_item", port: 3020,
     payload: (i, tag) => ({ name: `perf-${tag}-${i}`, note: "perf measurement row", enabled: true }),
     updatePayload: () => ({ note: `perf-updated-${Date.now()}` }),
   },
@@ -67,7 +67,7 @@ const report = {
   measured_at: new Date().toISOString(),
   edge: "http://lancelot:3001 (in-network edge, production path)",
   actor_class: "ephemeral-user-session",
-  comparison_frame: "same logical brick (boilerplate/test_item) in the three languages — rust and typescript share the service code `boilerplate` (designation inversion not yet live in the running images), instances distinguished by exact pin",
+  comparison_frame: "same logical brick (boilerplate/test_item) in the three languages — all three production images register under service code `boilerplate` (the designation inversion is not yet live in any of the three production images — measured live in service_registry 2026-12-30), instances distinguished by exact pin",
   bricks: {},
 };
 
