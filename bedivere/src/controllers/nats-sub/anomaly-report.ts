@@ -4,6 +4,7 @@ import { SecurityAnomalyEntity } from "../../domain/entities/security_anomaly_en
 import { z } from "zod";
 import { ANOMALY_TYPES, ANOMALY_SEVERITIES } from "../../domain/entities/security_anomaly_entity.js";
 import { SecurityAnomaliesService } from "../../modules/security/security-anomalies.service.js";
+import { emitAnomalyFinding } from "../../modules/security/ocsf-finding.js";
 import { actorSession } from "../../modules/shared/actor-session.js";
 
 /**
@@ -152,6 +153,24 @@ export async function subscribeToAnomalyReports(
               service_code: request.service_code ?? null,
               detected_at: new Date(request.detected_at),
             } as Record<string, unknown>);
+            // SIEM emission (TASK 6, R-D6/R-D9): the durable internal write
+            // above is the truth; this is the standard-first downstream copy —
+            // OCSF Detection Finding over the OTLP logs pipeline. Fires ONLY
+            // on real creation: the dedup branch above never re-emits — the
+            // SIEM inherits the identical anti-noise semantics as the store.
+            // Fire-and-forget by construction: emission failure can never
+            // break the intake (it is already durable here).
+            emitAnomalyFinding({
+              uuid: (created as { uuid?: string }).uuid ?? "",
+              anomaly_type: request.anomaly_type,
+              severity: request.severity,
+              evidence: request.evidence,
+              actor: request.actor ?? null,
+              ip: request.ip ?? null,
+              subject: request.subject ?? null,
+              service_code: request.service_code ?? null,
+              detected_at: new Date(request.detected_at),
+            });
             return { uuid: (created as { uuid?: string }).uuid ?? null };
           });
         },

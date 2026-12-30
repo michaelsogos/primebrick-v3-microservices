@@ -506,6 +506,28 @@
         }
       }
     },
+    "/api/v1/entities/security_anomaly/export": {
+      "get": {
+        "tags": [
+          "security_anomalies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "export_security_anomalies",
+        "summary": "Export security_anomalies",
+        "responses": {
+          "200": {
+            "description": "Export file stream"
+          }
+        }
+      }
+    },
     "/api/v1/entities/security_anomaly/{uuid}": {
       "get": {
         "tags": [

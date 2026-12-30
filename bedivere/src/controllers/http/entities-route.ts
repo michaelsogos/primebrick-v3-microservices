@@ -44,6 +44,7 @@ const P = {
   delete: [Permission.BEDIVERE_SECURITY_ANOMALY_DELETE_SINGLE],
   restore: [Permission.BEDIVERE_SECURITY_ANOMALY_RESTORE_SINGLE],
   audit: [Permission.BEDIVERE_SECURITY_ANOMALY_READ_AUDIT],
+  export: [Permission.BEDIVERE_SECURITY_ANOMALY_EXPORT],
   bulkDelete: [Permission.BEDIVERE_SECURITY_ANOMALY_DELETE_BULK],
   bulkRestore: [Permission.BEDIVERE_SECURITY_ANOMALY_RESTORE_BULK],
   bulkUpdate: [Permission.BEDIVERE_SECURITY_ANOMALY_UPDATE_BULK],
@@ -83,7 +84,7 @@ export const bedivereEntityDecls: EntityRouteDecl[] = [
     schemas: { createBody: entityBody, updateBody: entityBody },
     permissions: {
       meta: P.meta, list: P.list, get: P.get,
-      create: P.create, update: P.update,
+      create: P.create, update: P.update, export: P.export,
       delete: P.delete, restore: P.restore, audit: P.audit,
       bulkDelete: P.bulkDelete, bulkRestore: P.bulkRestore, bulkUpdate: P.bulkUpdate,
     },
