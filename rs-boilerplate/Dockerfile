@@ -15,6 +15,24 @@
 # dependencies reach sibling repos — exact-pin crates.io packaging is
 # RS-HARDENING scope, never improvised here.
 
+# -- builder -- release compile over the workspace-root context --------------
+FROM rust:1.100.1-slim-trixie AS builder
+# throttled link jobs — the measured docker-desktop OOM wedge (2026-12-29
+# cross-lane note): parallel codegen peaks memory with job count, not source
+# size. Same counter pattern as harness/testee-throttled.Dockerfile.
+ARG CARGO_BUILD_JOBS=4
+ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
+WORKDIR /ws
+COPY primebrick-v3-core-rs/ primebrick-v3-core-rs/
+COPY primebrick-decimal-rs/ primebrick-decimal-rs/
+COPY primebrick-v3-dal-rs/ primebrick-v3-dal-rs/
+COPY primebrick-v3-sdk-rs/ primebrick-v3-sdk-rs/
+COPY primebrick-us-v3/rs-boilerplate/ primebrick-us-v3/rs-boilerplate/
+WORKDIR /ws/primebrick-us-v3/rs-boilerplate
+RUN cargo build --release --locked \
+ && mkdir -p /out \
+ && cp target/release/rs-boilerplate /out/rs-boilerplate
+
 # -- runtime -- production baseline ------------------------------------------
 FROM debian:trixie-slim AS runtime
 RUN apt-get update \
@@ -29,18 +47,6 @@ ENV DATABASE_URL=""
 # the 3021 of the machine-dev era was a host-network uniqueness artifact).
 EXPOSE 3020
 ENTRYPOINT ["/app/rs-boilerplate"]
-
-# -- builder -- release compile over the workspace-root context --------------
-FROM rust:1.100.1-slim-trixie AS builder
-WORKDIR /ws
-COPY primebrick-v3-core-rs/ primebrick-v3-core-rs/
-COPY primebrick-decimal-rs/ primebrick-decimal-rs/
-COPY primebrick-v3-dal-rs/ primebrick-v3-dal-rs/
-COPY primebrick-v3-sdk-rs/ primebrick-v3-sdk-rs/
-COPY primebrick-us-v3/rs-boilerplate/ primebrick-us-v3/rs-boilerplate/
-WORKDIR /ws/primebrick-us-v3/rs-boilerplate
-RUN cargo build --release --locked \
- && cp target/release/rs-boilerplate /out/rs-boilerplate
 
 # -- dev -- additive layer: toolchain + watcher, sources mounted at runtime --
 FROM rust:1.100.1-slim-trixie AS dev
