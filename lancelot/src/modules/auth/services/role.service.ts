@@ -59,7 +59,6 @@ interface RoleMappingRow {
 
 /** Full role_mappings row shape (used by the CRUD router / RoleService). */
 export interface RoleMappingDetailed {
-  id: bigint;
   uuid: string;
   idp_role: string;
   idp_org?: string;
@@ -119,7 +118,6 @@ export interface UpdateRoleInput {
 }
 
 const ROLE_MAPPING_PROJECTED_FIELDS = [
-  Project.field(field(RoleMappingEntity, "id" as any)),
   Project.field(field(RoleMappingEntity, "uuid" as any)),
   Project.field(field(RoleMappingEntity, "idp_role" as any)),
   Project.field(field(RoleMappingEntity, "idp_org" as any)),
@@ -362,39 +360,9 @@ export class RoleService extends DomainService<RoleMappingDto> {
     // 0. Access-axis grants must be legal before any side effect.
     await this.assertAccessGrantsLegal(permissions);
 
-    // 1. Casdoor must be configured.
-    const cd = await this.getCasdoor().getClient();
-    if (!cd) {
-      throw new ApiError(
-        "/errors/service-unavailable",
-        "Casdoor™ not configured",
-        503,
-        "Casdoor™ is not configured; cannot create role via API. Configure idp_client_id and idp_client_secret to enable role management.",
-        {
-          instance: "/api/v1/entities/role_mapping",
-          internal_code: "CASDOOR_NOT_CONFIGURED",
-          severity: "MEDIUM",
-        },
-      );
-    }
-
-    // 2. Check if the role already exists in Casdoor (409 conflict, do NOT overwrite).
-    const existingCasdoor = await cd.getRole(idp_role, idp_org);
-    if (existingCasdoor) {
-      throw new ApiError(
-        "/errors/conflict",
-        "Role already exists in Casdoor™",
-        409,
-        `A role with name "${idp_role}" already exists in Casdoor™ organization "${idp_org}".`,
-        {
-          instance: "/api/v1/entities/role_mapping",
-          internal_code: "ROLE_ALREADY_EXISTS_CASDOOR",
-          severity: "MEDIUM",
-        },
-      );
-    }
-
-    // 3. Also check local DB (a local row without a Casdoor role is a stale seed).
+    // Roles are local-pure in the ory era (decision 7, ledgered): nothing in
+    // the ory chain consumes an identity-store mirror — the permission truth
+    // is this table, read by the resolution plane directly.
     const existingLocal = await this.findByIdpRole(idp_role);
     if (existingLocal) {
       throw new ApiError(
@@ -410,28 +378,7 @@ export class RoleService extends DomainService<RoleMappingDto> {
       );
     }
 
-    // 4. Create in Casdoor (non-best-effort).
-    const created = await cd.addRole({
-      owner: idp_org,
-      name: idp_role,
-      displayName: label_key || idp_role,
-      isEnabled: true,
-    });
-    if (!created) {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Casdoor™ role creation failed",
-        502,
-        `Casdoor™ addRole did not return a role for "${idp_role}" in organization "${idp_org}".`,
-        {
-          instance: "/api/v1/entities/role_mapping",
-          internal_code: "CASDOOR_ADD_ROLE_FAILED",
-          severity: "HIGH",
-        },
-      );
-    }
-
-    // 5. Create in local DB.
+    // Create in local DB.
     await this.createMapping(idp_role, permissions, is_admin, label_key, {
       idp_org,
       last_synced_at: DAL_NOW,
@@ -463,60 +410,7 @@ export class RoleService extends DomainService<RoleMappingDto> {
     // 1. Access-axis grants must be legal before any side effect.
     await this.assertAccessGrantsLegal(permissions ?? []);
 
-    // 2. Casdoor must be configured.
-    const cd = await this.getCasdoor().getClient();
-    if (!cd) {
-      throw new ApiError(
-        "/errors/service-unavailable",
-        "Casdoor™ not configured",
-        503,
-        "Casdoor™ is not configured; cannot update role via API. Configure idp_client_id and idp_client_secret to enable role management.",
-        {
-          instance: `/api/v1/entities/role_mapping/${idpRole}`,
-          internal_code: "CASDOOR_NOT_CONFIGURED",
-          severity: "MEDIUM",
-        },
-      );
-    }
-
-    // 3. Resolve the Casdoor owner: existing.idp_org, or fallback to cfg.idp_organization.
-    const cfg = await getAuthConfig();
-    const owner = existing.idp_org || cfg.idp_organization!;
-    if (!owner) {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Cannot resolve Casdoor™ owner",
-        500,
-        `Role "${idpRole}" has no idp_org and idp_organization is not configured. Cannot sync to Casdoor™.`,
-        {
-          instance: `/api/v1/entities/role_mapping/${idpRole}`,
-          internal_code: "CASDOOR_OWNER_UNRESOLVED",
-          severity: "HIGH",
-        },
-      );
-    }
-
-    // 4. Sync to Casdoor (non-best-effort: only displayName is updatable).
-    const syncSuccess = await cd.updateRole({
-      owner,
-      name: idpRole,
-      displayName: label_key || existing.label_key || idpRole,
-    });
-    if (!syncSuccess) {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Casdoor™ sync failed",
-        502,
-        `Failed to update role "${idpRole}" in Casdoor™ organization "${owner}".`,
-        {
-          instance: `/api/v1/entities/role_mapping/${idpRole}`,
-          internal_code: "CASDOOR_SYNC_FAILED",
-          severity: "HIGH",
-        },
-      );
-    }
-
-    // 5. Update local DB — matched by uuid; guarded by the caller's observed
+    // Update local DB — matched by uuid; guarded by the caller's observed
     // version (client).
     await this.updateMapping(
       existing.uuid,
@@ -551,56 +445,7 @@ export class RoleService extends DomainService<RoleMappingDto> {
   async deleteRole(existing: RoleMappingDto, actor: string, version: bigint): Promise<void> {
     const idpRole = existing.idp_role;
 
-    // 2. Casdoor must be configured.
-    const cd = await this.getCasdoor().getClient();
-    if (!cd) {
-      throw new ApiError(
-        "/errors/service-unavailable",
-        "Casdoor™ not configured",
-        503,
-        "Casdoor™ is not configured; cannot delete role via API. Configure idp_client_id and idp_client_secret to enable role management.",
-        {
-          instance: `/api/v1/entities/role_mapping/${idpRole}`,
-          internal_code: "CASDOOR_NOT_CONFIGURED",
-          severity: "MEDIUM",
-        },
-      );
-    }
-
-    // 3. Resolve the Casdoor owner.
-    const cfg = await getAuthConfig();
-    const owner = existing.idp_org || cfg.idp_organization!;
-    if (!owner) {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Cannot resolve Casdoor™ owner",
-        500,
-        `Role "${idpRole}" has no idp_org and idp_organization is not configured. Cannot sync to Casdoor™.`,
-        {
-          instance: `/api/v1/entities/role_mapping/${idpRole}`,
-          internal_code: "CASDOOR_OWNER_UNRESOLVED",
-          severity: "HIGH",
-        },
-      );
-    }
-
-    // 4. Delete in Casdoor first (non-best-effort: do NOT delete locally if Casdoor fails).
-    const syncSuccess = await cd.deleteRole(idpRole, owner);
-    if (!syncSuccess) {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Casdoor™ delete failed",
-        502,
-        `Failed to delete role "${idpRole}" in Casdoor™ organization "${owner}". The role may still be assigned to users — unassign it first in Casdoor™.`,
-        {
-          instance: `/api/v1/entities/role_mapping/${idpRole}`,
-          internal_code: "CASDOOR_DELETE_FAILED",
-          severity: "HIGH",
-        },
-      );
-    }
-
-    // 5. Delete in local DB — matched by uuid; version is the
+    // Delete in local DB — matched by uuid; version is the
     // caller-observed version (optimistic concurrency guard).
     await this.deleteMapping(existing.uuid, actor, version);
   }

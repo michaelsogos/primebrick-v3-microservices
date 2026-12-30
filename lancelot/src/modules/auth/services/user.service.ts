@@ -42,7 +42,12 @@ import {
   createKratosIdentity,
   deleteKratosIdentity,
   findKratosIdentityByLoginId,
+  setKratosIdentityState,
+  setKratosPassword,
+  updateKratosEmail,
+  verifyKratosPassword,
 } from "./ory/kratos-admin.js";
+import { revokeHydraConsentSessions } from "./ory/hydra-admin.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
 import { parsePasswordPolicy, type PasswordPolicy } from "../password-policy.js";
 import { requireActor } from "@primebrick/sdk";
@@ -713,34 +718,42 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       throw new NotFoundError("User profile not found in database", { internal_code: "USER_NOT_FOUND" });
     }
 
-    // CRITICAL ordering (fail-closed): disable the IdP user FIRST.
-    // If Casdoor fails → nothing changed locally, the operation errors out.
-    // If the local soft-delete then fails (ERR01/ERR03) → the IdP user stays
-    // disabled while the profile is still alive: locked out, but no security
-    // hole — and a retry of the delete is idempotent.
-    const cdClient = await this.casdoor.getClient();
-    if (cdClient) {
-      try {
-        await cdClient.updateUser({
-          id: existing.idp_code,
-          owner: existing.idp_org || undefined,
-          name: existing.idp_username || undefined,
-          isForbidden: true,
-        } as any);
-      } catch (syncError) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor™ sync failed",
-          502,
-          "Failed to disable user in Casdoor™ — local delete NOT performed",
-          {
-            instance: "/api/v1/auth/users/:uuid",
-            internal_code: "CASDOOR_SYNC_FAILED",
-            severity: "HIGH",
-            extra: { casdoor_user_id: existing.idp_code, cause: String(syncError) },
-          },
-        );
-      }
+    // CRITICAL ordering (fail-closed): deactivate the kratos identity FIRST.
+    // If kratos fails → nothing changed locally, the operation errors out.
+    // Then the consent revocation kills every live session (measured cascade
+    // 2026-01-02) before the local write: a failure anywhere leaves the user
+    // locked out but never secretly inside — retry is idempotent.
+    try {
+      await setKratosIdentityState(existing.idp_code, "inactive");
+    } catch (syncError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Identity store sync failed",
+        502,
+        "Failed to deactivate the identity — local delete NOT performed",
+        {
+          instance: "/api/v1/auth/users/:uuid",
+          internal_code: "KRATOS_SYNC_FAILED",
+          severity: "HIGH",
+          extra: { cause: String(syncError) },
+        },
+      );
+    }
+    try {
+      await revokeHydraConsentSessions(existing.idp_code);
+    } catch (revokeError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Session revocation failed",
+        502,
+        "Identity deactivated but live sessions could not be revoked — delete NOT performed; retry",
+        {
+          instance: "/api/v1/auth/users/:uuid",
+          internal_code: "HYDRA_REVOKE_FAILED",
+          severity: "HIGH",
+          extra: { cause: String(revokeError) },
+        },
+      );
     }
 
     const deleted = await this.softDeleteProfile(uuid, version);
@@ -765,25 +778,30 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       return existing; // idempotent
     }
 
-    // Disable the IdP user FIRST (fail-closed ordering, same as deleteUser).
-    const cdClient = await this.casdoor.getClient();
-    if (cdClient) {
-      try {
-        await cdClient.updateUser({
-          id: existing.idp_code,
-          owner: existing.idp_org || undefined,
-          name: existing.idp_username || undefined,
-          isForbidden: true,
-        } as any);
-      } catch (syncError) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor™ sync failed",
-          502,
-          "Failed to disable user in Casdoor™ — suspend NOT performed",
-          { instance: "/api/v1/auth/users/:uuid/suspend", internal_code: "CASDOOR_SYNC_FAILED", severity: "HIGH" },
-        );
-      }
+    // Deactivate the kratos identity FIRST (fail-closed ordering, same as
+    // deleteUser), then kill every live session — the suspension is real the
+    // moment it lands, not at token expiry.
+    try {
+      await setKratosIdentityState(existing.idp_code, "inactive");
+    } catch (syncError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Identity store sync failed",
+        502,
+        "Failed to deactivate the identity — suspend NOT performed",
+        { instance: "/api/v1/auth/users/:uuid/suspend", internal_code: "KRATOS_SYNC_FAILED", severity: "HIGH" },
+      );
+    }
+    try {
+      await revokeHydraConsentSessions(existing.idp_code);
+    } catch (revokeError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Session revocation failed",
+        502,
+        "Identity deactivated but live sessions could not be revoked — suspend NOT performed; retry",
+        { instance: "/api/v1/auth/users/:uuid/suspend", internal_code: "HYDRA_REVOKE_FAILED", severity: "HIGH" },
+      );
     }
 
     const updated = await this.updateProfile(uuid, {
@@ -815,24 +833,16 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       version,
     });
 
-    const cdClient = await this.casdoor.getClient();
-    if (cdClient) {
-      try {
-        await cdClient.updateUser({
-          id: existing.idp_code,
-          owner: existing.idp_org || undefined,
-          name: existing.idp_username || undefined,
-          isForbidden: false,
-        } as any);
-      } catch (syncError) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor™ sync failed",
-          502,
-          "Suspension cleared locally but Casdoor™ re-enable failed — user remains forbidden at the IdP; retry reactivate",
-          { instance: "/api/v1/auth/users/:uuid/reactivate", internal_code: "CASDOOR_SYNC_FAILED", severity: "HIGH" },
-        );
-      }
+    try {
+      await setKratosIdentityState(existing.idp_code, "active");
+    } catch (syncError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Identity store sync failed",
+        502,
+        "Suspension cleared locally but identity re-activation failed — user remains locked out; retry reactivate",
+        { instance: "/api/v1/auth/users/:uuid/reactivate", internal_code: "KRATOS_SYNC_FAILED", severity: "HIGH" },
+      );
     }
     return updated;
   }
@@ -867,29 +877,21 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       return restored;
     }
 
-    const cdClient = await this.casdoor.getClient();
-    if (cdClient) {
-      try {
-        await cdClient.updateUser({
-          id: existing.idp_code,
-          owner: existing.idp_org || undefined,
-          name: existing.idp_username || undefined,
-          isForbidden: false,
-        } as any);
-      } catch (syncError) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor™ sync failed",
-          502,
-          "Profile restored locally but Casdoor™ re-enable failed — user remains forbidden at the IdP; retry the restore",
-          {
-            instance: "/api/v1/auth/users/:uuid/restore",
-            internal_code: "CASDOOR_SYNC_FAILED",
-            severity: "HIGH",
-            extra: { casdoor_user_id: existing.idp_code, cause: String(syncError) },
-          },
-        );
-      }
+    try {
+      await setKratosIdentityState(existing.idp_code, "active");
+    } catch (syncError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Identity store sync failed",
+        502,
+        "Profile restored locally but identity re-activation failed — user remains locked out; retry the restore",
+        {
+          instance: "/api/v1/auth/users/:uuid/restore",
+          internal_code: "KRATOS_SYNC_FAILED",
+          severity: "HIGH",
+          extra: { cause: String(syncError) },
+        },
+      );
     }
 
     await this.bumpUserAuthEpoch(uuid);
@@ -932,39 +934,23 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       throw new NotFoundError("User profile not found in database", { internal_code: "USER_NOT_FOUND" });
     }
 
-    const cdClient = await this.casdoor.getClient();
-    if (cdClient) {
-      let svgDataUri: string | undefined;
-      if (body.avatar_color && body.avatar_initials) {
-        const { generateHexagonAvatarSvg } = await import("../avatar-svg-generator.js");
-        svgDataUri = generateHexagonAvatarSvg(body.avatar_initials, body.avatar_color);
-      }
-
-      const syncSuccess = await cdClient.updateUser({
-        id: profile.idp_code,
-        owner: profile.idp_org || undefined,
-        name: profile.idp_username || undefined,
-        displayName: body.display_name || profile.display_name,
-        email: body.email || profile.email,
-        ...(body.idp_is_admin !== undefined && { isAdmin: body.idp_is_admin }),
-        customFields: {
-          app_avatar_color: body.avatar_color || profile.avatar_color,
-          app_avatar_shape: "hexagon",
-          app_avatar_letters: body.avatar_initials || profile.avatar_initials,
-        },
-        ...(svgDataUri && { avatar: svgDataUri }),
-      } as any);
-
-      if (!syncSuccess) {
+    // Email is recovery-critical (W4 keys on it): sync the kratos trait
+    // fail-closed BEFORE the local write — a kratos failure leaves both
+    // stores untouched and the operation retryable.
+    if (body.email !== undefined && body.email && body.email !== profile.email) {
+      try {
+        await updateKratosEmail(profile.idp_code, body.email);
+      } catch (syncError) {
         throw new ApiError(
           "/errors/internal-error",
-          "Casdoor™ sync failed",
+          "Identity store sync failed",
           502,
-          "Failed to sync profile to Casdoor™",
+          "Failed to sync the email to the identity store — local update NOT performed",
           {
-            instance: "/api/v1/entities/user_profile/:uuid",
-            internal_code: "CASDOOR_SYNC_FAILED",
+            instance: "/api/v1/auth/users/:uuid",
+            internal_code: "KRATOS_SYNC_FAILED",
             severity: "HIGH",
+            extra: { cause: String(syncError) },
           },
         );
       }
@@ -978,9 +964,14 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     if (body.avatar_initials !== undefined) updateBody.avatar_initials = body.avatar_initials;
     if (body.idp_is_admin !== undefined) updateBody.idp_is_admin = body.idp_is_admin;
     if (body.auth_method_enforcer_dismissed !== undefined) updateBody.auth_method_enforcer_dismissed = body.auth_method_enforcer_dismissed;
-    // Casdoor-compatible column format (roles stored as stringified JSON —
-    // extJson is byte-identical here and bigint-safe should one slip in).
-    if (body.roles !== undefined) updateBody.roles = extJsonStringify(body.roles);
+    // Roles arrive as plain names on the wire and are stored in the object
+    // shape the login contract consumes ({name, display_name, owner}) — the
+    // same expansion createUser performs (extJson is byte-identical here and
+    // bigint-safe should one slip in).
+    if (body.roles !== undefined) {
+      const rolesTruth = body.roles.map((name) => ({ name, display_name: name, owner: profile.idp_org ?? "" }));
+      updateBody.roles = extJsonStringify(rolesTruth);
+    }
 
     // The write response IS the new observation — no follow-up GET.
     const updated = await this.updateProfile(uuid, updateBody as any, tx);
@@ -1001,31 +992,37 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       throw new NotFoundError("User profile not found in database", { internal_code: "USER_NOT_FOUND" });
     }
 
-    const cdClient = await this.casdoor.getClient();
-    if (!cdClient) {
+    // The credential lives in kratos — the write is fail-closed: if the
+    // identity store refuses, nothing changes anywhere.
+    try {
+      await setKratosPassword(existing.idp_code, newPassword);
+    } catch (pwError) {
       throw new ApiError(
         "/errors/internal-error",
-        "Casdoor™ client unavailable",
+        "Password change failed",
         502,
-        "Cannot change password: Casdoor™ is not configured or unreachable",
-        { internal_code: "CASDOOR_UNAVAILABLE", severity: "HIGH" },
+        "The identity store refused the password update",
+        { internal_code: "KRATOS_PASSWORD_CHANGE_FAILED", severity: "HIGH", extra: { cause: String(pwError) } },
       );
     }
 
-    const result = await cdClient.changePassword(
-      { id: existing.idp_code, owner: existing.idp_org || undefined, name: existing.idp_username || undefined },
-      newPassword,
-    );
-
-    if (result.status !== "ok") {
+    // Ratifica A — every session everywhere dies with the credential change
+    // (Google/bank standard): consent revocation cascades to every token
+    // chain of the subject, introspection turns false immediately.
+    try {
+      await revokeHydraConsentSessions(existing.idp_code);
+    } catch (revokeError) {
       throw new ApiError(
         "/errors/internal-error",
-        "Casdoor™ password change failed",
+        "Session revocation failed",
         502,
-        result.msg || "Casdoor™ returned an error",
-        { internal_code: "CASDOOR_PASSWORD_CHANGE_FAILED", severity: "HIGH" },
+        "Password changed but live sessions could not be revoked — the operation is reported failed; retry is safe (idempotent)",
+        { internal_code: "HYDRA_REVOKE_FAILED", severity: "HIGH", extra: { cause: String(revokeError) } },
       );
     }
+    await this.bumpUserAuthEpoch(uuid);
+
+    const result = { status: "ok" as const, success: true };
 
     // Send password_changed notification email (best-effort)
     if (existing.email) {
@@ -1069,24 +1066,33 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       throw new NotFoundError("User profile not found in database", { internal_code: "USER_NOT_FOUND" });
     }
 
-    const cdClient = await this.casdoor.getClient();
-    if (!cdClient) {
+    if (!existing.idp_org || !existing.idp_username) {
       throw new ApiError(
         "/errors/internal-error",
-        "Casdoor™ client unavailable",
-        502,
-        "Cannot change password: Casdoor™ is not configured or unreachable",
-        { internal_code: "CASDOOR_UNAVAILABLE", severity: "HIGH" },
+        "Profile incomplete",
+        500,
+        "User profile missing idp_org or idp_username — cannot verify credentials",
+        { internal_code: "PROFILE_INCOMPLETE", severity: "HIGH" },
       );
     }
 
-    // Step 1: verify current password
-    const checkResult = await cdClient.checkUserPassword(
-      { id: existing.idp_code, owner: existing.idp_org || undefined, name: existing.idp_username || undefined },
-      currentPassword,
-    );
+    // Step 1: verify the current password — the internal test-login (decision
+    // 9, ledgered): kratos exposes no password-check endpoint, so verification
+    // runs the public login-flow mechanics and disposes the throwaway session.
+    let verified = false;
+    try {
+      verified = await verifyKratosPassword(existing.idp_org, existing.idp_username, currentPassword);
+    } catch (verifyError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Identity store unavailable",
+        502,
+        "Cannot verify the current password: the identity store is unreachable",
+        { internal_code: "KRATOS_UNAVAILABLE", severity: "HIGH", extra: { cause: String(verifyError) } },
+      );
+    }
 
-    if (checkResult.status !== "ok") {
+    if (!verified) {
       throw new ApiError(
         "/errors/wrong-password",
         "Current password is incorrect",
@@ -1096,21 +1102,35 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       );
     }
 
-    // Step 2: change the password
-    const result = await cdClient.changePassword(
-      { id: existing.idp_code, owner: existing.idp_org || undefined, name: existing.idp_username || undefined },
-      newPassword,
-    );
-
-    if (result.status !== "ok") {
+    // Step 2: change the password in kratos (fail-closed)
+    try {
+      await setKratosPassword(existing.idp_code, newPassword);
+    } catch (pwError) {
       throw new ApiError(
         "/errors/internal-error",
-        "Casdoor™ password change failed",
+        "Password change failed",
         502,
-        result.msg || "Casdoor™ returned an error",
-        { internal_code: "CASDOOR_PASSWORD_CHANGE_FAILED", severity: "HIGH" },
+        "The identity store refused the password update",
+        { internal_code: "KRATOS_PASSWORD_CHANGE_FAILED", severity: "HIGH", extra: { cause: String(pwError) } },
       );
     }
+
+    // Ratifica A — every session dies, including the one the change rode in
+    // on: the user re-logs-in everywhere with the new credential.
+    try {
+      await revokeHydraConsentSessions(existing.idp_code);
+    } catch (revokeError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Session revocation failed",
+        502,
+        "Password changed but live sessions could not be revoked — the operation is reported failed; retry is safe (idempotent)",
+        { internal_code: "HYDRA_REVOKE_FAILED", severity: "HIGH", extra: { cause: String(revokeError) } },
+      );
+    }
+    await this.bumpUserAuthEpoch(userProfileUuid);
+
+    const result = { status: "ok" as const, success: true };
 
     // Step 3: send notification email (best-effort)
     if (existing.email) {

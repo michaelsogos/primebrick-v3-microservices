@@ -238,30 +238,33 @@ async function composeOryAuthUser(
   if (ctx?.client_id && sub === ctx.client_id) {
     return composeMachineAuthUser(ctx.client_id, token);
   }
-  const internalUuid = await ports.resolveInternalUuid({
-    idp_code: sub,
-    email: null,
-    display_name: null,
-    idp_org: undefined,
-    idp_username: undefined,
-  });
-
-  // Identity facts from the local master record — roles included. The profile
-  // row is entity-cached (5min), so the hot path cost is bounded.
+  // Fail-closed resolution on the local master record (W2 hardening). The
+  // casdoor-era JIT provisioning inside resolveInternalUuid would RESURRECT
+  // a deleted user — the find excludes tombstones, the miss falls through to
+  // provisioning, and the dead identity walks back in with a fresh row. In
+  // the ory era profiles are provisioned by the admin plane (W0), so a token
+  // whose subject owns no live profile is a dead session, never a sign-up.
   const { getUserService } = await import("./services/user.service.js");
-  const profile = await getUserService().getByUuid(internalUuid);
-  const profileRoles = ((profile?.roles ?? []) as unknown as Array<{ name: string }>).map((r) => r.name);
+  const profile = await getUserService().getByIdpCode(sub);
+  if (!profile) {
+    throw new UnauthorizedError("The identity has no live platform profile", { internal_code: "AUTH_SUBJECT_UNKNOWN" });
+  }
+  if (profile.suspended_at) {
+    throw new UnauthorizedError("The user is suspended", { internal_code: "AUTH_USER_SUSPENDED" });
+  }
+  const internalUuid = profile.uuid;
+  const profileRoles = ((profile.roles ?? []) as unknown as Array<{ name: string }>).map((r) => r.name);
 
   const { patterns, isAdmin } = await expandPermissions(profileRoles, ports.getRoleMapping);
   const user = buildAuthUser(
     internalUuid,
     {
       idp_code: sub,
-      email: profile?.email ?? null,
-      name: profile?.display_name ?? null,
+      email: profile.email ?? null,
+      name: profile.display_name ?? null,
       roles: profileRoles,
-      idp_org: profile?.idp_org ?? null,
-      idp_username: profile?.idp_username ?? null,
+      idp_org: profile.idp_org ?? null,
+      idp_username: profile.idp_username ?? null,
     },
     new Set(patterns),
     isAdmin,

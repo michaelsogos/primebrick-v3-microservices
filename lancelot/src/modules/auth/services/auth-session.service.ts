@@ -543,6 +543,19 @@ export class AuthSessionService {
     org: string,
     tokens: TokenSet,
   ) {
+    // Suspension gate — kratos-inactive already refuses the password at
+    // verification, but token issuance must fail closed even when state
+    // drift says otherwise (refresh chains never touch kratos at all).
+    if (profile.suspended_at) {
+      throw new ApiError(
+        "/errors/forbidden",
+        "User is suspended",
+        403,
+        "This user has been suspended",
+        { internal_code: "user_suspended", severity: "HIGH" },
+      );
+    }
+
     // Roles ride the profile row — object shape {name, display_name, owner}
     // written by the migration (the column awaited exactly this use). The
     // entity declares string[] as a legacy guess; the jsonb truth is objects —

@@ -136,3 +136,87 @@ export async function findKratosIdentityByLoginId(org: string, username: string)
   const hit = list.find((i) => i.traits?.login_id === loginId);
   return hit ? { id: hit.id, login_id: loginId } : null;
 }
+
+/**
+ * Patch the identity lifecycle state ("active" | "inactive"). Measured
+ * mechanics (probe 2026-01-02, ledgered): kratos accepts a JSON-patch on
+ * /state; an inactive identity's password login fails natively at the
+ * verification step — the state IS the login-time enforcement of record.
+ */
+export async function setKratosIdentityState(id: string, state: "active" | "inactive"): Promise<void> {
+  const res = await kratosAdminFetch(`/identities/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify([{ op: "replace", path: "/state", value: state }]),
+  });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    throw new Error(`kratos state patch failed (${res.status}): ${detail}`);
+  }
+}
+
+/**
+ * Sync the email trait on an identity — recovery flows (W4) key on it.
+ * Same read-modify-write shape as setKratosPassword: kratos carries no
+ * trait-level patch endpoint, the update re-asserts the full object.
+ */
+export async function updateKratosEmail(id: string, email: string): Promise<void> {
+  const current = await kratosAdminFetch(`/identities/${id}`);
+  if (!current.ok) {
+    throw new Error(`kratos identity read-before-update failed (${current.status})`);
+  }
+  const identity = (await current.json()) as { schema_id: string; traits: Record<string, unknown>; state?: string };
+  const res = await kratosAdminFetch(`/identities/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      schema_id: identity.schema_id,
+      traits: { ...identity.traits, email },
+      ...(identity.state ? { state: identity.state } : {}),
+    }),
+  });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    throw new Error(`kratos email update failed (${res.status}): ${detail}`);
+  }
+}
+
+/**
+ * Verify a password against kratos WITHOUT minting anything the platform
+ * keeps — the internal test-login (decision 9, ledgered): kratos exposes no
+ * password-check admin endpoint, so verification runs the same public
+ * login-flow mechanics the real login uses, and the resulting throwaway
+ * kratos session is deleted immediately. Returns true only when kratos
+ * accepted the credential pair.
+ */
+export async function verifyKratosPassword(org: string, username: string, password: string): Promise<boolean> {
+  const cfg = await getOryConfig();
+  if (!cfg) {
+    throw new Error("[auth/ory] password verification requested but engine is not ory or config incomplete");
+  }
+  const flowRes = await fetch(`${cfg.kratos_public_url}/self-service/login/api`, {
+    headers: { Accept: "application/json" },
+  });
+  const flow = (await flowRes.json().catch(() => null)) as { id?: string } | null;
+  if (!flow?.id) {
+    throw new Error("kratos verification flow uncreateable");
+  }
+  const loginId = compositeLoginId(org, username);
+  const res = await fetch(`${cfg.kratos_public_url}/self-service/login?flow=${flow.id}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ method: "password", identifier: loginId, password }),
+  });
+  const body = (await res.json().catch(() => null)) as { session_token?: string; session?: { id?: string } } | null;
+  if (res.status !== 200 || !body?.session_token) {
+    return false;
+  }
+  // dispose the throwaway session — verification must not mint live state
+  const sessionId = body.session?.id;
+  if (sessionId) {
+    try {
+      await kratosAdminFetch(`/sessions/${sessionId}`, { method: "DELETE" });
+    } catch {
+      // best-effort disposal — an orphan verification session expires on kratos ttl
+    }
+  }
+  return true;
+}

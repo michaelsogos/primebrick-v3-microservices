@@ -359,7 +359,8 @@ export const oauthPublicRoutes: RpcRoute[] = [
         }
         // secret-as-authorization — hydra never exposes secrets back, so the
         // token-endpoint oracle is the only truthful verification.
-        const presented = typeof body?.client_secret === "string" ? body.client_secret : "";
+        const presentedBody = body as { client_secret?: unknown } | undefined;
+        const presented = typeof presentedBody?.client_secret === "string" ? presentedBody.client_secret : "";
         if (!presented || !(await verifyClientSecret(clientId, presented))) {
           throw new OAuthError("invalid_client", "Invalid client_secret", 401);
         }
