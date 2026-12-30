@@ -15,6 +15,7 @@ COPY fe ./fe
 COPY db-meta ./db-meta
 COPY scripts ./scripts
 COPY docs ./docs
+COPY templates ./templates
 COPY THIRD-PARTY-NOTICES.md licensing-manifest.json licensing-sbom.spdx.json ./
 COPY licenses ./licenses
 

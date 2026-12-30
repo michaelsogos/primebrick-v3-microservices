@@ -19,7 +19,7 @@ The page is visible with the `access.system.bedivere.security_anomalies` grant.
 
 ### How to create a new security anomaly
 1. Click **New** in the toolbar.
-2. Fill in the form — required: **Type**, **Severity**, **Detected at**, **evidence**.
+2. Fill in the form — required: **Type**, **Severity**, **Detected at**, **Evidence**.
 3. Click **Save** — the new security anomaly is created.
 
 ### How to delete a security anomaly
@@ -47,7 +47,7 @@ The page is visible with the `access.system.bedivere.security_anomalies` grant.
 | **Detecting service** | yes | yes | yes |  |
 | **Detected at** | yes | yes | yes |  |
 | **UUID** | no | yes | yes |  |
-| **evidence** | no | yes | yes |  |
+| **Evidence** | no | yes | yes |  |
 
 - The Type column is shown by default and can be sorted and filtered.
 - The Severity column is shown by default and can be sorted and filtered.
@@ -57,7 +57,7 @@ The page is visible with the `access.system.bedivere.security_anomalies` grant.
 - The Detecting service column is shown by default and can be sorted and filtered.
 - The Detected at column is shown by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
-- The evidence column is hidden by default and can be sorted and filtered.
+- The Evidence column is hidden by default and can be sorted and filtered.
 
 ## Actions
 
@@ -86,12 +86,12 @@ The page is visible with the `access.system.bedivere.security_anomalies` grant.
 | **delete** | ENABLED | `bedivere.security_anomaly.delete.bulk` | Marks the selected security anomalies as deleted | no |
 | **restore** | ENABLED | `bedivere.security_anomaly.restore.bulk` | Restores the selected security anomalies | no |
 | **duplicate** | DISABLED | — | Duplicates the selected security anomalies | no |
-| **export** | DISABLED | — | Exports the list | no |
+| **export** | ENABLED | `bedivere.security_anomaly.export` | Exports the list | no |
 
 - Soft-deleting the selected security anomalies is available on this page — marks the selected security anomalies as deleted and it requires the `bedivere.security_anomaly.delete.bulk` permission.
 - Restoring the selected security anomalies is available on this page — restores the selected security anomalies and it requires the `bedivere.security_anomaly.restore.bulk` permission.
 - Duplicating the selected security anomalies is not available on this page — no permission is declared for it on security anomalies.
-- Exporting the list is not available on this page — no permission is declared for it on security anomalies.
+- Exporting the list is available on this page — exports the list and it requires the `bedivere.security_anomaly.export` permission.
 
 ## Doc references
 
