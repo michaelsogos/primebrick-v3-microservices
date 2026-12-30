@@ -34,7 +34,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool?.query(`DELETE FROM public.mcp_oauth_clients WHERE client_id = $1`, [PROBE_CLIENT_ID]).catch(() => {});
-  await pool?.query(`DELETE FROM public.api_keys WHERE key_hash = $1`, [PROBE_KEY_HASH]).catch(() => {});
+  await pool?.query(`DELETE FROM public.machine_profiles WHERE static_key_hash = $1`, [PROBE_KEY_HASH]).catch(() => {});
   await pool?.end();
 });
 
@@ -71,9 +71,9 @@ describe("small-services governed conversion contract", () => {
 
   it("api key lookup by hash — the machine-auth row resolves", async () => {
     await pool.query(
-      `INSERT INTO public.api_keys (uuid, key_hash, key_prefix, name, permissions, is_system, is_active, created_at, updated_at, version)
+      `INSERT INTO public.machine_profiles (uuid, static_key_hash, static_key_prefix, name, permissions, is_system, is_active, created_at, updated_at, version)
        VALUES (gen_random_uuid(), $1, 'pbk_probe', 'probe-key', '[\"probe\"]'::jsonb, false, true, now(), now(), 1)
-       ON CONFLICT (key_hash) DO NOTHING`,
+       ON CONFLICT (static_key_hash) DO NOTHING`,
       [PROBE_KEY_HASH],
     );
     const record = await apiKeyPort.findByHash(PROBE_KEY_HASH);

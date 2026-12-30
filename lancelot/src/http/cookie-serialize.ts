@@ -60,11 +60,19 @@ export interface TokenSet {
  * Exact replica of auth-session.service `setAuthCookies` — the legacy wrote
  * THREE headers: expired access (clear), new access, new refresh. secure only
  * in production.
+ *
+ * Cookie names are engine-parameterized (E2.1): the ory engine mints the
+ * D1-ratified `pb_at`/`pb_rt` pair; the casdoor engine keeps the legacy
+ * `access_token`/`refresh_token` names for the whole migration window.
  */
-export function authCookies(tokens: TokenSet, secure: boolean): string[] {
-  const out = [serializeClearCookie("access_token", "/")];
+export function authCookies(
+  tokens: TokenSet,
+  secure: boolean,
+  names: { at: string; rt: string } = { at: "access_token", rt: "refresh_token" },
+): string[] {
+  const out = [serializeClearCookie(names.at, "/")];
   out.push(
-    serializeCookie("access_token", tokens.access_token, {
+    serializeCookie(names.at, tokens.access_token, {
       httpOnly: true,
       secure,
       sameSite: "lax",
@@ -74,7 +82,7 @@ export function authCookies(tokens: TokenSet, secure: boolean): string[] {
   );
   if (tokens.refresh_token) {
     out.push(
-      serializeCookie("refresh_token", tokens.refresh_token, {
+      serializeCookie(names.rt, tokens.refresh_token, {
         httpOnly: true,
         secure,
         sameSite: "lax",
@@ -85,3 +93,6 @@ export function authCookies(tokens: TokenSet, secure: boolean): string[] {
   }
   return out;
 }
+
+/** D1-ratified ory cookie pair names. */
+export const ORY_COOKIE_NAMES = { at: "pb_at", rt: "pb_rt" } as const;

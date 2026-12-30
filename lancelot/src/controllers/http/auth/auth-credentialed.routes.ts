@@ -36,7 +36,9 @@ import { buildUserFromClaims } from "../../../modules/auth/services/auth-session
 import { WebauthnService } from "../../../modules/auth/services/webauthn.service.js";
 import { MfaService } from "../../../modules/auth/services/mfa.service.js";
 import { sendJson } from "../../../http/sdk-route-adapter.js";
-import { appendSetCookie, authCookies, serializeClearCookie } from "../../../http/cookie-serialize.js";
+import { appendSetCookie, authCookies, serializeClearCookie, ORY_COOKIE_NAMES } from "../../../http/cookie-serialize.js";
+import { getOryConfig } from "../../../modules/auth/services/ory/ory-config.js";
+import { UnauthorizedError } from "../../../http/api-errors.js";
 
 const SECURE = process.env.NODE_ENV === "production";
 
@@ -190,8 +192,15 @@ export const authCredentialedRoutes: RpcRoute[] = [
         });
         return;
       }
-      appendSetCookie(res, authCookies(outcome.tokens, SECURE));
-      sendJson(res, { success: true, user: buildUserFromClaims(outcome.claims) });
+      // Engine-aware serialization (E2.1): the ory chain mints the D1-ratified
+      // pb_at/pb_rt pair and its response user comes from the local
+      // user_profile; the casdoor path is byte-unchanged.
+      const cookieNames = outcome.engine === "ory" ? ORY_COOKIE_NAMES : undefined;
+      appendSetCookie(res, authCookies(outcome.tokens, SECURE, cookieNames));
+      sendJson(res, {
+        success: true,
+        user: outcome.user_override ?? buildUserFromClaims(outcome.claims),
+      });
     },
   },
   {
@@ -202,8 +211,27 @@ export const authCredentialedRoutes: RpcRoute[] = [
     traffic: { ...IP_ONLY },
     handler: async ({ req, res }) => {
       const cookies = parseCookieHeader(req.headers.cookie);
-      const refreshToken = cookies.refresh_token as string;
       const service = makeAuthSessionService();
+      // E2.3 — dispatch by COOKIE, never by config: the cookie present is the
+      // proof of the engine that minted the session. A pre-flip casdoor
+      // session keeps refreshing on casdoor after the flip; an ory session
+      // rotates on hydra. Migration-window correct by construction.
+      const oryRefreshToken = cookies[ORY_COOKIE_NAMES.rt] as string;
+      if (oryRefreshToken) {
+        const oryCfg = await getOryConfig();
+        try {
+          if (!oryCfg) throw new UnauthorizedError("Invalid refresh token", { internal_code: "REFRESH_TOKEN_INVALID" });
+          const result = await service.refreshOry(oryRefreshToken, oryCfg);
+          appendSetCookie(res, authCookies(result.tokens, SECURE, ORY_COOKIE_NAMES));
+          sendJson(res, { success: true, user: result.user_override ?? buildUserFromClaims(result.claims as Record<string, unknown>) });
+        } catch (err) {
+          // mirror legacy byte-parity: clear the refresh cookie on any failure
+          appendSetCookie(res, [serializeClearCookie(ORY_COOKIE_NAMES.rt, "/api/v1/auth/refresh")]);
+          throw err;
+        }
+        return;
+      }
+      const refreshToken = cookies.refresh_token as string;
       try {
         const { tokens, claims } = await service.refresh(refreshToken);
         appendSetCookie(res, authCookies(tokens, SECURE));
@@ -221,10 +249,30 @@ export const authCredentialedRoutes: RpcRoute[] = [
     auth: "public",
     body: (raw) => raw,
     traffic: { ...IP_ONLY },
-    handler: async ({ res }) => {
+    handler: async ({ req, res }) => {
+      // E2.3 — server-side revocation BEFORE clearing: the measured symmetric
+      // cascade (revoking the access token kills the whole grant, refresh
+      // included) makes logout instant end-to-end with only the pb_at cookie
+      // in hand — pb_rt is path-scoped to the refresh endpoint and never
+      // reaches here, by design. Best-effort: the user must always be able
+      // to leave; a hydra hiccup is logged loudly inside the service, never
+      // blocks the cookie clearing.
+      const cookies = parseCookieHeader(req.headers.cookie);
+      const oryAccessToken = cookies[ORY_COOKIE_NAMES.at] as string;
+      if (oryAccessToken) {
+        const oryCfg = await getOryConfig();
+        if (oryCfg) {
+          await makeAuthSessionService().revokeOrySession(oryAccessToken, oryCfg).catch(() => {});
+        }
+      }
+      // Both cookie pairs are cleared — the browser may carry either engine's
+      // pair across the migration window, and clearing a cookie that was never
+      // set is a no-op by construction.
       appendSetCookie(res, [
         serializeClearCookie("access_token", "/"),
         serializeClearCookie("refresh_token", "/api/v1/auth/refresh"),
+        serializeClearCookie(ORY_COOKIE_NAMES.at, "/"),
+        serializeClearCookie(ORY_COOKIE_NAMES.rt, "/api/v1/auth/refresh"),
       ]);
       sendJson(res, { success: true });
     },
@@ -272,6 +320,21 @@ export const authCredentialedRoutes: RpcRoute[] = [
     handler: async ({ req, res, body }) => {
       const parsed = parseBody(MfaLoginVerifySchema, body, res, "/api/v1/auth/mfa/verify");
       if (!parsed) return;
+      // Engine dispatch (E2.2): the ory chain resumes the parked dance through
+      // the session service — the response contract is identical either way.
+      const oryCfg = await getOryConfig();
+      if (oryCfg) {
+        const result = await makeAuthSessionService().verifyOryLoginMfa(
+          parsed.mfa_challenge_token,
+          parsed.factor_id,
+          parsed.code,
+          oryCfg,
+          requestCtx(req),
+        );
+        appendSetCookie(res, authCookies(result.tokens, SECURE, ORY_COOKIE_NAMES));
+        sendJson(res, { success: true, user: result.user_override ?? buildUserFromClaims(result.claims as Record<string, unknown>) });
+        return;
+      }
       const result = await makeMfaService().verifyAtLogin(
         parsed.mfa_challenge_token,
         parsed.factor_id,
