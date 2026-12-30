@@ -1,0 +1,96 @@
+token file present (35 bytes — plausible shape; content never read by the orchestrator)
+pre-flight: all four repos clean on develop
+
+═══ primebrick-decimal ═══
+  publish (dry-run then live, one container, deps live):
+── dry-run:
+[1m[92m   Compiling[0m primebrick-decimal v3.0.0 (/cargo-targets/h3-publish/package/primebrick-decimal-3.0.0)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.18s
+[1m[92m   Uploading[0m primebrick-decimal v3.0.0 (/ws/primebrick-decimal-rs)
+[1m[33mwarning[0m: aborting upload due to dry run
+── live:
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+[1m[92m   Uploading[0m primebrick-decimal v3.0.0 (/ws/primebrick-decimal-rs)
+[1m[92m    Uploaded[0m primebrick-decimal v3.0.0 to registry `crates-io`
+[1m[92mnote[0m: waiting for primebrick-decimal v3.0.0 to be available at registry `crates-io`
+[1m[96mhelp[0m: you may press ctrl-c to skip waiting; the crate should be available shortly
+[1m[92m   Published[0m primebrick-decimal v3.0.0 at registry `crates-io`
+  container exited green for primebrick-decimal
+
+═══ primebrick-dal-macros ═══
+  publish (dry-run then live, one container, deps live):
+── dry-run:
+[1m[92m   Compiling[0m primebrick-dal-macros v3.0.0 (/cargo-targets/h3-publish/package/primebrick-dal-macros-3.0.0)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 4.30s
+[1m[92m   Uploading[0m primebrick-dal-macros v3.0.0 (/ws/primebrick-v3-dal-rs/crates/primebrick-dal-macros)
+[1m[33mwarning[0m: aborting upload due to dry run
+── live:
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 0.69s
+[1m[92m   Uploading[0m primebrick-dal-macros v3.0.0 (/ws/primebrick-v3-dal-rs/crates/primebrick-dal-macros)
+[1m[92m    Uploaded[0m primebrick-dal-macros v3.0.0 to registry `crates-io`
+[1m[92mnote[0m: waiting for primebrick-dal-macros v3.0.0 to be available at registry `crates-io`
+[1m[96mhelp[0m: you may press ctrl-c to skip waiting; the crate should be available shortly
+[1m[92m   Published[0m primebrick-dal-macros v3.0.0 at registry `crates-io`
+  container exited green for primebrick-dal-macros
+
+═══ primebrick-core ═══
+  awaiting dependency in index: primebrick-decimal
+  index carries primebrick-decimal@3.0.0 (after 0 polls)
+  publish (dry-run then live, one container, deps live):
+── dry-run:
+[1m[92m   Compiling[0m primebrick-core v3.0.0 (/cargo-targets/h3-publish/package/primebrick-core-3.0.0)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 9.16s
+[1m[92m   Uploading[0m primebrick-core v3.0.0 (/ws/primebrick-v3-core-rs)
+[1m[33mwarning[0m: aborting upload due to dry run
+── live:
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 0.89s
+[1m[92m   Uploading[0m primebrick-core v3.0.0 (/ws/primebrick-v3-core-rs)
+[1m[92m    Uploaded[0m primebrick-core v3.0.0 to registry `crates-io`
+[1m[92mnote[0m: waiting for primebrick-core v3.0.0 to be available at registry `crates-io`
+[1m[96mhelp[0m: you may press ctrl-c to skip waiting; the crate should be available shortly
+[1m[92m   Published[0m primebrick-core v3.0.0 at registry `crates-io`
+  container exited green for primebrick-core
+
+═══ primebrick-dal-pg ═══
+  awaiting dependency in index: primebrick-decimal
+  index carries primebrick-decimal@3.0.0 (after 0 polls)
+  awaiting dependency in index: primebrick-core
+  index carries primebrick-core@3.0.0 (after 0 polls)
+  awaiting dependency in index: primebrick-dal-macros
+  index carries primebrick-dal-macros@3.0.0 (after 0 polls)
+  publish (dry-run then live, one container, deps live):
+── dry-run:
+[1m[92m   Compiling[0m primebrick-dal-pg v3.0.0 (/cargo-targets/h3-publish/package/primebrick-dal-pg-3.0.0)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 22.67s
+[1m[92m   Uploading[0m primebrick-dal-pg v3.0.0 (/ws/primebrick-v3-dal-rs/crates/primebrick-dal-pg)
+[1m[33mwarning[0m: aborting upload due to dry run
+── live:
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.98s
+[1m[92m   Uploading[0m primebrick-dal-pg v3.0.0 (/ws/primebrick-v3-dal-rs/crates/primebrick-dal-pg)
+[1m[92m    Uploaded[0m primebrick-dal-pg v3.0.0 to registry `crates-io`
+[1m[92mnote[0m: waiting for primebrick-dal-pg v3.0.0 to be available at registry `crates-io`
+[1m[96mhelp[0m: you may press ctrl-c to skip waiting; the crate should be available shortly
+[1m[92m   Published[0m primebrick-dal-pg v3.0.0 at registry `crates-io`
+  container exited green for primebrick-dal-pg
+
+═══ primebrick-sdk ═══
+  awaiting dependency in index: primebrick-core
+  index carries primebrick-core@3.0.0 (after 0 polls)
+  awaiting dependency in index: primebrick-dal-pg
+  index carries primebrick-dal-pg@3.0.0 (after 0 polls)
+  publish (dry-run then live, one container, deps live):
+── dry-run:
+[1m[92m   Compiling[0m primebrick-sdk v3.0.0 (/cargo-targets/h3-publish/package/primebrick-sdk-3.0.0)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 43.35s
+[1m[92m   Uploading[0m primebrick-sdk v3.0.0 (/ws/primebrick-v3-sdk-rs)
+[1m[33mwarning[0m: aborting upload due to dry run
+── live:
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 5.10s
+[1m[92m   Uploading[0m primebrick-sdk v3.0.0 (/ws/primebrick-v3-sdk-rs)
+[1m[92m    Uploaded[0m primebrick-sdk v3.0.0 to registry `crates-io`
+[1m[92mnote[0m: waiting for primebrick-sdk v3.0.0 to be available at registry `crates-io`
+[1m[96mhelp[0m: you may press ctrl-c to skip waiting; the crate should be available shortly
+[1m[92m   Published[0m primebrick-sdk v3.0.0 at registry `crates-io`
+  container exited green for primebrick-sdk
+
+═══ ceremony complete — the train is public ═══
