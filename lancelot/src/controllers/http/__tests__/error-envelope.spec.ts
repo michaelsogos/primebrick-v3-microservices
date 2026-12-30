@@ -22,15 +22,29 @@
 
 import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { Pool } from "pg";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const GARBAGE_TOKEN = "00000000-0000-0000-0000-000000000000";
 
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 let serverReachable = false;
+let redisClient: { sendCommand: (args: string[]) => Promise<unknown> } | null = null;
+let lockOwner: string | null = null;
 
 beforeAll(async () => {
-  await acquireLiveStackLock();
+  try {
+    const r = await pool.query(`SELECT value FROM system.config_entries WHERE key = 'redis_url'`);
+    const url = r.rows[0]?.value;
+    if (url) {
+      const { createRedisClient } = await import("@primebrick/sdk");
+      redisClient = (await createRedisClient(String(url))) as never;
+    }
+  } catch {
+    redisClient = null;
+  }
+  lockOwner = await acquireLiveStackLock(redisClient);
   try {
     const r = await fetch(`${BASE_URL}/api/v1/health`, { signal: AbortSignal.timeout(4_000) });
     serverReachable = r.status === 200;
@@ -40,7 +54,16 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await releaseLiveStackLock();
+  await releaseLiveStackLock(redisClient, lockOwner);
+  try {
+    if (redisClient) {
+      const { closeRedisClient } = await import("@primebrick/sdk");
+      await closeRedisClient();
+    }
+  } catch {
+    /* best effort */
+  }
+  await pool.end().catch(() => {});
 });
 
 async function post(path: string, body: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
