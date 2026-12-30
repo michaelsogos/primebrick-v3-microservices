@@ -154,16 +154,21 @@ await check("A1 infra: boilerplate.test_items_audit exists and is RANGE-partitio
 });
 
 await check("A2 roundtrip writes leave one audit row per action with contract content", async () => {
-  // the roundtrip itself — real HTTP write path through the signed probe
-  const create = probe("/api/v1/entities/test_item", { method: "POST", body: { entity: { name: `p4-audit-${RUNTAG}`, description: "audit leg" } } }, headers);
-  assert.equal(create.status, 200, `create status ${create.status}: ${JSON.stringify(create.body).slice(0, 160)}`);
-  createdUuid = create.body?.uuid ?? create.body?.entity?.uuid;
+  // the roundtrip itself — real HTTP write path through the signed probe;
+  // update/delete are version-guarded on the LIVE row version, never assumed
+  const create = probe("/api/v1/entities/test_item", { method: "POST", body: { entity: { name: `p4-audit-${RUNTAG}`, note: "audit leg", enabled: true } } }, headers);
+  assert.equal(create.status, 201, `create status ${create.status}: ${JSON.stringify(create.body).slice(0, 160)}`);
+  createdUuid = create.body?.entity?.uuid ?? create.body?.uuid;
   assert.ok(createdUuid, `no uuid in create response: ${JSON.stringify(create.body).slice(0, 200)}`);
   specUuids.push(createdUuid);
-  const upd = probe(`/api/v1/entities/test_item/${createdUuid}`, { method: "PUT", body: { entity: { uuid: createdUuid, version: create.body?.version ?? 1, name: `p4-audit-${RUNTAG}-upd` } } }, headers);
-  assert.ok([200, 204].includes(upd.status), `update status ${upd.status}`);
-  const del = probe(`/api/v1/entities/test_item/${createdUuid}`, { method: "DELETE" }, headers);
-  assert.ok([200, 204].includes(del.status), `delete status ${del.status}`);
+  const live1 = probe(`/api/v1/entities/test_item/${createdUuid}`, {}, headers);
+  const v1 = live1.body?.entity?.version ?? live1.body?.version;
+  const upd = probe(`/api/v1/entities/test_item/${createdUuid}`, { method: "PUT", body: { entity: { uuid: createdUuid, version: v1, name: `p4-audit-${RUNTAG}-upd`, note: "audit leg updated", enabled: false } } }, headers);
+  assert.ok([200, 201].includes(upd.status), `update status ${upd.status}`);
+  const live2 = probe(`/api/v1/entities/test_item/${createdUuid}`, {}, headers);
+  const v2 = live2.body?.entity?.version ?? live2.body?.version;
+  const del = probe(`/api/v1/entities/test_item/${createdUuid}?version=${v2}`, { method: "DELETE" }, headers);
+  assert.ok([200, 201, 204].includes(del.status), `delete status ${del.status}`);
   // the audit truth — one row per action
   await sleep(1500);
   const rows = psql(`select action || '|' || changed_by || '|' || version::text from boilerplate.test_items_audit where entity_uuid='${createdUuid}' order by changed_at asc`);
@@ -187,7 +192,7 @@ await check("A4 read surface: GET /api/v1/entities/test_item/{uuid}/audit → 20
   assert.ok(createdUuid, "no roundtrip row — dependent evidence missing");
   const r = probe(`/api/v1/entities/test_item/${createdUuid}/audit`, {}, headers);
   assert.equal(r.status, 200, `audit read status ${r.status}: ${JSON.stringify(r.body).slice(0, 200)}`);
-  const rows = Array.isArray(r.body) ? r.body : (r.body?.rows ?? r.body?.items ?? []);
+  const rows = Array.isArray(r.body) ? r.body : (r.body?.data ?? r.body?.rows ?? r.body?.items ?? []);
   assert.ok(rows.length >= 3, `audit read carries ${rows.length} rows, expected >=3 — body keys: ${Object.keys(r.body ?? {}).slice(0, 6)}`);
 });
 
@@ -223,9 +228,9 @@ await check("B3 REAL rotation via production rotateIfNeeded — new generation e
 await check("B4 post-rotation write seals with the NEW generation (hint subscription fired)", async () => {
   assert.ok(createdUuid, "no roundtrip row — dependent evidence missing");
   // fresh write after rotation — the brick must have refreshed its window
-  const create = probe("/api/v1/entities/test_item", { method: "POST", body: { entity: { name: `p4-post-rot-${RUNTAG}` } } }, headers);
-  assert.equal(create.status, 200, `post-rotation create status ${create.status}`);
-  const postUuid = create.body?.uuid ?? create.body?.entity?.uuid;
+  const create = probe("/api/v1/entities/test_item", { method: "POST", body: { entity: { name: `p4-post-rot-${RUNTAG}`, note: "rotation leg", enabled: true } } }, headers);
+  assert.equal(create.status, 201, `post-rotation create status ${create.status}: ${JSON.stringify(create.body).slice(0, 160)}`);
+  const postUuid = create.body?.entity?.uuid ?? create.body?.uuid;
   assert.ok(postUuid, "no uuid in post-rotation create");
   specUuids.push(postUuid);
   // convergence window for the hint subscription + provider refresh
@@ -235,8 +240,10 @@ await check("B4 post-rotation write seals with the NEW generation (hint subscrip
   assert.ok(createEvt, "no create event for the post-rotation write");
   const currentGen = Number(psql("select generation::text from system.secret_vault_generations where scope='global' and name='service_message_key_material' order by generation desc limit 1"));
   assert.equal(createEvt.gen, currentGen, `event sealed with generation ${createEvt.gen} — current is ${currentGen}: the brick did NOT refresh after the rotation hint`);
-  // teardown of the throwaway row
-  probe(`/api/v1/entities/test_item/${postUuid}`, { method: "DELETE" }, headers);
+  // teardown of the throwaway row — version-guarded like every delete
+  const live = probe(`/api/v1/entities/test_item/${postUuid}`, {}, headers);
+  const lv = live.body?.entity?.version ?? live.body?.version ?? 1;
+  probe(`/api/v1/entities/test_item/${postUuid}?version=${lv}`, { method: "DELETE" }, headers);
 });
 
 await check("B5 NO FRAME LOST: pre-rotation events still unseal after the rotation", async () => {
