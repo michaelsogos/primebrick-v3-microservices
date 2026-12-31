@@ -22,7 +22,7 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { logger } from "@primebrick/sdk";
+import { logger, extJsonParse, extJsonStringify} from "@primebrick/sdk";
 import type { OryConfig } from "../../auth/services/ory/ory-config.js";
 import { PRIMEBRICK_API_AUDIENCE } from "../../auth/services/machine-profile.service.js";
 
@@ -131,7 +131,7 @@ export async function runMcpHydraDance(cfg: OryConfig, input: McpDanceInput): Pr
     {
       method: "PUT",
       headers: POST_JSON,
-      body: JSON.stringify({
+      body: extJsonStringify({
         subject: input.subject,
         remember: false,
         acr: "urn:primebrick:aal1",
@@ -139,7 +139,7 @@ export async function runMcpHydraDance(cfg: OryConfig, input: McpDanceInput): Pr
       }),
     },
   );
-  const acceptBody = (await accept.json().catch(() => null)) as { redirect_to?: string } | null;
+  const acceptBody = (await accept.text().then((t) => extJsonParse(t)).catch(() => null)) as { redirect_to?: string } | null;
   if (!acceptBody?.redirect_to) {
     return { ok: false, detail: `login-accept failed (hydra status ${accept.status})` };
   }
@@ -167,7 +167,7 @@ export async function runMcpHydraDance(cfg: OryConfig, input: McpDanceInput): Pr
       {
         method: "PUT",
         headers: POST_JSON,
-        body: JSON.stringify({
+        body: extJsonStringify({
           grant_scope: grantScope,
           grant_access_token_audience: [PRIMEBRICK_API_AUDIENCE, input.resource_audience],
           remember: false,
@@ -175,7 +175,7 @@ export async function runMcpHydraDance(cfg: OryConfig, input: McpDanceInput): Pr
         }),
       },
     );
-    const caBody = (await ca.json().catch(() => null)) as { redirect_to?: string } | null;
+    const caBody = (await ca.text().then((t) => extJsonParse(t)).catch(() => null)) as { redirect_to?: string } | null;
     if (!caBody?.redirect_to) {
       return { ok: false, detail: `consent-accept failed (hydra status ${ca.status})` };
     }
