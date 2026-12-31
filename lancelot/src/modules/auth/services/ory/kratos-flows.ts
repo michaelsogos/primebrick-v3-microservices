@@ -243,30 +243,38 @@ export async function whoamiWithJar(
 // ─── aal2 step-up (factor-management ceremonies) ────────────────────────────
 
 /**
- * Upgrade a fresh aal1 session to aal2 with the user's second-factor proof —
- * the proven oryTotpStepUpChain choreography: an aal2 login flow driven with
- * X-Session-Token. 6 digits mean the authenticator TOTP; anything else is a
- * lookup secret (recovery code — the lost-device path, ratifica A). Returns
- * true when the session reached aal2.
+ * Upgrade a session to aal2 with the user's second-factor proof — the
+ * measured W3.5-A choreography: an aal2 login flow created with
+ * `refresh=true` (measured: without it, re-elevation of an already-aal2
+ * session dies on session_already_available; with it, fresh proof is demanded
+ * every time, uniformly safe on aal1 sessions too). 6 digits mean the
+ * authenticator TOTP; anything else is a lookup secret (recovery code — the
+ * lost-device path, ratifica A). The session is addressed by bearer token
+ * (password logins) or by the session cookie jar (passkey browser-flow
+ * sign-ins). Returns true when the session reached aal2.
  */
 export async function stepUpSessionToAal2(
   cfg: OryConfig,
-  sessionToken: string,
+  session: { session_token?: string; jar_state?: KratosJarState },
   passcode: string,
 ): Promise<boolean> {
   const isTotp = /^\d{6}$/.test(passcode);
   const method = isTotp ? "totp" : "lookup_secret";
   const codeField = isTotp ? { totp_code: passcode } : { lookup_secret: passcode };
+  const jar = session.jar_state ? makeKratosJar(session.jar_state) : null;
+  const sessionHeaders: Record<string, string> = session.session_token
+    ? { "X-Session-Token": session.session_token }
+    : { cookie: jar!.header() };
 
-  const flowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api?aal=aal2`, {
-    headers: { ...JSON_HEADERS, "X-Session-Token": sessionToken },
+  const flowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api?aal=aal2&refresh=true`, {
+    headers: { ...JSON_HEADERS, ...sessionHeaders },
   });
   const upFlow = (await flowRes.json().catch(() => null)) as { id?: string } | null;
   if (!upFlow?.id) return false;
 
   const up = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${upFlow.id}`, {
     method: "POST",
-    headers: { ...POST_JSON, "X-Session-Token": sessionToken },
+    headers: { ...POST_JSON, ...sessionHeaders },
     body: JSON.stringify({ method, ...codeField }),
   });
   const upBody = (await up.json().catch(() => null)) as {

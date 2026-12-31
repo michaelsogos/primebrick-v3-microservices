@@ -313,7 +313,8 @@ describe("W3 mfa+passkey resurrection on the ory chain", () => {
     expect(typeof begin.body?.enrollment_token).toBe("string");
     expect(typeof begin.body?.secret).toBe("string");
     expect(begin.body.secret.length).toBeGreaterThanOrEqual(16);
-    expect(typeof begin.body?.qr_code_url).toBe("string");
+    expect(typeof begin.body?.qr_image_data_uri).toBe("string");
+    expect(begin.body.qr_image_data_uri.startsWith("data:image/")).toBe(true);
     expect(Array.isArray(begin.body?.recovery_codes)).toBe(true);
     expect(begin.body.recovery_codes.length).toBeGreaterThan(0);
 
@@ -321,6 +322,7 @@ describe("W3 mfa+passkey resurrection on the ory chain", () => {
     const wrongFinish = await authedPost(cookie, "/api/v1/auth/mfa/enroll/finish", {
       enrollment_token: begin.body.enrollment_token,
       passcode: "000000",
+      recovery_echo: begin.body.recovery_codes[0],
     });
     expect(wrongFinish.status).toBeGreaterThanOrEqual(400);
 
@@ -329,6 +331,7 @@ describe("W3 mfa+passkey resurrection on the ory chain", () => {
     const finish = await authedPost(cookie, "/api/v1/auth/mfa/enroll/finish", {
       enrollment_token: begin.body.enrollment_token,
       passcode: code,
+      recovery_echo: begin.body.recovery_codes[0],
     });
     expect(finish.status).toBe(200);
 
@@ -466,6 +469,7 @@ describe("W3 mfa+passkey resurrection on the ory chain", () => {
     const finish = await authedPost(cookie, "/api/v1/auth/mfa/enroll/finish", {
       enrollment_token: begin.body.enrollment_token,
       passcode: code,
+      recovery_echo: begin.body.recovery_codes[0],
     });
     expect(finish.status).toBe(200);
 

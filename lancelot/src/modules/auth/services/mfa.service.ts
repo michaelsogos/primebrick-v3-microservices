@@ -43,6 +43,7 @@ import {
   stepUpSessionToAal2,
   type KratosJarState,
 } from "./ory/kratos-flows.js";
+import { loadKratosSession } from "./ory/kratos-session-stash.js";
 import { getUserService } from "./user.service.js";
 import { CasdoorService } from "./casdoor.service.js";
 import { DomainService } from "../../../db/domain-service.js";
@@ -119,8 +120,8 @@ export interface MfaEnrollBeginResult {
   enrollment_token: string;
   /** Base32 TOTP secret — show to user as QR code + manual entry. */
   secret: string;
-  /** otpauth:// URL for QR code generation. */
-  qr_code_url: string;
+  /** In-perimeter QR image (kratos-emitted data-uri) — rendered directly, never re-encoded. */
+  qr_image_data_uri: string;
   /** Recovery codes (single-use, for account recovery if device is lost). */
   recovery_codes: string[];
 }
@@ -156,12 +157,24 @@ interface EnrollmentEntry {
   recovery_codes: string[];
   casdoor_mfa_type: string;
   expires_at: number;
-  // E4-W3 — the parked kratos settings-flow state: the finish submit rides
-  // the SAME flow the secret was issued in (flow-scoped, csrf double-submit).
-  flow_id: string;
-  jar_state: KratosJarState;
+  // W3.5-A ceremony commit tracking — the custody confirmation is the FIRST
+  // commit, the TOTP activation the LAST. Measured on the engine: re-confirm
+  // of an already-confirmed lookup batch answers 400, so the retry path must
+  // never blindly re-submit the confirmation — this flag is the guard.
+  lookup_confirmed?: boolean;
+  // W3.5-A — the ceremony rides TWO parallel settings flows (measured: the
+  // TOTP surface is flow-scoped and any state-success submit regenerates it
+  // — so the custody confirm and the activation must never share a flow, or
+  // the secret the user scanned dies mid-ceremony):
+  //   · the CODES flow — regen at begin, custody confirm at finish;
+  //   · the TOTP flow — surface extraction at begin, activation at finish.
   session_token: string;
-  csrf: string;
+  codes_flow_id: string;
+  codes_jar_state: KratosJarState;
+  codes_csrf: string;
+  totp_flow_id: string;
+  totp_jar_state: KratosJarState;
+  totp_csrf: string;
 }
 
 const ENROLLMENT_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -172,7 +185,15 @@ function stashEnrollment(
   secret: string,
   recoveryCodes: string[],
   casdoorMfaType: string,
-  flowState: { flow_id: string; jar_state: KratosJarState; session_token: string; csrf: string },
+  flowState: {
+    session_token: string;
+    codes_flow_id: string;
+    codes_jar_state: KratosJarState;
+    codes_csrf: string;
+    totp_flow_id: string;
+    totp_jar_state: KratosJarState;
+    totp_csrf: string;
+  },
 ): string {
   const token = crypto.randomUUID();
   enrollmentStash.set(token, {
@@ -313,7 +334,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     user_profile_uuid: string;
     factor_type: MfaFactorType;
     casdoor_mfa_type?: string;
-    totp_secret_encrypted: string;
+    totp_secret_encrypted: string | null;
     label?: string;
     is_enabled: boolean;
     is_preferred: boolean;
@@ -640,23 +661,17 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       });
     }
 
-    // The settings flow IS the enrollment surface: the TOTP secret + QR ride
-    // its nodes (measured); the recovery codes regenerate in the same flow.
-    const { flow, jar } = await openSettingsFlow(oryCfg, session.session_token);
-    const nodes = flowNodes(flow);
-    const surface = extractTotpEnrollmentSurface(nodes);
-    if (!surface) {
-      throw new ApiError(
-        "/errors/mfa-enroll-surface-missing",
-        "MFA enrollment surface unavailable",
-        502,
-        "The identity engine did not emit a TOTP enrollment surface.",
-        { internal_code: "MFA_ENROLL_SURFACE_MISSING", severity: "HIGH" },
-      );
-    }
-
-    let csrf = csrfOf(nodes);
-    if (!csrf) {
+    // W3.5-A — TWO parallel settings flows (measured choreography):
+    //   · the CODES flow — the lookup secrets regenerate here at begin and
+    //     the custody confirm lands here at finish;
+    //   · the TOTP flow — the enrollment surface (secret + in-perimeter QR
+    //     data-uri) is extracted here and the activation submit lands here.
+    // Measured: surfaces are flow-scoped and a state-success submit in one
+    // flow leaves the other flow's surface intact — the user scans the QR
+    // once and the custody ceremony never invalidates it mid-flight.
+    const codesFlow = await openSettingsFlow(oryCfg, session.session_token);
+    const codesCsrfInitial = csrfOf(flowNodes(codesFlow.flow));
+    if (!codesCsrfInitial) {
       throw new ApiError(
         "/errors/mfa-enroll-surface-missing",
         "MFA enrollment surface unavailable",
@@ -667,27 +682,44 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     }
 
     // Recovery codes — the lookup secrets regenerate through their own method
-    // submit in the same flow (measured: lookup_secret_codes node, 12 codes).
-    const regen = await submitSettingsFlow(oryCfg, session.session_token, jar, flow.id!, {
+    // submit in the codes flow (measured: lookup_secret_codes node, 12 codes).
+    const regen = await submitSettingsFlow(oryCfg, session.session_token, codesFlow.jar, codesFlow.flow.id!, {
       method: "lookup_secret",
-      csrf_token: csrf,
+      csrf_token: codesCsrfInitial,
       lookup_secret_regenerate: true,
     });
     const recoveryCodes = extractLookupSecrets(flowNodes(regen.flow));
     // The csrf can rotate across submits — the finish must echo the freshest.
-    const freshCsrf = csrfOf(flowNodes(regen.flow)) ?? csrf;
+    const freshCodesCsrf = csrfOf(flowNodes(regen.flow)) ?? codesCsrfInitial;
+
+    const totpFlow = await openSettingsFlow(oryCfg, session.session_token);
+    const totpNodes = flowNodes(totpFlow.flow);
+    const surface = extractTotpEnrollmentSurface(totpNodes);
+    const totpCsrf = csrfOf(totpNodes);
+    if (!surface || !totpCsrf) {
+      throw new ApiError(
+        "/errors/mfa-enroll-surface-missing",
+        "MFA enrollment surface unavailable",
+        502,
+        "The identity engine did not emit a TOTP enrollment surface.",
+        { internal_code: "MFA_ENROLL_SURFACE_MISSING", severity: "HIGH" },
+      );
+    }
 
     const enrollmentToken = stashEnrollment(userUuid, surface.secret, recoveryCodes, "app", {
-      flow_id: flow.id!,
-      jar_state: jar.entries(),
       session_token: session.session_token,
-      csrf: freshCsrf,
+      codes_flow_id: codesFlow.flow.id!,
+      codes_jar_state: codesFlow.jar.entries(),
+      codes_csrf: freshCodesCsrf,
+      totp_flow_id: totpFlow.flow.id!,
+      totp_jar_state: totpFlow.jar.entries(),
+      totp_csrf: totpCsrf,
     });
 
     return {
       enrollment_token: enrollmentToken,
       secret: surface.secret,
-      qr_code_url: surface.qr_data_uri,
+      qr_image_data_uri: surface.qr_data_uri,
       recovery_codes: recoveryCodes,
     };
   }
@@ -705,6 +737,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     userUuid: string,
     enrollmentToken: string,
     passcode: string,
+    recoveryEcho: string,
     label?: string,
   ): Promise<MfaEnrollFinishResult> {
     await this.requireMfaEnabled();
@@ -716,22 +749,67 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       });
     }
 
+    // W3.5-A — the custody ceremony (same security design as the KMS key
+    // custody ceremony: the material never activates before its survival copy
+    // provably exists). The invariant the ordering buys BY CONSTRUCTION:
+    // if the TOTP factor is active, the recovery codes necessarily exist.
+    //
+    // COMMIT ORDER (never inverted):
+    //   1. custody proof — the user retyped one recovery code: they hold the
+    //      material in hand. Wrong echo → NOTHING is active, retry free
+    //      (abort-harmless, exactly like the KMS pre-commit phase).
+    //   2. custody commit — the lookup_secret_confirm submit makes the engine
+    //      PERSIST the codes (measured: without it they never persist and
+    //      every recovery code the user saved is dead paper).
+    //   3. factor activation — method=totp, the LAST gesture.
+    //
+    // Residual failure is asymmetric in the safe direction: a TOTP failure
+    // after a committed custody leaves confirmed orphan codes — overwritten
+    // by the next enrollment — never the inverse unsafe state (active factor
+    // with dead recovery codes).
+    const echoNorm = recoveryEcho.trim().toLowerCase();
+    if (!entry.recovery_codes.some((code) => code.toLowerCase() === echoNorm)) {
+      throw new UnauthorizedError("The recovery code does not match — retype one of the codes exactly as shown", {
+        internal_code: "MFA_RECOVERY_ECHO_MISMATCH",
+      });
+    }
+
+    const oryCfg = await this.requireOryEngine();
+    if (!entry.lookup_confirmed) {
+      const codesJar = makeKratosJar(entry.codes_jar_state);
+      const confirm = await submitSettingsFlow(oryCfg, entry.session_token, codesJar, entry.codes_flow_id, {
+        method: "lookup_secret",
+        csrf_token: entry.codes_csrf,
+        lookup_secret_confirm: true,
+      });
+      // kratos rotates the csrf per submit — follow the freshest render.
+      const rotatedAfterConfirm = csrfOf(flowNodes(confirm.flow));
+      if (rotatedAfterConfirm) entry.codes_csrf = rotatedAfterConfirm;
+      if (confirm.status !== 200) {
+        throw new UnauthorizedError("The recovery codes could not be confirmed — retry the enrollment", {
+          internal_code: "MFA_RECOVERY_CONFIRM_FAILED",
+        });
+      }
+      // custody committed — tracked so a TOTP retry never blindly re-confirms
+      // (measured: the re-confirm answers 400, it is NOT idempotent).
+      entry.lookup_confirmed = true;
+    }
+
     // E4-W3 — the finish submit rides the SAME settings flow the secret was
     // issued in: method=totp + the user code. Measured: wrong code → 400 with
     // a node error; correct code → 200 state=success and the factor is LIVE
     // in kratos (no separate enable step exists in the ory world).
-    const oryCfg = await this.requireOryEngine();
-    const jar = makeKratosJar(entry.jar_state);
-    const submit = await submitSettingsFlow(oryCfg, entry.session_token, jar, entry.flow_id, {
+    const totpJar = makeKratosJar(entry.totp_jar_state);
+    const submit = await submitSettingsFlow(oryCfg, entry.session_token, totpJar, entry.totp_flow_id, {
       method: "totp",
-      csrf_token: entry.csrf,
+      csrf_token: entry.totp_csrf,
       totp_code: passcode,
     });
 
     // kratos rotates the csrf per submit (measured) — the parked copy must
     // follow the freshest render or the legitimate retry dies on a stale token.
     const rotated = csrfOf(flowNodes(submit.flow));
-    if (rotated) entry.csrf = rotated;
+    if (rotated) entry.totp_csrf = rotated;
 
     if (submit.status !== 200 || submit.flow?.state !== "success") {
       throw new UnauthorizedError("Invalid TOTP code", {
@@ -743,18 +821,17 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // mistyped code must leave the retry path open, spec leg 2 contract).
     dropEnrollment(enrollmentToken);
 
-    // Insert the mirror row in user_mfa_factors with the encrypted TOTP secret.
-    // The mirror carries labels/last_used metadata; the cryptographic truth
-    // lives in kratos (the secret is mirrored encrypted for continuity with the
-    // existing column contract — never exposed to the FE after enrollment).
+    // Insert the mirror row in user_mfa_factors — labels/last_used metadata
+    // only. W3.5-A mirror death: the TOTP secret is NEVER written to our
+    // database — it lives exclusively in the identity engine, which is the
+    // verifier of record (the column is nullable since patch
+    // 20270111090000 and retired physically in W5).
     const profileUuid = await this.resolveProfileUuid(userUuid);
-    const secret = await this.getMfaChallengeSecret();
-    const encryptedSecret = await encrypt(entry.secret, secret);
     const factorUuid = await this.createFactor({
       user_profile_uuid: profileUuid,
       factor_type: "totp",
       casdoor_mfa_type: entry.casdoor_mfa_type,
-      totp_secret_encrypted: encryptedSecret,
+      totp_secret_encrypted: null,
       label,
       is_enabled: true,
       is_preferred: true,
@@ -829,7 +906,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // lost (ratifica A — the lookup secret exists exactly for this). The
     // step-up upgrades the fresh aal1 session to aal2 in place — same
     // choreography as the login step-up chain, proven in production.
-    const upgraded = await stepUpSessionToAal2(oryCfg, session.session_token, passcode);
+    const upgraded = await stepUpSessionToAal2(oryCfg, { session_token: session.session_token }, passcode);
     if (!upgraded) {
       throw new UnauthorizedError("Invalid authentication code", {
         internal_code: "MFA_INVALID_CODE",
@@ -852,9 +929,37 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       );
     }
 
+    // W3.5-A — the recovery codes die WITH the factor: confirmed lookup
+    // secrets are live credentials (measured: a lookup-only identity elevates
+    // to aal2 with them) and an orphaned batch the user cannot see in the
+    // factors UI would be a hidden backdoor. Order matters: the invisible
+    // surface dies FIRST — if the totp unlink then fails, the visible factor
+    // is still there for the retry; the inverse order could leave orphaned
+    // codes behind a removed factor.
+    let workingCsrf = csrf;
+    const lookupNodes = nodes.map((n) => n.attributes?.name).filter((x) => x === "lookup_secret_disable");
+    if (lookupNodes.length > 0) {
+      const disable = await submitSettingsFlow(oryCfg, session.session_token, jar, flow.id!, {
+        method: "lookup_secret",
+        csrf_token: workingCsrf,
+        lookup_secret_disable: true,
+      });
+      const rotatedAfterDisable = csrfOf(flowNodes(disable.flow));
+      if (rotatedAfterDisable) workingCsrf = rotatedAfterDisable;
+      if (disable.status !== 200) {
+        throw new ApiError(
+          "/errors/mfa-delete-failed",
+          "Failed to delete MFA factor",
+          502,
+          "The identity engine refused the recovery-codes removal.",
+          { internal_code: "MFA_DELETE_FAILED", severity: "HIGH" },
+        );
+      }
+    }
+
     const submit = await submitSettingsFlow(oryCfg, session.session_token, jar, flow.id!, {
       method: "totp",
-      csrf_token: csrf,
+      csrf_token: workingCsrf,
       totp_unlink: true,
     });
     if (submit.status !== 200 || submit.flow?.state !== "success") {
@@ -1066,6 +1171,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     const signingSecret = await this.getMfaChallengeSecret();
     let totpSecret: string;
     try {
+      if (!factor.totp_secret_encrypted) throw new Error("mirror absent — engine-verified factor");
       totpSecret = await decrypt(factor.totp_secret_encrypted, signingSecret);
     } catch {
       throw new ApiError(
@@ -1243,28 +1349,32 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       });
     }
 
-    const signingSecret = await this.getMfaChallengeSecret();
-    let totpSecret: string;
-    try {
-      totpSecret = await decrypt(factor.totp_secret_encrypted, signingSecret);
-    } catch {
-      throw new ApiError(
-        "/errors/mfa-secret-decrypt-failed",
-        "Failed to decrypt MFA secret",
-        500,
-        "The MFA secret could not be decrypted. The signing secret may have changed.",
-        { internal_code: "MFA_SECRET_DECRYPT_FAILED", severity: "HIGH" },
-      );
+    // W3.5-A — the verification is kratos-native: the engine verifies the
+    // proof inside the user's own session (aal2 elevation with refresh, fresh
+    // proof demanded every time — measured). The code shape drives the method:
+    // 6 digits → authenticator TOTP, anything else → recovery code (lookup
+    // secret — impossible in the mirrored-secret machine this replaces, and
+    // therefore the non-vacuous proof of the re-point). Wrong proof → the
+    // engine refuses, retry free; single-use enforcement of recovery codes
+    // is native in the engine.
+    const stashed = await loadKratosSession(payload.sub);
+    if (!stashed || (!stashed.session_token && !stashed.jar_state)) {
+      throw new UnauthorizedError("Step-up session unavailable — please sign in again", {
+        internal_code: "MFA_STEPUP_SESSION_MISSING",
+      });
     }
-
-    const expectedCode = generateTotp(totpSecret);
-    const prevCode = generateTotp(totpSecret, 30, 6, -1);
-    const nextCode = generateTotp(totpSecret, 30, 6, 1);
-    if (code !== expectedCode && code !== prevCode && code !== nextCode) {
-      throw new UnauthorizedError("Invalid TOTP code", {
+    const oryCfg = await this.requireOryEngine();
+    const elevated = await stepUpSessionToAal2(
+      oryCfg,
+      { session_token: stashed.session_token, jar_state: stashed.jar_state },
+      code,
+    );
+    if (!elevated) {
+      throw new UnauthorizedError("Invalid authentication code", {
         internal_code: "MFA_INVALID_CODE",
       });
     }
+
 
     // Update last_used_at (pass version for optimistic concurrency — auditable entity)
     await runAsSystem(() => this.updateFactor(factor.uuid, {

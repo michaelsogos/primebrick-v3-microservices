@@ -56,6 +56,10 @@ export type OryChainOutcome =
       identity_id: string;
       aal: string;
       amr: string[];
+      // W3.5-A — the kratos session material threaded to the login-success
+      // tail: the step-up stash (server-side custody, never browser-bound).
+      kratos_session_token?: string;
+      kratos_session_expires_at?: string;
     }
   | {
       ok: false;
@@ -75,6 +79,8 @@ export type OryStepUpOutcome =
       identity_id: string;
       aal: string;
       amr: string[];
+      kratos_session_token?: string;
+      kratos_session_expires_at?: string;
     }
   | {
       ok: false;
@@ -215,6 +221,7 @@ export async function oryPasswordLoginChain(
     return { ok: false, reason: "bad_credentials" };
   }
   const sessionToken = verify.body.session_token as string;
+  const sessionExpiresAt = verify.body.session?.expires_at as string | undefined;
   let identityId: string | null = verify.body.session?.identity?.id ?? null;
   let aal: string = verify.body.session?.authenticator_assurance_level ?? "aal1";
   let amr: string[] = verify.body.session?.authentication_methods?.map((m: any) => m.method) ?? [];
@@ -254,7 +261,9 @@ export async function oryPasswordLoginChain(
     return { ok: false, reason: "chain_error", detail: "kratos verified but carried no identity" };
   }
 
-  return completeHydraDance(cfg, loginChallenge, jar, identityId, aal, amr);
+  const directDone = await completeHydraDance(cfg, loginChallenge, jar, identityId, aal, amr);
+  if (!directDone.ok) return directDone;
+  return { ...directDone, kratos_session_token: sessionToken, kratos_session_expires_at: sessionExpiresAt };
 }
 
 /**
@@ -397,10 +406,15 @@ export async function oryTotpStepUpChain(
   if (!upFlow?.id) {
     return { ok: false, reason: "chain_error", detail: "aal2 flow uncreateable at verify time" };
   }
+  // W3.5-A — shape-driven dispatch, same rule as the internal step-up: 6
+  // digits mean the authenticator TOTP; anything else is a lookup secret
+  // (recovery code — the lost-device path). The wire carries one field, the
+  // user never chooses a method: the code IS the method.
+  const isTotp = /^\d{6}$/.test(code);
   const up = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${upFlow.id}`, {
     method: "POST",
     headers: { ...POST_JSON, "X-Session-Token": pending.session_token },
-    body: JSON.stringify({ method: "totp", totp_code: code }),
+    body: JSON.stringify(isTotp ? { method: "totp", totp_code: code } : { method: "lookup_secret", lookup_secret: code }),
   });
   const upBody = (await up.json().catch(() => null)) as any;
   if (up.status !== 200 || upBody?.session?.authenticator_assurance_level !== "aal2") {
@@ -414,7 +428,9 @@ export async function oryTotpStepUpChain(
   }
   const jar = makeJar(pending.jar);
   const done = await completeHydraDance(cfg, pending.login_challenge, jar, identityId, aal, amr);
-  return done;
+  if (!done.ok) return done;
+  const elevatedExpiresAt = upBody.session?.expires_at as string | undefined;
+  return { ...done, kratos_session_token: pending.session_token, kratos_session_expires_at: elevatedExpiresAt };
 }
 
 /**

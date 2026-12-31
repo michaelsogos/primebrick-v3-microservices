@@ -693,6 +693,9 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       completed.tokens as TokenSet,
       state.username,
       requestCtx,
+      // W3.5-A — passkey sign-ins carry no bearer session token (browser-flow
+      // world): the custody is the session cookie jar itself.
+      { jar_state: jar.entries() },
     );
 
     // best-effort mirror bookkeeping — never fails the completed signin

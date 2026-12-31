@@ -29,6 +29,7 @@ import { CasdoorService } from "./casdoor.service.js";
 import { logger, requireActor, extJsonParse } from "@primebrick/sdk";
 import { DAL_NOW } from "@primebrick/dal-pg";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
+import { stashKratosSession } from "./ory/kratos-session-stash.js";
 import { UserPreferencesService } from "./user-preferences.service.js";
 import { emitUserLockedForLoginFailure } from "./user-locked-events.js";
 import {
@@ -399,7 +400,7 @@ export class AuthSessionService {
         // TOTP slice boundary, honest: identities whose ONLY second factor is
         // webauthn still hit the explicit 501 — passkey step-up is E5
         // territory (the webauthn browser-flow relay is a different machine).
-        if (!outcome.pending.methods.includes("totp")) {
+        if (!outcome.pending.methods.includes("totp") && !outcome.pending.methods.includes("lookup_secret")) {
           throw new ApiError(
             "/errors/mfa-stepup-unavailable",
             "MFA step-up not yet implemented",
@@ -425,7 +426,9 @@ export class AuthSessionService {
         // factor_id is the method name itself — opaque echo for the FE, the
         // kratos method IS the factor in the ory world (no per-credential uuid
         // exists in the step-up flow shape).
-        const available_factors = [{ factor_id: "totp", factor_type: "totp", label: null }];
+        const available_factors = outcome.pending.methods
+          .filter((m) => m === "totp" || m === "lookup_secret")
+          .map((m) => ({ factor_id: m, factor_type: m, label: null }));
         const mfa_challenge_token = await signMfaChallengeToken(
           {
             jti,
@@ -433,7 +436,7 @@ export class AuthSessionService {
             idp_code: loginId,
             idp_org: org,
             idp_username: loginKey,
-            available_factor_ids: ["totp"],
+            available_factor_ids: outcome.pending.methods.filter((m) => m === "totp" || m === "lookup_secret"),
             purpose: "login_challenge",
           },
           secret,
@@ -470,6 +473,7 @@ export class AuthSessionService {
       outcome.tokens,
       input.username,
       request_ctx,
+      { session_token: outcome.kratos_session_token, expires_at: outcome.kratos_session_expires_at },
     );
   }
 
@@ -487,6 +491,7 @@ export class AuthSessionService {
     tokens: TokenSet,
     attemptedUsername: string,
     request_ctx?: AuthRequestContext,
+    kratosSession?: { session_token?: string; jar_state?: Array<[string, string]>; expires_at?: string },
   ) {
     let userUuid: string | undefined;
     try {
@@ -518,6 +523,20 @@ export class AuthSessionService {
     // roles gate FIRST — a user without roles gets 403 and NO success audit,
     // exactly like the casdoor path ordering.
     const result = this.oryUserResultFromProfile(profile, identityId, loginKey, org, tokens);
+
+    // W3.5-A — step-up session custody: the kratos session material is
+    // retained server-side keyed by the platform user uuid, so internal
+    // step-up verification can elevate THIS session on the engine (fresh
+    // proof every time, native recovery-code support). Never browser-bound,
+    // never in the database — dies with the kratos session expiry it carries.
+    if (userUuid && kratosSession && (kratosSession.session_token || kratosSession.jar_state)) {
+      const expiresAtMs = kratosSession.expires_at ? Date.parse(kratosSession.expires_at) : undefined;
+      await stashKratosSession(userUuid, {
+        session_token: kratosSession.session_token,
+        jar_state: kratosSession.jar_state,
+        expires_at: expiresAtMs && !isNaN(expiresAtMs) ? expiresAtMs : undefined,
+      });
+    }
 
     await getAuthEventsService().insertEvent({
       event_type: "login",
@@ -742,6 +761,7 @@ export class AuthSessionService {
       outcome.tokens,
       parked.attempted_username,
       request_ctx,
+      { session_token: outcome.kratos_session_token, expires_at: outcome.kratos_session_expires_at },
     );
   }
 

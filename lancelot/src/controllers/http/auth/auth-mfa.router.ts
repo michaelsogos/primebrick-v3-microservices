@@ -84,6 +84,7 @@ export function authMfaRouter() {
       userUuid,
       body.enrollment_token,
       body.passcode,
+      body.recovery_echo,
       body.label,
     );
     res.json(result);
