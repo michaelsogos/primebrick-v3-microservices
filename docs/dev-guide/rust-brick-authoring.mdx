@@ -1,0 +1,138 @@
+---
+title: Authoring a Rust brick
+description: The end-to-end journey for writing a Primebrick microservice in Rust — clone, declare entities, boot, and verify citizenship against the live platform.
+---
+
+# Authoring a Rust brick
+
+A Primebrick brick written in Rust is a Rust artifact, end to end: written
+by a Rust team, compiled as Rust, deployed as a static binary. This page is
+the complete journey from zero to a running, registered, visible service —
+the same journey the boilerplate template already embodies, because **the
+template is a live citizen, not a dead skeleton**: what you copy is what runs.
+
+The template consumes the **published crates.io train** — `primebrick-sdk`,
+`primebrick-dal-pg`, `primebrick-core` with exact version pins. No sibling
+checkouts, no internal layout: the clone builds anywhere cargo and docker
+exist. The API reference is the published rustdoc on
+[docs.rs](https://docs.rs/primebrick-sdk).
+
+## What you are building
+
+A brick is a self-contained microservice: own database schema, own entity
+declarations, own HTTP surface, own configuration. What makes it a *Primebrick*
+brick rather than a generic microservice is what the platform guarantees once
+it boots — and what you therefore never write:
+
+- **CRUD you never write** — entity routes derive from your declarations:
+  list, get, create, update, delete, bulk operations, all with validation,
+  typed errors, audit trail and optimistic locking.
+- **Frontend pages you never write** — the launcher, the sidebar navigation,
+  the list tables and the create/edit forms render from the metadata your
+  brick serves. A new entity appears in the UI by existing, correctly labeled
+  in every language your brick seeds translations for.
+- **Registration and discovery** — the brick enrolls itself, heartbeats,
+  re-registers when the gateway restarts, unregisters on shutdown.
+- **Authentication and authorization** — gateway-resolved identity, RBAC per
+  operation, MFA step-up: enforced by the route factory construction, never
+  by your discipline.
+- **Migrations you never hand-run** — signed patches apply at boot; drift is
+  refused; degradation is visible and self-healing.
+
+## The journey
+
+### 1. Clone the boilerplate
+
+The clone-source lives at `primebrick-us-v3/rs-boilerplate`. Its README is
+the operational procedure — copy, rename the `rs_boilerplate` token
+everywhere, adapt the seed patches, re-sign the manifest with the shipped
+signer (`cargo run --bin db-meta-resign` — composition of the published
+dal-pg primitives, zero external tooling). The rename is collision
+enforcement, not ceremony: the boilerplate itself runs on the dev stack
+holding its port and service code, so an un-renamed clone physically cannot
+boot.
+
+### 2. Declare your entities
+
+Replace the example `test_item` entity in `src/entities.rs` with your
+domain. The attribute macro IS the whole declaration — one fact, every
+plane:
+
+```rust
+#[entity(table = "invoices", schema = "mybrick", auditable, deletable, audit_trail)]
+pub struct InvoiceEntity {
+    #[key]
+    #[column(pg_type = "uuid")]
+    pub uuid: String,
+    #[column(length = 30, nullable = true)]
+    pub number: Option<String>,
+    #[column(pg_type = "uuid", nullable = true)]
+    pub customer_uuid: Option<String>,
+    #[column(nullable = false)]
+    pub total: String,
+}
+```
+
+The macro-emitted static `EntityMeta` drives the read plane, the write
+plane, the schema patches and the served meta merge — the single-declaration
+convergence: the brick never restates the inventory in a second vocabulary.
+The capability flags (`auditable`, `deletable`, `audit_trail`) inject the
+audit/deletable column families parent-first — the mixin order of the
+reference chain; the struct carries only the key and the domain columns.
+
+The wire meta is the MERGE of your authored ext-json fragment (UX facts:
+labels, orders, types) with the derived column constraints — never
+hand-written whole. Read the boilerplate's `test_item` as the executable
+gallery; the authoring vocabulary is the published
+[dal-pg rustdoc](https://docs.rs/primebrick-dal-pg).
+
+### 3. Physical model as signed patches
+
+The migration engine applies `db-meta/patches` at boot, verified against a
+signed manifest. The rules that bite, verbatim from the template README:
+never edit a patch once applied anywhere — the engine verifies content
+hashes and refuses to boot on drift; every content change requires
+re-signing (`cargo run --bin db-meta-resign`); patch hashes are computed
+over EOL-normalized text, so CRLF and LF spellings of the same patch are
+the same artifact — Windows authors are safe by construction.
+
+### 4. Boot and verify — the platform truth, not logs
+
+The brick boots containerized on the dev stack. Rust is compiled: the dev
+loop is `scripts/dev-watch.sh` — build inside the pinned-toolchain
+container, run, poll source mtimes, rebuild incrementally on change. The
+honest cost of a compiled language, measured never hidden. Verification is
+never "the log looks nice" — it is the registry truth and the executable
+spec the clone inherits:
+
+- the **citizenship spec** `scripts/citizenship.spec.sh` — the brick
+  measured live: registry row, heartbeat cadence, OpenAPI surface, a full
+  CRUD roundtrip over HTTP.
+
+A clone whose citizenship spec passes is a citizen by measurement, not by
+hope.
+
+### 5. Extend — actions, events, custom pages
+
+Beyond CRUD the platform carries: RPC actions with the same auth/RBAC chain,
+entity events emitted transactionally on writes, custom pages served as
+integrity-verified module assets, reactions consuming other bricks' events.
+Each is declarative: you declare the action or the event, the platform wires
+transport, security and discovery.
+
+## What "done" means
+
+Your brick is done when a user in the browser — never your test harness —
+can find it in the launcher, open its pages, create and edit rows through
+the auto-derived forms, and see the audit truth. Everything before that is
+mechanism; the browser is the proof.
+
+## Reference map
+
+| what | where |
+|---|---|
+| sdk API — boot, lifecycle, routing | [docs.rs/primebrick-sdk](https://docs.rs/primebrick-sdk) |
+| entity authoring vocabulary — macros, meta merge | [docs.rs/primebrick-dal-pg](https://docs.rs/primebrick-dal-pg) |
+| value model, ext-json codec | [docs.rs/primebrick-core](https://docs.rs/primebrick-core) |
+| clone operational procedure | the boilerplate README inside the template |
+| conformance contract | what the platform measures — your brick inherits conformity by building on the released libraries |
