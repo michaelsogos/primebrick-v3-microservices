@@ -27,8 +27,7 @@ import {
   type AuthUser,
   type AuthPorts,
   type AuthConfig,
-  AuthError,
-} from "@primebrick/sdk";
+  AuthError, extJsonStringify} from "@primebrick/sdk";
 import { HttpHeaderProvider } from "@primebrick/sdk";
 import { DomainUserResolverPort, DomainRoleMappingPort } from "./sdk-auth-ports.js";
 import { getOryConfig } from "./services/ory/ory-config.js";

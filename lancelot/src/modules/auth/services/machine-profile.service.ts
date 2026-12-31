@@ -22,7 +22,7 @@
  * revocation (`is_active=false`) or a hard delete by hand.
  */
 
-import { logger, generateApiKey, hashApiKey } from "@primebrick/sdk";
+import { logger, generateApiKey, hashApiKey, extJsonStringify} from "@primebrick/sdk";
 import { field, Filter, Project, newUuidV7, type UUID } from "@primebrick/dal-pg";
 
 import { DomainService } from "../../../db/domain-service.js";

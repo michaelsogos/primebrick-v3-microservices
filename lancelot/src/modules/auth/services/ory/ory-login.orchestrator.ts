@@ -25,7 +25,7 @@
 import { randomBytes } from "node:crypto";
 import type { OryConfig } from "./ory-config.js";
 import { PRIMEBRICK_API_AUDIENCE } from "../machine-profile.service.js";
-import { extJsonStringify } from "@primebrick/sdk";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 export interface OryTokenSet {
   access_token: string;
@@ -134,14 +134,14 @@ async function kratosPasswordLogin(
   cfg: OryConfig,
 ): Promise<{ status: number; body: any }> {
   const flowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api`, { headers: JSON_HEADERS });
-  const flow = (await flowRes.json().catch(() => null)) as { id?: string } | null;
+  const flow = (await flowRes.text().then((t) => extJsonParse(t)).catch(() => null)) as { id?: string } | null;
   if (!flow?.id) return { status: 502, body: { error: "kratos login flow uncreateable" } };
   const r = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${flow.id}`, {
     method: "POST",
     headers: POST_JSON,
     body: extJsonStringify({ method: "password", identifier, password }),
   });
-  const b = await r.json().catch(() => null);
+  const b = await r.text().then((t) => extJsonParse(t)).catch(() => null);
   return { status: r.status, body: b };
 }
 
@@ -210,7 +210,7 @@ export async function oryPasswordLoginChain(
   const upFlowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api?aal=aal2`, {
     headers: { ...JSON_HEADERS, "X-Session-Token": sessionToken },
   });
-  const upFlow = (await upFlowRes.json().catch(() => null)) as any;
+  const upFlow = (await upFlowRes.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
   if (!upFlow?.id) {
     await rejectChallenge("inspection impossible");
     return { ok: false, reason: "chain_error", detail: "factor inspection flow uncreateable" };
@@ -269,7 +269,7 @@ async function completeHydraDance(
       body: extJsonStringify({ subject: identityId, remember: false, acr: `urn:primebrick:${aal}`, amr }),
     },
   );
-  const acceptBody = (await accept.json().catch(() => null)) as { redirect_to?: string } | null;
+  const acceptBody = (await accept.text().then((t) => extJsonParse(t)).catch(() => null)) as { redirect_to?: string } | null;
   if (!acceptBody?.redirect_to) {
     return { ok: false, reason: "chain_error", detail: `login-accept failed (hydra status ${accept.status})` };
   }
@@ -310,7 +310,7 @@ async function completeHydraDance(
         }),
       },
     );
-    const caBody = (await ca.json().catch(() => null)) as { redirect_to?: string } | null;
+    const caBody = (await ca.text().then((t) => extJsonParse(t)).catch(() => null)) as { redirect_to?: string } | null;
     if (caBody?.redirect_to) {
       const r3 = await rawFetch(ontoHydra(caBody.redirect_to, cfg), { headers: { cookie: jar.header() } });
       jar.harvest(r3);
@@ -339,7 +339,7 @@ async function completeHydraDance(
       client_secret: cfg.login_client_secret,
     }),
   });
-  const tokens = (await tokRes.json().catch(() => null)) as any;
+  const tokens = (await tokRes.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
   if (!tokens?.access_token) {
     return { ok: false, reason: "chain_error", detail: `token exchange failed (hydra status ${tokRes.status})` };
   }
@@ -378,7 +378,7 @@ export async function oryTotpStepUpChain(
   const upFlowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api?aal=aal2`, {
     headers: { ...JSON_HEADERS, "X-Session-Token": pending.session_token },
   });
-  const upFlow = (await upFlowRes.json().catch(() => null)) as any;
+  const upFlow = (await upFlowRes.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
   if (!upFlow?.id) {
     return { ok: false, reason: "chain_error", detail: "aal2 flow uncreateable at verify time" };
   }
@@ -387,7 +387,7 @@ export async function oryTotpStepUpChain(
     headers: { ...POST_JSON, "X-Session-Token": pending.session_token },
     body: extJsonStringify({ method: "totp", totp_code: code }),
   });
-  const upBody = (await up.json().catch(() => null)) as any;
+  const upBody = (await up.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
   if (up.status !== 200 || upBody?.session?.authenticator_assurance_level !== "aal2") {
     return { ok: false, reason: "bad_code", detail: `kratos step-up refused (status ${up.status})` };
   }
@@ -418,7 +418,7 @@ export async function oryIntrospect(
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token }),
     });
-    return (await r.json().catch(() => null)) as any;
+    return (await r.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
   } catch {
     return null;
   }
@@ -449,7 +449,7 @@ export async function oryRefreshGrant(
       client_secret: cfg.login_client_secret,
     }),
   });
-  const body = (await res.json().catch(() => null)) as any;
+  const body = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
   if (!body?.access_token) {
     if (body?.error === "invalid_grant") {
       return { ok: false, reason: "invalid_grant", detail: body?.error_description ?? "grant refused" };

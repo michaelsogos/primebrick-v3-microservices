@@ -22,7 +22,7 @@
  *    no storage, hydra-native.
  */
 
-import { logger, extJsonStringify } from "@primebrick/sdk";
+import { logger, extJsonParse, extJsonStringify} from "@primebrick/sdk";
 import { getOryConfig, type OryConfig } from "../../auth/services/ory/ory-config.js";
 import { PRIMEBRICK_API_AUDIENCE } from "../../auth/services/machine-profile.service.js";
 
@@ -91,7 +91,7 @@ export async function getMcpClient(clientId: string): Promise<HydraMcpClient | n
   if (!res.ok) {
     throw new Error(`Hydra client lookup failed (${res.status})`);
   }
-  const body = (await res.json()) as Record<string, unknown>;
+  const body = (await res.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
   return {
     client_id: String(body.client_id ?? clientId),
     client_name: (body.client_name as string) ?? null,
@@ -135,7 +135,7 @@ export async function verifyClientSecret(clientId: string, secret: string): Prom
       client_secret: secret,
     }).toString(),
   });
-  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  const body = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as { error?: string } | null;
   if (body?.error === "invalid_client") return false;
   return true;
 }

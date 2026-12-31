@@ -19,6 +19,7 @@
  */
 
 import { getConfigEntriesService } from "../config-entries.service.js";
+import { extJsonParse } from "@primebrick/sdk";
 
 export interface EdgeConfig {
   /** The attestation issuer byte-exact (iss claim validation). */
@@ -58,7 +59,7 @@ export async function getEdgeConfig(): Promise<EdgeConfig | null> {
 
   let jwks: { keys: Array<Record<string, unknown>> };
   try {
-    jwks = JSON.parse(jwksRaw);
+    jwks = extJsonParse(jwksRaw);
   } catch {
     throw new Error("[auth/edge] edge_jwks is not valid JSON — frontier cannot validate");
   }

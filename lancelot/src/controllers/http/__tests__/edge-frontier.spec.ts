@@ -53,6 +53,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 // Endpoint resolution — test-harness env (never product config). ONE
 // endpoint only: the browser plane knows Lancelot and nothing else.
@@ -93,7 +94,7 @@ beforeAll(async () => {
   const loginId = `${fixtureOrg}:${PROBE_USERNAME}`;
   const create = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -109,7 +110,7 @@ beforeAll(async () => {
   if (create.status !== 201) {
     throw new Error(`fixture identity creation failed: ${create.status} ${await create.text()}`);
   }
-  const identity = (await create.json()) as { id: string };
+  const identity = (await create.text().then((t) => extJsonParse(t))) as { id: string };
   kratosIdentityId = identity.id;
 
   profileUuid = randomUUID();
@@ -125,7 +126,7 @@ beforeAll(async () => {
       PROBE_USERNAME,
       `${PROBE_USERNAME}@probe.local`,
       `Probe ${RUN}`,
-      JSON.stringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
+      extJsonStringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
     ],
   );
 });
@@ -167,10 +168,10 @@ describe("R1 — the frontier vertical, decision topology (browser direct at Lan
     const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { success: boolean; user?: { username: string } };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { success: boolean; user?: { username: string } };
     expect(body.success).toBe(true);
     expect(body.user?.username).toBe(PROBE_USERNAME);
     cookies = parseSetCookies(res);
@@ -187,7 +188,7 @@ describe("R1 — the frontier vertical, decision topology (browser direct at Lan
     expect(res.status).toBe(200);
     // Response shape pinned against the real handler (measured 2026-12-29):
     // identity lives in profile — the user_profiles master row.
-    const body = (await res.json()) as { success: boolean; profile?: { idp_username: string; uuid: string } };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { success: boolean; profile?: { idp_username: string; uuid: string } };
     expect(body.success).toBe(true);
     expect(body.profile?.idp_username).toBe(PROBE_USERNAME);
     expect(body.profile?.uuid).toBe(profileUuid);
@@ -200,7 +201,7 @@ describe("R1 — the frontier vertical, decision topology (browser direct at Lan
       headers: { Authorization: `Bearer ${cookies.pb_at}` },
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { success: boolean; profile?: { idp_username: string } };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { success: boolean; profile?: { idp_username: string } };
     expect(body.success).toBe(true);
     expect(body.profile?.idp_username).toBe(PROBE_USERNAME);
   });
@@ -227,7 +228,7 @@ describe("R1 — the frontier vertical, decision topology (browser direct at Lan
     const login = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
     });
     expect(login.status).toBe(200);
     const fresh = parseSetCookies(login);
