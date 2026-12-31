@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-31T19:12:45.842Z",
+  "issued_at": "2026-12-31T21:25:44.402Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -102,6 +102,7 @@
     "20261231220000_i18n_purge_deleted_translations": "e7e4561a3969fab6ea12562893dc3231a89bb832d47cea7cb191aef1e8b1b705",
     "20261231230000_i18n_translation_key_labels": "a8e4bff93e91a2f654d37660dbb89a79caecd7060f2f9e2b307fbc99ce43a6de",
     "20261231240000_i18n_revive_interval_widget": "27c1bc8888dd74723527bdad121ff891dddd33d45cd376edbd4bf41069ff5d15",
+    "20261231250000_mfa_already_enrolled_copy": "b1ed10ad54458ff2d2202bd845208bc4b2e3f18e40b07b1b4c66b7bc930c3151",
     "20270101100000_sequence_revive_spec_varchar40": "9e87423a1463e9964dba2e0db00a6f24fc908f73e6ce3c6cd8b5d4366307ffef",
     "20270101110000_sequence_revive_labels_tooltips": "c44a42bdd22e6ff24705d3b447cabeb9cfa7c20153f527683bb6344ee7c28de3",
     "20270101120000_revive_interval_mode_keys": "db26720c8a54a3cfce63beb9f1d0755e502237c5371e56e50fb2b111f5b46d78",
@@ -147,5 +148,5 @@
     "20270110150000_i18n_app_chunk_keys": "d1fa4350926d9478f701353f264c493393d2c24d74d6677cf3aaf4b215637db0",
     "20270111090000_mfa_mirror_death_nullable_totp_secret": "4497b136b7e10082738e1a231f5e05be208042b1ea6292cd8c5619a12d110a2e"
   },
-  "signature": "WOaaOrIou4FL9NogE6QLvt6dQPRCWm1Y84Blg0OSIicdsDhiMgNUDHIdQCgQWL+HzAs6wWNRu98prPlB07O/Bw=="
+  "signature": "ViX0ZD5iNdvzN/tPvHcm7i+BUUjQvd4ncxrLPZGoSV5+Dpy1jMkrSC5rOhR2LFRCQn8gnr+HZ+aqvxW/+ZCYAA=="
 }
