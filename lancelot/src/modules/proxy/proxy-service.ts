@@ -27,6 +27,7 @@
 
 import { extJsonStringify, extJsonParse, logger,
   internalFetch,
+  getInstanceId,
 } from "@primebrick/sdk";
 import type { Request, Response } from "express";
 import {
@@ -40,6 +41,44 @@ import { ServiceRegistryService, type ServiceRegistryEntry } from "../system/ser
 
 // Round-robin counters (in-memory, per process, per service code)
 const rrCounters = new Map<string, number>();
+
+/**
+ * Lane-coherent instance preference (prime-hosting-edge design v1,
+ * 2026-12-31 — user-ratified hosting unification): when THIS gateway is
+ * itself a lane instance, an unpinned request prefers online instances of
+ * the same lane, falling back to the fleet when the lane has none (partial
+ * constellations are the dev norm).
+ *
+ * The lane identity needs no configuration: cmdLane births lane containers
+ * with `--hostname <brick>-<slug>` and the sdk instance identity IS the
+ * sanitized hostname in containers — so `lancelot-compliance` derives lane
+ * `compliance` by stripping its own service-code prefix once. A fleet
+ * gateway carries the bare brick name (`lancelot`), no suffix matches, and
+ * the preference never activates — production round-robin is unchanged.
+ *
+ * Candidate matching is lane-exact: an instance belongs to lane L when its
+ * instance_id is `<serviceCode>-<L>` — the remainder after stripping the
+ * service-code prefix equals the gateway's own lane, so lane slugs with
+ * dashes parse correctly by construction.
+ */
+function ownLaneSuffix(serviceCode: string): string | null {
+  const self = getInstanceId();
+  const prefix = `${serviceCode}-`;
+  if (!self.startsWith(prefix)) return null;
+  const lane = self.slice(prefix.length);
+  return lane.length > 0 ? lane : null;
+}
+
+function preferLaneInstances(
+  serviceCode: string,
+  onlineInstances: ServiceRegistryEntry[],
+): ServiceRegistryEntry[] {
+  const lane = ownLaneSuffix(serviceCode);
+  if (!lane) return onlineInstances;
+  const wanted = `${serviceCode}-${lane}`;
+  const laneInstances = onlineInstances.filter((i) => i.instance_id === wanted);
+  return laneInstances.length > 0 ? laneInstances : onlineInstances;
+}
 
 /**
  * Header allowlist forwarded FE→US by the proxy (closed by default —
@@ -277,9 +316,11 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
     }
     instance = pinned;
   } else {
-    // Round-robin among online instances
+    // Round-robin among online instances — lane-coherent when this gateway
+    // is itself a lane instance (preferLaneInstances is identity for fleet).
+    const candidates = preferLaneInstances(serviceCode, onlineInstances);
     const counter = rrCounters.get(serviceCode) ?? 0;
-    instance = onlineInstances[counter % onlineInstances.length];
+    instance = candidates[counter % candidates.length];
     rrCounters.set(serviceCode, counter + 1);
   }
 
@@ -552,8 +593,9 @@ async function resolveServiceInstance(
     return null;
   }
 
+  const candidates = preferLaneInstances(serviceCode, onlineInstances);
   const counter = rrCounters.get(serviceCode) ?? 0;
-  const instance = onlineInstances[counter % onlineInstances.length];
+  const instance = candidates[counter % candidates.length];
   rrCounters.set(serviceCode, counter + 1);
   return instance;
 }
