@@ -29,6 +29,7 @@ import { DomainService } from "../../../db/domain-service.js";
 import { MachineProfileEntity } from "../machine_profile_entity.js";
 import { getOryConfig } from "./ory/ory-config.js";
 import { NotFoundError, ApiError } from "../../../http/api-errors.js";
+import { extJsonStringify } from "@primebrick/sdk";
 
 /**
  * The canonical PrimeBrick API resource-id — the audience every provisioned
@@ -128,7 +129,7 @@ export class MachineProfileService extends DomainService<MachineProfileEntity & 
     const createRes = await fetch(`${oryCfg.hydra_admin_url}/clients`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         client_id: clientId,
         client_secret: clientSecret,
         grant_types: ["client_credentials"],
@@ -252,7 +253,7 @@ export class MachineProfileService extends DomainService<MachineProfileEntity & 
     const patchRes = await fetch(`${oryCfg.hydra_admin_url}/clients/${encodeURIComponent(machine.hydra_client_id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify([{ op: "replace", path: "/client_secret", value: newSecret }]),
+      body: extJsonStringify([{ op: "replace", path: "/client_secret", value: newSecret }]),
     });
     if (!patchRes.ok) {
       const detail = await patchRes.text().catch(() => "");

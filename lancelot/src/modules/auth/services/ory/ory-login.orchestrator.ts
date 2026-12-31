@@ -25,6 +25,7 @@
 import { randomBytes } from "node:crypto";
 import type { OryConfig } from "./ory-config.js";
 import { PRIMEBRICK_API_AUDIENCE } from "../machine-profile.service.js";
+import { extJsonStringify } from "@primebrick/sdk";
 
 export interface OryTokenSet {
   access_token: string;
@@ -138,7 +139,7 @@ async function kratosPasswordLogin(
   const r = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${flow.id}`, {
     method: "POST",
     headers: POST_JSON,
-    body: JSON.stringify({ method: "password", identifier, password }),
+    body: extJsonStringify({ method: "password", identifier, password }),
   });
   const b = await r.json().catch(() => null);
   return { status: r.status, body: b };
@@ -179,7 +180,7 @@ export async function oryPasswordLoginChain(
     try {
       await rawFetch(
         `${cfg.hydra_admin_url}/oauth2/auth/requests/login/reject?login_challenge=${loginChallenge}`,
-        { method: "PUT", headers: POST_JSON, body: JSON.stringify({ error: "access_denied", error_description: reason }) },
+        { method: "PUT", headers: POST_JSON, body: extJsonStringify({ error: "access_denied", error_description: reason }) },
       );
     } catch {
       // best-effort disposal — an orphan challenge expires on hydra's own ttl
@@ -265,7 +266,7 @@ async function completeHydraDance(
     {
       method: "PUT",
       headers: POST_JSON,
-      body: JSON.stringify({ subject: identityId, remember: false, acr: `urn:primebrick:${aal}`, amr }),
+      body: extJsonStringify({ subject: identityId, remember: false, acr: `urn:primebrick:${aal}`, amr }),
     },
   );
   const acceptBody = (await accept.json().catch(() => null)) as { redirect_to?: string } | null;
@@ -295,7 +296,7 @@ async function completeHydraDance(
       {
         method: "PUT",
         headers: POST_JSON,
-        body: JSON.stringify({
+        body: extJsonStringify({
           grant_scope: ["openid", "offline_access"],
           // R3.5-B — the people plane is resource-bound at emission: every
           // browser-login token carries the canonical PrimeBrick audience,
@@ -384,7 +385,7 @@ export async function oryTotpStepUpChain(
   const up = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${upFlow.id}`, {
     method: "POST",
     headers: { ...POST_JSON, "X-Session-Token": pending.session_token },
-    body: JSON.stringify({ method: "totp", totp_code: code }),
+    body: extJsonStringify({ method: "totp", totp_code: code }),
   });
   const upBody = (await up.json().catch(() => null)) as any;
   if (up.status !== 200 || upBody?.session?.authenticator_assurance_level !== "aal2") {

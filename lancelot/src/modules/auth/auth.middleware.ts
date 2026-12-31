@@ -36,6 +36,7 @@ import { getEdgeConfig } from "./services/ory/edge-config.js";
 import { oryIntrospect } from "./services/ory/ory-login.orchestrator.js";
 import { PRIMEBRICK_API_AUDIENCE } from "./services/machine-profile.service.js";
 import { createLocalJWKSet, jwtVerify } from "jose";
+import { extJsonStringify } from "@primebrick/sdk";
 
 // Cached port instances — created once at startup
 let userResolverPort: DomainUserResolverPort | null = null;
@@ -295,7 +296,7 @@ async function validateAttestationToken(
   token: string,
   edgeCfg: NonNullable<Awaited<ReturnType<typeof getEdgeConfig>>>,
 ) {
-  const cacheKey = JSON.stringify(edgeCfg.jwks);
+  const cacheKey = extJsonStringify(edgeCfg.jwks);
   let jwks = edgeJwksCache.get(cacheKey);
   if (!jwks) {
     jwks = createLocalJWKSet(edgeCfg.jwks as never);

@@ -22,7 +22,7 @@
  *    no storage, hydra-native.
  */
 
-import { logger } from "@primebrick/sdk";
+import { logger, extJsonStringify } from "@primebrick/sdk";
 import { getOryConfig, type OryConfig } from "../../auth/services/ory/ory-config.js";
 import { PRIMEBRICK_API_AUDIENCE } from "../../auth/services/machine-profile.service.js";
 
@@ -64,7 +64,7 @@ export async function createMcpClient(input: {
   const res = await fetch(`${cfg.hydra_admin_url}/clients`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+    body: extJsonStringify({
       client_id: input.client_id,
       client_secret: input.client_secret ?? undefined,
       client_name: input.client_name ?? undefined,

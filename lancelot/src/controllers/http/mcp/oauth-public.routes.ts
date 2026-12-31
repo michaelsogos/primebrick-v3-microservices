@@ -359,7 +359,8 @@ export const oauthPublicRoutes: RpcRoute[] = [
         }
         // secret-as-authorization — hydra never exposes secrets back, so the
         // token-endpoint oracle is the only truthful verification.
-        const presented = typeof body?.client_secret === "string" ? body.client_secret : "";
+        const presentedBody = body as { client_secret?: string } | undefined;
+        const presented = typeof presentedBody?.client_secret === "string" ? presentedBody.client_secret : "";
         if (!presented || !(await verifyClientSecret(clientId, presented))) {
           throw new OAuthError("invalid_client", "Invalid client_secret", 401);
         }
@@ -408,6 +409,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
             throw new OAuthError("server_error", err instanceof Error ? err.message : "OAuth transaction store unavailable", 500);
           });
           if (!tx) throw new OAuthError("invalid_request", "Invalid or expired transaction_id", 400);
+          if (!tx.consent_idp_code) throw new OAuthError("server_error", "Consumed transaction carries no consent identity", 500);
 
           const cfg = await getOryConfig();
           if (!cfg) throw new OAuthError("server_error", "Ory engine not configured", 500);

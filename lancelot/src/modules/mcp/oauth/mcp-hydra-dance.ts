@@ -25,6 +25,7 @@ import { randomBytes } from "node:crypto";
 import { logger } from "@primebrick/sdk";
 import type { OryConfig } from "../../auth/services/ory/ory-config.js";
 import { PRIMEBRICK_API_AUDIENCE } from "../../auth/services/machine-profile.service.js";
+import { extJsonStringify } from "@primebrick/sdk";
 
 const POST_JSON = { "Content-Type": "application/json", Accept: "application/json" };
 
@@ -131,7 +132,7 @@ export async function runMcpHydraDance(cfg: OryConfig, input: McpDanceInput): Pr
     {
       method: "PUT",
       headers: POST_JSON,
-      body: JSON.stringify({
+      body: extJsonStringify({
         subject: input.subject,
         remember: false,
         acr: "urn:primebrick:aal1",
@@ -167,7 +168,7 @@ export async function runMcpHydraDance(cfg: OryConfig, input: McpDanceInput): Pr
       {
         method: "PUT",
         headers: POST_JSON,
-        body: JSON.stringify({
+        body: extJsonStringify({
           grant_scope: grantScope,
           grant_access_token_audience: [PRIMEBRICK_API_AUDIENCE, input.resource_audience],
           remember: false,
