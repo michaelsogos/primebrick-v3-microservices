@@ -35,6 +35,8 @@ const TELEMETRY_KEYS = [
   "otel_traces_sampler_arg",
   "log_format",
   "log_level",
+  "telemetry_capture_payloads",
+  "telemetry_capture_payload_cap_bytes",
 ] as const;
 
 let cached: TelemetrySharedConfig = { enabled: false };
@@ -87,6 +89,12 @@ async function readTelemetryFromDb(): Promise<TelemetrySharedConfig> {
       logLevelRaw === "debug" || logLevelRaw === "warn" || logLevelRaw === "error"
         ? logLevelRaw
         : "info",
+    capture_payloads: get("telemetry_capture_payloads") !== "false",
+    capture_payload_cap_bytes: (() => {
+      const raw = get("telemetry_capture_payload_cap_bytes");
+      const n = raw !== null ? Number(raw) : undefined;
+      return n !== undefined && Number.isFinite(n) && n > 0 ? n : undefined;
+    })(),
   };
 }
 
@@ -97,6 +105,8 @@ function toTelemetryConfig(t: TelemetrySharedConfig): TelemetryConfig {
     otlp_headers: t.otlp_headers,
     sampler: t.sampler,
     sampler_arg: t.sampler_arg,
+    capture_payloads: t.capture_payloads,
+    capture_payload_cap_bytes: t.capture_payload_cap_bytes,
   };
 }
 
