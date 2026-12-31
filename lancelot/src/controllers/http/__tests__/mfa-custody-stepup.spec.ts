@@ -45,6 +45,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { newUuidV7 } from "@primebrick/dal-pg";
 import { createHmac } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:5173";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -103,7 +104,7 @@ async function createFixtureUser(username: string, password: string): Promise<{ 
   const loginId = `${org}:${username}`;
   const createRes = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -115,10 +116,10 @@ async function createFixtureUser(username: string, password: string): Promise<{ 
     }),
   });
   if (createRes.status !== 201) throw new Error(`fixture kratos creation failed: ${createRes.status}`);
-  const identityId = ((await createRes.json()) as { id: string }).id;
+  const identityId = ((await createRes.text().then((t) => extJsonParse(t))) as { id: string }).id;
   createdIdentityIds.push(identityId);
   const profileUuid = newUuidV7();
-  const roles = JSON.stringify([{ name: "test-role", display_name: "test-role", owner: org }]);
+  const roles = extJsonStringify([{ name: "test-role", display_name: "test-role", owner: org }]);
   await pool.query(
     `INSERT INTO public.user_profiles
        (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
@@ -146,19 +147,19 @@ async function loginUser(username: string, password: string): Promise<{ status: 
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: extJsonStringify({ username, password }),
   });
   const cookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
-  const body = await res.json().catch(() => null);
+  const body = await res.text().then((t) => extJsonParse(t)).catch(() => null);
   return { status: res.status, cookies, body };
 }
 async function authedPost(cookieHeader: string, path: string, body: unknown): Promise<{ status: number; body: any }> {
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { cookie: cookieHeader, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: extJsonStringify(body),
   });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  return { status: res.status, body: await res.text().then((t) => extJsonParse(t)).catch(() => null) };
 }
 
 beforeAll(async () => {
@@ -205,14 +206,14 @@ async function loginWithSecondFactor(username: string, code: string): Promise<{ 
   const verify = await fetch(`${BASE_URL}/api/v1/auth/mfa/verify`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
+    body: extJsonStringify({
       mfa_challenge_token: login.body.mfa_challenge_token,
       factor_id: factors[0]?.factor_id,
       code,
     }),
   });
   const cookies = typeof verify.headers.getSetCookie === "function" ? verify.headers.getSetCookie() : [];
-  const body = await verify.json().catch(() => null);
+  const body = await verify.text().then((t) => extJsonParse(t)).catch(() => null);
   return { status: verify.status, cookies, body };
 }
 

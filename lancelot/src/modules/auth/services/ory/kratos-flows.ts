@@ -22,6 +22,7 @@
  */
 
 import type { OryConfig } from "./ory-config.js";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const JSON_HEADERS = { Accept: "application/json" };
 const POST_JSON = { "Content-Type": "application/json", Accept: "application/json" };
@@ -117,14 +118,14 @@ export async function reverifyPasswordSession(
   cfg: OryConfig,
 ): Promise<{ session_token: string; identity_id: string | null } | null> {
   const flowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api`, { headers: JSON_HEADERS });
-  const flow = (await flowRes.json().catch(() => null)) as { id?: string } | null;
+  const flow = (await flowRes.text().then((t) => extJsonParse(t)).catch(() => null)) as { id?: string } | null;
   if (!flow?.id) throw new Error("kratos login flow uncreateable");
   const r = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${flow.id}`, {
     method: "POST",
     headers: POST_JSON,
-    body: JSON.stringify({ method: "password", identifier: loginId, password }),
+    body: extJsonStringify({ method: "password", identifier: loginId, password }),
   });
-  const b = (await r.json().catch(() => null)) as {
+  const b = (await r.text().then((t) => extJsonParse(t)).catch(() => null)) as {
     session_token?: string;
     session?: { identity?: { id?: string } };
   } | null;
@@ -145,7 +146,7 @@ export async function openSettingsFlow(cfg: OryConfig, sessionToken: string): Pr
     headers: { ...JSON_HEADERS, "X-Session-Token": sessionToken, cookie: jar.header() },
   });
   jar.harvest(res);
-  const flow = (await res.json().catch(() => null)) as KratosFlowShape | null;
+  const flow = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as KratosFlowShape | null;
   if (!flow?.id) throw new Error(`kratos settings flow uncreateable (status ${res.status})`);
   return { flow, jar };
 }
@@ -160,10 +161,10 @@ export async function submitSettingsFlow(
   const res = await rawFetch(`${cfg.kratos_public_url}/self-service/settings?flow=${flowId}`, {
     method: "POST",
     headers: { ...POST_JSON, "X-Session-Token": sessionToken, cookie: jar.header() },
-    body: JSON.stringify(body),
+    body: extJsonStringify(body),
   });
   jar.harvest(res);
-  const flow = (await res.json().catch(() => null)) as KratosFlowShape | null;
+  const flow = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as KratosFlowShape | null;
   return { status: res.status, flow };
 }
 
@@ -180,7 +181,7 @@ export async function openLoginBrowserFlow(cfg: OryConfig): Promise<OpenedLoginF
     headers: { ...JSON_HEADERS, cookie: jar.header() },
   });
   jar.harvest(res);
-  const flow = (await res.json().catch(() => null)) as KratosFlowShape | null;
+  const flow = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as KratosFlowShape | null;
   if (!flow?.id) throw new Error(`kratos login browser flow uncreateable (status ${res.status})`);
   return { flow, jar };
 }
@@ -194,10 +195,10 @@ export async function submitLoginBrowserFlow(
   const res = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${flowId}`, {
     method: "POST",
     headers: { ...POST_JSON, cookie: jar.header() },
-    body: JSON.stringify(body),
+    body: extJsonStringify(body),
   });
   jar.harvest(res);
-  const parsed = (await res.json().catch(() => null)) as (KratosFlowShape & { session?: unknown }) | null;
+  const parsed = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as (KratosFlowShape & { session?: unknown }) | null;
   return { status: res.status, flow: parsed, body: parsed };
 }
 
@@ -215,7 +216,7 @@ export async function refetchLoginFlow(
     headers: { ...JSON_HEADERS, cookie: jar.header() },
   });
   jar.harvest(res);
-  return (await res.json().catch(() => null)) as KratosFlowShape | null;
+  return (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as KratosFlowShape | null;
 }
 
 /** whoami against the jar — the browser-flow session rides the cookie. */
@@ -227,7 +228,7 @@ export async function whoamiWithJar(
     headers: { ...JSON_HEADERS, cookie: jar.header() },
   });
   if (res.status !== 200) return null;
-  const body = (await res.json().catch(() => null)) as {
+  const body = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as {
     identity?: { id?: string };
     authenticator_assurance_level?: string;
     authentication_methods?: Array<{ method?: string }>;
@@ -269,15 +270,15 @@ export async function stepUpSessionToAal2(
   const flowRes = await rawFetch(`${cfg.kratos_public_url}/self-service/login/api?aal=aal2&refresh=true`, {
     headers: { ...JSON_HEADERS, ...sessionHeaders },
   });
-  const upFlow = (await flowRes.json().catch(() => null)) as { id?: string } | null;
+  const upFlow = (await flowRes.text().then((t) => extJsonParse(t)).catch(() => null)) as { id?: string } | null;
   if (!upFlow?.id) return false;
 
   const up = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${upFlow.id}`, {
     method: "POST",
     headers: { ...POST_JSON, ...sessionHeaders },
-    body: JSON.stringify({ method, ...codeField }),
+    body: extJsonStringify({ method, ...codeField }),
   });
-  const upBody = (await up.json().catch(() => null)) as {
+  const upBody = (await up.text().then((t) => extJsonParse(t)).catch(() => null)) as {
     session?: { authenticator_assurance_level?: string };
   } | null;
   return up.status === 200 && upBody?.session?.authenticator_assurance_level === "aal2";
@@ -290,7 +291,7 @@ export function extractWebauthnTrigger(nodes: KratosFlowNode[], name: "webauthn_
   const raw = nodeByName(nodes, name)?.attributes?.value;
   if (typeof raw !== "string" || !raw) return null;
   try {
-    const parsed = JSON.parse(raw) as { publicKey?: Record<string, unknown> };
+    const parsed = extJsonParse(raw) as { publicKey?: Record<string, unknown> };
     return parsed.publicKey ? { publicKey: parsed.publicKey } : null;
   } catch {
     return null;

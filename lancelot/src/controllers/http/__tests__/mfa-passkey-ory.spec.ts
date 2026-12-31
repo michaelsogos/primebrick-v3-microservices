@@ -40,6 +40,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { newUuidV7 } from "@primebrick/dal-pg";
 import { createHash, createHmac, generateKeyPairSync, randomBytes, sign as cryptoSign } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:5173";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -100,7 +101,7 @@ function makeCredential(challengeB64: string, rpId: string, origin: string) {
       ["authData", authData],
     ]),
   );
-  const clientDataJSON = JSON.stringify({ type: "webauthn.create", challenge: challengeB64, origin, crossOrigin: false });
+  const clientDataJSON = extJsonStringify({ type: "webauthn.create", challenge: challengeB64, origin, crossOrigin: false });
   return {
     credId,
     privateKey,
@@ -119,7 +120,7 @@ function makeCredential(challengeB64: string, rpId: string, origin: string) {
 function getAssertion(cred: ReturnType<typeof makeCredential>, challengeB64: string, rpId: string, origin: string) {
   const rpHash = createHash("sha256").update(rpId).digest();
   const authData = Buffer.concat([rpHash, Buffer.from([0x01]), Buffer.alloc(4)]);
-  const clientDataJSON = JSON.stringify({ type: "webauthn.get", challenge: challengeB64, origin, crossOrigin: false });
+  const clientDataJSON = extJsonStringify({ type: "webauthn.get", challenge: challengeB64, origin, crossOrigin: false });
   const clientHash = createHash("sha256").update(clientDataJSON).digest();
   const signature = cryptoSign("sha256", Buffer.concat([authData, clientHash]), { key: cred.privateKey, dsaEncoding: "der" });
   return {
@@ -179,7 +180,7 @@ async function createFixtureUser(username: string, password: string): Promise<{ 
   const loginId = `${org}:${username}`;
   const createRes = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -191,11 +192,11 @@ async function createFixtureUser(username: string, password: string): Promise<{ 
     }),
   });
   if (createRes.status !== 201) throw new Error(`fixture kratos creation failed: ${createRes.status}`);
-  const identityId = ((await createRes.json()) as { id: string }).id;
+  const identityId = ((await createRes.text().then((t) => extJsonParse(t))) as { id: string }).id;
   createdIdentityIds.push(identityId);
 
   const profileUuid = newUuidV7();
-  const roles = JSON.stringify([{ name: "test-role", display_name: "test-role", owner: org }]);
+  const roles = extJsonStringify([{ name: "test-role", display_name: "test-role", owner: org }]);
   await pool.query(
     `INSERT INTO public.user_profiles
        (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
@@ -228,10 +229,10 @@ async function loginUser(username: string, password: string): Promise<{ status: 
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: extJsonStringify({ username, password }),
   });
   const cookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
-  const body = await res.json().catch(() => null);
+  const body = await res.text().then((t) => extJsonParse(t)).catch(() => null);
   return { status: res.status, cookies, body };
 }
 
@@ -239,23 +240,23 @@ async function authedPost(cookieHeader: string, path: string, body: unknown): Pr
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", cookie: cookieHeader },
-    body: JSON.stringify(body ?? {}),
+    body: extJsonStringify(body ?? {}),
   });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  return { status: res.status, body: await res.text().then((t) => extJsonParse(t)).catch(() => null) };
 }
 
 async function authedGet(cookieHeader: string, path: string): Promise<{ status: number; body: any }> {
   const res = await fetch(`${BASE_URL}${path}`, { headers: { cookie: cookieHeader } });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  return { status: res.status, body: await res.text().then((t) => extJsonParse(t)).catch(() => null) };
 }
 
 async function authedDelete(cookieHeader: string, path: string, body?: unknown): Promise<{ status: number; body: any }> {
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "DELETE",
     headers: { cookie: cookieHeader, "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : extJsonStringify(body),
   });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  return { status: res.status, body: await res.text().then((t) => extJsonParse(t)).catch(() => null) };
 }
 
 beforeAll(async () => {
@@ -415,7 +416,7 @@ describe("W3 mfa+passkey resurrection on the ory chain", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/webauthn/signin/finish`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ nonce: signBegin.body.nonce, credential: assertion }),
+      body: extJsonStringify({ nonce: signBegin.body.nonce, credential: assertion }),
     });
     expect(res.status).toBe(200);
     const cookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
@@ -452,7 +453,7 @@ describe("W3 mfa+passkey resurrection on the ory chain", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/webauthn/signin/finish`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ nonce: signBegin.body.nonce, credential: assertion }),
+      body: extJsonStringify({ nonce: signBegin.body.nonce, credential: assertion }),
     });
     expect(res.status).toBeGreaterThanOrEqual(400);
   });

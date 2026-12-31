@@ -26,7 +26,7 @@
  * byte-shape indistinguishable; the true reason lives in auth_events only.
  */
 
-import { logger } from "@primebrick/sdk";
+import { extJsonParse, extJsonStringify, logger } from "@primebrick/sdk";
 import { getAuthConfig } from "../config.js";
 import { InvitationService } from "./invitation.service.js";
 import { getUserService } from "./user.service.js";
@@ -169,7 +169,7 @@ async function stashRelay(key: string, state: SigninRelayState | SignupRelayStat
         "Passkey ceremonies cannot proceed without Redis. Form-based login still works.",
     );
   }
-  const payload = typeof state === "string" ? state : JSON.stringify(state);
+  const payload = typeof state === "string" ? state : extJsonStringify(state);
   try {
     await port.set(key, payload, RELAY_TTL_MS);
   } catch (e) {
@@ -197,7 +197,7 @@ async function popRelay<T>(key: string): Promise<T | typeof FAKE_SESSION_SENTINE
   if (!raw) return null;
   if (raw === FAKE_SESSION_SENTINEL) return FAKE_SESSION_SENTINEL;
   try {
-    return JSON.parse(raw) as T;
+    return extJsonParse(raw) as T;
   } catch {
     return null;
   }
@@ -405,7 +405,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     const submit = await submitSettingsFlow(oryCfg, state.session_token, jar, state.flow_id, {
       method: "webauthn",
       csrf_token: state.csrf,
-      webauthn_register: JSON.stringify(credential),
+      webauthn_register: extJsonStringify(credential),
       webauthn_register_displayname: "passkey",
     });
     if (submit.status !== 200 || submit.flow?.state !== "success") {
@@ -607,7 +607,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
           {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ error: "access_denied", error_description: reason }),
+            body: extJsonStringify({ error: "access_denied", error_description: reason }),
           },
         );
       } catch {
@@ -631,7 +631,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       method: "webauthn",
       csrf_token: state.csrf,
       identifier: state.username,
-      webauthn_login: JSON.stringify(credential),
+      webauthn_login: extJsonStringify(credential),
     });
 
     // success in the browser-flow world: the session cookie lands in the jar
@@ -651,7 +651,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     const upFlowRes = await fetch(`${oryCfg.kratos_public_url}/self-service/login/api?aal=aal2`, {
       headers: { Accept: "application/json", cookie: jar.header() },
     });
-    const upFlow = (await upFlowRes.json().catch(() => null)) as { ui?: { nodes?: Array<{ group?: string }> } } | null;
+    const upFlow = (await upFlowRes.text().then((t) => extJsonParse(t)).catch(() => null)) as { ui?: { nodes?: Array<{ group?: string }> } } | null;
     const methods = [...new Set((upFlow?.ui?.nodes ?? []).map((n) => n.group))].filter((g) =>
       ["totp", "webauthn", "lookup_secret"].includes(g as string),
     );
