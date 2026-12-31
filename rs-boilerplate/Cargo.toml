@@ -19,9 +19,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-primebrick-core = { version = "=3.0.2" }
-primebrick-dal-pg = { version = "=3.0.2" }
-primebrick-sdk = { version = "=3.0.2" }
+primebrick-core = { version = "=3.1.0" }
+primebrick-dal-pg = { version = "=3.1.0" }
+primebrick-sdk = { version = "=3.1.0" }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "time", "net", "sync"] }
 tokio-postgres = "=0.7.19"
 # probe tooling deps (fabric-events) — the SAME exact pins already admitted in
