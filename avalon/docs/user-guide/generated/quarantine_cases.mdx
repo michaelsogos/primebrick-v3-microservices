@@ -6,7 +6,7 @@ entity: quarantine_case
 
 List, search and manage all quarantine cases.
 
-Each row shows the File, the case type, the Status, the Reason, the Kept until, the Detected by.
+Each row shows the File, the Case type, the Status, the Reason, the Kept until, the Detected by.
 
 The page is visible with the `access.avalon.quarantine_cases` grant.
 
@@ -20,12 +20,12 @@ The page is visible with the `access.avalon.quarantine_cases` grant.
 
 ### How to create a new quarantine case
 1. Click **New** in the toolbar.
-2. Fill in the form — required: **File**, **object version uuid**, **Status**, **Reason**, **Kept until**.
+2. Fill in the form — required: **File**, **File version**, **Status**, **Reason**, **Kept until**.
 3. Click **Save** — the new quarantine case is created.
 
 ### How to edit a quarantine case
 1. Open the row actions menu on the quarantine case and click **Edit**.
-2. Update the fields — required: **File**, **object version uuid**, **Status**, **Reason**, **Kept until**.
+2. Update the fields — required: **File**, **File version**, **Status**, **Reason**, **Kept until**.
 3. Click **Save** — the changes to the quarantine case are saved.
 
 ### How to delete a quarantine case
@@ -46,44 +46,44 @@ The page is visible with the `access.avalon.quarantine_cases` grant.
 | Column | Visible | Sortable | Filterable | Notes |
 |--------|---------|----------|------------|-------|
 | **File** | yes | yes | yes |  |
-| **case type** | yes | yes | yes |  |
+| **Case type** | yes | yes | yes |  |
 | **Status** | yes | yes | yes |  |
 | **Reason** | yes | yes | yes |  |
 | **Kept until** | yes | yes | yes |  |
 | **Detected by** | yes | yes | yes |  |
 | **UUID** | no | yes | yes |  |
-| **object version uuid** | no | yes | yes |  |
-| **signature version** | no | yes | yes |  |
-| **object key** | no | yes | yes |  |
-| **namespace code** | no | yes | yes |  |
-| **sha256** | no | yes | yes |  |
-| **size bytes** | no | yes | yes |  |
-| **acknowledged by** | no | yes | yes |  |
-| **acknowledged at** | no | yes | yes |  |
-| **resolution notes** | no | yes | yes |  |
-| **notification requested at** | no | yes | yes |  |
-| **notification sent at** | no | yes | yes |  |
-| **notification error** | no | yes | yes |  |
+| **File version** | no | yes | yes |  |
+| **Signature version** | no | yes | yes |  |
+| **Object key** | no | yes | yes |  |
+| **Namespace** | no | yes | yes |  |
+| **Checksum** | no | yes | yes |  |
+| **Size** | no | yes | yes |  |
+| **Acknowledged by** | no | yes | yes |  |
+| **Acknowledged at** | no | yes | yes |  |
+| **Resolution notes** | no | yes | yes |  |
+| **Notification requested at** | no | yes | yes |  |
+| **Notification sent at** | no | yes | yes |  |
+| **Notification error** | no | yes | yes |  |
 
 - The File column is shown by default and can be sorted and filtered.
-- The case type column is shown by default and can be sorted and filtered.
+- The Case type column is shown by default and can be sorted and filtered.
 - The Status column is shown by default and can be sorted and filtered.
 - The Reason column is shown by default and can be sorted and filtered.
 - The Kept until column is shown by default and can be sorted and filtered.
 - The Detected by column is shown by default and can be sorted and filtered.
 - The UUID column is hidden by default and can be sorted and filtered.
-- The object version uuid column is hidden by default and can be sorted and filtered.
-- The signature version column is hidden by default and can be sorted and filtered.
-- The object key column is hidden by default and can be sorted and filtered.
-- The namespace code column is hidden by default and can be sorted and filtered.
-- The sha256 column is hidden by default and can be sorted and filtered.
-- The size bytes column is hidden by default and can be sorted and filtered.
-- The acknowledged by column is hidden by default and can be sorted and filtered.
-- The acknowledged at column is hidden by default and can be sorted and filtered.
-- The resolution notes column is hidden by default and can be sorted and filtered.
-- The notification requested at column is hidden by default and can be sorted and filtered.
-- The notification sent at column is hidden by default and can be sorted and filtered.
-- The notification error column is hidden by default and can be sorted and filtered.
+- The File version column is hidden by default and can be sorted and filtered.
+- The Signature version column is hidden by default and can be sorted and filtered.
+- The Object key column is hidden by default and can be sorted and filtered.
+- The Namespace column is hidden by default and can be sorted and filtered.
+- The Checksum column is hidden by default and can be sorted and filtered.
+- The Size column is hidden by default and can be sorted and filtered.
+- The Acknowledged by column is hidden by default and can be sorted and filtered.
+- The Acknowledged at column is hidden by default and can be sorted and filtered.
+- The Resolution notes column is hidden by default and can be sorted and filtered.
+- The Notification requested at column is hidden by default and can be sorted and filtered.
+- The Notification sent at column is hidden by default and can be sorted and filtered.
+- The Notification error column is hidden by default and can be sorted and filtered.
 
 ## Actions
 

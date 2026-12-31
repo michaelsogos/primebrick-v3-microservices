@@ -148,10 +148,22 @@ export const bytepathActionRoutes: RpcRoute[] = [
         throw new BytepathError(403, "TICKET_REQUIRED", "query parameter 'ticket' is required");
       }
       const r = await bytepathService.performDownload(ticket);
+      // explorer read-only preview (ratifiche 2026-12-31): the inline
+      // disposition is honored ONLY for browser-sandboxed renderable types.
+      // Arbitrary active mimes served inline (html/svg as documents) would be
+      // a stored-XSS vector inside the product origin — the whitelist exists
+      // for exactly that reason. v1: application/pdf alone — the consumer is
+      // the browser's own isolated pdf viewer inside an iframe, never active
+      // content. Images/video/audio render through dedicated elements that
+      // ignore Content-Disposition by construction; office/text/csv bytes
+      // travel through fetch()+ArrayBuffer and are never executed.
+      const INLINE_DISPOSITION_MIMES = new Set(["application/pdf"]);
+      const wantsInline = ctx.query.get("disposition") === "inline" && INLINE_DISPOSITION_MIMES.has(r.mime);
+      const disposition = wantsInline ? "inline" : "attachment";
       ctx.res.writeHead(200, {
         "Content-Type": r.mime,
         "Content-Length": r.bytes.length,
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(r.key.split("/").pop() ?? "download")}`,
+        "Content-Disposition": `${disposition}; filename*=UTF-8''${encodeURIComponent(r.key.split("/").pop() ?? "download")}`,
       });
       ctx.res.end(r.bytes);
     },
