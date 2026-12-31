@@ -348,8 +348,8 @@ export const oauthPublicRoutes: RpcRoute[] = [
     auth: "public",
     error_format: "oauth",
     traffic: { ...IP_ONLY },
-    body: (raw): { client_secret?: string } =>
-      typeof raw === "object" && raw !== null ? (raw as { client_secret?: string }) : {},
+    body: (raw) =>
+      (typeof raw === "object" && raw !== null ? raw : {}) as { client_secret?: string },
     handler: async ({ params, body, res }) => {
       try {
         const clientId = String(params.clientId);
@@ -359,7 +359,8 @@ export const oauthPublicRoutes: RpcRoute[] = [
         }
         // secret-as-authorization — hydra never exposes secrets back, so the
         // token-endpoint oracle is the only truthful verification.
-        const presented = typeof body?.client_secret === "string" ? body.client_secret : "";
+        const secretBody = body as { client_secret?: string } | undefined;
+        const presented = typeof secretBody?.client_secret === "string" ? secretBody.client_secret : "";
         if (!presented || !(await verifyClientSecret(clientId, presented))) {
           throw new OAuthError("invalid_client", "Invalid client_secret", 401);
         }
@@ -412,6 +413,10 @@ export const oauthPublicRoutes: RpcRoute[] = [
           const cfg = await getOryConfig();
           if (!cfg) throw new OAuthError("server_error", "Ory engine not configured", 500);
 
+          // invariant: a transaction at the token-minting stage is post-consent —
+          // the subject was recorded by the consent act; its absence means a
+          // corrupted transaction, never a client fault (server_error is honest).
+          if (!tx.consent_idp_code) throw new OAuthError("server_error", "Consent subject missing from transaction", 500);
           const dance = await runMcpHydraDance(cfg, {
             client_id: tx.mcp_client_id,
             redirect_uri: tx.client_redirect_uri,

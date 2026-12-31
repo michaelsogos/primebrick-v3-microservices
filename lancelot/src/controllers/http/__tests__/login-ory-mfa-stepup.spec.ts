@@ -31,6 +31,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import crypto, { randomUUID } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -90,13 +91,13 @@ function compositeLoginId(org: string, username: string): string {
 
 async function kratosPasswordLogin(identifier: string, password: string) {
   const flowRes = await fetch(`${KRATOS_PUB}/self-service/login/api`);
-  const flow = (await flowRes.json()) as { id: string };
+  const flow = (await flowRes.text().then((t) => extJsonParse(t))) as { id: string };
   const r = await fetch(`${KRATOS_PUB}/self-service/login?flow=${flow.id}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ method: "password", identifier, password }),
+    body: extJsonStringify({ method: "password", identifier, password }),
   });
-  return { status: r.status, body: (await r.json().catch(() => null)) as Record<string, any> | null };
+  return { status: r.status, body: (await r.text().then((t) => extJsonParse(t)).catch(() => null)) as Record<string, any> | null };
 }
 
 /** Enroll TOTP through the proven settings API flow (probe-measured path). */
@@ -104,7 +105,7 @@ async function enrollTotp(sessionToken: string): Promise<string | null> {
   const sfRes = await fetch(`${KRATOS_PUB}/self-service/settings/api`, {
     headers: { accept: "application/json", authorization: `Bearer ${sessionToken}` },
   });
-  const sf = (await sfRes.json()) as { id: string; ui?: { nodes?: any[] } };
+  const sf = (await sfRes.text().then((t) => extJsonParse(t))) as { id: string; ui?: { nodes?: any[] } };
   const secret = sf.ui?.nodes?.find(
     (n) => n.group === "totp" && n.attributes?.id === "totp_secret_key",
   )?.attributes?.text?.text;
@@ -112,7 +113,7 @@ async function enrollTotp(sessionToken: string): Promise<string | null> {
   const r = await fetch(`${KRATOS_PUB}/self-service/settings?flow=${sf.id}`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${sessionToken}` },
-    body: JSON.stringify({ method: "totp", totp_code: totp(secret) }),
+    body: extJsonStringify({ method: "totp", totp_code: totp(secret) }),
   });
   if (r.status >= 300) return null;
   return secret;
@@ -143,7 +144,7 @@ beforeAll(async () => {
     const loginId = compositeLoginId(fixtureOrg, PROBE_USERNAME);
     const create = await kratosAdmin("/identities", {
       method: "POST",
-      body: JSON.stringify({
+      body: extJsonStringify({
         schema_id: "default",
         traits: {
           login_id: loginId,
@@ -157,7 +158,7 @@ beforeAll(async () => {
     if (create.status !== 201 && create.status !== 200) {
       throw new Error(`kratos identity create failed: ${create.status} ${await create.text()}`);
     }
-    const identity = (await create.json()) as { id: string };
+    const identity = (await create.text().then((t) => extJsonParse(t))) as { id: string };
     kratosIdentityId = identity.id;
 
     // enroll TOTP via the proven settings path (probe machinery, measured green)
@@ -184,7 +185,7 @@ beforeAll(async () => {
         PROBE_USERNAME,
         `${PROBE_USERNAME}@probe.local`,
         "Probe E22",
-        JSON.stringify(["probe-role"]),
+        extJsonStringify(["probe-role"]),
       ],
     );
   } finally {
@@ -215,7 +216,7 @@ function parseSetCookies(res: Response): Record<string, string> {
 
 function decodeJwtPayload(jwt: string): Record<string, unknown> {
   const [, payload] = jwt.split(".");
-  return JSON.parse(Buffer.from(payload!, "base64url").toString("utf8"));
+  return extJsonParse(Buffer.from(payload!, "base64url").toString("utf8"));
 }
 
 describe("E2.2 — MFA step-up on the ory chain", () => {
@@ -227,7 +228,7 @@ describe("E2.2 — MFA step-up on the ory chain", () => {
     const login = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
     });
     expect(login.status).toBe(200);
     const loginCookies = parseSetCookies(login);
@@ -237,7 +238,7 @@ describe("E2.2 — MFA step-up on the ory chain", () => {
     expect(loginCookies.access_token).toBeUndefined();
     expect(loginCookies.refresh_token).toBeUndefined();
 
-    const loginBody = (await login.json()) as Record<string, any>;
+    const loginBody = (await login.text().then((t) => extJsonParse(t))) as Record<string, any>;
     expect(loginBody.mfa_required).toBe(true);
     expect(typeof loginBody.mfa_challenge_token).toBe("string");
     expect(loginBody.mfa_challenge_token.length).toBeGreaterThan(0);
@@ -256,7 +257,7 @@ describe("E2.2 — MFA step-up on the ory chain", () => {
     const wrong = await fetch(`${BASE_URL}/api/v1/auth/mfa/verify`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         mfa_challenge_token: challengeToken,
         factor_id: totpFactor.factor_id,
         code: "000000",
@@ -269,14 +270,14 @@ describe("E2.2 — MFA step-up on the ory chain", () => {
     const verify = await fetch(`${BASE_URL}/api/v1/auth/mfa/verify`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         mfa_challenge_token: challengeToken,
         factor_id: totpFactor.factor_id,
         code: totp(totpSecret!),
       }),
     });
     expect(verify.status).toBe(200);
-    const verifyBody = (await verify.json()) as Record<string, any>;
+    const verifyBody = (await verify.text().then((t) => extJsonParse(t))) as Record<string, any>;
     expect(verifyBody.success).toBe(true);
     expect(verifyBody.user).toBeTruthy();
     expect(verifyBody.user.username).toBe(PROBE_USERNAME);
@@ -314,7 +315,7 @@ describe("E2.2 — MFA step-up on the ory chain", () => {
     const replay = await fetch(`${BASE_URL}/api/v1/auth/mfa/verify`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         mfa_challenge_token: challengeToken,
         factor_id: totpFactor.factor_id,
         code: totp(totpSecret!),
@@ -329,10 +330,10 @@ describe("E2.2 — MFA step-up on the ory chain", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: "wrong-password" }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: "wrong-password" }),
     });
     expect(res.status).toBeGreaterThanOrEqual(400);
-    const body = (await res.json().catch(() => ({}))) as Record<string, any>;
+    const body = (await res.text().then((t) => extJsonParse(t)).catch(() => ({}))) as Record<string, any>;
     expect(body.mfa_required).toBeUndefined();
     expect(Object.keys(parseSetCookies(res))).toHaveLength(0);
   });

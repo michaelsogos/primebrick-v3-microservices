@@ -42,6 +42,7 @@ import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
 import { randomBase64url, sha256Base64url } from "./web-crypto-testkit.js";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -98,10 +99,10 @@ async function registerDcrClient(name: string, redirectUri: string): Promise<{ c
   const reg = await manualFetch(`${BASE_URL}/mcp/oauth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ redirect_uris: [redirectUri], client_name: name }),
+    body: extJsonStringify({ redirect_uris: [redirectUri], client_name: name }),
   });
   if (reg.status !== 201) throw new Error(`DCR register failed ${reg.status}`);
-  const body = (await reg.json()) as { client_id: string; client_secret: string };
+  const body = (await reg.text().then((t) => extJsonParse(t))) as { client_id: string; client_secret: string };
   return { client_id: body.client_id, client_secret: body.client_secret };
 }
 
@@ -137,7 +138,7 @@ async function driveToCode(
   const consent = await manualFetch(`${BASE_URL}/api/v1/auth/mcp-oauth-consent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: cookieHeader() },
-    body: JSON.stringify({ transaction_id: transactionId, decision: "approve" }),
+    body: extJsonStringify({ transaction_id: transactionId, decision: "approve" }),
   });
   if (consent.status !== 200) throw new Error(`consent approve failed: ${consent.status}`);
   const continuation = await manualFetch(
@@ -168,7 +169,7 @@ async function redeemCode(
       code_verifier: verifier,
     }).toString(),
   });
-  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  return { status: res.status, body: (await res.text().then((t) => extJsonParse(t))) as Record<string, unknown> };
 }
 
 beforeAll(async () => {
@@ -198,7 +199,7 @@ beforeAll(async () => {
 
   const create = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: `${fixtureOrg}:${PROBE_USERNAME}`,
@@ -210,7 +211,7 @@ beforeAll(async () => {
     }),
   });
   if (create.status !== 201) throw new Error(`fixture identity creation failed: ${create.status}`);
-  kratosIdentityId = ((await create.json()) as { id: string }).id;
+  kratosIdentityId = ((await create.text().then((t) => extJsonParse(t))) as { id: string }).id;
 
   profileUuid = randomUUID();
   await pool.query(
@@ -225,7 +226,7 @@ beforeAll(async () => {
       PROBE_USERNAME,
       `${PROBE_USERNAME}@probe.local`,
       `SecProbe ${RUN}`,
-      JSON.stringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
+      extJsonStringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
     ],
   );
 
@@ -237,7 +238,7 @@ beforeAll(async () => {
   const login = await manualFetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+    body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
   });
   if (login.status !== 200) throw new Error(`probe login failed: ${login.status}`);
   userCookies = parseSetCookies(login);
@@ -250,7 +251,7 @@ afterAll(async () => {
         await manualFetch(`${BASE_URL}/mcp/oauth/register/${client.client_id}`, {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ client_secret: client.client_secret }),
+          body: extJsonStringify({ client_secret: client.client_secret }),
         }).catch(() => {});
       }
     }
@@ -365,7 +366,7 @@ describe("MCP oauth authorization security — ory chain attacker shapes", () =>
     const consent = await manualFetch(`${BASE_URL}/api/v1/auth/mcp-oauth-consent`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transaction_id: transactionId, decision: "approve" }),
+      body: extJsonStringify({ transaction_id: transactionId, decision: "approve" }),
     });
     expect([401, 403]).toContain(consent.status);
     // and the transaction is still not redeemable
