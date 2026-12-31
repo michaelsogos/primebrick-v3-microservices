@@ -40,6 +40,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 // Endpoint resolution — test-harness env (never product config): defaults
 // target the host-published ports; in-network executions override.
@@ -91,7 +92,7 @@ beforeAll(async () => {
   const loginId = compositeLoginId(fixtureOrg, PROBE_USERNAME);
   const create = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -107,7 +108,7 @@ beforeAll(async () => {
   if (create.status !== 201) {
     throw new Error(`fixture identity creation failed: ${create.status} ${await create.text()}`);
   }
-  const identity = (await create.json()) as { id: string };
+  const identity = (await create.text().then((t) => extJsonParse(t))) as { id: string };
   kratosIdentityId = identity.id;
 
   // fixture profile row — the platform-side registry entry the response is
@@ -127,7 +128,7 @@ beforeAll(async () => {
       PROBE_USERNAME,
       `${PROBE_USERNAME}@probe.local`,
       `Probe ${RUN}`,
-      JSON.stringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
+      extJsonStringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
     ],
   );
 });
@@ -154,7 +155,7 @@ function parseSetCookies(res: Response): Record<string, string> {
 
 function decodeJwtPayload(token: string): Record<string, unknown> {
   const parts = token.split(".");
-  return JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf-8"));
+  return extJsonParse(Buffer.from(parts[1]!, "base64url").toString("utf-8"));
 }
 
 describe("E2.1 — password-only login on the ory chain", () => {
@@ -166,10 +167,10 @@ describe("E2.1 — password-only login on the ory chain", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as {
+    const body = (await res.text().then((t) => extJsonParse(t))) as {
       success: boolean;
       user?: {
         username: string;
@@ -211,7 +212,7 @@ describe("E2.1 — password-only login on the ory chain", () => {
     expect(claims.sub).toBe(kratosIdentityId);
     const wellKnown = (await (
       await fetch(`${HYDRA_PUBLIC}/.well-known/openid-configuration`)
-    ).json()) as { issuer: string };
+    ).text().then((t) => extJsonParse(t))) as { issuer: string };
     expect(claims.iss).toBe(wellKnown.issuer);
     expect(String(claims.iss)).not.toContain("casdoor");
 
@@ -227,7 +228,7 @@ describe("E2.1 — password-only login on the ory chain", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: "wrong-password entirely" }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: "wrong-password entirely" }),
     });
     expect(res.status).toBeGreaterThanOrEqual(400);
     const cookies = parseSetCookies(res);
@@ -240,7 +241,7 @@ describe("E2.1 — password-only login on the ory chain", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: `nobody_${RUN}`, password: PROBE_PASSWORD }),
+      body: extJsonStringify({ username: `nobody_${RUN}`, password: PROBE_PASSWORD }),
     });
     expect(res.status).toBeGreaterThanOrEqual(400);
     const cookies = parseSetCookies(res);

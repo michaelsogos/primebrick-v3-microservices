@@ -38,7 +38,8 @@ export const probeErrorRoutes: RpcRoute[] = [
         ? { marker: (raw as { marker: string }).marker.slice(0, 80) }
         : { marker: "unmarked" },
     handler: async (ctx) => {
-      throw new ProbeErrorCaptureError(ctx.body.marker);
+      const body = ctx.body as { marker: string };
+      throw new ProbeErrorCaptureError(body.marker);
     },
   },
 ];

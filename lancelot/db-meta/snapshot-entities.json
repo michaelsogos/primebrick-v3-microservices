@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T19:07:13.178Z",
+  "generatedAt": "2026-12-31T19:26:52.234Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
@@ -1209,7 +1209,7 @@
           "isUnique": false,
           "isPostgresIdentity": false,
           "propertyKey": "totp_secret_encrypted",
-          "isNullable": false
+          "isNullable": true
         },
         "label": {
           "name": "label",

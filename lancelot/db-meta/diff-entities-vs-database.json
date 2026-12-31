@@ -1,45 +1,7 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-31T19:07:13.409Z",
+  "generatedAt": "2026-12-31T19:26:52.409Z",
   "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
-  "tables": {
-    "public.user_mfa_factors": {
-      "onlyInEntityColumns": [],
-      "onlyInDatabaseColumns": [],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [
-        {
-          "column": "totp_secret_encrypted",
-          "entityNullable": false,
-          "databaseNullable": true
-        }
-      ],
-      "defaultMismatches": [],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [],
-      "foreignKeyMismatches": []
-    },
-    "public.service_registry": {
-      "onlyInEntityColumns": [
-        "certified",
-        "certification_detail"
-      ],
-      "onlyInDatabaseColumns": [],
-      "likelyRenames": [],
-      "typeMismatches": [],
-      "nullabilityMismatches": [],
-      "defaultMismatches": [],
-      "onlyInEntityIndexes": [],
-      "onlyInDatabaseIndexes": [],
-      "indexMismatches": [],
-      "onlyInEntityForeignKeys": [],
-      "onlyInDatabaseForeignKeys": [],
-      "foreignKeyMismatches": []
-    }
-  }
+  "tables": {}
 }

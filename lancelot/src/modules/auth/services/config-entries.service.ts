@@ -941,6 +941,21 @@ export class ConfigEntriesService extends DomainService<
     }
   }
 
+  /**
+   * The anti-regression content version (security-lane TASK 25): epoch
+   * milliseconds of max(updated_at) over the whole config surface, computed
+   * through the governed entity door — Project.expr projections are the
+   * sanctioned shape for code-authored aggregates (translations freshness
+   * probe is the reference pattern), never raw SQL.
+   */
+  async computeConfigVersion(): Promise<number | null> {
+    const [latest] = (await this.svc.query(
+      [Project.expr("max(updated_at)", "latest_write")],
+      {},
+    )) as { latest_write: string | null }[];
+    return latest?.latest_write ? new Date(latest.latest_write).getTime() : null;
+  }
+
   private assertValidValue(
     type: ConfigType,
     typeConfig: string | null | undefined,

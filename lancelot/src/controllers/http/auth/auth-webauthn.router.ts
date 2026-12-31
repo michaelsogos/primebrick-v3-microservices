@@ -37,58 +37,28 @@ import {
 } from "../../../modules/auth/dto.js";
 import { UnauthorizedError } from "../../../http/api-errors.js";
 
-/**
- * Extract the browser origin to forward to Casdoor. Uses the `Origin` header
- * (set by the browser on POST requests), falling back to the `Referer` header,
- * then to the request protocol + host.
- */
-function getBrowserOrigin(req: import("express").Request): string {
-  const origin = req.headers.origin;
-  if (origin) return origin as string;
-  const referer = req.headers.referer;
-  if (referer) {
-    try {
-      const u = new URL(referer);
-      return `${u.protocol}//${u.host}`;
-    } catch {
-      // fall through
-    }
-  }
-  return `${req.protocol}://${req.get("host")}`;
-}
-
-/** Require an authenticated user and return their raw access token. */
-function requireAccessToken(req: import("express").Request): string {
-  const token = req.rawAccessToken;
-  if (!token) {
-    throw new UnauthorizedError("Access token not found in request", {
+/** Require an authenticated user and return their UUID (user_profiles.uuid). */
+function requireUserUuid(req: import("express").Request): string {
+  const userId = (req as any).user?.id;
+  if (!userId) {
+    throw new UnauthorizedError("User ID not found in request", {
       internal_code: "USER_NOT_AUTHENTICATED",
     });
   }
-  return token;
-}
-
-/** Require an authenticated user and return their IDP identity fields. */
-function requireIdpIdentity(req: import("express").Request): {
-  idp_code: string;
-  idp_org: string | undefined;
-  idp_username: string | undefined;
-} {
-  const user = req.user;
-  if (!user) {
-    throw new UnauthorizedError("User not authenticated", {
-      internal_code: "USER_NOT_AUTHENTICATED",
-    });
-  }
-  return {
-    idp_code: user.idp_code,
-    idp_org: user.idp_org ?? undefined,
-    idp_username: user.idp_username ?? undefined,
-  };
+  return userId;
 }
 
 const CredentialIdParamSchema = z.object({
   id: z.string().min(1),
+});
+
+/**
+ * E4-W3 — passkey management re-verifies the current password: the kratos
+ * settings flow is session-bound and lancelot never retains kratos sessions
+ * (a retained one would survive the consent revocation by construction).
+ */
+const CurrentPasswordBodySchema = z.object({
+  current_password: z.string().min(1),
 });
 
 export function authWebauthnRouter() {
@@ -98,16 +68,14 @@ export function authWebauthnRouter() {
 
 
   const signupBegin: RequestHandler = asyncHandler(async (req, res) => {
-    const accessToken = requireAccessToken(req);
-    const origin = getBrowserOrigin(req);
-    const result = await service.signupBegin(accessToken, origin);
+    const userUuid = requireUserUuid(req);
+    const body = CurrentPasswordBodySchema.parse(req.body ?? {});
+    const result = await service.signupBegin(userUuid, body.current_password);
     res.json(result);
   });
 
   const signupFinish: RequestHandler = asyncHandler(async (req, res) => {
     const body = req.body as z.infer<typeof WebauthnSignupFinishSchema>;
-    const accessToken = requireAccessToken(req);
-    const origin = getBrowserOrigin(req);
     // Capture the browser's User-Agent and the authenticator attachment for
     // rich passkey display in the profile page. The FE already sends
     // `authenticatorAttachment` inside the encoded credential object
@@ -121,8 +89,6 @@ export function authWebauthnRouter() {
     const result = await service.signupFinish(
       body.nonce,
       body.credential,
-      accessToken,
-      origin,
       userAgent,
       authenticatorAttachment,
       platformVersion,
@@ -131,29 +97,19 @@ export function authWebauthnRouter() {
   });
 
   const listCredentials: RequestHandler = asyncHandler(async (req, res) => {
-    const { idp_code, idp_org, idp_username } = requireIdpIdentity(req);
-    const credentials = await service.listCredentials(
-      idp_code,
-      idp_org,
-      idp_username,
-    );
+    const userUuid = requireUserUuid(req);
+    const credentials = await service.listCredentials(userUuid);
     res.json({ success: true, credentials });
-  });
-
-  const syncPasskeys: RequestHandler = asyncHandler(async (req, res) => {
-    const { idp_code, idp_org, idp_username } = requireIdpIdentity(req);
-    const result = await service.syncPasskeys(idp_code, idp_org, idp_username);
-    res.json({ success: true, ...result });
   });
 
   const deleteCredential: RequestHandler = asyncHandler(async (req, res) => {
     const params = CredentialIdParamSchema.parse(req.params);
-    const { idp_code, idp_org, idp_username } = requireIdpIdentity(req);
+    const body = CurrentPasswordBodySchema.parse(req.body ?? {});
+    const userUuid = requireUserUuid(req);
     const result = await service.deleteCredential(
       params.id,
-      idp_code,
-      idp_org,
-      idp_username,
+      userUuid,
+      body.current_password,
     );
     res.json(result);
   });
@@ -178,12 +134,7 @@ export function authWebauthnRouter() {
       permission: rbacHandler([Permission.AUTHENTICATED_USER]),
       handler: listCredentials,
     },
-    {
-      method: "post",
-      path: "/api/v1/auth/webauthn/sync-passkeys",
-      permission: rbacHandler([Permission.AUTHENTICATED_USER]),
-      handler: syncPasskeys,
-    },
+
     {
       method: "delete",
       path: "/api/v1/auth/webauthn/credentials/:id",
