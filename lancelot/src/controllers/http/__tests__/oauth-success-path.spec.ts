@@ -58,6 +58,7 @@ import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
 import { randomBase64url, sha256Base64url } from "./web-crypto-testkit.js";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -91,7 +92,7 @@ function locationOf(res: Response): string {
 function decodeJwtPayload(token: string): Record<string, unknown> {
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("not a 3-part JWT");
-  return JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf-8")) as Record<string, unknown>;
+  return extJsonParse(Buffer.from(parts[1]!, "base64url").toString("utf-8")) as Record<string, unknown>;
 }
 
 function parseSetCookies(res: Response): Record<string, string> {
@@ -148,7 +149,7 @@ beforeAll(async () => {
   // fixture identity in kratos + profile row — the consenting end user
   const create = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: `${fixtureOrg}:${PROBE_USERNAME}`,
@@ -162,7 +163,7 @@ beforeAll(async () => {
   if (create.status !== 201) {
     throw new Error(`fixture identity creation failed: ${create.status} ${await create.text()}`);
   }
-  const identity = (await create.json()) as { id: string };
+  const identity = (await create.text().then((t) => extJsonParse(t))) as { id: string };
   kratosIdentityId = identity.id;
 
   profileUuid = randomUUID();
@@ -178,7 +179,7 @@ beforeAll(async () => {
       PROBE_USERNAME,
       `${PROBE_USERNAME}@probe.local`,
       `McpProbe ${RUN}`,
-      JSON.stringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
+      extJsonStringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
     ],
   );
 }, 120_000);
@@ -189,7 +190,7 @@ afterAll(async () => {
       await manualFetch(`${BASE_URL}/mcp/oauth/register/${specClient.client_id}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ client_secret: specClient.client_secret }),
+        body: extJsonStringify({ client_secret: specClient.client_secret }),
       }).catch(() => {});
     }
     if (kratosIdentityId) {
@@ -231,13 +232,13 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
     const reg = await manualFetch(`${BASE_URL}/mcp/oauth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         redirect_uris: [CLIENT_REDIRECT],
         client_name: `MCP Probe ${RUN}`,
       }),
     });
     expect(reg.status).toBe(201);
-    const regBody = (await reg.json()) as Record<string, unknown>;
+    const regBody = (await reg.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     expect(typeof regBody.client_id).toBe("string");
     expect(typeof regBody.client_secret).toBe("string");
     expect(regBody.client_name).toBe(`MCP Probe ${RUN}`);
@@ -279,7 +280,7 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
     const login = await manualFetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
     });
     expect(login.status).toBe(200);
     const cookies = parseSetCookies(login);
@@ -291,7 +292,7 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
         "Content-Type": "application/json",
         Cookie: `pb_at=${cookies.pb_at}`,
       },
-      body: JSON.stringify({ transaction_id: transactionId, decision: "approve" }),
+      body: extJsonStringify({ transaction_id: transactionId, decision: "approve" }),
     });
     expect(consent.status).toBe(200);
 
@@ -321,7 +322,7 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
       }).toString(),
     });
     expect(tokenRes.status).toBe(200);
-    const tokenBody = (await tokenRes.json()) as Record<string, unknown>;
+    const tokenBody = (await tokenRes.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     expect(typeof tokenBody.access_token).toBe("string");
     expect(tokenBody.token_type).toBe("Bearer");
     expect(typeof tokenBody.expires_in).toBe("number");
@@ -343,7 +344,7 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
       body: new URLSearchParams({ token: accessToken }).toString(),
     });
     expect(introspect.status).toBe(200);
-    const introBody = (await introspect.json()) as Record<string, unknown>;
+    const introBody = (await introspect.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     expect(introBody.active).toBe(true);
     expect(introBody.sub).toBe(kratosIdentityId);
     expect(introBody.client_id).toBe(specClient.client_id);
@@ -356,7 +357,7 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
         Accept: "application/json, text/event-stream",
         Authorization: `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({
+      body: extJsonStringify({
         jsonrpc: "2.0",
         id: 1,
         method: "initialize",
@@ -385,7 +386,7 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
       }).toString(),
     });
     expect(refresh.status).toBe(200);
-    const refreshBody = (await refresh.json()) as Record<string, unknown>;
+    const refreshBody = (await refresh.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     expect(typeof refreshBody.access_token).toBe("string");
     expect(refreshBody.token_type).toBe("Bearer");
     expect(refreshBody.access_token).not.toBe(accessToken);
@@ -409,7 +410,7 @@ describe("M1 — MCP oauth facade success-path on the ory chain", () => {
     });
     expect(replay.status).toBeGreaterThanOrEqual(400);
     expect(replay.status).toBeLessThan(500);
-    const replayBody = (await replay.json()) as Record<string, unknown>;
+    const replayBody = (await replay.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     expect(replayBody.error).toBe("invalid_grant");
     expect(replayBody.access_token).toBeUndefined();
   }, 120_000);

@@ -41,6 +41,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { Pool } from "pg";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
 import { randomBase64url, sha256Base64url } from "./web-crypto-testkit.js";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const HYDRA_ADMIN = process.env.SPEC_HYDRA_ADMIN ?? "http://localhost:4445";
@@ -62,10 +63,10 @@ async function registerClient(name: string): Promise<{ client_id: string; client
   const res = await manualFetch(`${BASE_URL}/mcp/oauth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ redirect_uris: [CLIENT_REDIRECT], client_name: name }),
+    body: extJsonStringify({ redirect_uris: [CLIENT_REDIRECT], client_name: name }),
   });
   if (res.status !== 201) throw new Error(`register failed: ${res.status}`);
-  const body = (await res.json()) as { client_id: string; client_secret: string };
+  const body = (await res.text().then((t) => extJsonParse(t))) as { client_id: string; client_secret: string };
   const client = { client_id: body.client_id, client_secret: body.client_secret };
   registeredClients.push(client);
   return client;
@@ -117,7 +118,7 @@ afterAll(async () => {
     await manualFetch(`${BASE_URL}/mcp/oauth/register/${client.client_id}`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client_secret: client.client_secret }),
+      body: extJsonStringify({ client_secret: client.client_secret }),
     }).catch(() => {});
   }
   await releaseLiveStackLock(redisClient, lockOwner);
@@ -182,7 +183,7 @@ describe("MCP oauth facade surface contract — ory era", () => {
       manualFetch(`${BASE_URL}/mcp/oauth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ redirect_uris: "not-an-array" }),
+        body: extJsonStringify({ redirect_uris: "not-an-array" }),
       });
     let lastStatus = 0;
     for (let i = 0; i < 51; i++) {
@@ -220,7 +221,7 @@ describe("MCP oauth facade surface contract — ory era", () => {
     const del = await manualFetch(`${BASE_URL}/mcp/oauth/register/${client.client_id}`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client_secret: client.client_secret }),
+      body: extJsonStringify({ client_secret: client.client_secret }),
     });
     expect([200, 204]).toContain(del.status);
     const delBody = await del.text();
@@ -259,7 +260,7 @@ describe("MCP oauth facade surface contract — ory era", () => {
     if (skipIfDown()) return;
     const asMeta = await fetch(`${BASE_URL}/.well-known/oauth-authorization-server`);
     expect(asMeta.status).toBe(200);
-    const meta = (await asMeta.json()) as Record<string, unknown>;
+    const meta = (await asMeta.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     // every endpoint an MCP client needs lives on the facade surface
     expect(String(meta.authorization_endpoint)).toContain("/mcp/oauth/authorize");
     expect(String(meta.token_endpoint)).toContain("/mcp/oauth/token");
@@ -274,7 +275,7 @@ describe("MCP oauth facade surface contract — ory era", () => {
     // RFC 9728 protected resource metadata for /mcp
     const prm = await fetch(`${BASE_URL}/.well-known/oauth-protected-resource/mcp`);
     expect(prm.status).toBe(200);
-    const prmBody = (await prm.json()) as Record<string, unknown>;
+    const prmBody = (await prm.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     expect(Array.isArray(prmBody.authorization_servers)).toBe(true);
   });
 
@@ -295,7 +296,7 @@ describe("MCP oauth facade surface contract — ory era", () => {
     });
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.status).toBeLessThan(500);
-    const body = (await res.json()) as Record<string, unknown>;
+    const body = (await res.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     expect(typeof body.error).toBe("string");
   });
 

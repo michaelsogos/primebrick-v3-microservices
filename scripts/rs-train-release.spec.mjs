@@ -137,6 +137,8 @@ await check(`5. THE PROOF: fresh project on primebrick-sdk =${VERSION} builds, t
   ].join("\n");
   const out = execFileSync("docker", [
     "run", "--rm",
+    "--name", "spec-rs-trainprobe",
+    "--label", "com.docker.compose.project=prime-bricks-specs",
     "-e", "CARGO_TERM_COLOR=never",
     "rust:1.100.1-slim-bookworm",
     "bash", "-c", probe,

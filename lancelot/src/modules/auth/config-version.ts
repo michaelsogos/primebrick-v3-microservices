@@ -20,7 +20,7 @@
  */
 
 import { logger } from "@primebrick/sdk";
-import { getPool } from "../../db/dal-gateway.js";
+
 
 let cachedVersion: number | null = null;
 
@@ -29,16 +29,14 @@ let cachedVersion: number | null = null;
  * previous value is kept (a transient DB error must not erase the
  * anti-regression anchor from the served snapshots).
  */
-// standards-exempt: getPool — governed seam for non-entity infrastructure SQL: the version is an aggregate over the whole config surface, never entity access
 export async function refreshConfigVersion(): Promise<void> {
   try {
-    // standards-exempt: getPool — governed seam for non-entity infrastructure SQL: the version is an aggregate over the whole config surface, never entity access
-    const res = await getPool().query(
-      "SELECT floor(extract(epoch from max(updated_at)) * 1000)::bigint AS v FROM system.config_entries",
-    );
-    const raw = res.rows?.[0]?.v;
-    if (raw !== null && raw !== undefined) {
-      cachedVersion = Number(raw);
+    // Dynamic import — the service module already imports this holder for
+    // the write-path publish; a static edge would cycle the import graph.
+    const { getConfigEntriesService } = await import("./services/config-entries.service.js");
+    const computed = await getConfigEntriesService().computeConfigVersion();
+    if (computed !== null) {
+      cachedVersion = computed;
     }
   } catch (err) {
     logger.warn("config version reload failed — keeping previous value", {
@@ -47,7 +45,6 @@ export async function refreshConfigVersion(): Promise<void> {
     });
   }
 }
-
 /** The last computed content version — served in config.get and broadcast. */
 export function getConfigVersion(): number | null {
   return cachedVersion;
