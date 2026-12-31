@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-31T20:12:34.122Z",
+  "issued_at": "2026-12-31T21:02:47.809Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -96,6 +96,7 @@
     "20261230120000_i18n_sequence_pattern_widget": "bc43cda06d9a3c6b9327929c103e951b066852251407da0814d520d260b5d6ea",
     "20261230170122_mcp_oauth_clients_death": "623b8452b94e6ffc25d9e800c3802117317e2878858116754b2524d692f3c0fb",
     "20261231120000_i18n_sequence_pattern_time_tokens": "5db8fd1bf176051eb1c7b08e96c94c46d4f75bee5380e45617aa885ebdd2ee11",
+    "20261231190713_addcols_public_service_registry": "da829a4cfacd70abce2984ffb1696a9a78a65e37ef8038ef6c8ca6a0bf9dcc25",
     "20261231200000_i18n_app_dict_hints": "d7cfb90a7ef88c0725a77a38ee2102689d8a14b3d6833998d97944e5d83b46dd",
     "20261231203000_w35a_mfa_ceremony_translations": "56559b76fae16696e98f83cd0d49543e0a9b78146e0797849b6faa9f3c257635",
     "20261231210000_i18n_sequence_pattern_label_cleanup": "a162d61d4b698b0271596fd4681854c47f6dd2eab1adf594d661241c1eb5d619",
@@ -148,5 +149,5 @@
     "20270111090000_mfa_mirror_death_nullable_totp_secret": "4497b136b7e10082738e1a231f5e05be208042b1ea6292cd8c5619a12d110a2e",
     "20270128150000_nav_roots_avalon_translation": "4184b658f17c75a085a8f3a719f188391f4344d2ab4f666cd4effbd636c0713a"
   },
-  "signature": "3O6eQG98AmGhoTacDG9bGSN0KGU1i8A4LmhDiZ5hWLXOnSxj1NS6WIyZR3Z6je1iNiGdGvsblRJGzKF7Z7eiDQ=="
+  "signature": "gunWxzOsq4jjie3ykHpD70hpMMpWyhlYh7oWeTkBr0Sdo0Gtvta0tTTfH5yarrfk9REpXpCL0lG+q6fcIDdMAA=="
 }

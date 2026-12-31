@@ -6,3 +6,5 @@ temp/
 dist/
 *.egg-info/
 db-meta/.signing-key
+# signing output of the wave-4 certification flow — build artifact, never committed
+brick-manifest.json

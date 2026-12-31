@@ -10,6 +10,10 @@
  *   reseed-author  — delete + re-add spec-author-a (repair after the corruption scene)
  *   revoke-author  — revoke spec-author-a through the signed write-path
  *   teardown       — remove every fixture row (zero-residue contract)
+ *   teardown-all   — fixture-independent cleanup: census fixture-labeled rows
+ *                    by LABEL (fingerprints are random per keygen — orphaned rows
+ *                    from lost scratches are unaddressable by fixture), removed
+ *                    through the same governed registry API, never hand-SQL
  *
  * Runs INSIDE the lane container — pg resolution + lane-source imports.
  */
@@ -89,7 +93,9 @@ async function main() {
   const cmd = process.argv[2];
   const { registry, pool } = await makeRegistry();
   try {
-    const fx = fixture();
+    // teardown-all is fixture-independent by design — the fixture file may
+    // be long gone when orphaned rows need cleanup (measured residue class).
+    const fx = cmd === "teardown-all" ? null : fixture();
     switch (cmd) {
       case "seed":
         await seedAuthorAndBrick(registry);
@@ -116,6 +122,26 @@ async function main() {
         await registry.uninstallBrick("specbrick");
         console.log("TEARDOWN_DONE");
         break;
+      case "teardown-all": {
+        // fixture-independent cleanup: fingerprints are random per keygen, so
+        // rows orphaned by a lost scratch are unaddressable by fixture — the
+        // labels are the stable census key. Removal is ALWAYS the governed
+        // registry write-path; the raw query is the read-only census.
+        const orphanAuthors = await pool.query(
+          "SELECT fingerprint FROM galahad.trusted_author_keys WHERE author_label LIKE 'spec-author-%' OR author_label = 'attacker-was-here'",
+        );
+        for (const row of orphanAuthors.rows) {
+          await registry.removeTrustedAuthor(row.fingerprint);
+        }
+        const orphanBricks = await pool.query(
+          "SELECT module_code FROM galahad.installed_bricks WHERE module_code IN ('specbrick','evilbrick','ghostbrick')",
+        );
+        for (const row of orphanBricks.rows) {
+          await registry.uninstallBrick(row.module_code);
+        }
+        console.log(`TEARDOWN_ALL_DONE authors=${orphanAuthors.rows.length} bricks=${orphanBricks.rows.length}`);
+        break;
+      }
       default:
         throw new Error(`unknown command '${cmd}'`);
     }

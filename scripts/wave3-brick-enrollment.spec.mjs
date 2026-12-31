@@ -114,6 +114,9 @@ async function main() {
   const tampered = inContainer("wave3-enroll-driver.mjs", "enroll-tampered", "specbrick");
   record("SCENA 4 tampered manifest → enroll_bad_manifest", tampered.out.includes("REJECTED enroll_bad_manifest"), tampered.out.slice(-250));
 
+  // SCENA 4b — wave-4: broken proof-of-possession (genuine manifest, corrupt pop)
+  const badpop = inContainer("wave3-enroll-driver.mjs", "enroll-badpop", "specbrick");
+  record("SCENA 4b broken proof-of-possession → enroll_bad_pop", badpop.out.includes("REJECTED enroll_bad_pop"), badpop.out.slice(-250));
   // SCENA 5 — the shared-credential attacker forges a registry row by hand
   psql("UPDATE galahad.trusted_author_keys SET author_label = 'attacker-was-here' WHERE author_label = 'spec-author-a'");
   const corrupt = inContainer("wave3-enroll-driver.mjs", "enroll", "specbrick");
@@ -142,6 +145,7 @@ async function main() {
     outcomes.includes("rejected:enroll_untrusted_author") &&
     outcomes.includes("rejected:enroll_not_installed") &&
     outcomes.includes("rejected:enroll_bad_manifest") &&
+    outcomes.includes("rejected:enroll_bad_pop") &&
     outcomes.includes("rejected:enroll_malformed_request");
   record("SCENA 7 integral audit (issued + typed rejections in DB)", auditOk, outcomes.split("\n").join(" ").slice(0, 200));
 

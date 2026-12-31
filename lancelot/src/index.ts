@@ -244,6 +244,13 @@ async function runStartupTasks(): Promise<void> {
   } else {
     logger.warn("MCP module not initialized — auth ports unavailable", { tags: ["core"] });
   }
+  // Wave-4 certification mesh sync (arch-module-certification §11.5): the
+  // lifecycle subscriber verifies brick-runtime certificates offline against
+  // the mesh-derived KMS key. Fail-soft by construction — when the mesh is
+  // unreachable the verifier degrades to unverifiable observe-mode verdicts
+  // and the read-through re-sync self-heals at the first proof presented.
+  const { syncCertificationMesh } = await import("./modules/system/certification-verifier.js");
+  await syncCertificationMesh();
   await startServiceLifecycle();
 }
 
