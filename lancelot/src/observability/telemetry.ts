@@ -38,7 +38,7 @@ const TELEMETRY_KEYS = [
 ] as const;
 
 let cached: TelemetrySharedConfig = { enabled: false };
-let serviceName = "primebrick-api";
+let serviceName = "lancelot";
 let serviceVersion = "0.0.0";
 
 function parseJsonObject(raw: string | null): Record<string, string> | undefined {
