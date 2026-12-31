@@ -5,30 +5,29 @@
 # plus git — the brick sources are bind-mounted at runtime, cargo builds
 # inside the container with the target dir volume-cached (virtiofs small-file
 # IO over a Windows bind mount would otherwise dominate the dev loop).
-# The /ws parent mount makes the path dependencies resolve byte-identically
-# to the host layout.
+# Dependencies resolve from the registry through the shared cargo cache
+# volumes — no lane layout assumption exists anymore.
 #
 # PROD stage: multi-stage release build — builder compiles with the exact
 # same pinned toolchain, runtime carries ONLY the static-ish binary on slim
 # debian (rust links everything but glibc statically; ca-certificates for
-# outbound TLS). Build context must be the workspace root because the path
-# dependencies reach sibling repos — exact-pin crates.io packaging is
-# RS-HARDENING scope, never improvised here.
+# outbound TLS). Post-publication shape (RS-H4 2026-12-31): the dependencies
+# resolve from the crates.io registry inside the build, so the context is
+# the boilerplate directory ALONE — an external author builds exactly this
+# file with zero sibling checkouts, per the fusion doctrine.
 
-# -- builder -- release compile over the workspace-root context --------------
+# -- builder -- release compile against the public registry -------------------
 FROM rust:1.100.1-slim-trixie AS builder
 # throttled link jobs — the measured docker-desktop OOM wedge (2026-12-29
 # cross-lane note): parallel codegen peaks memory with job count, not source
 # size. Same counter pattern as harness/testee-throttled.Dockerfile.
 ARG CARGO_BUILD_JOBS=4
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
-WORKDIR /ws
-COPY primebrick-v3-core-rs/ primebrick-v3-core-rs/
-COPY primebrick-decimal-rs/ primebrick-decimal-rs/
-COPY primebrick-v3-dal-rs/ primebrick-v3-dal-rs/
-COPY primebrick-v3-sdk-rs/ primebrick-v3-sdk-rs/
-COPY primebrick-us-v3/rs-boilerplate/ primebrick-us-v3/rs-boilerplate/
-WORKDIR /ws/primebrick-us-v3/rs-boilerplate
+WORKDIR /app
+# dep-layer caching: manifest+lock first so a source-only edit never
+# re-fetches the dependency tree.
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
 RUN cargo build --release --locked \
  && mkdir -p /out \
  && cp target/release/rs-boilerplate /out/rs-boilerplate
@@ -40,6 +39,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /out/rs-boilerplate /app/rs-boilerplate
+# db-meta travels IN the image — the migration engine reads cwd/db-meta at
+# boot (signed patches, never hand-run). Missing db-meta = a brick that
+# applies nothing and serves empty tables; the copy is load-bearing.
+COPY db-meta /app/db-meta
 # NODE_ENV=production is load-bearing, never cosmetic: the sdk bind-host
 # policy (byte port of the TS reference resolveHttpBindHost) binds 0.0.0.0
 # ONLY under production — without it the brick listens on the container
