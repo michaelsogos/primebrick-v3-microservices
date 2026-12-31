@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import {
   enrollmentRequest,
   generateRuntimeKeypair,
-  artifactHashOfManifest,
+  buildEnrollmentRequest,
   verifyCertificateOffline,
   deriveBrickCertSeed,
   ed25519PublicFromSeed,
@@ -47,14 +47,8 @@ async function kmsCertPublicKey() {
 async function doEnroll(manifest, label) {
   // anatomy Q1=B — the keypair is born here and never leaves the process
   const keypair = await generateRuntimeKeypair();
-  const artifactHash = artifactHashOfManifest(manifest);
-  const request = {
-    version: 1,
-    module_code: manifest.brick.code,
-    artifact_hash: artifactHash,
-    runtime_public_key: keypair.publicKeySpkiBase64,
-    manifest,
-  };
+  // the ONE construction path — pop signed by construction (wave-4)
+  const request = await buildEnrollmentRequest(manifest, keypair);
   const response = await enrollmentRequest(request, 10000, NATS_URL);
   if (response === null) {
     console.log("NO_ANSWER — timeout: the enrollment channel did not respond");
@@ -76,7 +70,7 @@ async function doEnroll(manifest, label) {
   const cert = response.certificate;
   const bindingsOk =
     cert.module_code === manifest.brick.code &&
-    cert.artifact_hash === artifactHash &&
+    cert.artifact_hash === request.artifact_hash &&
     cert.runtime_public_key === keypair.publicKeySpkiBase64 &&
     cert.cert_type === "brick-runtime-v1";
   if (!bindingsOk) {
@@ -123,6 +117,28 @@ async function main() {
       const h = manifest.files[firstFile];
       manifest.files[firstFile] = (h[0] === "0" ? "1" : "0") + h.slice(1);
       return doEnroll(manifest, tree);
+    }
+    case "enroll-badpop": {
+      const dir = fx.trees[tree];
+      if (!dir) throw new Error(`unknown fixture tree '${tree}'`);
+      const manifest = JSON.parse(readFileSync(`${dir}/brick-manifest.json`, "utf8"));
+      const keypair = await generateRuntimeKeypair();
+      const request = await buildEnrollmentRequest(manifest, keypair);
+      // corrupt the proof-of-possession: flip the first base64 char —
+      // everything else is genuine, only the possession proof is broken
+      const pop = request.pop_signature;
+      request.pop_signature = (pop[0] === "A" ? "B" : "A") + pop.slice(1);
+      const response = await enrollmentRequest(request, 10000, NATS_URL);
+      if (response === null) {
+        console.log("NO_ANSWER");
+        process.exit(1);
+      }
+      if (!response.ok) {
+        console.log(`REJECTED ${response.error_code}`);
+        process.exit(0);
+      }
+      console.log("UNEXPECTEDLY_ISSUED — a broken proof-of-possession must never be certified");
+      process.exit(1);
     }
     default:
       throw new Error(`unknown command '${cmd}'`);
