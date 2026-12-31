@@ -33,6 +33,7 @@ import {
   getRedisClient,
   type SqlPoolPort,
 } from "@primebrick/sdk";
+import { executeMeshAnchorProbe } from "../../db/mesh-anchor-probe.js";
 import { getPool } from "../../db/dal-gateway.js";
 import { getConfigEntriesService } from "../auth/services/config-entries.service.js";
 
@@ -54,16 +55,12 @@ let custodyMeshSynced = false;
 async function syncCustodyMesh(): Promise<void> {
   const redis = getRedisClient();
   if (!redis) return;
-  const pool = getPool() as unknown as SqlPoolPort;
-  const execute = async (sql: string, params: unknown[]) => {
-    const r = await pool.query(sql, params);
-    return { rows: r.rows };
-  };
+
   await syncMeshFromInfra(custodyMeshStore, {
     redisGet: async (key) => redis.get(key),
-    anchorExists: () => anchorExistsPg(execute),
+    anchorExists: () => anchorExistsPg(executeMeshAnchorProbe),
     redisSetNx: async (key, value) => (await redis.set(key, value, { NX: true })) !== null,
-    maxAnchorGeneration: () => maxAnchorGenerationPg(execute),
+    maxAnchorGeneration: () => maxAnchorGenerationPg(executeMeshAnchorProbe),
   });
   custodyMeshSynced = true;
 }
