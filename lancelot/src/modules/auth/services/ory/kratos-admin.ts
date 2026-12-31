@@ -16,6 +16,7 @@
  */
 
 import { getOryConfig } from "./ory-config.js";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 export interface KratosIdentityInput {
   org: string;
@@ -55,7 +56,7 @@ export async function createKratosIdentity(input: KratosIdentityInput): Promise<
   const loginId = compositeLoginId(input.org, input.username);
   const res = await kratosAdminFetch("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -73,7 +74,7 @@ export async function createKratosIdentity(input: KratosIdentityInput): Promise<
     const detail = (await res.text().catch(() => "")).slice(0, 300);
     throw new Error(`kratos identity creation failed (${res.status}): ${detail}`);
   }
-  const identity = (await res.json()) as { id: string };
+  const identity = (await res.text().then((t) => extJsonParse(t))) as { id: string };
   return { id: identity.id, login_id: loginId };
 }
 
@@ -84,7 +85,7 @@ export async function getKratosIdentity(id: string): Promise<KratosIdentity | nu
   if (!res.ok) {
     throw new Error(`kratos identity lookup failed (${res.status})`);
   }
-  const identity = (await res.json()) as { id: string; traits?: { login_id?: string } };
+  const identity = (await res.text().then((t) => extJsonParse(t))) as { id: string; traits?: { login_id?: string } };
   return { id: identity.id, login_id: identity.traits?.login_id ?? "" };
 }
 
@@ -98,10 +99,10 @@ export async function setKratosPassword(id: string, newPassword: string): Promis
   if (!current.ok) {
     throw new Error(`kratos identity read-before-update failed (${current.status})`);
   }
-  const identity = (await current.json()) as { schema_id: string; traits: unknown; state?: string };
+  const identity = (await current.text().then((t) => extJsonParse(t))) as { schema_id: string; traits: unknown; state?: string };
   const res = await kratosAdminFetch(`/identities/${id}`, {
     method: "PUT",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: identity.schema_id,
       traits: identity.traits,
       credentials: { password: { config: { password: newPassword } } },
@@ -132,7 +133,7 @@ export async function findKratosIdentityByLoginId(org: string, username: string)
   if (!res.ok) {
     throw new Error(`kratos identity search failed (${res.status})`);
   }
-  const list = (await res.json()) as Array<{ id: string; traits?: { login_id?: string } }>;
+  const list = (await res.text().then((t) => extJsonParse(t))) as Array<{ id: string; traits?: { login_id?: string } }>;
   const hit = list.find((i) => i.traits?.login_id === loginId);
   return hit ? { id: hit.id, login_id: loginId } : null;
 }
@@ -146,7 +147,7 @@ export async function findKratosIdentityByLoginId(org: string, username: string)
 export async function setKratosIdentityState(id: string, state: "active" | "inactive"): Promise<void> {
   const res = await kratosAdminFetch(`/identities/${id}`, {
     method: "PATCH",
-    body: JSON.stringify([{ op: "replace", path: "/state", value: state }]),
+    body: extJsonStringify([{ op: "replace", path: "/state", value: state }]),
   });
   if (!res.ok) {
     const detail = (await res.text().catch(() => "")).slice(0, 300);
@@ -164,10 +165,10 @@ export async function updateKratosEmail(id: string, email: string): Promise<void
   if (!current.ok) {
     throw new Error(`kratos identity read-before-update failed (${current.status})`);
   }
-  const identity = (await current.json()) as { schema_id: string; traits: Record<string, unknown>; state?: string };
+  const identity = (await current.text().then((t) => extJsonParse(t))) as { schema_id: string; traits: Record<string, unknown>; state?: string };
   const res = await kratosAdminFetch(`/identities/${id}`, {
     method: "PUT",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: identity.schema_id,
       traits: { ...identity.traits, email },
       ...(identity.state ? { state: identity.state } : {}),
@@ -195,7 +196,7 @@ export async function verifyKratosPassword(org: string, username: string, passwo
   const flowRes = await fetch(`${cfg.kratos_public_url}/self-service/login/api`, {
     headers: { Accept: "application/json" },
   });
-  const flow = (await flowRes.json().catch(() => null)) as { id?: string } | null;
+  const flow = (await flowRes.text().then((t) => extJsonParse(t)).catch(() => null)) as { id?: string } | null;
   if (!flow?.id) {
     throw new Error("kratos verification flow uncreateable");
   }
@@ -203,9 +204,9 @@ export async function verifyKratosPassword(org: string, username: string, passwo
   const res = await fetch(`${cfg.kratos_public_url}/self-service/login?flow=${flow.id}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ method: "password", identifier: loginId, password }),
+    body: extJsonStringify({ method: "password", identifier: loginId, password }),
   });
-  const body = (await res.json().catch(() => null)) as { session_token?: string; session?: { id?: string } } | null;
+  const body = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as { session_token?: string; session?: { id?: string } } | null;
   if (res.status !== 200 || !body?.session_token) {
     return false;
   }

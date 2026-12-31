@@ -44,6 +44,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { newUuidV7 } from "@primebrick/dal-pg";
 import { createHash } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -74,7 +75,7 @@ async function createFixtureUser(username: string, password: string): Promise<{ 
   const loginId = `${org}:${username}`;
   const createRes = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -86,11 +87,11 @@ async function createFixtureUser(username: string, password: string): Promise<{ 
     }),
   });
   if (createRes.status !== 201) throw new Error(`fixture kratos creation failed: ${createRes.status}`);
-  const identityId = ((await createRes.json()) as { id: string }).id;
+  const identityId = ((await createRes.text().then((t) => extJsonParse(t))) as { id: string }).id;
   createdIdentityIds.push(identityId);
 
   const profileUuid = newUuidV7();
-  const roles = JSON.stringify([{ name: "test-role", display_name: "test-role", owner: org }]);
+  const roles = extJsonStringify([{ name: "test-role", display_name: "test-role", owner: org }]);
   await pool.query(
     `INSERT INTO public.user_profiles
        (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
@@ -123,10 +124,10 @@ async function loginUser(username: string, password: string): Promise<{ status: 
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: extJsonStringify({ username, password }),
   });
   const cookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
-  const body = await res.json().catch(() => null);
+  const body = await res.text().then((t) => extJsonParse(t)).catch(() => null);
   return { status: res.status, cookies, body };
 }
 
@@ -139,9 +140,9 @@ async function adminPost(path: string, body: unknown): Promise<{ status: number;
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", cookie: adminCookieHeader },
-    body: JSON.stringify(body ?? {}),
+    body: extJsonStringify(body ?? {}),
   });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  return { status: res.status, body: await res.text().then((t) => extJsonParse(t)).catch(() => null) };
 }
 
 /** Invert the unsalted sha256 of a 6-digit OTP by enumeration — the offline
@@ -159,7 +160,7 @@ async function versionOf(uuid: string): Promise<number> {
     headers: { cookie: adminCookieHeader },
   });
   if (!res.ok) throw new Error(`version lookup failed ${res.status}`);
-  const body = (await res.json()) as { version?: number | string };
+  const body = (await res.text().then((t) => extJsonParse(t))) as { version?: number | string };
   return Number(body.version);
 }
 
@@ -219,7 +220,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     expect(suspend.status, `suspend answered ${suspend.status}`).toBe(200);
 
     // kratos identity carries state inactive
-    const identity = await (await kratosAdmin(`/identities/${identityId}`)).json() as { state?: string };
+    const identity = await (await kratosAdmin(`/identities/${identityId}`)).text().then((t) => extJsonParse(t)) as { state?: string };
     expect(identity.state).toBe("inactive");
 
     // new logins fail
@@ -300,7 +301,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const wrong = await fetch(`${BASE_URL}/api/v1/auth/me/change-password`, {
       method: "POST",
       headers: { "content-type": "application/json", cookie: sessionCookie },
-      body: JSON.stringify({ current_password: "wrong-wrong-wrong", newPassword }),
+      body: extJsonStringify({ current_password: "wrong-wrong-wrong", newPassword }),
     });
     expect(wrong.status).toBe(400);
 
@@ -308,7 +309,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const change = await fetch(`${BASE_URL}/api/v1/auth/me/change-password`, {
       method: "POST",
       headers: { "content-type": "application/json", cookie: sessionCookie },
-      body: JSON.stringify({ current_password: password, newPassword }),
+      body: extJsonStringify({ current_password: password, newPassword }),
     });
     expect(change.status, `change answered ${change.status}`).toBe(200);
 
@@ -351,7 +352,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
       roles: ["test-role"],
       send_invitation: true,
     });
-    expect(create.status, `create+invite answered ${create.status}: ${JSON.stringify(create.body)?.slice(0, 150)}`).toBe(201);
+    expect(create.status, `create+invite answered ${create.status}: ${extJsonStringify(create.body)?.slice(0, 150)}`).toBe(201);
 
     // locate the created profile + invitation row
     const profileRow = await pool.query(`SELECT uuid, idp_code FROM public.user_profiles WHERE idp_username = $1 AND idp_org = $2`, [username, org]);
@@ -374,7 +375,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const verify = await fetch(`${BASE_URL}/api/v1/auth/welcome/verify`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: knownToken }),
+      body: extJsonStringify({ token: knownToken }),
     });
     expect(verify.status).toBe(200);
 
@@ -382,7 +383,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const sendOtp = await fetch(`${BASE_URL}/api/v1/auth/welcome/send-otp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: knownToken }),
+      body: extJsonStringify({ token: knownToken }),
     });
     expect(sendOtp.status, `send-otp answered ${sendOtp.status}`).toBe(200);
 
@@ -393,7 +394,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const verifyOtp = await fetch(`${BASE_URL}/api/v1/auth/welcome/verify-otp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: knownToken, otp_code: otp }),
+      body: extJsonStringify({ token: knownToken, otp_code: otp }),
     });
     expect(verifyOtp.status).toBe(200);
 
@@ -401,7 +402,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const complete = await fetch(`${BASE_URL}/api/v1/auth/welcome/complete`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: knownToken, otp_code: otp, new_password: chosenPassword }),
+      body: extJsonStringify({ token: knownToken, otp_code: otp, new_password: chosenPassword }),
     });
     expect(complete.status, `complete answered ${complete.status}: ${(await complete.clone().text()).slice(0, 150)}`).toBe(200);
 
@@ -421,12 +422,12 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const update = await fetch(`${BASE_URL}/api/v1/auth/users/${profileUuid}`, {
       method: "PUT",
       headers: { "content-type": "application/json", cookie: adminCookieHeader },
-      body: JSON.stringify({ entity: { email: newEmail, roles: ["test-role-2"], version } }),
+      body: extJsonStringify({ entity: { email: newEmail, roles: ["test-role-2"], version } }),
     });
     expect(update.status, `update answered ${update.status}`).toBe(200);
 
     // kratos traits carry the new email (recovery depends on it)
-    const identity = await (await kratosAdmin(`/identities/${identityId}`)).json() as { traits?: { email?: string } };
+    const identity = await (await kratosAdmin(`/identities/${identityId}`)).text().then((t) => extJsonParse(t)) as { traits?: { email?: string } };
     expect(identity.traits?.email).toBe(newEmail);
 
     // the row carries roles object-shaped
@@ -445,7 +446,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const createOrg = await adminPost(`/api/v1/entities/organization`, {
       entity: { display_name: `W2 Org ${RUN}`, idp_name: orgName },
     });
-    expect([200, 201], `org create answered ${createOrg.status}: ${JSON.stringify(createOrg.body)?.slice(0, 150)}`).toContain(createOrg.status);
+    expect([200, 201], `org create answered ${createOrg.status}: ${extJsonStringify(createOrg.body)?.slice(0, 150)}`).toContain(createOrg.status);
 
     const orgRow = await pool.query(`SELECT uuid FROM public.organizations WHERE idp_name = $1`, [orgName]);
     expect(orgRow.rows.length, "the organization row must exist locally").toBe(1);
@@ -455,7 +456,7 @@ describe("W2 admin plane on the ory chain — end-user results", () => {
     const roleRes = await adminPost(`/api/v1/entities/role_mapping`, {
       entity: { idp_role: `w2-role-${RUN}`, permissions: ["entity.user_profile.read"], idp_org: org },
     });
-    expect([200, 201], `role create answered ${roleRes.status}: ${JSON.stringify(roleRes.body)?.slice(0, 150)}`).toContain(roleRes.status);
+    expect([200, 201], `role create answered ${roleRes.status}: ${extJsonStringify(roleRes.body)?.slice(0, 150)}`).toContain(roleRes.status);
 
     const roleRow = await pool.query(`SELECT idp_role FROM public.role_mappings WHERE idp_role = $1`, [`w2-role-${RUN}`]);
     expect(roleRow.rows.length, "the role mapping row must exist locally").toBe(1);

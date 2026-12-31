@@ -34,6 +34,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3003";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -70,7 +71,7 @@ async function kratosAdmin(path: string, init?: RequestInit): Promise<Response> 
 async function createKratosIdentity(org: string, username: string, password: string, email: string) {
   const create = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: compositeLoginId(org, username),
@@ -84,14 +85,14 @@ async function createKratosIdentity(org: string, username: string, password: str
   if (create.status !== 201) {
     throw new Error(`kratos fixture creation failed: ${create.status} ${await create.text()}`);
   }
-  return ((await create.json()) as { id: string }).id;
+  return ((await create.text().then((t) => extJsonParse(t))) as { id: string }).id;
 }
 
 async function loginAndGetCookies(username: string, password: string) {
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: extJsonStringify({ username, password }),
   });
   const cookies = res.headers.getSetCookie?.() ?? [];
   if (res.status !== 200) {
@@ -151,7 +152,7 @@ beforeAll(async () => {
         onboarding_completed, created_by, updated_by)
      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, true, true, true, true, 'probe-w0', 'probe-w0')`,
     [adminProfileUuid, adminIdentityId, fixtureOrg, ADMIN_USERNAME, `${ADMIN_USERNAME}@probe.local`, `W0 Admin ${RUN}`,
-     JSON.stringify([{ name: "administrators", display_name: "Administrators", owner: fixtureOrg }])],
+     extJsonStringify([{ name: "administrators", display_name: "Administrators", owner: fixtureOrg }])],
   );
 }, 30000);
 
@@ -172,7 +173,7 @@ describe("W0 user provisioning on the Ory chain", () => {
     if (!serverReachable) return;
     const { res, cookies } = await loginAndGetCookies(ADMIN_USERNAME, ADMIN_PASSWORD);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { success?: boolean };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { success?: boolean };
     expect(body.success).toBe(true);
     adminCookieHeader = cookieHeaderOf(cookies);
   }, 30000);
@@ -183,7 +184,7 @@ describe("W0 user provisioning on the Ory chain", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/users`, {
       method: "POST",
       headers: { "content-type": "application/json", cookie: adminCookieHeader! },
-      body: JSON.stringify({
+      body: extJsonStringify({
         username: USER_USERNAME,
         password: USER_PASSWORD,
         display_name: USER_DISPLAY,
@@ -192,8 +193,8 @@ describe("W0 user provisioning on the Ory chain", () => {
         send_invitation: false,
       }),
     });
-    const body = (await res.json().catch(() => ({}))) as { success?: boolean; uuid?: string; detail?: string };
-    expect(res.status, `create user answered ${res.status}: ${JSON.stringify(body).slice(0, 300)}`).toBe(201);
+    const body = (await res.text().then((t) => extJsonParse(t)).catch(() => ({}))) as { success?: boolean; uuid?: string; detail?: string };
+    expect(res.status, `create user answered ${res.status}: ${extJsonStringify(body).slice(0, 300)}`).toBe(201);
     expect(body.success).toBe(true);
     // capture for teardown — the profile uuid is resolvable by username
     const row = await pool.query(`SELECT uuid FROM public.user_profiles WHERE idp_username = $1`, [USER_USERNAME]);
@@ -213,7 +214,7 @@ describe("W0 user provisioning on the Ory chain", () => {
       lookup.status,
       `kratos lookup of ${idpCode} answered ${lookup.status} — the user does not exist in the authentication system`,
     ).toBe(200);
-    const identity = (await lookup.json()) as { id: string; traits?: { login_id?: string } };
+    const identity = (await lookup.text().then((t) => extJsonParse(t))) as { id: string; traits?: { login_id?: string } };
     expect(identity.traits?.login_id).toBe(compositeLoginId(fixtureOrg!, USER_USERNAME));
     createdIdentityId = identity.id;
   }, 30000);
@@ -222,7 +223,7 @@ describe("W0 user provisioning on the Ory chain", () => {
     if (!serverReachable) return;
     const { res, cookies } = await loginAndGetCookies(USER_USERNAME, USER_PASSWORD);
     expect(res.status, `created user login answered ${res.status}`).toBe(200);
-    const body = (await res.json()) as { success?: boolean; user?: { username?: string } };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { success?: boolean; user?: { username?: string } };
     expect(body.success).toBe(true);
     expect(body.user?.username).toBe(USER_USERNAME);
     const names = cookies.map((c) => c.split("=")[0]);
@@ -236,7 +237,7 @@ describe("W0 user provisioning on the Ory chain", () => {
     expect(userCookieHeader, "leg 4 must have captured the user session").toBeTruthy();
     const me = await fetch(`${BASE_URL}/api/v1/auth/me`, { headers: { cookie: userCookieHeader! } });
     expect(me.status).toBe(200);
-    const body = (await me.json()) as { success?: boolean };
+    const body = (await me.text().then((t) => extJsonParse(t))) as { success?: boolean };
     expect(body.success).toBe(true);
   }, 30000);
 });
