@@ -9,6 +9,7 @@
     "kms",
     "job-failure-budget",
     "email-authoring",
-    "python-brick-authoring"
+    "python-brick-authoring",
+    "rust-brick-authoring"
   ]
 }

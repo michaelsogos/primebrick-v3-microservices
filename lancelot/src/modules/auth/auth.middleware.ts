@@ -27,8 +27,7 @@ import {
   type AuthUser,
   type AuthPorts,
   type AuthConfig,
-  AuthError,
-} from "@primebrick/sdk";
+  AuthError, extJsonStringify} from "@primebrick/sdk";
 import { HttpHeaderProvider } from "@primebrick/sdk";
 import { DomainUserResolverPort, DomainRoleMappingPort } from "./sdk-auth-ports.js";
 import { getOryConfig } from "./services/ory/ory-config.js";
@@ -298,7 +297,7 @@ async function validateAttestationToken(
   token: string,
   edgeCfg: NonNullable<Awaited<ReturnType<typeof getEdgeConfig>>>,
 ) {
-  const cacheKey = JSON.stringify(edgeCfg.jwks);
+  const cacheKey = extJsonStringify(edgeCfg.jwks);
   let jwks = edgeJwksCache.get(cacheKey);
   if (!jwks) {
     jwks = createLocalJWKSet(edgeCfg.jwks as never);

@@ -1,0 +1,88 @@
+<style media="print">
+  @page {
+    size: A4 landscape;
+    margin: 18mm;
+  }
+</style>
+
+<style media="screen">
+  html {
+    background-color: #fff;
+    width: 100%;
+    height: auto !important;
+  }
+
+  body {
+    width: 100%;
+    height: auto !important;
+    background-color: #fff;
+    padding: 10px 10px;
+    font-family: sans-serif;
+  }
+
+  table {
+    margin: 0 auto;
+    border-collapse: collapse;
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  thead th {
+    background-color: #2B4C7E;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    border: 1px solid #2B4C7E;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  th, td {
+    padding: 9px 11px;
+    text-align: left;
+    font-size: 12.5px;
+    color: #333333;
+  }
+
+  tbody td {
+    border: 1px solid #E1E6EB;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #FFFFFF;
+  }
+
+  tbody tr:nth-child(odd) {
+    background-color: #F0F4F8;
+  }
+</style>
+
+<table>
+  <thead>
+    <tr>
+      <th>{?col_detected_at}</th>
+      <th>{?col_anomaly_type}</th>
+      <th>{?col_severity}</th>
+      <th>{?col_actor}</th>
+      <th>{?col_ip}</th>
+      <th>{?col_subject}</th>
+      <th>{?col_service_code}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each data}}
+    <tr>
+      <td>{#detected_at}</td>
+      <td>{#anomaly_type}</td>
+      <td>{#severity}</td>
+      <td>{#actor}</td>
+      <td>{#ip}</td>
+      <td>{#subject}</td>
+      <td>{#service_code}</td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>

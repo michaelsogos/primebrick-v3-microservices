@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T18:46:22.218Z",
+  "issued_at": "2026-12-30T17:22:24.280Z",
   "patches": {
     "20261214200000_kms_infra": "41bd142c25146db1674c3ab2a4407349c5ac8e370da8e83eca84cee390f75935",
     "20261214201000_create_kms_config_entries": "5992d24255e54ba981fac7a0c9f34496faf362527ba54ed4edd9c06f36c3c65f",
@@ -14,9 +14,12 @@
     "20261218160000_move_schema_to_galahad": "ad7848436afbc4b648c236218cbb506acdb547955855ede9b70ed29eba9e970a",
     "20261218161000_config_service_code_galahad": "cc6098ece1691865150667e13842aa5b6f9809ab8e0c6e6645fb0456befe7337",
     "20261224114754_create_galahad_sequences_galahad_sequence_counters": "96102ae29fee92d3a17380c66c1ee3187871d285c569a1782d4fa53ad188808f",
+    "20261230200000_create_trusted_author_keys": "cf437e4e8c6897a85fbaaef1147e1f1e3e8e2254693c3776ea271aef19c02318",
+    "20261230200100_create_installed_bricks": "1c4a5b62c3620f80a7e53ca4ede69eea19afda7e536355af7e317c47f0f18280",
+    "20261230200200_create_brick_enrollments": "0de37c6f8abe47f482ef3aaab446587901c24aae6e4b8b5f89bf65c5a67bada1",
     "20270103100000_vault_dead_shield_config_cleanup": "637f4296af27fbfa1d0af16ee27750e357a20f15711b0349ac4e15e245075788",
     "20270104090000_config_entries_auditable_alignment": "3cd7fedc9e6d32ad53d37a5d7895c5607a0cea6f6514869c24001602f0603303",
     "20270110140000_i18n_fields_meta_census": "5011f2b2ddf0689d3970f32222416e0f6ca1b51cada08459651ed2f28f01a147"
   },
-  "signature": "ZpuooK0HiXGAmAPpBhRIM5LELTFPzQUWdIwfTPYPsRcE8EaRrtNRwU4DzYsITg1avMZenbXnX2X5ahzSeVPdAA=="
+  "signature": "/B+9q1SYNvqfZSfEEQwp/Hwu1oqn8JYySJ8pfYHDcWfVP00eZCorM6Str8DCMeOLYl3qIdXC9qhgm2xVgtA3AQ=="
 }

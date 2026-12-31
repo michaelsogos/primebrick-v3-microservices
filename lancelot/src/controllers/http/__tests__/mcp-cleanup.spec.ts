@@ -12,6 +12,7 @@
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { Pool } from "pg";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const RUN = Date.now().toString(36);
@@ -53,19 +54,19 @@ describe("M7 — mcp_oauth_clients shadow-table death contract", () => {
     const res = await fetch(`${BASE_URL}/mcp/oauth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         redirect_uris: [`https://spec-cleanup-${RUN}.example/cb`],
         client_name: `CleanupProbe ${RUN}`,
       }),
     });
     expect(res.status).toBe(201);
-    const body = (await res.json()) as { client_id: string; client_secret: string };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { client_id: string; client_secret: string };
     expect(typeof body.client_id).toBe("string");
     // hygiene — delete through the facade (proves the full lifecycle table-free)
     const del = await fetch(`${BASE_URL}/mcp/oauth/register/${body.client_id}`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client_secret: body.client_secret }),
+      body: extJsonStringify({ client_secret: body.client_secret }),
     });
     expect(del.status).toBe(204);
   }, 60_000);
