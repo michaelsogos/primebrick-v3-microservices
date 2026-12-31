@@ -29,7 +29,6 @@ import { DomainService } from "../../../db/domain-service.js";
 import { MachineProfileEntity } from "../machine_profile_entity.js";
 import { getOryConfig } from "./ory/ory-config.js";
 import { NotFoundError, ApiError } from "../../../http/api-errors.js";
-import { extJsonStringify } from "@primebrick/sdk";
 
 /**
  * The canonical PrimeBrick API resource-id — the audience every provisioned

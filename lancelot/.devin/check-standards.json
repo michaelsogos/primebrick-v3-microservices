@@ -31,25 +31,6 @@
       "allowPaths": [
         "db/vault-custody-probe.ts"
       ]
-    },
-    "ext-json": {
-      "allowPaths": [
-        "controllers/http/__tests__/entity-router-bulk-extjson.spec.ts",
-        "modules/auth/services/ory/ory-login.orchestrator.ts",
-        "modules/auth/services/ory/edge-config.ts",
-        "modules/mcp/oauth/hydra-mcp-client.service.ts",
-        "modules/mcp/oauth/mcp-hydra-dance.ts",
-        "controllers/http/__tests__/machine-identity.spec.ts",
-        "controllers/http/__tests__/login-ory-mfa-stepup.spec.ts",
-        "controllers/http/__tests__/oauth-success-path.spec.ts",
-        "controllers/http/__tests__/oauth-authorization-security.spec.ts",
-        "controllers/http/__tests__/login-ory-chain.spec.ts",
-        "controllers/http/__tests__/oauth-migration.spec.ts",
-        "controllers/http/__tests__/edge-frontier.spec.ts",
-        "controllers/http/__tests__/login-ory-refresh-logout.spec.ts",
-        "controllers/http/__tests__/error-envelope.spec.ts",
-        "controllers/http/__tests__/mcp-cleanup.spec.ts"
-      ]
     }
   },
   "i18n_namespaces": [

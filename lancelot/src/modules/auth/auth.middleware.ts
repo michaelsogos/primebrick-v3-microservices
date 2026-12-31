@@ -35,7 +35,6 @@ import { getEdgeConfig } from "./services/ory/edge-config.js";
 import { oryIntrospect } from "./services/ory/ory-login.orchestrator.js";
 import { PRIMEBRICK_API_AUDIENCE } from "./services/machine-profile.service.js";
 import { createLocalJWKSet, jwtVerify } from "jose";
-import { extJsonStringify } from "@primebrick/sdk";
 
 // Cached port instances — created once at startup
 let userResolverPort: DomainUserResolverPort | null = null;

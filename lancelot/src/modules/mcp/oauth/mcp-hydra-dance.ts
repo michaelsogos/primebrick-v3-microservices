@@ -25,7 +25,6 @@ import { randomBytes } from "node:crypto";
 import { logger, extJsonParse, extJsonStringify} from "@primebrick/sdk";
 import type { OryConfig } from "../../auth/services/ory/ory-config.js";
 import { PRIMEBRICK_API_AUDIENCE } from "../../auth/services/machine-profile.service.js";
-import { extJsonStringify } from "@primebrick/sdk";
 
 const POST_JSON = { "Content-Type": "application/json", Accept: "application/json" };
 
