@@ -23,7 +23,7 @@
  * in the database when this runs.
  */
 
-import { emitSecurityFinding, readServiceVersion, logger } from "@primebrick/sdk";
+import { emitSecurityFinding, readServiceVersion, logger, extJsonStringify } from "@primebrick/sdk";
 import type { SecurityFindingSeverity } from "@primebrick/sdk";
 
 /** OCSF severity_id/caption per the v1.3.0 dictionary enum. */
@@ -180,12 +180,12 @@ export function buildDetectionFinding(a: AnomalyFindingInput): Record<string, un
 export function emitAnomalyFinding(a: AnomalyFindingInput): void {
   try {
     const finding = buildDetectionFinding(a);
-    // bigint replacer — load-bearing platform convention: ext-json
-    // materializes integers as bigint (evidence counts included) and bare
-    // JSON.stringify dies on them (measured 2026-12-30: first live emission
-    // lost to exactly this — the mesh-probe helper carries the same comment).
+    // extJsonStringify — the canonical codec carries bigint natively: bare
+    // JSON.stringify dies on the evidence counts (measured 2026-12-30: first
+    // live emission lost to exactly this). Wire-plain output for plain values,
+    // so the SIEM relay consumer (standard JSON) is unaffected.
     emitSecurityFinding(
-      JSON.stringify(finding, (_k, v) => (typeof v === "bigint" ? Number(v) : v)),
+      extJsonStringify(finding),
       (a.severity as SecurityFindingSeverity) ?? "MEDIUM",
     );
   } catch (err) {

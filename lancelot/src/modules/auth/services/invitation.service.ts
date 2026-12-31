@@ -25,6 +25,7 @@ import { field, Filter,
 import { UserInvitationEntity, type InvitationStatus } from "../user_invitation_entity.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
 import { CasdoorService } from "./casdoor.service.js";
+import { setKratosPassword } from "./ory/kratos-admin.js";
 import { sendEmail } from "./email-sender.js";
 import {
   ApiError,
@@ -657,37 +658,18 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
       throw new NotFoundError("User profile not found");
     }
 
-    // Set password in Casdoor
-    // The profile has idp_org + idp_username which Casdoor needs
-    const idpOrg = profile.idp_org;
-    const idpUsername = profile.idp_username;
-    if (!idpOrg || !idpUsername) {
-      throw new Error("[auth] User profile missing idp_org or idp_username — cannot set password in Casdoor");
-    }
-
-    const cdClient = await this.casdoor.getClient();
-    if (!cdClient) {
+    // Set the password in kratos — the invitee's chosen credential replaces
+    // the provisioning-time one on their identity (fail-closed: a store
+    // refusal leaves the invitation completable by retry).
+    try {
+      await setKratosPassword(profile.idp_code, newPassword);
+    } catch (pwError) {
       throw new ApiError(
         "/errors/internal-error",
-        "Casdoor™ client unavailable",
+        "Password setup failed",
         502,
-        "Cannot set password: Casdoor™ is not configured or unreachable",
-        { internal_code: "CASDOOR_UNAVAILABLE", severity: "HIGH" },
-      );
-    }
-
-    const result = await cdClient.changePassword(
-      { id: profile.idp_code, owner: idpOrg, name: idpUsername },
-      newPassword,
-    );
-
-    if (result.status !== "ok") {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Casdoor™ password change failed",
-        502,
-        result.msg || "Casdoor™ returned an error while setting the password",
-        { internal_code: "CASDOOR_SET_PASSWORD_FAILED", severity: "HIGH" },
+        "The identity store refused the password update",
+        { internal_code: "KRATOS_SET_PASSWORD_FAILED", severity: "HIGH", extra: { cause: String(pwError) } },
       );
     }
 

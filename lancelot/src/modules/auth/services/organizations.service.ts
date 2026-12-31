@@ -145,59 +145,10 @@ export class OrganizationsService {
       );
     }
 
-    // Sync to Casdoor first (create-or-update).
-    const cdClient = await this.getCasdoor().getClient();
-    if (cdClient) {
-      const existing = await cdClient.getOrganization(idpCode);
-      let syncSuccess: boolean;
-      if (existing) {
-        syncSuccess = await cdClient.updateOrganization({
-          name: idp_name,
-          owner: idp_owner,
-          displayName: display_name,
-          websiteUrl: website_url || undefined,
-          passwordType: "plain",
-        } as any);
-      } else {
-        const created = await cdClient.addOrganization({
-          name: idp_name,
-          owner: idp_owner,
-          displayName: display_name,
-          websiteUrl: website_url || undefined,
-          passwordType: "plain",
-        } as any);
-        syncSuccess = created !== null;
-      }
-
-      if (!syncSuccess) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor sync failed",
-          502,
-          "Failed to create/update organization in Casdoor",
-          {
-            instance: "/api/v1/entities/organization",
-            internal_code: "CASDOOR_SYNC_FAILED",
-            severity: "HIGH",
-          },
-        );
-      }
-
-      // Auto-enable WebAuthn on the Casdoor application based on auth_config.enable_webauthn.
-      // This ensures that when a new org is created, the Casdoor app's WebAuthn flag
-      // matches the Primebrick auth configuration. Best-effort: if this fails, the org
-      // is still created — the admin can manually enable WebAuthn in Casdoor.
-      try {
-        const cfg = await getAuthConfig();
-        if (cfg.enable_webauthn) {
-          const casdoorApp = "primebrick-api";
-          const casdoorAppOwner = "admin";
-          await cdClient.setApplicationWebAuthn(casdoorApp, casdoorAppOwner, true);
-        }
-      } catch (webauthnErr) {
-        logger.error("Failed to auto-enable WebAuthn on Casdoor app:", { tags: ["auth"], error: webauthnErr });
-      }
-    }
+    // Organizations are local-pure in the ory era (decision 7, ledgered):
+    // the tenant truth always lived in these tables — nothing downstream
+    // reads an identity-store mirror. The webauthn org-embed dies here;
+    // passkeys resurrect on the kratos-native surface in W3.
 
     // Create in local DB, then re-read with audit joins (display names).
     const created = await this.svc.create(
@@ -212,41 +163,6 @@ export class OrganizationsService {
   async updateOrganization(uuid: string, input: UpdateOrganizationInput, tx?: Repository) {
     const { display_name, website_url } = input;
     const org = await this.getOrganization(uuid);
-
-    // Sync to Casdoor first (non-best-effort: fail if sync fails).
-    const cdClient = await this.getCasdoor().getClient();
-    if (cdClient) {
-      const syncSuccess = await cdClient.updateOrganization({
-        name: org.idp_code,
-        displayName: display_name || org.display_name,
-        websiteUrl: website_url || org.website_url,
-        passwordType: "plain",
-      } as any);
-
-      if (!syncSuccess) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor sync failed",
-          502,
-          "Failed to sync organization to Casdoor",
-          {
-            instance: "/api/v1/entities/organization",
-            internal_code: "CASDOOR_SYNC_FAILED",
-            severity: "HIGH",
-          },
-        );
-      }
-
-      // Propagate WebAuthn flag to the Casdoor application (best-effort).
-      try {
-        const cfg = await getAuthConfig();
-        const casdoorApp = "primebrick-api";
-        const casdoorAppOwner = "admin";
-        await cdClient.setApplicationWebAuthn(casdoorApp, casdoorAppOwner, cfg.enable_webauthn);
-      } catch (webauthnErr) {
-        logger.error("Failed to sync WebAuthn flag on update:", { tags: ["auth"], error: webauthnErr });
-      }
-    }
 
     // `version` is the caller-observed version — NOT org.version (the row we
     // just read is the observation for display-name fallbacks, not a
@@ -265,25 +181,6 @@ export class OrganizationsService {
 
   async deleteOrganization(uuid: string, version: bigint) {
     const org = await this.getOrganization(uuid);
-
-    // Sync to Casdoor first (non-best-effort: fail if sync fails).
-    const cdClient = await this.getCasdoor().getClient();
-    if (cdClient) {
-      const syncSuccess = await cdClient.deleteOrganization(org.idp_code);
-      if (!syncSuccess) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor sync failed",
-          502,
-          "Failed to delete organization from Casdoor",
-          {
-            instance: "/api/v1/entities/organization",
-            internal_code: "CASDOOR_SYNC_FAILED",
-            severity: "HIGH",
-          },
-        );
-      }
-    }
 
     return await this.svc.delete(uuid, version);
   }

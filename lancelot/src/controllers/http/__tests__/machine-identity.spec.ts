@@ -50,6 +50,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -111,7 +112,7 @@ async function mintMachineToken(clientId: string, clientSecret: string, audience
       ...(audience ? { audience } : {}),
     }).toString(),
   });
-  const body = (await res.json().catch(() => null)) as { access_token?: string } | null;
+  const body = (await res.text().then((t) => extJsonParse(t)).catch(() => null)) as { access_token?: string } | null;
   return { status: res.status, token: body?.access_token ?? null };
 }
 
@@ -135,7 +136,7 @@ beforeAll(async () => {
   const loginId = `${fixtureOrg}:${PROBE_USERNAME}`;
   const create = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -149,7 +150,7 @@ beforeAll(async () => {
   if (create.status !== 201) {
     throw new Error(`fixture identity creation failed: ${create.status} ${await create.text()}`);
   }
-  const identity = (await create.json()) as { id: string };
+  const identity = (await create.text().then((t) => extJsonParse(t))) as { id: string };
   kratosIdentityId = identity.id;
 
   profileUuid = randomUUID();
@@ -166,7 +167,7 @@ beforeAll(async () => {
       `${PROBE_USERNAME}@probe.local`,
       `ProbeR3 ${RUN}`,
       // the real admin role — the operator act is genuinely admin-shaped
-      JSON.stringify([{ name: "administrators", display_name: "Administrators", owner: fixtureOrg }]),
+      extJsonStringify([{ name: "administrators", display_name: "Administrators", owner: fixtureOrg }]),
     ],
   );
 });
@@ -212,7 +213,7 @@ async function loginAdmin(): Promise<string> {
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+    body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
   });
   expect(res.status).toBe(200);
   const cookies = parseSetCookies(res);
@@ -231,14 +232,14 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const res = await fetch(`${BASE_URL}/api/v1/actions/machine_provision`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({
+      body: extJsonStringify({
         name: MACHINE_NAME,
         description: "R3 spec probe machine",
         permissions: ["customer.read.all"],
       }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as {
+    const body = (await res.text().then((t) => extJsonParse(t))) as {
       success: boolean;
       machine?: { uuid: string; client_id: string; client_secret?: string };
     };
@@ -269,7 +270,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     // issuance-side truth: provisioned machines can only mint for PrimeBrick
     const client = await hydraAdmin(`/clients/${encodeURIComponent(provisioned.client_id)}`);
     expect(client.status).toBe(200);
-    const clientBody = (await client.json()) as {
+    const clientBody = (await client.text().then((t) => extJsonParse(t))) as {
       grant_types: string[];
       audience?: string[];
       metadata?: Record<string, unknown>;
@@ -303,7 +304,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as {
+    const body = (await res.text().then((t) => extJsonParse(t))) as {
       success: boolean;
       profile?: { uuid?: string; display_name?: string | null } | null;
     };
@@ -329,7 +330,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const alienSecret = `s-${randomBytes(12).toString("hex")}`;
     const create = await hydraAdmin("/clients", {
       method: "POST",
-      body: JSON.stringify({
+      body: extJsonStringify({
         client_id: alienClientId,
         client_secret: alienSecret,
         grant_types: ["client_credentials"],
@@ -370,7 +371,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { Authorization: `Bearer ${pbAt}` },
     });
     expect(getRes.status).toBe(200);
-    const current = (await getRes.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const current = (await getRes.text().then((t) => extJsonParse(t))) as { entity?: Record<string, unknown> } & Record<string, unknown>;
     const entity = (current.entity ?? current) as Record<string, unknown>;
     // platform write doctrine (measured in role-mappings.router.test.ts:
     // immutable keys in an update payload are a 400 contract violation —
@@ -380,7 +381,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const put = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ entity: { is_active: false, version: entity.version } }),
+      body: extJsonStringify({ entity: { is_active: false, version: entity.version } }),
     });
     expect(put.status).toBe(200);
 
@@ -396,12 +397,12 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const reread = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
       headers: { Authorization: `Bearer ${pbAt}` },
     });
-    const rereadRaw = (await reread.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const rereadRaw = (await reread.text().then((t) => extJsonParse(t))) as { entity?: Record<string, unknown> } & Record<string, unknown>;
     const rereadEntity = rereadRaw.entity ?? rereadRaw;
     const restore = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${provisioned.uuid}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ entity: { is_active: true, version: rereadEntity.version } }),
+      body: extJsonStringify({ entity: { is_active: true, version: rereadEntity.version } }),
     });
     // never fire-and-forget: a restore that fails leaves the machine dead and
     // every later leg silently tests a revoked machine — a misleading green.
@@ -421,7 +422,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     );
     if (alienMint.status === 200 && alienMint.token) {
       // tolerated degradation: granted but stripped — the token must NOT carry evil
-      const payload = JSON.parse(Buffer.from(alienMint.token.split(".")[1], "base64url").toString("utf8")) as { aud?: string[] };
+      const payload = extJsonParse(Buffer.from(alienMint.token.split(".")[1], "base64url").toString("utf8")) as { aud?: string[] };
       const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
       expect(aud.some((a) => String(a).includes("evil"))).toBe(false);
     } else {
@@ -434,7 +435,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const alienSecret = `s-${randomBytes(12).toString("hex")}`;
     const create = await hydraAdmin("/clients", {
       method: "POST",
-      body: JSON.stringify({
+      body: extJsonStringify({
         client_id: alienClientId,
         client_secret: alienSecret,
         grant_types: ["client_credentials"],
@@ -476,10 +477,10 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const mint = await fetch(`${BASE_URL}/api/v1/actions/machine_mint_static_key`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ uuid: provisioned.uuid }),
+      body: extJsonStringify({ uuid: provisioned.uuid }),
     });
     expect(mint.status).toBe(200);
-    const mintBody = (await mint.json()) as { success: boolean; static_key?: string };
+    const mintBody = (await mint.text().then((t) => extJsonParse(t))) as { success: boolean; static_key?: string };
     expect(mintBody.success).toBe(true);
     expect(mintBody.static_key).toBeTruthy();
     expect(mintBody.static_key!.startsWith("pbk_")).toBe(true);
@@ -522,13 +523,13 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const res = await fetch(`${BASE_URL}/api/v1/actions/machine_provision`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({
+      body: extJsonStringify({
         name: `audit-writer-${RUN}`,
         permissions: ["machine_profile.read.single", "machine_profile.update.single"],
       }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { machine?: { uuid: string; client_id: string; client_secret: string } };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { machine?: { uuid: string; client_id: string; client_secret: string } };
     const m = body.machine!;
     createdMachineUuids.push(m.uuid);
     createdHydraClients.push(m.client_id);
@@ -541,12 +542,12 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(readBefore.status).toBe(200);
-    const beforeRaw = (await readBefore.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const beforeRaw = (await readBefore.text().then((t) => extJsonParse(t))) as { entity?: Record<string, unknown> } & Record<string, unknown>;
     const before = beforeRaw.entity ?? beforeRaw;
     const write = await fetch(`${BASE_URL}/api/v1/entities/machine_profile/${m.uuid}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ entity: { description: "rewritten by the machine itself", version: before.version } }),
+      body: extJsonStringify({ entity: { description: "rewritten by the machine itself", version: before.version } }),
     });
     expect(write.status).toBe(200);
 
@@ -556,7 +557,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { Authorization: `Bearer ${pbAt}` },
     });
     expect(readAfter.status).toBe(200);
-    const afterRaw = (await readAfter.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const afterRaw = (await readAfter.text().then((t) => extJsonParse(t))) as { entity?: Record<string, unknown> } & Record<string, unknown>;
     const after = afterRaw.entity ?? afterRaw;
     expect(after.updated_by).toBe(`machine:${m.uuid}`);
     expect(after.updated_by_name).toBe(`audit-writer-${RUN}`);
@@ -569,7 +570,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { Authorization: `Bearer ${pbAt}` },
     });
     expect(audit.status).toBe(200);
-    const auditBody = (await audit.json()) as { data?: Array<Record<string, unknown>>; items?: Array<Record<string, unknown>> } & Record<string, unknown>;
+    const auditBody = (await audit.text().then((t) => extJsonParse(t))) as { data?: Array<Record<string, unknown>>; items?: Array<Record<string, unknown>> } & Record<string, unknown>;
     const auditRows = (auditBody.data ?? auditBody.items ?? auditBody.rows ?? []) as Array<Record<string, unknown>>;
     const machineWrites = auditRows.filter((r) => r.changed_by === `machine:${m.uuid}`);
     expect(machineWrites.length).toBeGreaterThan(0);
@@ -590,17 +591,17 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const create = await fetch(`${BASE_URL}/api/v1/entities/team`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ entity: { code: `probe-team-${RUN}`, name: `Probe Team ${RUN}` } }),
+      body: extJsonStringify({ entity: { code: `probe-team-${RUN}`, name: `Probe Team ${RUN}` } }),
     });
     expect(create.status).toBeLessThan(300);
-    const createdRaw = (await create.json()) as { entity?: Record<string, unknown> } & Record<string, unknown>;
+    const createdRaw = (await create.text().then((t) => extJsonParse(t))) as { entity?: Record<string, unknown> } & Record<string, unknown>;
     const createdTeam = (createdRaw.entity ?? createdRaw) as { uuid: string; version: number };
     expect(createdTeam.uuid).toBeTruthy();
     try {
       const write = await fetch(`${BASE_URL}/api/v1/entities/team/${createdTeam.uuid}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-        body: JSON.stringify({ entity: { name: `Probe Team renamed ${RUN}`, version: createdTeam.version } }),
+        body: extJsonStringify({ entity: { name: `Probe Team renamed ${RUN}`, version: createdTeam.version } }),
       });
       expect(write.status).toBe(200);
 
@@ -622,7 +623,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
         headers: { Authorization: `Bearer ${pbAt}` },
       });
       expect(audit.status).toBe(200);
-      const auditBody = (await audit.json()) as { data?: Array<Record<string, unknown>>; items?: Array<Record<string, unknown>> } & Record<string, unknown>;
+      const auditBody = (await audit.text().then((t) => extJsonParse(t))) as { data?: Array<Record<string, unknown>>; items?: Array<Record<string, unknown>> } & Record<string, unknown>;
       const auditRows = (auditBody.data ?? auditBody.items ?? auditBody.rows ?? []) as Array<Record<string, unknown>>;
       expect(auditRows.length).toBeGreaterThanOrEqual(2);
     } finally {
@@ -641,13 +642,13 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const res = await fetch(`${BASE_URL}/api/v1/actions/machine_provision`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({
+      body: extJsonStringify({
         name: `rotation-candidate-${RUN}`,
         permissions: ["machine_profile.read.single"],
       }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { machine?: { uuid: string; client_id: string; client_secret: string } };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { machine?: { uuid: string; client_id: string; client_secret: string } };
     const m = body.machine!;
     createdMachineUuids.push(m.uuid);
     createdHydraClients.push(m.client_id);
@@ -660,10 +661,10 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const rotate = await fetch(`${BASE_URL}/api/v1/actions/machine_rotate_secret`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ uuid: m.uuid }),
+      body: extJsonStringify({ uuid: m.uuid }),
     });
     expect(rotate.status).toBe(200);
-    const rotateBody = (await rotate.json()) as { success?: boolean; client_secret?: string };
+    const rotateBody = (await rotate.text().then((t) => extJsonParse(t))) as { success?: boolean; client_secret?: string };
     expect(rotateBody.success).toBe(true);
     // truth 1 — the new secret is shown once, and it is NOT the old one
     expect(rotateBody.client_secret).toBeTruthy();
@@ -682,7 +683,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { Authorization: `Bearer ${mintNew.token}` },
     });
     expect(me.status).toBe(200);
-    const meBody = (await me.json()) as {
+    const meBody = (await me.text().then((t) => extJsonParse(t))) as {
       success: boolean;
       profile?: { uuid?: string; display_name?: string | null } | null;
     };
@@ -711,7 +712,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
     const rotateGhost = await fetch(`${BASE_URL}/api/v1/actions/machine_rotate_secret`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${pbAt}` },
-      body: JSON.stringify({ uuid: randomUUID() }),
+      body: extJsonStringify({ uuid: randomUUID() }),
     });
     expect(rotateGhost.status).toBeGreaterThanOrEqual(400);
     expect(rotateGhost.status).toBeLessThan(500);
@@ -740,7 +741,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { Authorization: `Bearer ${bound.token}` },
     });
     expect(alive.status).toBe(200);
-    const body = (await alive.json()) as { profile?: { display_name?: string | null } | null };
+    const body = (await alive.text().then((t) => extJsonParse(t))) as { profile?: { display_name?: string | null } | null };
     expect(body.profile?.display_name).toBe(MACHINE_NAME);
   });
 
@@ -759,7 +760,7 @@ describe("R3 — the machine identity plane, end-user contract", () => {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token: pbAt }).toString(),
     });
-    const intro = (await introspect.json()) as { active?: boolean; aud?: string[] };
+    const intro = (await introspect.text().then((t) => extJsonParse(t))) as { active?: boolean; aud?: string[] };
     expect(intro.active).toBe(true);
     expect(intro.aud ?? []).toContain(PRIMEBRICK_AUDIENCE);
 
