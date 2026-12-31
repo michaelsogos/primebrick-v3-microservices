@@ -164,6 +164,12 @@ export const MfaEnrollFinishSchema = z.object({
   enrollment_token: z.string().min(1),
   /** 6-digit TOTP code from the user's authenticator app. */
   passcode: z.string().regex(/^\d{6}$/, "passcode must be 6 digits"),
+  /**
+   * W3.5-A custody proof — one of the recovery codes retyped verbatim.
+   * Mandatory, never optional: the ceremony activates the factor only after
+   * custody is proven (same security design as the KMS key custody ceremony).
+   */
+  recovery_echo: z.string().min(4).max(64),
   /** Optional user-given label (e.g. "Google Authenticator"). */
   label: z.string().max(100).optional(),
 });
@@ -174,8 +180,8 @@ export const MfaLoginVerifySchema = z.object({
   mfa_challenge_token: z.string().min(1),
   /** UUID of the factor to use (from available_factors in the login response). */
   factor_id: z.string().min(1),
-  /** 6-digit TOTP code from the user's authenticator app. */
-  code: z.string().regex(/^\d{6}$/, "code must be 6 digits"),
+  /** 6-digit TOTP code, or a recovery code (lookup secret) — the shape IS the method. */
+  code: z.string().min(6).max(64),
 });
 export type MfaLoginVerifyBody = z.infer<typeof MfaLoginVerifySchema>;
 
@@ -198,8 +204,8 @@ export const MfaStepUpVerifySchema = z.object({
   mfa_challenge_token: z.string().min(1),
   /** UUID of the factor to use. */
   factor_id: z.string().min(1),
-  /** 6-digit TOTP code from the user's authenticator app. */
-  code: z.string().regex(/^\d{6}$/, "code must be 6 digits"),
+  /** 6-digit TOTP code, or a recovery code (lookup secret) — the shape IS the method. */
+  code: z.string().min(6).max(64),
 });
 export type MfaStepUpVerifyBody = z.infer<typeof MfaStepUpVerifySchema>;
 

@@ -151,24 +151,16 @@ export function authSessionRouter() {
   /**
    * POST /api/v1/auth/me/change-password
    * Self-service password change for the authenticated user.
-   * Requires the current password for verification (sent to Casdoor).
+   * Requires the current password for verification (identity store test-login).
    * The email notification is sent by UserService.changeOwnPassword().
    */
   const changeMyPassword: RequestHandler = asyncHandler(async (req, res) => {
     const userId = requireUserId(req);
     const { current_password, newPassword } = req.body as z.infer<typeof ChangeMyPasswordSchema>;
     const userService = makeUserService();
-    const result = await userService.changeOwnPassword(userId, current_password, newPassword);
-    if (result.status !== "ok") {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Password change failed",
-        502,
-        result.msg || "Casdoor™ returned an error while changing the password",
-        { internal_code: "CASDOOR_CHANGE_PASSWORD_FAILED", severity: "HIGH" },
-      );
-    }
-
+    // every failure is thrown inside the service (wrong password → 400,
+    // store refusal → 502) — reaching this line IS the success.
+    await userService.changeOwnPassword(userId, current_password, newPassword);
     res.json({ success: true });
   });
 
