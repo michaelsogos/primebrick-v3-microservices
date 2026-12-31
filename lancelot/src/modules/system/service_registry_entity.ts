@@ -150,8 +150,26 @@ export class ServiceRegistryEntity
   @Column({ pgType: "boolean", nullable: false, defaultSql: "false" })
   is_default: boolean;
 
+  /**
+   * Wave-4 certification verdict of the latest `service.register`
+   * (arch-module-certification §11.5): true only when the registration
+   * carried a brick-runtime certificate + payload proof that verified
+   * offline mathematically — certificate against the mesh-derived KMS
+   * certification key, payload signature against the certified runtime
+   * key. False covers both honest absence (unsigned artifact, observe-mode)
+   * and the unverifiable substrate gap (mesh generation unknown locally);
+   * `certification_detail` discriminates. Never touched by heartbeats —
+   * the 30s periodic re-registration refreshes it by rendezvous-by-repetition.
+   */
+  @Column({ pgType: "boolean", nullable: false, defaultSql: "false" })
+  certified: boolean;
 
-
-
-
+  /**
+   * Evidence jsonb of the certification verdict — for certified rows:
+   * `{module_code, key_fingerprint, mesh_generation, verified_at}`; for
+   * unverifiable rows: `{state:"unverifiable", reason}`; null for honest
+   * absence. Audit surface, never a gate input.
+   */
+  @Column({ pgType: "jsonb", nullable: true })
+  certification_detail?: Record<string, unknown> | null;
 }

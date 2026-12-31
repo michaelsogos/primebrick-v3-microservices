@@ -22,6 +22,8 @@ import { validateEventsDeclaration, validateCallablesDeclaration, validateEntiti
 import { entityRegistry } from "../../modules/mcp/tools/entity-registry.js";
 import { discoverEntitiesFromService } from "../../modules/mcp/tools/openapi-discovery.js";
 import { serviceEventsBus } from "../../modules/proxy/service-events-bus.js";
+import { verifyPresentedProof, type ProofVerdict } from "../../modules/system/certification-verifier.js";
+import { pinSubjectFor } from "@primebrick/sdk";
 
 /**
  * Callback type for MCP entity registration when a service comes online.
@@ -58,6 +60,20 @@ export class ServiceLifecycleSubscriber {
                 received_base_url: payload?.base_url ?? null,
               });
               return { registered: false, error: "service.register requires non-empty code, base_url and part_of" };
+            }
+            // Wave-4 certification proof gate (arch-module-certification
+            // §11.5) — evaluated FIRST after the shape check: the math is
+            // offline and cheap, an impostor must never consume the
+            // DB-touching gates below. Present-but-invalid proofs are an
+            // active attack surface, never a transition case — typed
+            // rejection. Absent/unverifiable pass in observe-mode; the
+            // verdict is persisted on the row by handleRegister.
+            const proofVerdict = await verifyPresentedProof(payload as unknown as Record<string, unknown>);
+            if (proofVerdict.kind === "invalid") {
+              logger.warn(`service.register rejected for the brick '${payload.code}' — certification proof invalid: ${proofVerdict.reason}`, {
+                tags: ["nats", "security", `brick:${payload.code}`],
+              });
+              return { registered: false, error: `CERTIFICATION_PROOF_INVALID: ${proofVerdict.reason}` };
             }
             // Static service identity: `code` must derive from `pkg_name`
             // (primebrick-<code>) unless the payload declares an explicit
@@ -167,7 +183,7 @@ export class ServiceLifecycleSubscriber {
                 bootDetected = true;
               }
             }
-            const result = await this.handleRegister(payload);
+            const result = await this.handleRegister(payload, proofVerdict);
             if (result.registered && bootDetected) {
               try {
                 await new TranslationsService().invalidateModuleCache(payload.code);
@@ -189,6 +205,18 @@ export class ServiceLifecycleSubscriber {
         return this.handleHeartbeat(payload);
       },
       { queue: "primebrick-api" },
+    );
+    // Instance-pin shadow for the lifecycle heartbeat — the S1 pin doctrine
+    // extended to plain lifecycle subscriptions: the canonical subscription
+    // is a queue-group lottery across every lancelot replica, so a
+    // measurement can never force deliverability to its own instance through
+    // it. The shadow is instance-exclusive by subject construction and runs
+    // the IDENTICAL handler — same semantics, deterministic deliverability.
+    await NatsClient.subscribe<ServiceHeartbeatPayload>(
+      pinSubjectFor(SERVICE_SUBJECTS.HEARTBEAT),
+      async (payload, msg) => {
+        return this.handleHeartbeat(payload);
+      },
     );
     await NatsClient.subscribe<ServiceUnregisterPayload>(
       SERVICE_SUBJECTS.UNREGISTER,
@@ -461,7 +489,7 @@ export class ServiceLifecycleSubscriber {
     return siblings.some((s) => s.is_enabled);
   }
 
-  private async handleRegister(payload: ServiceRegisterPayload): Promise<{ registered: boolean; error?: string; key_generation?: number }> {
+  private async handleRegister(payload: ServiceRegisterPayload, proofVerdict?: ProofVerdict): Promise<{ registered: boolean; error?: string; key_generation?: number }> {
     const { code, base_url, is_behind_scaler } = payload;
     const status = this.deriveStatus(payload.http_healthy, payload.nats_connected, payload.checks);
     const ref = this.serviceRef(payload, code);
@@ -515,6 +543,19 @@ export class ServiceLifecycleSubscriber {
       label_key: payload.label_key,
       status,
       last_health_check_at: DAL_NOW,
+      // Wave-4 certification verdict — refreshed at every registration
+      // (rendezvous-by-repetition), never by heartbeats: the boot window
+      // where enrollment has not landed yet must not flap the flag.
+      // certified kind → true + evidence; unverifiable → false + discriminating
+      // detail; absent → false + null (honest observe-mode). A missing verdict
+      // (legacy caller paths) persists honest absence — never a stale positive.
+      certified: proofVerdict?.kind === "certified",
+      certification_detail:
+        proofVerdict?.kind === "certified"
+          ? proofVerdict.detail
+          : proofVerdict?.kind === "unverifiable"
+            ? { state: "unverifiable", reason: proofVerdict.reason }
+            : null,
     };
 
     if (is_behind_scaler) {
@@ -601,6 +642,21 @@ export class ServiceLifecycleSubscriber {
 
   private async handleHeartbeat(payload: ServiceHeartbeatPayload): Promise<void> {
     const { code, base_url, is_behind_scaler } = payload;
+
+    // Wave-4 certification proof gate (arch-module-certification §11.5):
+    // a heartbeat carrying a PRESENT-BUT-INVALID proof is an active attack
+    // surface and must never count as liveness — the frame is dropped, so a
+    // service whose heartbeats are all invalid converges to stale/offline
+    // for the platform. Valid/absent/unverifiable pass through: absence is
+    // the honest observe-mode steady state of the unsigned fleet, and the
+    // certified flag itself is never heartbeat-maintained (the 30s periodic
+    // re-registration owns it — no boot-window flap).
+    const proofVerdict = await verifyPresentedProof(payload as unknown as Record<string, unknown>);
+    if (proofVerdict.kind === "invalid") {
+      this.warnInvalidHeartbeat(payload, code, proofVerdict.reason);
+      return;
+    }
+
     const status = this.deriveStatus(payload.http_healthy, payload.nats_connected, payload.checks);
 
     // If the service transitioned to online, discover and register its MCP entities.
@@ -641,6 +697,18 @@ export class ServiceLifecycleSubscriber {
         this.warnUnregistered(payload, code);
       }
     }
+  }
+
+  /** Warn once per service when a heartbeat carries an invalid certification
+   *  proof — security-visible without log flooding: the frame cadence is 30s
+   *  forever, the attack fact matters once per attacker identity. */
+  private warnedInvalidHeartbeat = new Set<string>();
+  private warnInvalidHeartbeat(payload: ServiceHeartbeatPayload, code: string, reason: string): void {
+    if (this.warnedInvalidHeartbeat.has(code)) return;
+    this.warnedInvalidHeartbeat.add(code);
+    logger.warn(`The service ${this.serviceRef(payload, code)} sent a heartbeat with an invalid certification proof — dropped, does not count as liveness: ${reason}`, {
+      tags: ["nats", "security", payload.base_url],
+    });
   }
 
   /** Warn once per service when a heartbeat arrives with no registry row —
