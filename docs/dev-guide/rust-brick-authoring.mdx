@@ -44,13 +44,15 @@ it boots — and what you therefore never write:
 ### 1. Clone the boilerplate
 
 The clone-source lives at `primebrick-us-v3/rs-boilerplate`. Its README is
-the operational procedure — copy, rename the `rs_boilerplate` token
-everywhere, adapt the seed patches, re-sign the manifest with the shipped
+the operational procedure — copy, rename the two token families
+(`boilerplate` the language-neutral service code and schema,
+`rs-boilerplate`/`rs_boilerplate` the artifact names), adapt the seed
+patches, re-sign the manifest with the shipped
 signer (`cargo run --bin db-meta-resign` — composition of the published
 dal-pg primitives, zero external tooling). The rename is collision
 enforcement, not ceremony: the boilerplate itself runs on the dev stack
 holding its port and service code, so an un-renamed clone physically cannot
-boot.
+boot as a distinct citizen.
 
 ### 2. Declare your entities
 

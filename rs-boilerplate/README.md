@@ -4,8 +4,10 @@ Clone-source for Primebrick **rust bricks** (microservices). Product of the
 polyglot program — governed by `primebrick-workspace/ai-plans/arch-polyglot-rust-microservices.md`.
 
 **This template is a live citizen, not a dead skeleton**: it runs permanently
-on the dev stack as service `rs_boilerplate` (port 3020) — what you copy IS
-what runs, so the clone-source can never drift from platform reality.
+on the dev stack as the rust instance of service `boilerplate` (port 3020,
+multi-instance per language — the same logical brick the python and
+typescript instances embody) — what you copy IS what runs, so the
+clone-source can never drift from platform reality.
 
 Dependencies resolve from the **published crates.io train** with exact pins
 (`primebrick-sdk`, `primebrick-dal-pg`, `primebrick-core` — API reference on
@@ -24,10 +26,15 @@ layout: the clone builds anywhere cargo and docker exist.
    everywhere: crate name, schema, service_code. Only the repo directory
    keeps dashes (`primebrick-rs-<code>`), because repo names are not service
    codes.
-3. Rename the token `rs_boilerplate`/`rs-boilerplate` everywhere — crate
-   name in `Cargo.toml` (crate names use dashes on crates.io but the
-   underscore form in code), schema in `src/main.rs` and the seed patches,
-   service code in the seeds (one grep finds them all)
+3. Rename TWO token families everywhere — one grep finds them all:
+   - `boilerplate` — the service code and schema: the seeds, `src/main.rs`
+     (`service_name`, `OWNED_SCHEMAS`), nav declarations. Your brick gets
+     YOUR snake_case code, never a language-prefixed one: the service code
+     is the logical identity, language-neutral by design
+   - `rs-boilerplate`/`rs_boilerplate` — the artifact names: crate name in
+     `Cargo.toml`, docker image references, the dev-watch/citizenship
+     scripts. Convention: the clone keeps the `rs-` prefix on artifact
+     names only (`primebrick-rs-<code>` repo, `rs-<code>` crate)
 4. Adjust `db-meta/patches` seed config (service_code, http_port), then
    re-sign the manifest — the signer is part of the clone, a composition of
    the published dal-pg primitives:
@@ -48,10 +55,11 @@ layout: the clone builds anywhere cargo and docker exist.
 7. Wire the dev-stack entry — copy the `rs-boilerplate` entry in
    `primebrick-workspace/scripts/dev-stack-uat.mjs` and adjust name/dir/port
 
-Rename enforcement is collision, not ceremony: the rs-boilerplate itself
-runs on the dev stack holding port 3020 and service code `rs_boilerplate` —
-an un-renamed clone cannot boot on the same stack (the port is already held,
-the registry code already taken). Rename first, then boot.
+Rename enforcement is collision, not ceremony: the boilerplate itself runs
+on the dev stack holding service code `boilerplate` and its fabric port —
+an un-renamed clone cannot boot as a distinct citizen (the registry code is
+already taken by the live instances, the enrollment shape already
+declared). Rename first, then boot.
 
 ## Database patches — the rules that bite
 
@@ -106,7 +114,9 @@ bash scripts/citizenship.spec.sh
 ```
 
 A clone whose citizenship spec passes is a citizen by measurement, not by
-hope. Rename the `rs_boilerplate` token inside the spec when cloning.
+hope. Adjust the `INSTANCE` constant inside the spec when cloning — it
+is the container name of your brick in the lane (`<brick>-<slug>`), and
+the fabric URL derives from it.
 
 ## Docker — the mandatory file
 
