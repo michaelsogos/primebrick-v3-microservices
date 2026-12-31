@@ -15,15 +15,22 @@
  *      fresh last_health_check_at (the gateway consumed them — registrations
  *      alone cannot freshen it, RED measured the row stale mid-deadlock)
  *
- * Driver shape: restarts the lane brick container (dev-stack lane instance,
+ * Driver shape: recreates the lane brick container via the governed
+ * machinery (dev-stack lane <brick> <slug> — rm+run fresh, never docker
+ * restart which MACHINERY §3 forbids), the dev-stack lane instance,
  * governed machinery shape), then polls docker logs + the registry over the
  * real PG. RED at writing: the deadlock freezes every boot after the first
  * registration — checkpoint 1 never arrives.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 
-const BRICK = process.env.SPEC_BRICK ?? "bedivere-security";
-const SERVICE_CODE = process.env.SPEC_SERVICE_CODE ?? "bedivere";
+const BRICK_NAME = process.env.SPEC_BRICK_NAME ?? "bedivere";
+const SLUG = process.env.SPEC_LANE_SLUG ?? "security";
+const BRICK = process.env.SPEC_BRICK ?? `${BRICK_NAME}-${SLUG}`;
+const SERVICE_CODE = process.env.SPEC_SERVICE_CODE ?? BRICK_NAME;
+// dev-stack.mjs resolves sibling-of-us-v3 in BOTH geometries (machine root and
+// lane constellation root) — the spec never hardcodes the lane path
+const DEVSTACK = new URL("../../primebrick-workspace/scripts/dev-stack.mjs", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const BOOT_BUDGET_MS = 420000;
 
 const results = [];
@@ -69,7 +76,10 @@ async function main() {
   // interleaving (measured failure mode: lastIndexOf found the marker at the
   // tail of the stderr block, slicing away every registration line — the spec
   // measured registrations=0 on a boot that had completed).
-  execFileSync("docker", ["restart", BRICK], { encoding: "utf8", timeout: 30000 });
+  // Governed recreation (MACHINERY §3):  is FORBIDDEN — it
+  // skips recreation and invalidations. The canonical form is dev-stack lane
+  // <brick> <slug> which rm -f + re-runs the container fresh.
+  execFileSync("node", [DEVSTACK, "lane", BRICK_NAME, SLUG], { encoding: "utf8", timeout: 120000 });
   const t0 = Date.now();
 
   let sawSecondRegister = false;
