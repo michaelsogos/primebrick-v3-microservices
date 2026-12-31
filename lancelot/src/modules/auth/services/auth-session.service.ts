@@ -480,7 +480,7 @@ export class AuthSessionService {
    * identity truth), applies the roles gate, writes the audit event, builds
    * the response user from the LOCAL user_profile master record.
    */
-  private async buildOryLoginSuccess(
+  async buildOryLoginSuccess(
     identityId: string,
     loginKey: string,
     org: string,
@@ -527,7 +527,7 @@ export class AuthSessionService {
       request_ctx,
     });
 
-    return result;
+    return { ...result, resolved_user_uuid: userUuid };
   }
 
   /**

@@ -28,6 +28,21 @@ import { runAsSystem, getVaultSecrets, extJsonParse } from "@primebrick/sdk";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { getAuthConfig } from "../config.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
+import { getOryConfig, type OryConfig } from "./ory/ory-config.js";
+import {
+  makeKratosJar,
+  reverifyPasswordSession,
+  openSettingsFlow,
+  submitSettingsFlow,
+  flowNodes,
+  nodeByName,
+  csrfOf,
+  flowErrorTexts,
+  extractTotpEnrollmentSurface,
+  extractLookupSecrets,
+  stepUpSessionToAal2,
+  type KratosJarState,
+} from "./ory/kratos-flows.js";
 import { getUserService } from "./user.service.js";
 import { CasdoorService } from "./casdoor.service.js";
 import { DomainService } from "../../../db/domain-service.js";
@@ -141,6 +156,12 @@ interface EnrollmentEntry {
   recovery_codes: string[];
   casdoor_mfa_type: string;
   expires_at: number;
+  // E4-W3 — the parked kratos settings-flow state: the finish submit rides
+  // the SAME flow the secret was issued in (flow-scoped, csrf double-submit).
+  flow_id: string;
+  jar_state: KratosJarState;
+  session_token: string;
+  csrf: string;
 }
 
 const ENROLLMENT_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -151,6 +172,7 @@ function stashEnrollment(
   secret: string,
   recoveryCodes: string[],
   casdoorMfaType: string,
+  flowState: { flow_id: string; jar_state: KratosJarState; session_token: string; csrf: string },
 ): string {
   const token = crypto.randomUUID();
   enrollmentStash.set(token, {
@@ -159,16 +181,23 @@ function stashEnrollment(
     recovery_codes: recoveryCodes,
     casdoor_mfa_type: casdoorMfaType,
     expires_at: Date.now() + ENROLLMENT_TTL_MS,
+    ...flowState,
   });
   return token;
 }
 
-function popEnrollment(token: string): EnrollmentEntry | null {
+function peekEnrollment(token: string): EnrollmentEntry | null {
   const entry = enrollmentStash.get(token);
   if (!entry) return null;
-  enrollmentStash.delete(token);
-  if (Date.now() > entry.expires_at) return null;
+  if (Date.now() > entry.expires_at) {
+    enrollmentStash.delete(token);
+    return null;
+  }
   return entry;
+}
+
+function dropEnrollment(token: string): void {
+  enrollmentStash.delete(token);
 }
 
 // Periodic cleanup of expired entries (every 10 minutes)
@@ -528,6 +557,24 @@ export class MfaService extends DomainService<Record<string, unknown>> {
    * The owner is the user's `idp_org` (or the default org from config).
    * The name is the user's `idp_username` (or `idp_code` as fallback).
    */
+  /**
+   * The ory engine config or a loud 503 — MFA management on the ory chain is
+   * impossible when the deployment is not ory-engined (era boundary).
+   */
+  private async requireOryEngine(): Promise<OryConfig> {
+    const oryCfg = await getOryConfig();
+    if (!oryCfg) {
+      throw new ApiError(
+        "/errors/ory-not-configured",
+        "Identity engine is not configured",
+        503,
+        "The Ory identity engine is not configured on this deployment.",
+        { internal_code: "ORY_NOT_CONFIGURED", severity: "HIGH" },
+      );
+    }
+    return oryCfg;
+  }
+
   private async resolveCasdoorIdentity(userUuid: string): Promise<{
     owner: string;
     name: string;
@@ -564,7 +611,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
    * The FE must show the QR code, let the user scan it, then call enrollFinish
    * with the enrollment_token + a TOTP code from the user's authenticator app.
    */
-  async enrollBegin(userUuid: string): Promise<MfaEnrollBeginResult> {
+  async enrollBegin(userUuid: string, currentPassword: string): Promise<MfaEnrollBeginResult> {
     await this.requireMfaEnabled();
 
     // Refuse if the user already has an enabled TOTP factor (v1: one TOTP factor per user)
@@ -580,32 +627,68 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    const client = await this.casdoor.getClient();
-    if (!client) {
+    const oryCfg = await this.requireOryEngine();
+
+    // E4-W3 — factor management is session-bound in kratos and lancelot never
+    // retains kratos sessions: every enrollment re-verifies the password and
+    // consumes the fresh session transiently (census-closure W3, forced+positive).
+    const { owner, name } = await this.resolveCasdoorIdentity(userUuid);
+    const session = await reverifyPasswordSession(`${owner}:${name}`, currentPassword, oryCfg);
+    if (!session) {
+      throw new UnauthorizedError("The current password is incorrect", {
+        internal_code: "WRONG_PASSWORD",
+      });
+    }
+
+    // The settings flow IS the enrollment surface: the TOTP secret + QR ride
+    // its nodes (measured); the recovery codes regenerate in the same flow.
+    const { flow, jar } = await openSettingsFlow(oryCfg, session.session_token);
+    const nodes = flowNodes(flow);
+    const surface = extractTotpEnrollmentSurface(nodes);
+    if (!surface) {
       throw new ApiError(
-        "/errors/casdoor-not-configured",
-        "Casdoor™ is not configured",
-        503,
-        "The Casdoor™ API client is not configured. MFA management requires Casdoor™ admin credentials.",
-        { internal_code: "CASDOOR_NOT_CONFIGURED", severity: "HIGH" },
+        "/errors/mfa-enroll-surface-missing",
+        "MFA enrollment surface unavailable",
+        502,
+        "The identity engine did not emit a TOTP enrollment surface.",
+        { internal_code: "MFA_ENROLL_SURFACE_MISSING", severity: "HIGH" },
       );
     }
 
-    const { owner, name } = await this.resolveCasdoorIdentity(userUuid);
-    const initiated = await client.mfaSetupInitiate(owner, name, "app");
+    let csrf = csrfOf(nodes);
+    if (!csrf) {
+      throw new ApiError(
+        "/errors/mfa-enroll-surface-missing",
+        "MFA enrollment surface unavailable",
+        502,
+        "The identity engine did not emit a csrf token.",
+        { internal_code: "MFA_ENROLL_SURFACE_MISSING", severity: "HIGH" },
+      );
+    }
 
-    const enrollmentToken = stashEnrollment(
-      userUuid,
-      initiated.secret,
-      initiated.recovery_codes,
-      initiated.mfa_type,
-    );
+    // Recovery codes — the lookup secrets regenerate through their own method
+    // submit in the same flow (measured: lookup_secret_codes node, 12 codes).
+    const regen = await submitSettingsFlow(oryCfg, session.session_token, jar, flow.id!, {
+      method: "lookup_secret",
+      csrf_token: csrf,
+      lookup_secret_regenerate: true,
+    });
+    const recoveryCodes = extractLookupSecrets(flowNodes(regen.flow));
+    // The csrf can rotate across submits — the finish must echo the freshest.
+    const freshCsrf = csrfOf(flowNodes(regen.flow)) ?? csrf;
+
+    const enrollmentToken = stashEnrollment(userUuid, surface.secret, recoveryCodes, "app", {
+      flow_id: flow.id!,
+      jar_state: jar.entries(),
+      session_token: session.session_token,
+      csrf: freshCsrf,
+    });
 
     return {
       enrollment_token: enrollmentToken,
-      secret: initiated.secret,
-      qr_code_url: initiated.qr_code_url,
-      recovery_codes: initiated.recovery_codes,
+      secret: surface.secret,
+      qr_code_url: surface.qr_data_uri,
+      recovery_codes: recoveryCodes,
     };
   }
 
@@ -626,66 +709,44 @@ export class MfaService extends DomainService<Record<string, unknown>> {
   ): Promise<MfaEnrollFinishResult> {
     await this.requireMfaEnabled();
 
-    const entry = popEnrollment(enrollmentToken);
+    const entry = peekEnrollment(enrollmentToken);
     if (!entry || entry.user_uuid !== userUuid) {
       throw new UnauthorizedError("Invalid or expired enrollment token", {
         internal_code: "MFA_ENROLLMENT_TOKEN_INVALID",
       });
     }
 
-    const client = await this.casdoor.getClient();
-    if (!client) {
-      throw new ApiError(
-        "/errors/casdoor-not-configured",
-        "Casdoor™ is not configured",
-        503,
-        "The Casdoor™ API client is not configured. MFA management requires Casdoor™ admin credentials.",
-        { internal_code: "CASDOOR_NOT_CONFIGURED", severity: "HIGH" },
-      );
-    }
+    // E4-W3 — the finish submit rides the SAME settings flow the secret was
+    // issued in: method=totp + the user code. Measured: wrong code → 400 with
+    // a node error; correct code → 200 state=success and the factor is LIVE
+    // in kratos (no separate enable step exists in the ory world).
+    const oryCfg = await this.requireOryEngine();
+    const jar = makeKratosJar(entry.jar_state);
+    const submit = await submitSettingsFlow(oryCfg, entry.session_token, jar, entry.flow_id, {
+      method: "totp",
+      csrf_token: entry.csrf,
+      totp_code: passcode,
+    });
 
-    // Step 1: verify the user-provided passcode against the secret
-    const verified = await client.mfaSetupVerify(
-      entry.casdoor_mfa_type,
-      entry.secret,
-      passcode,
-    );
-    if (!verified) {
+    // kratos rotates the csrf per submit (measured) — the parked copy must
+    // follow the freshest render or the legitimate retry dies on a stale token.
+    const rotated = csrfOf(flowNodes(submit.flow));
+    if (rotated) entry.csrf = rotated;
+
+    if (submit.status !== 200 || submit.flow?.state !== "success") {
       throw new UnauthorizedError("Invalid TOTP code", {
         internal_code: "MFA_INVALID_CODE",
       });
     }
 
-    // Step 2: enable the factor on the Casdoor user.
-    // The enable endpoint requires a FRESH passcode (not the same one used for verify).
-    // Generate a new code from the secret at the current time step.
-    const { owner, name } = await this.resolveCasdoorIdentity(userUuid);
-    const enablePasscode = generateTotp(entry.secret);
-    const recoveryCode = entry.recovery_codes[0] || crypto.randomUUID();
-    const enabled = await client.mfaSetupEnable(
-      owner,
-      name,
-      entry.casdoor_mfa_type,
-      entry.secret,
-      enablePasscode,
-      recoveryCode,
-    );
-    if (!enabled) {
-      throw new ApiError(
-        "/errors/mfa-enable-failed",
-        "Failed to enable MFA factor in Casdoor™",
-        502,
-        "Casdoor™ returned an error while enabling the MFA factor.",
-        { internal_code: "MFA_ENABLE_FAILED", severity: "HIGH" },
-      );
-    }
+    // success — the enrollment session is consumed NOW (never before: a
+    // mistyped code must leave the retry path open, spec leg 2 contract).
+    dropEnrollment(enrollmentToken);
 
-    // Step 3: set as preferred (first factor for the user)
-    await client.setPreferredMfa(owner, name, entry.casdoor_mfa_type);
-
-    // Step 4: insert a row in user_mfa_factors with the encrypted TOTP secret.
-    // The secret is encrypted with mfa_challenge_signing_secret so the BE can
-    // verify TOTP codes locally without a Casdoor round-trip.
+    // Insert the mirror row in user_mfa_factors with the encrypted TOTP secret.
+    // The mirror carries labels/last_used metadata; the cryptographic truth
+    // lives in kratos (the secret is mirrored encrypted for continuity with the
+    // existing column contract — never exposed to the FE after enrollment).
     const profileUuid = await this.resolveProfileUuid(userUuid);
     const secret = await this.getMfaChallengeSecret();
     const encryptedSecret = await encrypt(entry.secret, secret);
@@ -731,7 +792,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
    * If the deleted factor was preferred, no other factor is auto-promoted —
    * the user must explicitly set a new preferred factor if they have more.
    */
-  async deleteFactor(userUuid: string, factorUuid: string): Promise<{ success: true }> {
+  async deleteFactor(userUuid: string, factorUuid: string, currentPassword: string, passcode: string): Promise<{ success: true }> {
     await this.requireMfaEnabled();
 
     const factor = await this.findFactorByUuid(factorUuid);
@@ -749,26 +810,59 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       });
     }
 
-    const client = await this.casdoor.getClient();
-    if (!client) {
+    // E4-W3 — factor removal is factor management: same re-verification
+    // doctrine as enrollment (session-bound kratos, never a retained session).
+    const oryCfg = await this.requireOryEngine();
+    const { owner, name } = await this.resolveCasdoorIdentity(userUuid);
+    const session = await reverifyPasswordSession(`${owner}:${name}`, currentPassword, oryCfg);
+    if (!session) {
+      throw new UnauthorizedError("The current password is incorrect", {
+        internal_code: "WRONG_PASSWORD",
+      });
+    }
+
+    // Measured kratos policy: once a second factor exists, the settings
+    // flow REFUSES a password-only (aal1) session — 403 "Session does not
+    // fulfill the requested Authenticator Assurance Level". The removal
+    // ceremony therefore requires proof of the factor itself: the user
+    // types their current TOTP code, or a recovery code when the device is
+    // lost (ratifica A — the lookup secret exists exactly for this). The
+    // step-up upgrades the fresh aal1 session to aal2 in place — same
+    // choreography as the login step-up chain, proven in production.
+    const upgraded = await stepUpSessionToAal2(oryCfg, session.session_token, passcode);
+    if (!upgraded) {
+      throw new UnauthorizedError("Invalid authentication code", {
+        internal_code: "MFA_INVALID_CODE",
+      });
+    }
+
+    // Measured: the settings flow of a totp-enrolled identity carries the
+    // totp_unlink submit node; the unlink submit answers 200 state=success
+    // and the factor dies in kratos (aal2 inspection confirms empty).
+    const { flow, jar } = await openSettingsFlow(oryCfg, session.session_token);
+    const nodes = flowNodes(flow);
+    const csrf = csrfOf(nodes);
+    if (!csrf) {
       throw new ApiError(
-        "/errors/casdoor-not-configured",
-        "Casdoor™ is not configured",
-        503,
-        "The Casdoor™ API client is not configured. MFA management requires Casdoor™ admin credentials.",
-        { internal_code: "CASDOOR_NOT_CONFIGURED", severity: "HIGH" },
+        "/errors/mfa-delete-surface-missing",
+        "MFA removal surface unavailable",
+        502,
+        "The identity engine did not emit a csrf token.",
+        { internal_code: "MFA_DELETE_SURFACE_MISSING", severity: "HIGH" },
       );
     }
 
-    const { owner, name } = await this.resolveCasdoorIdentity(userUuid);
-    const casdoorMfaType = factor.casdoor_mfa_type || "app";
-    const deleted = await client.deleteMfa(owner, name, casdoorMfaType);
-    if (!deleted) {
+    const submit = await submitSettingsFlow(oryCfg, session.session_token, jar, flow.id!, {
+      method: "totp",
+      csrf_token: csrf,
+      totp_unlink: true,
+    });
+    if (submit.status !== 200 || submit.flow?.state !== "success") {
       throw new ApiError(
         "/errors/mfa-delete-failed",
-        "Failed to delete MFA factor in Casdoor™",
+        "Failed to delete MFA factor",
         502,
-        "Casdoor™ returned an error while deleting the MFA factor.",
+        "The identity engine refused the factor removal.",
         { internal_code: "MFA_DELETE_FAILED", severity: "HIGH" },
       );
     }

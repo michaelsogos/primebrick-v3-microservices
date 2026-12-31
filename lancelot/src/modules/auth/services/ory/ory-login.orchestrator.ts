@@ -86,7 +86,7 @@ export type OryStepUpOutcome =
 // the state hydra expects a browser to carry, held in orchestrator memory for
 // the duration of ONE login operation. Rehydratable: a paused chain resumes
 // with the jar state parked at pause time.
-function makeJar(initial?: OryJarState) {
+export function makeJar(initial?: OryJarState) {
   const jar = new Map<string, string>(initial);
   return {
     header: () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "),
@@ -145,17 +145,17 @@ async function kratosPasswordLogin(
 }
 
 /**
- * The continuous login chain. `loginId` is the org-scoped composite
- * (`{org}:{username}`) — the credential identifier kratos verifies.
+ * leg 1 of the measured chain, extracted for reuse (E4-W3 passkey signin):
+ * the hydra dance starts — authorize server-side, hold the login_challenge
+ * pending. The caller drives verification however the factor requires and
+ * then calls completeHydraDance (or rejectChallenge on failure).
  */
-export async function oryPasswordLoginChain(
-  loginId: string,
-  password: string,
-  cfg: OryConfig,
-): Promise<OryChainOutcome> {
+export async function beginHydraLoginDance(cfg: OryConfig): Promise<{
+  jar: ReturnType<typeof makeJar>;
+  loginChallenge: string;
+  rejectChallenge: (reason: string) => Promise<void>;
+} | null> {
   const jar = makeJar();
-
-  // leg 1 — hydra dance starts: authorize server-side, hold login_challenge pending.
   // state minimum length is 8 (hydra platform constraint, measured in probes).
   const state = randomBytes(12).toString("hex");
   const authUrl =
@@ -171,9 +171,7 @@ export async function oryPasswordLoginChain(
   } catch {
     loginChallenge = null;
   }
-  if (!loginChallenge) {
-    return { ok: false, reason: "chain_error", detail: `no-login-challenge (hydra status ${authRes.status})` };
-  }
+  if (!loginChallenge) return null;
 
   const rejectChallenge = async (reason: string): Promise<void> => {
     try {
@@ -185,6 +183,24 @@ export async function oryPasswordLoginChain(
       // best-effort disposal — an orphan challenge expires on hydra's own ttl
     }
   };
+
+  return { jar, loginChallenge, rejectChallenge };
+}
+
+/**
+ * The continuous login chain. `loginId` is the org-scoped composite
+ * (`{org}:{username}`) — the credential identifier kratos verifies.
+ */
+export async function oryPasswordLoginChain(
+  loginId: string,
+  password: string,
+  cfg: OryConfig,
+): Promise<OryChainOutcome> {
+  const dance = await beginHydraLoginDance(cfg);
+  if (!dance) {
+    return { ok: false, reason: "chain_error", detail: "no-login-challenge (hydra authorize failed)" };
+  }
+  const { jar, loginChallenge, rejectChallenge } = dance;
 
   // leg 2 — kratos verifies the password
   let verify: { status: number; body: any };
@@ -248,7 +264,7 @@ export async function oryPasswordLoginChain(
  * continuous password-only chain and the resumed step-up chain (E2.2): the
  * truth carried is the FINAL authentication state, whenever it completed.
  */
-async function completeHydraDance(
+export async function completeHydraDance(
   cfg: OryConfig,
   loginChallenge: string,
   jar: ReturnType<typeof makeJar>,

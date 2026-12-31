@@ -305,9 +305,11 @@ export const authCredentialedRoutes: RpcRoute[] = [
         browserOrigin(req),
         requestCtx(req),
       );
-      // tokens ride the result for the transport layer — never serialized in the body
+      // tokens ride the result for the transport layer — never serialized in the body.
+      // E4-W3 — the minted set is hydra's: the ORY cookie names, same as the
+      // password login chain.
       const { tokens, ...publicResult } = result;
-      appendSetCookie(res, authCookies(tokens, SECURE));
+      appendSetCookie(res, authCookies(tokens, SECURE, ORY_COOKIE_NAMES));
       sendJson(res, publicResult);
     },
   },

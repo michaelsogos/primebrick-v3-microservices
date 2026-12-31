@@ -47,13 +47,33 @@ const FactorUuidParamSchema = z.object({
   uuid: z.string().min(1),
 });
 
+/**
+ * E4-W3 — factor management re-verifies the current password: the kratos
+ * settings flow is session-bound and lancelot never retains kratos sessions
+ * (a retained one would survive the consent revocation by construction).
+ */
+const CurrentPasswordBodySchema = z.object({
+  current_password: z.string().min(1),
+});
+
+/**
+ * Ratifica A — factor removal requires the second-factor proof too: the
+ * measured kratos policy refuses aal1 sessions on settings post-enrollment.
+ * `passcode` accepts the authenticator TOTP or a recovery (lookup) code.
+ */
+const FactorDeleteBodySchema = z.object({
+  current_password: z.string().min(1),
+  passcode: z.string().min(1),
+});
+
 export function authMfaRouter() {
   const router = makeProtectedRouter();
   const service = makeMfaService();
 
   const enrollBegin: RequestHandler = asyncHandler(async (req, res) => {
     const userUuid = requireUserUuid(req);
-    const result = await service.enrollBegin(userUuid);
+    const body = CurrentPasswordBodySchema.parse(req.body ?? {});
+    const result = await service.enrollBegin(userUuid, body.current_password);
     res.json({ success: true, ...result });
   });
 
@@ -78,7 +98,8 @@ export function authMfaRouter() {
   const deleteFactor: RequestHandler = asyncHandler(async (req, res) => {
     const userUuid = requireUserUuid(req);
     const params = FactorUuidParamSchema.parse(req.params);
-    const result = await service.deleteFactor(userUuid, params.uuid);
+    const body = FactorDeleteBodySchema.parse(req.body ?? {});
+    const result = await service.deleteFactor(userUuid, params.uuid, body.current_password, body.passcode);
     res.json(result);
   });
 
