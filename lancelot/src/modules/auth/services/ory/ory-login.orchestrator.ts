@@ -57,6 +57,10 @@ export type OryChainOutcome =
       identity_id: string;
       aal: string;
       amr: string[];
+      // W3.5-A — the kratos session material threaded to the login-success
+      // tail: the step-up stash (server-side custody, never browser-bound).
+      kratos_session_token?: string;
+      kratos_session_expires_at?: string;
     }
   | {
       ok: false;
@@ -76,6 +80,8 @@ export type OryStepUpOutcome =
       identity_id: string;
       aal: string;
       amr: string[];
+      kratos_session_token?: string;
+      kratos_session_expires_at?: string;
     }
   | {
       ok: false;
@@ -87,7 +93,7 @@ export type OryStepUpOutcome =
 // the state hydra expects a browser to carry, held in orchestrator memory for
 // the duration of ONE login operation. Rehydratable: a paused chain resumes
 // with the jar state parked at pause time.
-function makeJar(initial?: OryJarState) {
+export function makeJar(initial?: OryJarState) {
   const jar = new Map<string, string>(initial);
   return {
     header: () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "),
@@ -146,17 +152,17 @@ async function kratosPasswordLogin(
 }
 
 /**
- * The continuous login chain. `loginId` is the org-scoped composite
- * (`{org}:{username}`) — the credential identifier kratos verifies.
+ * leg 1 of the measured chain, extracted for reuse (E4-W3 passkey signin):
+ * the hydra dance starts — authorize server-side, hold the login_challenge
+ * pending. The caller drives verification however the factor requires and
+ * then calls completeHydraDance (or rejectChallenge on failure).
  */
-export async function oryPasswordLoginChain(
-  loginId: string,
-  password: string,
-  cfg: OryConfig,
-): Promise<OryChainOutcome> {
+export async function beginHydraLoginDance(cfg: OryConfig): Promise<{
+  jar: ReturnType<typeof makeJar>;
+  loginChallenge: string;
+  rejectChallenge: (reason: string) => Promise<void>;
+} | null> {
   const jar = makeJar();
-
-  // leg 1 — hydra dance starts: authorize server-side, hold login_challenge pending.
   // state minimum length is 8 (hydra platform constraint, measured in probes).
   const state = randomBytes(12).toString("hex");
   const authUrl =
@@ -172,9 +178,7 @@ export async function oryPasswordLoginChain(
   } catch {
     loginChallenge = null;
   }
-  if (!loginChallenge) {
-    return { ok: false, reason: "chain_error", detail: `no-login-challenge (hydra status ${authRes.status})` };
-  }
+  if (!loginChallenge) return null;
 
   const rejectChallenge = async (reason: string): Promise<void> => {
     try {
@@ -186,6 +190,24 @@ export async function oryPasswordLoginChain(
       // best-effort disposal — an orphan challenge expires on hydra's own ttl
     }
   };
+
+  return { jar, loginChallenge, rejectChallenge };
+}
+
+/**
+ * The continuous login chain. `loginId` is the org-scoped composite
+ * (`{org}:{username}`) — the credential identifier kratos verifies.
+ */
+export async function oryPasswordLoginChain(
+  loginId: string,
+  password: string,
+  cfg: OryConfig,
+): Promise<OryChainOutcome> {
+  const dance = await beginHydraLoginDance(cfg);
+  if (!dance) {
+    return { ok: false, reason: "chain_error", detail: "no-login-challenge (hydra authorize failed)" };
+  }
+  const { jar, loginChallenge, rejectChallenge } = dance;
 
   // leg 2 — kratos verifies the password
   let verify: { status: number; body: any };
@@ -200,6 +222,7 @@ export async function oryPasswordLoginChain(
     return { ok: false, reason: "bad_credentials" };
   }
   const sessionToken = verify.body.session_token as string;
+  const sessionExpiresAt = verify.body.session?.expires_at as string | undefined;
   let identityId: string | null = verify.body.session?.identity?.id ?? null;
   let aal: string = verify.body.session?.authenticator_assurance_level ?? "aal1";
   let amr: string[] = verify.body.session?.authentication_methods?.map((m: any) => m.method) ?? [];
@@ -239,7 +262,9 @@ export async function oryPasswordLoginChain(
     return { ok: false, reason: "chain_error", detail: "kratos verified but carried no identity" };
   }
 
-  return completeHydraDance(cfg, loginChallenge, jar, identityId, aal, amr);
+  const directDone = await completeHydraDance(cfg, loginChallenge, jar, identityId, aal, amr);
+  if (!directDone.ok) return directDone;
+  return { ...directDone, kratos_session_token: sessionToken, kratos_session_expires_at: sessionExpiresAt };
 }
 
 /**
@@ -249,7 +274,7 @@ export async function oryPasswordLoginChain(
  * continuous password-only chain and the resumed step-up chain (E2.2): the
  * truth carried is the FINAL authentication state, whenever it completed.
  */
-async function completeHydraDance(
+export async function completeHydraDance(
   cfg: OryConfig,
   loginChallenge: string,
   jar: ReturnType<typeof makeJar>,
@@ -382,10 +407,15 @@ export async function oryTotpStepUpChain(
   if (!upFlow?.id) {
     return { ok: false, reason: "chain_error", detail: "aal2 flow uncreateable at verify time" };
   }
+  // W3.5-A — shape-driven dispatch, same rule as the internal step-up: 6
+  // digits mean the authenticator TOTP; anything else is a lookup secret
+  // (recovery code — the lost-device path). The wire carries one field, the
+  // user never chooses a method: the code IS the method.
+  const isTotp = /^\d{6}$/.test(code);
   const up = await rawFetch(`${cfg.kratos_public_url}/self-service/login?flow=${upFlow.id}`, {
     method: "POST",
     headers: { ...POST_JSON, "X-Session-Token": pending.session_token },
-    body: extJsonStringify({ method: "totp", totp_code: code }),
+    body: extJsonStringify(isTotp ? { method: "totp", totp_code: code } : { method: "lookup_secret", lookup_secret: code }),
   });
   const upBody = (await up.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
   if (up.status !== 200 || upBody?.session?.authenticator_assurance_level !== "aal2") {
@@ -399,7 +429,9 @@ export async function oryTotpStepUpChain(
   }
   const jar = makeJar(pending.jar);
   const done = await completeHydraDance(cfg, pending.login_challenge, jar, identityId, aal, amr);
-  return done;
+  if (!done.ok) return done;
+  const elevatedExpiresAt = upBody.session?.expires_at as string | undefined;
+  return { ...done, kratos_session_token: pending.session_token, kratos_session_expires_at: elevatedExpiresAt };
 }
 
 /**

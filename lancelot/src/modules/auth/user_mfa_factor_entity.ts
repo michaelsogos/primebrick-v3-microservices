@@ -57,8 +57,8 @@ export class UserMfaFactorEntity
    * a Casdoor round-trip. Casdoor stores its own copy of the secret for its
    * web-based MFA flow; this is our copy for the API-based login flow.
    */
-  @Column({ nullable: false })
-  totp_secret_encrypted: string;
+  @Column({ nullable: true })
+  totp_secret_encrypted: string | null;
 
   /** User-given name (e.g. "Google Authenticator", "Authy"). */
   @Column({ length: 100, nullable: true })
