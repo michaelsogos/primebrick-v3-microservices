@@ -22,7 +22,7 @@
  * revocation (`is_active=false`) or a hard delete by hand.
  */
 
-import { logger, generateApiKey, hashApiKey } from "@primebrick/sdk";
+import { logger, generateApiKey, hashApiKey, extJsonStringify} from "@primebrick/sdk";
 import { field, Filter, Project, newUuidV7, type UUID } from "@primebrick/dal-pg";
 
 import { DomainService } from "../../../db/domain-service.js";
@@ -128,7 +128,7 @@ export class MachineProfileService extends DomainService<MachineProfileEntity & 
     const createRes = await fetch(`${oryCfg.hydra_admin_url}/clients`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: extJsonStringify({
         client_id: clientId,
         client_secret: clientSecret,
         grant_types: ["client_credentials"],
@@ -252,7 +252,7 @@ export class MachineProfileService extends DomainService<MachineProfileEntity & 
     const patchRes = await fetch(`${oryCfg.hydra_admin_url}/clients/${encodeURIComponent(machine.hydra_client_id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify([{ op: "replace", path: "/client_secret", value: newSecret }]),
+      body: extJsonStringify([{ op: "replace", path: "/client_secret", value: newSecret }]),
     });
     if (!patchRes.ok) {
       const detail = await patchRes.text().catch(() => "");

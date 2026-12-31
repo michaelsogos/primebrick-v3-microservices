@@ -93,6 +93,37 @@ vi.mock("../casdoor.service.js", () => ({
   CasdoorService: vi.fn().mockImplementation(function () { return mockCasdoor; }),
 }));
 
+// E4-W3 — factor management is ory-native: the kratos flow relay is the mock
+// boundary (the E2E spec drives the real relay; the unit tests pin the local
+// orchestration logic — ownership checks, mirror writes, error mapping).
+const mockKratosFlows = vi.hoisted(() => ({
+  reverifyPasswordSession: vi.fn(),
+  openSettingsFlow: vi.fn(),
+  submitSettingsFlow: vi.fn(),
+  flowNodes: vi.fn((flow: any) => flow?.ui?.nodes ?? []),
+  nodeByName: vi.fn(),
+  csrfOf: vi.fn(() => "csrf-test"),
+  flowErrorTexts: vi.fn(() => []),
+  extractTotpEnrollmentSurface: vi.fn(),
+  extractLookupSecrets: vi.fn(() => []),
+  stepUpSessionToAal2: vi.fn(),
+  makeKratosJar: vi.fn(() => ({})),
+}));
+
+vi.mock("../ory/kratos-flows.js", () => mockKratosFlows);
+
+vi.mock("../ory/ory-config.js", () => ({
+  getOryConfig: vi.fn(async () => ({
+    kratos_public_url: "http://kratos:4433",
+    kratos_admin_url: "http://kratos:4434",
+    hydra_public_url: "http://hydra:4444",
+    hydra_admin_url: "http://hydra:4445",
+    login_client_id: "test",
+    login_client_secret: "test",
+    login_redirect_uri: "http://localhost/callback",
+  })),
+}));
+
 // ─── Import after mocks ─────────────────────────────────────────────────────
 import { MfaService, generateTotp } from "../mfa.service.js";
 import { encrypt } from "../../crypto-helpers.js";
@@ -472,15 +503,55 @@ describe("MfaService — listFactors", () => {
 });
 
 describe("MfaService — deleteFactor", () => {
-  it("deletes a factor that belongs to the user", async () => {
+  beforeEach(() => {
+    mockKratosFlows.reverifyPasswordSession.mockReset();
+    mockKratosFlows.openSettingsFlow.mockReset();
+    mockKratosFlows.submitSettingsFlow.mockReset();
+    mockKratosFlows.stepUpSessionToAal2.mockReset();
+    mockUserService.getIdpIdentityByUuid.mockResolvedValue({
+      idp_org: "acme",
+      idp_username: "mfa-user",
+      idp_code: "code-1",
+    });
+  });
+
+  it("deletes a factor that belongs to the user after password re-verification", async () => {
     factorMethodMocks.findFactorByUuid.mockResolvedValue(makeFactor());
     factorMethodMocks.deleteFactorByUuid.mockResolvedValue(undefined);
-    mockCasdoorClient.deleteMfa.mockResolvedValue(true);
-    mockCasdoor.getClient.mockResolvedValue(mockCasdoorClient);
+    mockKratosFlows.reverifyPasswordSession.mockResolvedValue({
+      session_token: "st-test",
+      identity_id: "id-1",
+    });
+    mockKratosFlows.openSettingsFlow.mockResolvedValue({
+      flow: { id: "flow-1", ui: { nodes: [] } },
+      jar: {},
+    });
+    mockKratosFlows.stepUpSessionToAal2.mockResolvedValue(true);
+    mockKratosFlows.submitSettingsFlow.mockResolvedValue({
+      status: 200,
+      flow: { state: "success" },
+    });
 
     const service = makeService();
-    const result = await service.deleteFactor("user-uuid-1", "factor-uuid-1");
+    const result = await service.deleteFactor("user-uuid-1", "factor-uuid-1", "correct-password", "123456");
     expect(result.success).toBe(true);
+    expect(mockKratosFlows.reverifyPasswordSession).toHaveBeenCalledWith(
+      "acme:mfa-user",
+      "correct-password",
+      expect.anything(),
+    );
+    expect(mockKratosFlows.stepUpSessionToAal2).toHaveBeenCalledWith(
+      expect.anything(),
+      "st-test",
+      "123456",
+    );
+    expect(mockKratosFlows.submitSettingsFlow).toHaveBeenCalledWith(
+      expect.anything(),
+      "st-test",
+      expect.anything(),
+      "flow-1",
+      expect.objectContaining({ method: "totp", totp_unlink: true }),
+    );
     expect(factorMethodMocks.deleteFactorByUuid).toHaveBeenCalledWith("factor-uuid-1");
   });
 
@@ -489,6 +560,20 @@ describe("MfaService — deleteFactor", () => {
       makeFactor({ user_profile_uuid: "profile-uuid-other" }), // different user
     );
     const service = makeService();
-    await expect(service.deleteFactor("user-uuid-1", "factor-uuid-1")).rejects.toThrow();
+    await expect(
+      service.deleteFactor("user-uuid-1", "factor-uuid-1", "correct-password", "123456"),
+    ).rejects.toThrow();
+    // ownership fails BEFORE any identity-engine interaction
+    expect(mockKratosFlows.reverifyPasswordSession).not.toHaveBeenCalled();
+  });
+
+  it("throws WRONG_PASSWORD when re-verification fails", async () => {
+    factorMethodMocks.findFactorByUuid.mockResolvedValue(makeFactor());
+    mockKratosFlows.reverifyPasswordSession.mockResolvedValue(null);
+    const service = makeService();
+    await expect(
+      service.deleteFactor("user-uuid-1", "factor-uuid-1", "wrong-password", "123456"),
+    ).rejects.toThrow(/current password is incorrect/i);
+    expect(mockKratosFlows.submitSettingsFlow).not.toHaveBeenCalled();
   });
 });

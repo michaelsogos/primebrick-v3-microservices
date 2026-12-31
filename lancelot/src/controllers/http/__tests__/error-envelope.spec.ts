@@ -24,6 +24,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { acquireLiveStackLock, releaseLiveStackLock } from "./live-stack-lock.js";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const GARBAGE_TOKEN = "00000000-0000-0000-0000-000000000000";
@@ -70,9 +71,9 @@ async function post(path: string, body: unknown): Promise<{ status: number; json
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: extJsonStringify(body),
   });
-  return { status: res.status, json: (await res.json()) as Record<string, unknown> };
+  return { status: res.status, json: (await res.text().then((t) => extJsonParse(t))) as Record<string, unknown> };
 }
 
 describe("ERR-ENVELOPE — the RFC 7807 wire carries the error's own authored props", () => {

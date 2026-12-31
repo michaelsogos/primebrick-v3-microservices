@@ -2,23 +2,43 @@
 # citizen (fusion doctrine: what you clone IS what runs — python precedent
 # user-ratified 2026-12-18, lane-independent).
 #
-# Dependency doctrine: the brick consumes the product libraries from their
-# sibling workspace checkouts — the /ws parent mount makes the relative paths
-# resolve byte-identically on the host and inside the dev containers. Exact
-# pins only, mirroring the lane invariant; versions are deployment truth
-# resolved by the lockfile.
+# Dependency doctrine (post-publication shape, RS-H4 2026-12-31): the brick
+# consumes the PUBLISHED train from crates.io with exact pins — an external
+# author has no sibling checkouts, so a path-dep template would be dead by
+# construction; and the citizen must embody the same truth the author gets
+# (fusion doctrine). Versions are deployment truth resolved by the lockfile.
+#
+# Lane-internal pre-release integration (testing UNPUBLISHED lib changes at
+# brick level): uncomment the [patch.crates-io] section at the bottom — cargo
+# rebinds the registry entries to your sibling checkouts without touching
+# the dependency declarations. Never commit with the patch active: the
+# template ships registry-shaped or it is not a template.
 [package]
 name = "rs-boilerplate"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-primebrick-core = { path = "../../primebrick-v3-core-rs" }
-primebrick-dal-pg = { path = "../../primebrick-v3-dal-rs/crates/primebrick-dal-pg" }
-primebrick-sdk = { path = "../../primebrick-v3-sdk-rs" }
+primebrick-core = { version = "=3.1.0" }
+primebrick-dal-pg = { version = "=3.1.0" }
+primebrick-sdk = { version = "=3.1.0" }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "time", "net", "sync"] }
 tokio-postgres = "=0.7.19"
 # probe tooling deps (fabric-events) — the SAME exact pins already admitted in
 # the sdk slice, ledgered in the plan register: never a new admission class.
 async-nats = { version = "=0.53.0", default-features = false, features = ["jetstream"] }
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
+# time — same exact pin already admitted in the dal-pg slice: the resigner
+# bin (src/bin/db-meta-resign.rs) stamps issued_at through core's
+# instant_iso_millis, never a new admission class.
+time = "=0.3.55"
+
+# [patch.crates-io]
+# Lane-internal only — uncomment ALL of these to test unpublished lib changes
+# against your sibling checkouts (the composite dependency graph requires the
+# whole train patched, never a subset):
+# primebrick-core = { path = "../../primebrick-v3-core-rs" }
+# primebrick-dal-pg = { path = "../../primebrick-v3-dal-rs/crates/primebrick-dal-pg" }
+# primebrick-dal-macros = { path = "../../primebrick-v3-dal-rs/crates/primebrick-dal-macros" }
+# primebrick-decimal = { path = "../../primebrick-decimal-rs" }
+# primebrick-sdk = { path = "../../primebrick-v3-sdk-rs" }

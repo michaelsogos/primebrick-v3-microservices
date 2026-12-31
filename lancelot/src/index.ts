@@ -189,7 +189,7 @@ enforceRouteGate(app, { optOuts: ROUTE_GATE_OPT_OUTS });
 const corsMiddleware = cors({ origin: true });
 const server = await createHttpServer({
   port,
-  serviceName: "primebrick-lancelot",
+  serviceName: "lancelot",
   serviceVersion: BACKEND_VERSION,
   serviceUrl: `http://localhost:${port}`,
   internalProvenance: "verify-if-present",
@@ -334,7 +334,7 @@ async function refreshAuthConfig(): Promise<void> {
     logger.done(`Global configuration loaded — ${Object.keys(authConfig ?? {}).length} keys found (public.config_entries)`, { tags: ["core"] });
     logger.done("Auth settings resolved", { tags: ["core"] });
     // Telemetry/logging config lives in config_entries — init once DB is up.
-    await initBackendTelemetry("primebrick-api", BACKEND_VERSION);
+    await initBackendTelemetry("lancelot", BACKEND_VERSION);
     await refreshSecurityRateLimitConfig();
     await refreshSecurityDetectionConfig();
     // The anti-regression anchor (security-lane TASK 25): bootstraps the

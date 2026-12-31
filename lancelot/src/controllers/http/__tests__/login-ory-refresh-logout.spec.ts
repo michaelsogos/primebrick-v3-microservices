@@ -44,6 +44,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomUUID, randomBytes } from "node:crypto";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -83,7 +84,7 @@ beforeAll(async () => {
   const loginId = `${fixtureOrg}:${PROBE_USERNAME}`;
   const create = await kratosAdmin("/identities", {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -99,7 +100,7 @@ beforeAll(async () => {
   if (create.status !== 201) {
     throw new Error(`fixture identity creation failed: ${create.status} ${await create.text()}`);
   }
-  const identity = (await create.json()) as { id: string };
+  const identity = (await create.text().then((t) => extJsonParse(t))) as { id: string };
   kratosIdentityId = identity.id;
 
   profileUuid = randomUUID();
@@ -115,7 +116,7 @@ beforeAll(async () => {
       PROBE_USERNAME,
       `${PROBE_USERNAME}@probe.local`,
       `Probe ${RUN}`,
-      JSON.stringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
+      extJsonStringify([{ name: "probe-role", display_name: "Probe Role", owner: fixtureOrg }]),
     ],
   );
 });
@@ -146,7 +147,7 @@ async function loginAndCapture(): Promise<{ at: string; rt: string }> {
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+    body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
   });
   expect(res.status).toBe(200);
   const cookies = parseSetCookies(res);
@@ -182,7 +183,7 @@ describe("E2.3 — refresh rotation + logout revocation on the ory chain", () =>
     // ── leg 1: the refresh — same route, same contract shape as today ──
     const res = await refreshWith(session.rt);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { success: boolean; user?: { username: string; idp_code: string } };
+    const body = (await res.text().then((t) => extJsonParse(t))) as { success: boolean; user?: { username: string; idp_code: string } };
     expect(body.success).toBe(true);
     expect(body.user).toBeDefined();
     expect(body.user!.username).toBe(PROBE_USERNAME);
@@ -220,7 +221,7 @@ describe("E2.3 — refresh rotation + logout revocation on the ory chain", () =>
     // ── the reuse: RT1 presented again — must fail, never mint ──
     const reuse = await refreshWith(session.rt);
     expect(reuse.status).not.toBe(200);
-    const reuseBody = (await reuse.json().catch(() => null)) as { success?: boolean } | null;
+    const reuseBody = (await reuse.text().then((t) => extJsonParse(t)).catch(() => null)) as { success?: boolean } | null;
     expect(reuseBody?.success).not.toBe(true);
     // no fresh session cookies minted on the failure
     const reuseCookies = parseSetCookies(reuse);
@@ -249,7 +250,7 @@ describe("E2.3 — refresh rotation + logout revocation on the ory chain", () =>
       headers: { cookie: `pb_at=${session.at}; pb_rt=${session.rt}` },
     });
     expect(logout.status).toBe(200);
-    const logoutBody = (await logout.json()) as { success: boolean };
+    const logoutBody = (await logout.text().then((t) => extJsonParse(t))) as { success: boolean };
     expect(logoutBody.success).toBe(true);
 
     // ── the revocation cascade: the SAME access token dies immediately ──
