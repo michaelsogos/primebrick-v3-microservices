@@ -1,34 +1,39 @@
 /**
- * oauth-public factory routes — S2 cheap-reads slice + S5 oauth/dcr migration.
+ * oauth-public factory routes — MCP OAuth 2.1 facade on the Ory chain
+ * (iam lane, iam-mcp-facade-migration M2-M5 rewrite).
  *
- * RpcRoute declarations for the protocol-mandated discovery documents, the
- * public OpenAPI surface, and the OAuth 2.1 / RFC 7591 flow endpoints
- * (S5 — security-auth-bruteforce-hardening Turn 9b).
+ * R-IAM-7 ratified architecture: the facade stays in lancelot, MCP clients
+ * never touch hydra directly. Hydra is the sole system-of-record for clients
+ * (DECISIONS 2026-12-30 — the mcp_oauth_clients shadow table dies; in the
+ * casdoor era individual clients never existed upstream at all).
  *
- * S5 migration notes:
- * - The five flow routes (token/register/delete/authorize/callback) are a
- *   byte-exact transcription of the deleted legacy express routers
- *   (oauth-token.router.ts, oauth-dcr.router.ts, oauth-authorize.router.ts).
- * - error_format: "oauth" — OAuth clients cannot parse problem+json; errors
- *   are thrown as OAuthError and serialized by the factory in RFC 6749/7591
- *   shape. The legacy catch-all (ANY unexpected error → server_error 500) is
- *   replicated by an explicit wrap in each handler.
- * - Redirects use the factory `{_control: "redirect"}` union; non-200 statuses
- *   (casdoor error forwarding, 201 registration) use `{_control: "response"}`;
- *   DELETE 204 writes res directly (empty body — the factory union carries
- *   JSON bodies only).
- * - Traffic keying table (plan-ratified): token → body.client_id, authorize →
- *   query.client_id, register/delete/callback → ip_only. Form-body keying
- *   visibility is guaranteed by SDK d5148e6.
- * - Express-ism transcription: `req.protocol`/`req.get("host")` → the same
- *   publicBaseUrl derivation the S2 routes already use.
+ * What each endpoint is in the hydra era:
+ *  - POST /mcp/oauth/register — RFC 7591 DCR: validates metadata, creates the
+ *    client IN HYDRA with explicit credentials and a closed audience
+ *    whitelist (canonical + MCP resource — consent-time injection can never
+ *    exceed what registration declared).
+ *  - DELETE /mcp/oauth/register/:clientId — secret-verified (token-endpoint
+ *    oracle — hydra never exposes secrets back) hydra deletion.
+ *  - GET /mcp/oauth/authorize — fresh: validate client/redirect/PKCE against
+ *    hydra truth, open a server-side consent transaction, redirect to the FE
+ *    consent page. Continuation (?transaction_id): consume the transaction
+ *    atomically, run the hydra dance server-side with the consenting user's
+ *    identity as subject, harvest the code, redirect to the CLIENT's own
+ *    redirect_uri. There is no upstream callback anymore — nothing external
+ *    ever redirects back to lancelot.
+ *  - POST /mcp/oauth/token — transparent proxy to hydra's token endpoint:
+ *    hydra natively enforces client authentication, redirect match, PKCE
+ *    verifier, single-use codes and refresh rotation. Errors pass through
+ *    in hydra's own RFC 6749 shape.
+ *
+ * Unchanged platform mechanics: error_format "oauth" (RFC 6749/7591 wire),
+ * traffic keying table (token → body.client_id, authorize → query.client_id,
+ * register/delete → ip_only), factory control unions for redirects.
  */
 
 import type { IncomingMessage } from "node:http";
 import {
   logger,
-  getAuthConfig,
-  extJsonStringify,
   extJsonParse,
   OAuthError,
   type RpcRoute,
@@ -40,17 +45,22 @@ import {
   buildProtectedResourceMetadata,
 } from "./oauth-metadata.router.js";
 import { sendJson } from "../../../http/sdk-route-adapter.js";
-import { OAuthClientService, type OAuthClient } from "../../../modules/mcp/oauth/oauth-client.service.js";
 import { getConfigEntriesService } from "../../../modules/auth/services/config-entries.service.js";
 import {
-  bindAuthorizationCode,
-  consumeTransactionByCasdoorState,
-  consumeTransactionByCode,
+  consumeOauthTransaction,
   createOauthTransaction,
   getOauthTransaction,
-  sha256Base64Url,
-  type McpOauthTransaction,
 } from "../../../modules/mcp/oauth/oauth-transaction.service.js";
+import {
+  createMcpClient,
+  deleteMcpClient,
+  getMcpClient,
+  mcpResourceAudience,
+  verifyClientSecret,
+} from "../../../modules/mcp/oauth/hydra-mcp-client.service.js";
+import { runMcpHydraDance } from "../../../modules/mcp/oauth/mcp-hydra-dance.js";
+import { getOryConfig } from "../../../modules/auth/services/ory/ory-config.js";
+import { PRIMEBRICK_API_AUDIENCE } from "../../../modules/auth/services/machine-profile.service.js";
 
 /**
  * Raw-request variant of the legacy express `getPublicBaseUrl` — same
@@ -65,8 +75,6 @@ function publicBaseUrl(req: IncomingMessage): string {
 }
 
 const IP_ONLY = { class: "auth-public", ip_only: true } as const;
-
-const oauthService = new OAuthClientService();
 
 /** RFC 6749 §4.1.3 — Token Request parameters. */
 interface TokenRequest {
@@ -99,24 +107,6 @@ function generateClientSecret(): string {
   return crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
 }
 
-/** Build the RFC 7591 registration response from the stored client. */
-function toRegistrationResponse(client: OAuthClient) {
-  return {
-    client_id: client.client_id,
-    client_secret: client.client_secret,
-    client_id_issued_at: Math.floor(client.client_id_issued_at!.getTime() / 1000),
-    client_secret_expires_at: client.client_secret_expires_at
-      ? Math.floor(client.client_secret_expires_at.getTime() / 1000)
-      : 0, // 0 = never expires per RFC 7591
-    redirect_uris: client.redirect_uris,
-    client_name: client.client_name,
-    grant_types: client.grant_types,
-    response_types: client.response_types,
-    token_endpoint_auth_method: client.token_endpoint_auth_method,
-    scope: client.scope,
-  };
-}
-
 /**
  * Determine the FE base URL — same closed-set config_entries lookup the
  * legacy authorize router used (no PUBLIC_FE_URL env var).
@@ -127,17 +117,6 @@ async function getFeBaseUrl(): Promise<string> {
     throw new Error("[mcp] frontend_url is missing in config_entries table");
   }
   return row.value.replace(/\/$/, "");
-}
-
-/** Re-throw OAuthError as-is; wrap anything else in the legacy catch-all shape. */
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  try {
-    return extJsonParse<Record<string, unknown>>(Buffer.from(parts[1], "base64url").toString("utf-8"));
-  } catch {
-    return null;
-  }
 }
 
 /** Re-throw OAuthError as-is; wrap anything else in the legacy catch-all shape. */
@@ -156,8 +135,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     handler: async ({ req, res }) => {
       try {
         const baseUrl = publicBaseUrl(req);
-        const cfg = getAuthConfig();
-        sendJson(res, await buildAuthorizationServerMetadata(baseUrl, cfg));
+        sendJson(res, await buildAuthorizationServerMetadata(baseUrl));
       } catch (err) {
         logger.error("AS metadata error:", { tags: ["mcp"], error: err });
         sendJson(res, {
@@ -175,8 +153,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     handler: async ({ req, res }) => {
       try {
         const baseUrl = publicBaseUrl(req);
-        const cfg = getAuthConfig();
-        const oauthMetadata = await buildAuthorizationServerMetadata(baseUrl, cfg);
+        const oauthMetadata = await buildAuthorizationServerMetadata(baseUrl);
         const resourceServerUrl = new URL(`${baseUrl}/mcp`);
         sendJson(res, buildProtectedResourceMetadata(oauthMetadata, resourceServerUrl));
       } catch (err) {
@@ -207,7 +184,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     },
   },
 
-  // ─── S5 — POST /mcp/oauth/token (RFC 6749) ────────────────────────────────
+  // ─── POST /mcp/oauth/token — transparent hydra proxy (RFC 6749) ───────────
   {
     method: "POST",
     path: "/mcp/oauth/token",
@@ -222,91 +199,16 @@ export const oauthPublicRoutes: RpcRoute[] = [
       },
     },
     body: (raw) => raw as TokenRequest,
-    handler: async ({ body, req }) => {
+    handler: async ({ body }) => {
       const params = body as TokenRequest;
       try {
         if (!params.grant_type) {
           throw new OAuthError("invalid_request", "grant_type is required", 400);
         }
-
-        const clientId = params.client_id;
-        const clientSecret = params.client_secret;
-
-        if (!clientId) {
+        if (!params.client_id) {
           throw new OAuthError("invalid_client", "client_id is required", 400);
         }
-
-        const client = await oauthService.findByClientId(clientId);
-        if (!client) {
-          throw new OAuthError("invalid_client", "Unknown client_id", 401);
-        }
-
-        if (client.token_endpoint_auth_method === "client_secret_post") {
-          if (!client.client_secret || client.client_secret !== clientSecret) {
-            throw new OAuthError("invalid_client", "Invalid client_secret", 401);
-          }
-        }
-
-        const cfg = await getAuthConfig();
-        if (!cfg.idp_endpoint) {
-          throw new OAuthError("server_error", "Casdoor endpoint not configured", 500);
-        }
-
-        const casdoorClientId = cfg.oidc.client_id;
-        const casdoorClientSecret = cfg.oidc.client_secret;
-        if (!casdoorClientId || !casdoorClientSecret) {
-          throw new OAuthError("server_error", "OIDC client credentials not configured", 500);
-        }
-
-        const casdoorTokenUrl = `${cfg.idp_endpoint}/api/login/oauth/access_token`;
-        const formData = new URLSearchParams();
-        let authorizationTx: McpOauthTransaction | null = null;
-
-        if (params.grant_type === "authorization_code") {
-          if (!params.code) {
-            throw new OAuthError("invalid_request", "code is required for authorization_code grant", 400);
-          }
-          if (!params.redirect_uri) {
-            throw new OAuthError("invalid_request", "redirect_uri is required for authorization_code grant", 400);
-          }
-          if (!params.code_verifier) {
-            throw new OAuthError("invalid_request", "code_verifier is required for authorization_code grant", 400);
-          }
-          authorizationTx = await consumeTransactionByCode(params.code).catch((err) => {
-            throw new OAuthError("server_error", err instanceof Error ? err.message : "OAuth transaction store unavailable", 500);
-          });
-          if (!authorizationTx) {
-            throw new OAuthError("invalid_grant", "Invalid, expired, or already-used authorization code", 400);
-          }
-          if (authorizationTx.mcp_client_id !== clientId) {
-            throw new OAuthError("invalid_grant", "Authorization code was not issued to this client", 400);
-          }
-          if (params.redirect_uri !== authorizationTx.client_redirect_uri) {
-            throw new OAuthError("invalid_grant", "redirect_uri does not match the authorization transaction", 400);
-          }
-          if (sha256Base64Url(params.code_verifier) !== authorizationTx.code_challenge) {
-            throw new OAuthError("invalid_grant", "Invalid code_verifier", 400);
-          }
-          if (authorizationTx.consent_status !== "approved") {
-            throw new OAuthError("invalid_grant", "Authorization transaction is not approved", 400);
-          }
-          formData.append("grant_type", "authorization_code");
-          formData.append("client_id", casdoorClientId);
-          formData.append("client_secret", casdoorClientSecret);
-          formData.append("code", params.code);
-          const baseUrl = publicBaseUrl(req);
-          formData.append("redirect_uri", `${baseUrl}/mcp/oauth/callback`);
-          formData.append("code_verifier", params.code_verifier);
-        } else if (params.grant_type === "refresh_token") {
-          if (!params.refresh_token) {
-            throw new OAuthError("invalid_request", "refresh_token is required for refresh_token grant", 400);
-          }
-          formData.append("grant_type", "refresh_token");
-          formData.append("client_id", casdoorClientId);
-          formData.append("client_secret", casdoorClientSecret);
-          formData.append("refresh_token", params.refresh_token);
-          formData.append("scope", params.scope ?? "openid profile email");
-        } else {
+        if (params.grant_type !== "authorization_code" && params.grant_type !== "refresh_token") {
           throw new OAuthError(
             "unsupported_grant_type",
             `Grant type '${params.grant_type}' is not supported`,
@@ -314,38 +216,51 @@ export const oauthPublicRoutes: RpcRoute[] = [
           );
         }
 
-        const casdoorResponse = await fetch(casdoorTokenUrl, {
+        const cfg = await getOryConfig();
+        if (!cfg) {
+          throw new OAuthError("server_error", "Ory engine not configured", 500);
+        }
+
+        // transparent proxy — hydra enforces client authentication, redirect
+        // match, PKCE verifier, single-use and rotation natively. Only the
+        // parameters the client sent travel; nothing is invented server-side.
+        const formData = new URLSearchParams();
+        formData.append("grant_type", params.grant_type);
+        formData.append("client_id", params.client_id);
+        if (params.client_secret) formData.append("client_secret", params.client_secret);
+        if (params.code) formData.append("code", params.code);
+        if (params.redirect_uri) formData.append("redirect_uri", params.redirect_uri);
+        if (params.code_verifier) formData.append("code_verifier", params.code_verifier);
+        if (params.refresh_token) formData.append("refresh_token", params.refresh_token);
+        if (params.scope) formData.append("scope", params.scope);
+
+        const hydraRes = await fetch(`${cfg.hydra_public_url}/oauth2/token`, {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: formData.toString(),
         });
+        const hydraBody = (await hydraRes.text().then((t) => extJsonParse<any>(t))) as Record<string, unknown>;
 
-        const casdoorData = (await casdoorResponse.text().then((t) => extJsonParse<any>(t))) as Record<string, unknown>;
-
-        if (!casdoorResponse.ok) {
+        if (!hydraRes.ok) {
           return {
             _control: "response",
-            status: casdoorResponse.status,
+            status: hydraRes.status,
             body: {
-              error: casdoorData.error ?? "server_error",
-              error_description: casdoorData.error_description ?? casdoorData.message ?? "Token exchange failed",
+              error: hydraBody.error ?? "server_error",
+              error_description: hydraBody.error_description ?? hydraBody.error_hint ?? "Token exchange failed",
             },
           };
         }
 
-        if (authorizationTx?.consent_idp_code && typeof casdoorData.access_token === "string") {
-          const tokenPayload = decodeJwtPayload(casdoorData.access_token);
-          if (!tokenPayload?.sub || tokenPayload.sub !== authorizationTx.consent_idp_code) {
-            throw new OAuthError("invalid_grant", "Authenticated subject does not match the consent subject", 400);
-          }
-        }
-
         return {
-          access_token: casdoorData.access_token,
-          token_type: casdoorData.token_type ?? "Bearer",
-          expires_in: casdoorData.expires_in ?? 3600,
-          refresh_token: casdoorData.refresh_token,
-          scope: params.scope ?? client.scope,
+          access_token: hydraBody.access_token,
+          // hydra serializes "bearer" lowercase; the facade contract has
+          // always delivered the RFC 6749 §5.1 capitalized shape integrators
+          // compare against — normalized here, never client-side.
+          token_type: "Bearer",
+          expires_in: typeof hydraBody.expires_in === "bigint" ? Number(hydraBody.expires_in) : hydraBody.expires_in,
+          refresh_token: hydraBody.refresh_token,
+          scope: hydraBody.scope,
         };
       } catch (err) {
         wrapUnexpected(err, "Token exchange failed");
@@ -353,7 +268,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     },
   },
 
-  // ─── S5 — POST /mcp/oauth/register (RFC 7591) ─────────────────────────────
+  // ─── POST /mcp/oauth/register — RFC 7591 DCR onto hydra ───────────────────
   {
     method: "POST",
     path: "/mcp/oauth/register",
@@ -361,7 +276,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     error_format: "oauth",
     traffic: { ...IP_ONLY },
     body: (raw) => raw as ClientRegistrationRequest,
-    handler: async ({ body: rawBody }) => {
+    handler: async ({ body: rawBody, req }) => {
       const body = rawBody as ClientRegistrationRequest;
       try {
         if (!body.redirect_uris || !Array.isArray(body.redirect_uris) || body.redirect_uris.length === 0) {
@@ -383,39 +298,72 @@ export const oauthPublicRoutes: RpcRoute[] = [
         const clientId = `mcp_${crypto.randomUUID().replace(/-/g, "")}`;
         const authMethod = body.token_endpoint_auth_method ?? "client_secret_post";
         const clientSecret = authMethod === "none" ? null : generateClientSecret();
+        const grantTypes = body.grant_types ?? ["authorization_code", "refresh_token"];
+        const responseTypes = body.response_types ?? ["code"];
+        // offline_access is the refresh-token scope in hydra — the facade
+        // contract always issued refresh tokens, so the client must own it.
+        const scopeWords = new Set((body.scope ?? "openid profile email mcp:tools").split(" ").filter((s) => s.length > 0));
+        scopeWords.add("offline_access");
+        const scope = [...scopeWords].join(" ");
 
-        const client: OAuthClient = {
+        const baseUrl = publicBaseUrl(req);
+        await createMcpClient({
           client_id: clientId,
           client_secret: clientSecret,
           client_name: body.client_name ?? null,
           redirect_uris: body.redirect_uris,
-          grant_types: body.grant_types ?? ["authorization_code", "refresh_token"],
-          response_types: body.response_types ?? ["code"],
+          grant_types: grantTypes,
+          response_types: responseTypes,
           token_endpoint_auth_method: authMethod,
-          scope: body.scope ?? "mcp:tools",
-          client_id_issued_at: undefined,
-          client_secret_expires_at: null, // Never expires
+          scope,
+          audience: mcpAudienceWhitelist(baseUrl),
+        });
+
+        return {
+          _control: "response",
+          status: 201,
+          body: {
+            client_id: clientId,
+            client_secret: clientSecret,
+            client_id_issued_at: Math.floor(Date.now() / 1000),
+            client_secret_expires_at: 0, // 0 = never expires per RFC 7591
+            redirect_uris: body.redirect_uris,
+            client_name: body.client_name ?? null,
+            grant_types: grantTypes,
+            response_types: responseTypes,
+            token_endpoint_auth_method: authMethod,
+            scope,
+          },
         };
-
-        await oauthService.register(client);
-
-        return { _control: "response", status: 201, body: toRegistrationResponse(client) };
       } catch (err) {
         wrapUnexpected(err, "Registration failed");
       }
     },
   },
 
-  // ─── S5 — DELETE /mcp/oauth/register/:clientId (RFC 7591 §3.3) ────────────
+  // ─── DELETE /mcp/oauth/register/:clientId (RFC 7591 §3.3) ─────────────────
   {
     method: "DELETE",
     path: "/mcp/oauth/register/:clientId",
     auth: "public",
     error_format: "oauth",
     traffic: { ...IP_ONLY },
-    handler: async ({ params, res }) => {
+    body: (raw): { client_secret?: string } =>
+      typeof raw === "object" && raw !== null ? (raw as { client_secret?: string }) : {},
+    handler: async ({ params, body, res }) => {
       try {
-        const deleted = await oauthService.deleteByClientId(String(params.clientId));
+        const clientId = String(params.clientId);
+        const client = await getMcpClient(clientId);
+        if (!client) {
+          throw new OAuthError("invalid_client", "Client not found", 404);
+        }
+        // secret-as-authorization — hydra never exposes secrets back, so the
+        // token-endpoint oracle is the only truthful verification.
+        const presented = typeof body?.client_secret === "string" ? body.client_secret : "";
+        if (!presented || !(await verifyClientSecret(clientId, presented))) {
+          throw new OAuthError("invalid_client", "Invalid client_secret", 401);
+        }
+        const deleted = await deleteMcpClient(clientId);
         if (!deleted) {
           throw new OAuthError("invalid_client", "Client not found", 404);
         }
@@ -430,7 +378,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
     },
   },
 
-  // ─── S5 — GET /mcp/oauth/authorize (RFC 6749 §4.1.1, consent proxy) ───────
+  // ─── GET /mcp/oauth/authorize (RFC 6749 §4.1.1, consent + server-side dance)
   {
     method: "GET",
     path: "/mcp/oauth/authorize",
@@ -443,32 +391,46 @@ export const oauthPublicRoutes: RpcRoute[] = [
     handler: async ({ query, req }) => {
       try {
         const transactionId = query.get("transaction_id");
-        const cfg = await getAuthConfig();
-        if (!cfg.idp_endpoint) throw new OAuthError("server_error", "Casdoor endpoint not configured", 500);
-        const casdoorClientId = cfg.oidc.client_id;
-        if (!casdoorClientId) throw new OAuthError("server_error", "OIDC client_id not configured", 500);
-        const casdoorAuthorizeUrl = `${cfg.idp_endpoint}/login/oauth/authorize`;
         const baseUrl = publicBaseUrl(req);
-        const beCallbackUrl = `${baseUrl}/mcp/oauth/callback`;
 
         if (transactionId) {
-          const tx = await getOauthTransaction(transactionId).catch((err) => {
+          // continuation — peek first, consume atomically only at the dance:
+          // a pending/unapproved attempt must NOT burn the transaction (the
+          // user's consent act may still be in flight), while the atomic
+          // GETDEL guarantees exactly one continuation ever runs the dance.
+          const peek = await getOauthTransaction(transactionId).catch((err) => {
+            throw new OAuthError("server_error", err instanceof Error ? err.message : "OAuth transaction store unavailable", 500);
+          });
+          if (!peek) throw new OAuthError("invalid_request", "Invalid or expired transaction_id", 400);
+          if (peek.consent_status !== "approved") throw new OAuthError("invalid_request", "OAuth transaction is not approved", 400);
+          if (!peek.consent_idp_code) throw new OAuthError("server_error", "Approved transaction carries no consent identity", 500);
+          const tx = await consumeOauthTransaction(transactionId).catch((err) => {
             throw new OAuthError("server_error", err instanceof Error ? err.message : "OAuth transaction store unavailable", 500);
           });
           if (!tx) throw new OAuthError("invalid_request", "Invalid or expired transaction_id", 400);
-          if (tx.consent_status !== "approved") throw new OAuthError("invalid_request", "OAuth transaction is not approved", 400);
-          const casdoorParams = new URLSearchParams({
-            client_id: casdoorClientId,
-            response_type: "code",
-            redirect_uri: beCallbackUrl,
+
+          const cfg = await getOryConfig();
+          if (!cfg) throw new OAuthError("server_error", "Ory engine not configured", 500);
+
+          const dance = await runMcpHydraDance(cfg, {
+            client_id: tx.mcp_client_id,
+            redirect_uri: tx.client_redirect_uri,
             scope: tx.scope,
-            state: tx.casdoor_state,
             code_challenge: tx.code_challenge,
-            code_challenge_method: "S256",
+            subject: tx.consent_idp_code,
+            resource_audience: mcpResourceAudience(baseUrl),
           });
-          return { _control: "redirect", url: `${casdoorAuthorizeUrl}?${casdoorParams.toString()}` };
+          if (!dance.ok) {
+            throw new OAuthError("server_error", `Authorization dance failed: ${dance.detail}`, 500);
+          }
+          const clientParams = new URLSearchParams({
+            code: dance.code,
+            ...(tx.client_state ? { state: tx.client_state } : {}),
+          });
+          return { _control: "redirect", url: `${tx.client_redirect_uri}?${clientParams.toString()}` };
         }
 
+        // fresh authorization request — validate against hydra truth
         const clientIdParam = query.get("client_id");
         const redirectUri = query.get("redirect_uri");
         const responseType = query.get("response_type");
@@ -480,7 +442,7 @@ export const oauthPublicRoutes: RpcRoute[] = [
         if (!clientIdParam) throw new OAuthError("invalid_request", "client_id is required", 400);
         if (!redirectUri) throw new OAuthError("invalid_request", "redirect_uri is required", 400);
         if (responseType !== "code") throw new OAuthError("unsupported_response_type", "Only response_type=code is supported", 400);
-        const client = await oauthService.findByClientId(clientIdParam);
+        const client = await getMcpClient(clientIdParam);
         if (!client) throw new OAuthError("invalid_client", "Unknown client_id", 400);
         if (!client.redirect_uris.includes(redirectUri)) {
           throw new OAuthError("invalid_request", "redirect_uri does not match a registered URI", 400);
@@ -513,44 +475,9 @@ export const oauthPublicRoutes: RpcRoute[] = [
       }
     },
   },
-
-  // ─── S5 — GET /mcp/oauth/callback (Casdoor redirect target) ───────────────
-  {
-    method: "GET",
-    path: "/mcp/oauth/callback",
-    auth: "public",
-    error_format: "oauth",
-    traffic: { ...IP_ONLY },
-    handler: async ({ query }) => {
-      try {
-        const code = query.get("code") ?? undefined;
-        const stateEncoded = query.get("state") ?? undefined;
-        const error = query.get("error") ?? undefined;
-        if (!stateEncoded) throw new OAuthError("invalid_request", "Missing state parameter from Casdoor callback", 400);
-        const tx = await consumeTransactionByCasdoorState(stateEncoded).catch((err) => {
-          throw new OAuthError("server_error", err instanceof Error ? err.message : "OAuth transaction store unavailable", 500);
-        });
-        if (!tx) throw new OAuthError("invalid_request", "Invalid, expired, or already-used state parameter", 400);
-
-        if (error) {
-          const errorDescription = query.get("error_description") ?? undefined;
-          const errorParams = new URLSearchParams({
-            error,
-            ...(errorDescription ? { error_description: errorDescription } : {}),
-            ...(tx.client_state ? { state: tx.client_state } : {}),
-          });
-          return { _control: "redirect", url: `${tx.client_redirect_uri}?${errorParams.toString()}` };
-        }
-        if (!code) throw new OAuthError("invalid_request", "Missing code parameter from Casdoor callback", 400);
-        if (tx.consent_status !== "approved") throw new OAuthError("invalid_request", "OAuth transaction is not approved", 400);
-        await bindAuthorizationCode(tx, code).catch((err) => {
-          throw new OAuthError("server_error", err instanceof Error ? err.message : "OAuth transaction store unavailable", 500);
-        });
-        const clientParams = new URLSearchParams({ code, ...(tx.client_state ? { state: tx.client_state } : {}) });
-        return { _control: "redirect", url: `${tx.client_redirect_uri}?${clientParams.toString()}` };
-      } catch (err) {
-        wrapUnexpected(err, "Callback failed");
-      }
-    },
-  },
 ];
+
+/** The closed audience whitelist every MCP client is registered with. */
+function mcpAudienceWhitelist(baseUrl: string): string[] {
+  return [PRIMEBRICK_API_AUDIENCE, mcpResourceAudience(baseUrl)];
+}

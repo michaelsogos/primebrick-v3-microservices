@@ -60,6 +60,8 @@ class BoilerplateAuthConfigPort:
                     "roles": "x-user-roles",
                     "idp_code": "x-user-idp-code",
                     "idp_org": "x-user-idp-org",
+                    "org_uuid": "x-user-org-uuid",
+                    "team_uuids": "x-user-team-uuids",
                     "idp_username": "x-user-idp-username",
                     "permissions": "x-user-permissions",
                     "is_admin": "x-user-is-admin",

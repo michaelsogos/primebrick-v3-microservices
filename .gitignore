@@ -21,3 +21,7 @@ py-*/db-meta/.signing-key
 
 # node compile cache — rumore runtime, mai contenuto
 node-compile-cache/
+
+# Local publish-ceremony secrets — the file exists only for the minutes
+# of a bootstrap ceremony; the rule lands BEFORE any such file is ever created.
+.secrets/

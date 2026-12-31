@@ -6,7 +6,9 @@
         "db/dal.ts",
         "db/entity-repo.ts",
         "index.ts",
-        "services/kms-runtime.ts"
+        "services/kms-runtime.ts",
+        "services/trust-registry.ts",
+        "services/enrollment-verifier.ts"
       ]
     },
     "layer-repo-import": {
@@ -42,19 +44,24 @@
     "raw-query": {
       "allowPaths": [
         "services/kms-runtime.ts",
-        "scripts/unseal-cli.ts"
+        "scripts/unseal-cli.ts",
+        "services/trust-registry.ts",
+        "services/enrollment-verifier.ts"
       ]
     },
     "raw-sql": {
       "allowPaths": [
         "services/kms-runtime.ts",
         "services/rotation-machine.ts",
-        "services/unseal.ts"
+        "services/unseal.ts",
+        "services/trust-registry.ts",
+        "services/enrollment-verifier.ts"
       ]
     },
     "getPool": {
       "allowPaths": [
-        "services/kms-runtime.ts"
+        "services/kms-runtime.ts",
+        "services/enrollment-verifier.ts"
       ]
     },
     "pg-import": {

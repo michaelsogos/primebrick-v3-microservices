@@ -106,6 +106,19 @@ const factoryRouteHandler = composeRouteHandlers(
   makeRpcRouter(authCredentialedRoutes, edgeAuthDeps),
   makeRpcRouter(collaborationRoutes, edgeAuthDeps),
 );
+// Mount the MCP endpoint at /mcp BEFORE the ext-json body parser — wire
+// sovereignty (mcp-facade-migration, measured 2026-12-30): the MCP surface
+// speaks STANDARD JSON-RPC, a foreign protocol wire — ext-json coerces every
+// integer to native bigint, and a bigint JSON-RPC id is neither string nor
+// number for the MCP SDK schema, so every initialize died in validation.
+// Mounted here, req.body is undefined and the transport owns the raw stream
+// with plain JSON semantics. Auth is handled by requireBearerAuth inside
+// mountMcp — NOT by the global authMiddleware, because MCP uses its own
+// OAuth token verifier that populates req.auth (the MCP SDK's expected auth
+// shape) rather than req.user. OAuth metadata is built lazily on each
+// request so mountMcp is synchronous.
+mountMcp(app, "/mcp");
+
 // Use ext-json body parser instead of native express.json() to preserve
 // BigInt precision in request bodies (e.g. config values for bigint type).
 // ext-json is a superset of JSON: standard JSON is parsed correctly, and
@@ -146,13 +159,6 @@ apiRouter.get("/modules", rbacHandler([Permission.AUTHENTICATED_USER]), async (r
 app.use("/api/v1", apiRouter);
 // Mount all feature routers (organizations / system / auth).
 mountModules(app);
-
-// Mount the MCP endpoint at /mcp (Streamable HTTP transport, stateless mode).
-// Auth is handled by requireBearerAuth inside mountMcp — NOT by the global
-// authMiddleware, because MCP uses its own OAuth token verifier that populates
-// req.auth (the MCP SDK's expected auth shape) rather than req.user.
-// OAuth metadata is built lazily on each request so mountMcp is synchronous.
-mountMcp(app, "/mcp");
 
 app.use(errorHandler);
 
