@@ -19,14 +19,12 @@
     },
     "raw-query": {
       "allowPaths": [
-        "db/vault-custody-probe.ts",
-        "modules/auth/config-version.ts"
+        "db/vault-custody-probe.ts"
       ]
     },
     "raw-sql": {
       "allowPaths": [
-        "db/vault-custody-probe.ts",
-        "modules/auth/config-version.ts"
+        "db/vault-custody-probe.ts"
       ]
     },
     "getPool": {
