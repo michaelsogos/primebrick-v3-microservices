@@ -30,6 +30,7 @@ import {
   MultipartUploadsService,
 } from "../../modules/catalog/services.js";
 import { VaultEntriesService } from "../../services/vault-entries.js";
+import { FilesService } from "../../modules/catalog/files.service.js";
 import {
   namespaceMeta,
   objectMeta,
@@ -361,17 +362,30 @@ export const avalonEntityDecls: EntityRouteDecl[] = [
   {
     entityName: "file",
     spec: { tag: "files", label: "file" },
-    service: new ObjectsService() as unknown as EntityServiceLike,
+    service: new FilesService() as unknown as EntityServiceLike,
     meta: fileMeta,
     schemas: { createBody: entityBody, updateBody: entityBody },
-    // META+OPERATIONS surface by construction: only the meta endpoint
-    // registers. The explorer rows are the bytepath projection (mixed
-    // folder/file, prefix-scoped, version-joined) — never plain entity
-    // CRUD; the write ops dispatch through the entity_op-declared RPC
-    // routes (files_delete claims delete.single). No list/get/create/
-    // update/delete/restore permissions — those endpoints do not exist.
+    // drivex slice S (plan toc-drive-explorer-arc-rebuild §2): the file
+    // entity is a first-class canonical citizen — the bytepath projection
+    // travels the machine list/get/delete/restore contract, scoped to the
+    // caller's personal namespace inside FilesService. Read-path is
+    // ADDITIVE: the explorer fork (files_list RPC) stays alive until
+    // slice F migrates the page — no consumer of this endpoint exists yet.
+    //
+    // NO create — a file's ONLY birth is the multipart upload action
+    // (s3_credential precedent: server-side generation is the only birth).
+    // NO update — there is no generic file-edit form (D-C ratified):
+    // rename/move are custom bytepath actions, never entity writes.
+    // NO purge/duplicate/bulkUpdate — user-facing file lifecycle is
+    // soft-delete/restore only.
     permissions: {
       meta: [Permission.AUTHENTICATED_USER],
+      list: [Permission.AUTHENTICATED_USER],
+      get: [Permission.AUTHENTICATED_USER],
+      delete: [Permission.AUTHENTICATED_USER],
+      restore: [Permission.AUTHENTICATED_USER],
+      bulkDelete: [Permission.AUTHENTICATED_USER],
+      bulkRestore: [Permission.AUTHENTICATED_USER],
     },
   },
 ];

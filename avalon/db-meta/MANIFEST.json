@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T23:07:07.876Z",
+  "issued_at": "2026-12-31T13:46:12.984Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -46,6 +46,7 @@
     "20261227235327_create_avalon_s3_credentials_pii_avalon_crypto_keys": "1379db0fa281987920e839e2cf81c625e9a152afe5ab5d4a1370816352aed8e0",
     "20261229160500_i18n_coverage_vault": "be54056e7908e22d573002e212ecb2052d8693e3d0880e3fe8fc25ad8f2623f1",
     "20261229160900_i18n_coverage_completion": "e286969a57f68c500eb2159b4fbfe6e7ebdcb5ec8a71950f3c86a57a78824daf",
+    "20261231143000_explorer_preview_translations": "c18ff34e64079b88c2f40ba45df42a94bb13947b96572d40af99007a13e41c41",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b",
@@ -73,7 +74,10 @@
     "20270126090000_r72_multipart_browser_upload": "bb32ed56b6827ed864beaa144bfa96c83c0b6e3560bdcc100126280d89925925",
     "20270126093000_r72_visibility_value_translations": "bd95e5f0617f85a65d0fb805eb6e25af4d262495aff713c1415fd889760a9e00",
     "20270126100000_r72_security_sheet_completion": "3ecf79937bb07987e818498c50287131e0a3bba4c0543327739a5838d567b981",
-    "20270127100000_r73_key_label_chiave": "edab2d0a77b29bf69d7410d19ff2f6c9e33849e39ba6d5b68f0a3f41a1f33df6"
+    "20270127100000_r73_key_label_chiave": "edab2d0a77b29bf69d7410d19ff2f6c9e33849e39ba6d5b68f0a3f41a1f33df6",
+    "20270128120000_e3a_rename_files_personal_spazio_personale": "fd8f69fe1c530fd7f43135845328b3a862e071dacc9639fb85850d73b81b5a46",
+    "20270128140000_q1_quota_breakdown_translations": "af6978df469eba37a2549d8185354c922db69bfd062380986d8bd0b449a3ffaa",
+    "20270128160000_q6_legend_toggle": "961b927109169e54e1ae0f6d14819a287883c39198f53c827787d0f4505a837e"
   },
-  "signature": "oau/rxDu9m/RnPbYRbKnZ1c01Blx8Xt77AdiGFTMutDVGOXQpwCOkxzkP4MSmihndbdaCUXv8IeOo1JzdoNMAQ=="
+  "signature": "okTydBy+kmfuy9AIUm+FTsP7bKGz3OWesMAdCRMmgkDtSQ45Pve1nLSySA8Rhj7zR1hv3ISxAWeb29U6bagmDw=="
 }

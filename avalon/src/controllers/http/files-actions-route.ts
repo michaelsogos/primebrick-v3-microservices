@@ -266,6 +266,29 @@ export const filesActionRoutes: RpcRoute[] = [
   },
   {
     method: "POST",
+    path: "/api/v1/actions/files_preview_init",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "preview",
+      cta: { translation_key: "avalon.files.preview", icon: "eye" },
+    },
+    openapi: {
+      summary: "Mint a byte ticket for the read-only explorer preview",
+      description:
+        "Explorer read-only preview (ratifiche 2026-12-31): the preview is an owner-scoped read exactly like the download — same owner verification, same single-use short-lived ticket, same scan-clean serving gate underneath, never a bypass. The response shape mirrors files_download_init; the FE appends disposition=inline only for browser-sandboxed types (pdf), everything else is consumed as bytes.",
+      tags: ["files"],
+    },
+    body: (raw) => objectUuidSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof objectUuidSchema>;
+      return filesBrowserService.downloadInit(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
     path: "/api/v1/actions/files_delete/:uuid",
     auth: "user",
     permissions: [Permission.AUTHENTICATED_USER],

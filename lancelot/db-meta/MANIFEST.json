@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-31T19:12:45.842Z",
+  "issued_at": "2026-12-31T20:12:34.122Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -145,7 +145,8 @@
     "20270109090200_security_rate_limit_login_uuidv7_correction": "6eae8102c1479273c7d2a7e1fd5c0b68ea8e654c2947489fc13028252a45b383",
     "20270110120000_i18n_nav_static_census": "6ed347ee6b13bb9380d1893fc2c85aa879f024e713756f02f3b21498d90efd8f",
     "20270110150000_i18n_app_chunk_keys": "d1fa4350926d9478f701353f264c493393d2c24d74d6677cf3aaf4b215637db0",
-    "20270111090000_mfa_mirror_death_nullable_totp_secret": "4497b136b7e10082738e1a231f5e05be208042b1ea6292cd8c5619a12d110a2e"
+    "20270111090000_mfa_mirror_death_nullable_totp_secret": "4497b136b7e10082738e1a231f5e05be208042b1ea6292cd8c5619a12d110a2e",
+    "20270128150000_nav_roots_avalon_translation": "4184b658f17c75a085a8f3a719f188391f4344d2ab4f666cd4effbd636c0713a"
   },
-  "signature": "WOaaOrIou4FL9NogE6QLvt6dQPRCWm1Y84Blg0OSIicdsDhiMgNUDHIdQCgQWL+HzAs6wWNRu98prPlB07O/Bw=="
+  "signature": "3O6eQG98AmGhoTacDG9bGSN0KGU1i8A4LmhDiZ5hWLXOnSxj1NS6WIyZR3Z6je1iNiGdGvsblRJGzKF7Z7eiDQ=="
 }
