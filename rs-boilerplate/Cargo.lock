@@ -1464,9 +1464,9 @@ checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
 
 [[package]]
 name = "primebrick-core"
-version = "3.0.1"
+version = "3.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7cb896545f38192d6d0c6e9ea6c26f770f50662c0efa596fe7c4be8adf1acd4d"
+checksum = "a5fe7c07118cfd33c68dd2bef3da69a2b9441dbeda18e31808f09d24f1ae2158"
 dependencies = [
  "aes-gcm",
  "base64 0.23.1",
@@ -1481,9 +1481,9 @@ dependencies = [
 
 [[package]]
 name = "primebrick-dal-macros"
-version = "3.0.1"
+version = "3.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb31c388f3e5d681f5a1c57e94cab10eac0596a8457d46048c1d56a2518846a0"
+checksum = "45e64cc323fc2d88765fe1f8021e5c21f13a29e409bc446d7980f421b6c42add"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1492,9 +1492,9 @@ dependencies = [
 
 [[package]]
 name = "primebrick-dal-pg"
-version = "3.0.1"
+version = "3.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbcb06afd151f5cd1475da3d358431346895aed653af53889c790c57fce66d72"
+checksum = "87ebbb2bed81c9e7df909f8098bb8d3167243f51e5bd6e6ab33f7c8b7448de13"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -1513,18 +1513,18 @@ dependencies = [
 
 [[package]]
 name = "primebrick-decimal"
-version = "3.0.1"
+version = "3.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d7442dc5a180103c10c02e1cea875ce0011f2d9048b255d812905a7b3a05832"
+checksum = "dae8cbb7544b80d8b5239eef9ce56950241e6c60aeede52a118dd22ccb890cf7"
 dependencies = [
  "num-bigint",
 ]
 
 [[package]]
 name = "primebrick-sdk"
-version = "3.0.1"
+version = "3.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a155c70c07a58d01be4e61519766d1a5270b978814f908026c78a0bfc2229ca4"
+checksum = "0806dbbce767ef3745e22fd551661430d2c4238313b9a0058e98ba5dd2ad1f77"
 dependencies = [
  "aes-gcm",
  "async-nats",
