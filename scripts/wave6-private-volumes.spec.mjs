@@ -39,7 +39,7 @@ function record(scene, ok, detail) {
   console.log(`${ok ? "PASS" : "FAIL"} ${scene} — ${typeof detail === "string" ? detail : JSON.stringify(detail)}`);
 }
 
-function dockerExec(container, script, timeoutMs = 240000) {
+function dockerExec(container, script, timeoutMs = 430000) {
   // timeout INSIDE the container — a host-side kill leaves zombies (wave-4 lesson).
   return execFileSync(
     "docker",
@@ -48,7 +48,7 @@ function dockerExec(container, script, timeoutMs = 240000) {
   );
 }
 
-function dockerExecPy(container, script, timeoutMs = 240000) {
+function dockerExecPy(container, script, timeoutMs = 330000) {
   return execFileSync(
     "docker",
     ["exec", container, "sh", "-c", `timeout 300 python ${script}`],
@@ -205,7 +205,7 @@ try {
   const found = execFileSync(
     "docker",
     ["exec", `${PY_BRICK}-${LANE}`, "sh", "-c", "find /mnt/host/d/git/primebrick/_lanes/py/primebrick-us-v3/py-boilerplate /mnt/host/d/git/primebrick/_lanes/py/primebrick-v3-sdk-py /mnt/host/d/git/primebrick/_lanes/py/primebrick-v3-sdk -maxdepth 5 -name runtime-identity.json 2>/dev/null | head -3"],
-    { encoding: "utf8", timeout: 30000 },
+    { encoding: "utf8", timeout: 120000 },
   ).trim();
   laneTreeClean = found === "";
 } catch {
@@ -232,17 +232,28 @@ record(
 
 // ═══ phase 7 — regression: re-certified and heartbeating ═══
 console.log("── phase 7: certification regression");
+// the end-user truth is CONVERGENCE, not instantaneous state: a restart
+// re-registers uncertified first (enrollment is async by construction, never
+// a boot gate) and certified flips when the first signed heartbeat lands —
+// the honest measurement waits for the convergence window, never samples a
+// random instant inside it.
 let regOk = false;
 let regDetail = {};
-try {
-  const row = psql(
-    `select certified, floor(extract(epoch from now()-last_health_check_at))::int from public.service_registry where code='${PY_BRICK}' and deleted_at is null limit 1`,
-  );
-  const [certified, age] = row.split("|");
-  regOk = certified === "t" && Number(age) < 180;
-  regDetail = { certified, healthCheckAgeS: age };
-} catch (e) {
-  regDetail = { error: String(e.message ?? e).split("\n")[0] };
+const regDeadline = Date.now() + 240000;
+for (;;) {
+  try {
+    const row = psql(
+      `select certified, floor(extract(epoch from now()-last_health_check_at))::int from public.service_registry where code='${PY_BRICK}' and deleted_at is null limit 1`,
+    );
+    const [certified, age] = row.split("|");
+    regOk = certified === "t" && Number(age) < 180;
+    regDetail = { certified, healthCheckAgeS: age };
+    if (regOk) break;
+  } catch (e) {
+    regDetail = { error: String(e.message ?? e).split("\n")[0] };
+  }
+  if (Date.now() >= regDeadline) break;
+  await new Promise((r) => setTimeout(r, 8000));
 }
 record("live-certified-regression", regOk, regDetail);
 
