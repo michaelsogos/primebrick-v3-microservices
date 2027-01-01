@@ -348,7 +348,12 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // E3a (user verbatim 2026-12-28): sticky at order 0 — the table opens
     // shield-first at the extreme left, inside the sticky identity chain
     // uuid(-1) → security(0) → name(1).
-    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, icon: "shield", header_label_hidden: true, badge: fileSecurityBadge },
+    // convict-row arc (user verbatim 2027-01-01): the shield cell carries WHY
+    // the file is off — value_field projects the scan_state fact into the
+    // icon-only anatomy (zero duplicated truth on the wire), the machine-owned
+    // tooltip composes the humanized reason from the row's conviction facts —
+    // the inline hand-rolled reason text is dead.
+    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, icon: "shield", header_label_hidden: true, badge: fileSecurityBadge, value_field: "scan_state", row_tooltip: { when_field: "scan_class", key: "avalon.files.invalid_reason.{scan_class}", params: { claimed: "scan_claimed_format", detected: "scan_detected_format" }, param_vocab: "avalon.files.format" } },
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
