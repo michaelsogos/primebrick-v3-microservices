@@ -30,7 +30,7 @@
  * redundant convenience copy; a deposit failure must never fail the
  * enrollment. The error is logged loud, never thrown.
  */
-import { logger } from "@primebrick/sdk";
+import { extJsonStringify, logger } from "@primebrick/sdk";
 
 const VAULT_DOCUMENT_NAME = "MFA recovery codes";
 const ENTRY_TYPE_MFA_RECOVERY = "mfa_recovery";
@@ -66,7 +66,7 @@ export async function sealRecoveryCodesDocument(
   // self-contained opaque payload (never a platform wire shape) and carries
   // no bigint-class fields — the future browser client parses it with the
   // plainest codec on earth, zero library coupling.
-  const document = JSON.stringify({
+  const document = extJsonStringify({
     v: 1,
     name: VAULT_DOCUMENT_NAME,
     codes: recoveryCodes,

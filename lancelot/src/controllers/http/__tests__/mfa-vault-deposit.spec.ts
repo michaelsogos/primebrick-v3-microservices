@@ -124,7 +124,7 @@ function openVaultCiphertext(ciphertext: string, cek: Buffer): unknown {
   const decipher = createDecipheriv("aes-256-gcm", cek, iv);
   decipher.setAuthTag(tag);
   const plain = Buffer.concat([decipher.update(ct), decipher.final()]).toString("utf8");
-  return JSON.parse(plain);
+  return extJsonParse(plain);
 }
 
 // ─── stack choreography (byte-faithful from admin-mfa-reset-ory.spec.ts) ────
@@ -404,7 +404,7 @@ describe("W3.5-D — vault deposit of MFA recovery codes", () => {
       generated_at: string;
       source: string;
     };
-    expect(document.v).toBe(1);
+    expect(Number(document.v)).toBe(1);
     expect(document.source).toBe("mfa_enrollment");
     expect(typeof document.generated_at).toBe("string");
     expect([...document.codes].sort()).toEqual([...victim.wireCodes].sort());

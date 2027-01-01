@@ -34,7 +34,7 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomBytes } from "node:crypto";
-import { extJsonParse } from "@primebrick/sdk";
+import { extJsonParse, extJsonStringify } from "@primebrick/sdk";
 import { newUuidV7 } from "@primebrick/dal-pg";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
@@ -87,7 +87,7 @@ beforeAll(async () => {
   const loginId = `${fixtureOrg}:${PROBE_USERNAME}`;
   const createRes = await kratosAdmin(`/identities`, {
     method: "POST",
-    body: JSON.stringify({
+    body: extJsonStringify({
       schema_id: "default",
       traits: {
         login_id: loginId,
@@ -112,7 +112,7 @@ beforeAll(async () => {
       PROBE_USERNAME,
       "W5 Probe",
       `${PROBE_USERNAME}@probe.local`,
-      JSON.stringify([{ name: "administrators", display_name: "administrators", owner: fixtureOrg }]),
+      extJsonStringify([{ name: "administrators", display_name: "administrators", owner: fixtureOrg }]),
       newUuidV7(),
     ],
   );
@@ -158,7 +158,7 @@ describe("W5 — casdoor physical death, end-user contract", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
+      body: extJsonStringify({ username: PROBE_USERNAME, password: PROBE_PASSWORD }),
     });
     expect(res.status).toBe(200);
     const body = extJsonParse(await res.text()) as any;
@@ -180,7 +180,7 @@ describe("W5 — casdoor physical death, end-user contract", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", cookie: `pb_at=${pbAt}` },
-      body: JSON.stringify({ display_name: "W5 Probe Renamed", avatar_color: "#0284c7", avatar_initials: "W5" }),
+      body: extJsonStringify({ display_name: "W5 Probe Renamed", avatar_color: "#0284c7", avatar_initials: "W5" }),
     });
     expect(res.status).toBe(200);
     const body = extJsonParse(await res.text()) as any;
@@ -193,7 +193,7 @@ describe("W5 — casdoor physical death, end-user contract", () => {
     const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", cookie: `pb_at=${pbAt}` },
-      body: JSON.stringify({ email: newEmail }),
+      body: extJsonStringify({ email: newEmail }),
     });
     expect(res.status).toBe(200);
     // kratos truth — the identity traits carry the new email
