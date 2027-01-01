@@ -130,4 +130,28 @@ export class ObjectEntity extends Deletable(Auditable(EntityBase)) implements IE
     { pgType: "int", nullable: false },
   )
   versions_count?: number;
+
+  /** The type family of the file — closed vocabulary derived from the
+   *  current version's mime (ordine utente 2027-01-01: colonna virtuale
+   *  sortable che mostra l'icona del tipo). The icon lives in the badge
+   *  declaration; sorting rides the family value by machine contract
+   *  (calculated columns are the sortable universe). Null mime = null
+   *  family — upload in flight, never a user-visible state. */
+  @Calculated(
+    `(SELECT CASE
+      WHEN v.mime = 'application/pdf' THEN 'pdf'
+      WHEN v.mime LIKE 'image/%' THEN 'image'
+      WHEN v.mime LIKE 'video/%' THEN 'video'
+      WHEN v.mime LIKE 'audio/%' THEN 'audio'
+      WHEN v.mime IN ('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', 'text/csv') THEN 'spreadsheet'
+      WHEN v.mime IN ('application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.ms-powerpoint') THEN 'presentation'
+      WHEN v.mime IN ('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword') THEN 'document'
+      WHEN v.mime LIKE 'text/%' THEN 'text'
+      WHEN v.mime IN ('application/zip', 'application/x-tar', 'application/gzip', 'application/x-7z-compressed', 'application/x-rar-compressed') THEN 'archive'
+      WHEN v.mime IN ('application/javascript', 'application/json', 'application/xml', 'text/javascript') THEN 'code'
+      ELSE 'binary'
+    END FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+    { pgType: "text", nullable: true },
+  )
+  file_type?: string;
 }
