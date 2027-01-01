@@ -371,8 +371,8 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // power users, invisible in the default table (plan §27 S-T5-AMEND).
     { key: "folder_path", label_key: F_file("folder_path"), type: "text", order: 16, kind: "calculated", default_visible: false },
     { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "calculated" },
-    { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "calculated" },
-    { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "calculated" },
+    { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "calculated", default_visible: false },
+    { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "calculated", default_visible: false },
     // scan_state/visibility hidden by default (the constant-noise repair) —
     // present in the column picker, humanized through the badge values when
     // the user turns them on. The security truth surfaces through the icon
@@ -386,7 +386,7 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     { key: "scan_claimed_format", label_key: F_file("scan_claimed_format"), type: "text", order: 43, kind: "calculated", default_visible: false },
     { key: "scan_detected_format", label_key: F_file("scan_detected_format"), type: "text", order: 44, kind: "calculated", default_visible: false },
     { key: "visibility", label_key: F_file("visibility"), type: "badge", order: 50, default_visible: false, badge: fileVisibilityBadge },
-    { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60 },
+    { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60, default_visible: false },
     { key: "updated_at", label_key: F_file("updated_at"), type: "datetime", order: 70 },
     // Round-2 ratified available-off-default columns — owner means something
     // real only in the shared view; retention/legal_hold facts live on the
