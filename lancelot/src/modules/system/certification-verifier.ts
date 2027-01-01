@@ -39,10 +39,7 @@ import {
   logger,
   type BrickRuntimeCertificate,
 } from "@primebrick/sdk";
-// standards-exempt: getPool — infra custody seam mirroring the avalon
-// anchorExistsPg sanctioned pattern: metadata-only probes of
-// galahad.root_anchor, never domain SQL.
-import { getPool } from "../../db/dal-gateway.js";
+import { executeMeshAnchorProbe } from "../../db/mesh-anchor-probe.js";
 
 let meshStore: RedisMeshRootStore | null = null;
 
@@ -69,16 +66,8 @@ export async function syncCertificationMesh(): Promise<void> {
     const outcome = await syncMeshFromInfra(meshStore, {
       redisGet: async (key) => redis.get(key),
       redisSetNx: async (key, value) => (await redis.set(key, value, { NX: true })) !== null,
-      maxAnchorGeneration: () =>
-        maxAnchorGenerationPg(async (sql, params) => {
-          const r = await getPool().query(sql, params);
-          return { rows: r.rows as unknown[] };
-        }),
-      anchorExists: () =>
-        anchorExistsPg(async (sql, params) => {
-          const r = await getPool().query(sql, params);
-          return { rows: r.rows as unknown[] };
-        }),
+      maxAnchorGeneration: () => maxAnchorGenerationPg(executeMeshAnchorProbe),
+      anchorExists: () => anchorExistsPg(executeMeshAnchorProbe),
     });
     logger.info("certification mesh sync resolved", { tags: ["nats", "certification"], ...outcome });
   } catch (err) {
