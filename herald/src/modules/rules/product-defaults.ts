@@ -150,6 +150,73 @@ export const PRODUCT_DEFAULT_RULES: ProductDefaultRuleDecl[] = [
       consumption_fact: { kind: "path", path: "$.entity_diff.after.evidence.threshold_margin_consumption" },
     },
   },
+  // SECURITY ANOMALY — the closing ring of the conformity center wave C3
+  // (arch-conformity-center.md, security lane): rileva → mostra → ALLERTA.
+  // The event is the AUTOMATIC entity event on the security_anomaly create —
+  // emission is construction-guaranteed (dal-pg repo write path), the census
+  // auto-declares `events.bedivere.security_anomaly.>` for every serving
+  // bedivere. The filter grammar is closed and has no `in` operator — two
+  // rules discriminate the two alerting severities, per the quarantine
+  // infected/scan_error precedent (D3). LOW/MEDIUM never mail by design:
+  // operational noise stays in the console, the admin's attention is a
+  // finite resource the machinery protects. The row is mail-ready: closed
+  // anomaly_type/severity vocabulary, dimensional actors, evidence jsonb
+  // carrying per-type queryable references — drilled into flat template
+  // variables, absent keys render empty (handlebars). Fixed language:
+  // recipients are the static security-team address — admin retunes per
+  // installation, same as the quarantine defaults.
+  {
+    system_key: "herald.default.security_anomaly_high",
+    name: "Security anomaly — high severity",
+    event_subject: "events.bedivere.security_anomaly.>",
+    channel: "email",
+    template_code: "security_anomaly_raised",
+    language_mode: "fixed",
+    language: "en-US",
+    recipients: [{ kind: "config_ref", key: "sec_it_email" }],
+    filter: [
+      { field: "event.action", op: "eq", value: "create" },
+      { field: "entity_diff.after.severity", op: "eq", value: "HIGH" },
+    ],
+    variables_map: {
+      anomaly_type: { kind: "path", path: "$.entity_diff.after.anomaly_type" },
+      severity: { kind: "path", path: "$.entity_diff.after.severity" },
+      service_code: { kind: "path", path: "$.entity_diff.after.service_code" },
+      detected_at: { kind: "path", path: "$.entity_diff.after.detected_at" },
+      actor: { kind: "path", path: "$.entity_diff.after.actor" },
+      ip: { kind: "path", path: "$.entity_diff.after.ip" },
+      subject: { kind: "path", path: "$.entity_diff.after.subject" },
+      table_name: { kind: "path", path: "$.entity_diff.after.evidence.table" },
+      error_code: { kind: "path", path: "$.entity_diff.after.evidence.error_code" },
+      error_message: { kind: "path", path: "$.entity_diff.after.evidence.error_message" },
+    },
+  },
+  {
+    system_key: "herald.default.security_anomaly_critical",
+    name: "Security anomaly — critical severity",
+    event_subject: "events.bedivere.security_anomaly.>",
+    channel: "email",
+    template_code: "security_anomaly_raised",
+    language_mode: "fixed",
+    language: "en-US",
+    recipients: [{ kind: "config_ref", key: "sec_it_email" }],
+    filter: [
+      { field: "event.action", op: "eq", value: "create" },
+      { field: "entity_diff.after.severity", op: "eq", value: "CRITICAL" },
+    ],
+    variables_map: {
+      anomaly_type: { kind: "path", path: "$.entity_diff.after.anomaly_type" },
+      severity: { kind: "path", path: "$.entity_diff.after.severity" },
+      service_code: { kind: "path", path: "$.entity_diff.after.service_code" },
+      detected_at: { kind: "path", path: "$.entity_diff.after.detected_at" },
+      actor: { kind: "path", path: "$.entity_diff.after.actor" },
+      ip: { kind: "path", path: "$.entity_diff.after.ip" },
+      subject: { kind: "path", path: "$.entity_diff.after.subject" },
+      table_name: { kind: "path", path: "$.entity_diff.after.evidence.table" },
+      error_code: { kind: "path", path: "$.entity_diff.after.evidence.error_code" },
+      error_message: { kind: "path", path: "$.entity_diff.after.evidence.error_message" },
+    },
+  },
 ];
 
 /** Boot reconcile — creation-only. Best-effort with loud logging: a failed

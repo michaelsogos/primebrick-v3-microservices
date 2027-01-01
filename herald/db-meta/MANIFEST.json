@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-29T18:46:22.544Z",
+  "issued_at": "2027-01-01T21:22:01.157Z",
   "patches": {
     "0001_herald_schema": "accb36a7ae3205509321da568d933a3b296a2db7229d43f66bd5912e5ca80604",
     "0002_seed_config": "410d8ef95ab3e96f3ccbbdb9e6bfcd62e0a8fe71ad66eb3eabc75a3955f3a73d",
@@ -54,6 +54,7 @@
     "20270101110000_sequence_revive_labels_tooltips": "fd0d8912cd1b28fe28057e99e6c2a3e5570da411448bc32c3217934bbc2e0347",
     "20270101120000_shield_config_cleanup": "43344f934a266885a71c806bf09b8b8e67778cde0a344993393bf3759a616cf7",
     "20270101160000_sequence_revive_action_labels": "27ac8bc49f7768d6495c421330b4f5a1c1c029ade92f3d5356e5fc6886a8cb14",
+    "20270101220000_seed_security_anomaly_template": "b7869a5bd57a4110720d8144c8e3074b123f2eee97f61534c2b8fa7dd2559ad3",
     "20270102090000_audit_snapshot": "b752044d85bdef0237e047dc3c8859c85c15ea6114e95ddc5c090dde4601b828",
     "20270102100000_sender_log_request_id": "c6ef5ad3b972c97f1ee28f9801951816426d6a11aa286176348acea12cf45bc1",
     "20270102110000_seed_transactional_communication_default_language": "1a5ea61ac972388cf9597c5d1e489b784e65d4b71912ee051f80a3d85f121bf2",
@@ -67,5 +68,5 @@
     "20270121100000_secret_variable_declarations": "64d2c5f1d2ccce14dba8af68b4bb924e9a3a55bda3f2ae1a053e2769213a7a8a",
     "20270121140000_outbound_guard_config_translations": "d96acd05b8d9fcedc99a37b82637b12c2195741e3c0d3198f56099047aa5edaa"
   },
-  "signature": "Pku3kh7Xhn3MTV30ybKQldeCpjNe/u2ygFvujydYj3x7VXaxfynv5dKgiVc/aDvId+bUrr9cM/ggrW8ofZObBw=="
+  "signature": "peh6YTPicNQQo+oHIW+bWwBWo1c6BHHNHma4nCQJXxgn1SC5L/XuWnEMgv6D2f1L616XLVgmmEEDlRiFSqBgBw=="
 }
