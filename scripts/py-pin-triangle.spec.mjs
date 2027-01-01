@@ -93,8 +93,7 @@ await check("superfici certificazione importabili nell'immagine produzione", () 
     "kp = runtime_keypair_from_seed(bytes(32))",
     "assert canonical_json({'b':1,'a':2}) == '{\"a\":2,\"b\":1}'",
     "print('certification surfaces OK')",
-  ].join("
-");
+  ].join("\n");
   const b64 = Buffer.from(probeSrc, "utf8").toString("base64");
   const r = spawnSync("docker", ["run", "--rm", baseTag, "python", "-c",
     `import base64;exec(base64.b64decode('${b64}'))`], { encoding: "utf8", timeout: 60000, windowsHide: true });
