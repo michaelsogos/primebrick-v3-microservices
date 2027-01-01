@@ -24,6 +24,7 @@ export const BEDIVERE_NAV: ModuleNavDeclaration = {
   access: "access.system.bedivere",
   nav: [
     { id: "conformity", label_key: "bedivere.nav.conformity", href: "/system/bedivere/conformity", icon: "shield-check", default: true },
+    { id: "conformity_security", label_key: "bedivere.nav.conformity_security", href: "/system/bedivere/conformity/security", icon: "shield-alert" },
     { id: "compliance_artifacts", label_key: "bedivere.nav.compliance_artifacts", href: artifactsPaths.list, icon: "archive" },
   ],
   routes: [
@@ -41,5 +42,27 @@ export const BEDIVERE_NAV: ModuleNavDeclaration = {
     // archetype: the custody rows inspectable with the platform's native
     // table, zero module code shipped.
     { route: artifactsPaths.list, kind: "list", entity: "compliance_artifact", label_key: "bedivere.nav.compliance_artifacts" },
+    // The security section of the conformity center — slice-A's living
+    // section (arch-conformity-center DESIGN TIC DEFINITIVO 2027-01-01).
+    // Same remote chunk: the PAGES dispatch inside compliance-pages.js
+    // routes on ctx.nav.route. Further sections land with their slices.
+    {
+      route: "/system/bedivere/conformity/security",
+      kind: "page",
+      label_key: "bedivere.nav.conformity_security",
+      component_url: "/svc/bedivere/api/v1/module-assets/compliance-pages.js",
+      component_format: "esm-mount",
+    },
+    // The documents section — absorbs the slice-1 page's archive function
+    // (design: the fuori-design download surface is not deleted, it is
+    // absorbed into DOCUMENTI ED EVIDENZE). Entity-API composed, posture-
+    // independent: alive from slice-A even before its posture controls land.
+    {
+      route: "/system/bedivere/conformity/documents",
+      kind: "page",
+      label_key: "bedivere.nav.conformity_documents",
+      component_url: "/svc/bedivere/api/v1/module-assets/compliance-pages.js",
+      component_format: "esm-mount",
+    },
   ],
 };

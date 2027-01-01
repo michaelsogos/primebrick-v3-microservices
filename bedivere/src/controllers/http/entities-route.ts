@@ -35,6 +35,8 @@ import { rateLimitMeasurementMeta } from "../../modules/security/rate-limit-meas
 import { RateLimitRecommendationsService } from "../../modules/security/rate-limit-recommendations.service.js";
 import { rateLimitRecommendationMeta } from "../../modules/security/rate-limit-recommendation.meta.js";
 import { SecurityIncidentsService } from "../../modules/security/security-incidents.service.js";
+import { ConformityEventsService } from "../../modules/security/conformity-events.service.js";
+import { conformityEventMeta } from "../../modules/security/conformity-event.meta.js";
 import { securityIncidentMeta } from "../../modules/security/security-incident.meta.js";
 
 const P = {
@@ -106,6 +108,23 @@ export const bedivereEntityDecls: EntityRouteDecl[] = [
       list: [Permission.BEDIVERE_SECURITY_INCIDENT_READ_ALL],
       get: [Permission.BEDIVERE_SECURITY_INCIDENT_READ_SINGLE],
       audit: [Permission.BEDIVERE_SECURITY_INCIDENT_READ_AUDIT],
+    },
+  },
+  {
+    // The register of human work — READ-ONLY entity surface BY
+    // CONSTRUCTION: writes are actions-only (conformity_event_take_charge /
+    // mark_not_applicable / mark_resolved / reopen), because birth-at-first-
+    // decision and the guarded lifecycle are machine business logic a raw
+    // CRUD write would bypass (security_incident precedent, same doctrine).
+    entityName: "conformity_event",
+    spec: { tag: "conformity_events", label: "conformity event" },
+    service: new ConformityEventsService() as unknown as EntityServiceLike,
+    meta: conformityEventMeta,
+    permissions: {
+      meta: [Permission.BEDIVERE_CONFORMITY_EVENT_READ_ALL],
+      list: [Permission.BEDIVERE_CONFORMITY_EVENT_READ_ALL],
+      get: [Permission.BEDIVERE_CONFORMITY_EVENT_READ_SINGLE],
+      audit: [Permission.BEDIVERE_CONFORMITY_EVENT_READ_AUDIT],
     },
   },
   {

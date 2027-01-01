@@ -1,22 +1,28 @@
 ---
 title: Conformity
-description: List, search and manage all compliance documents.
-entity: compliance_artifact
+description: List, search and manage all conformity.
+entity: conformity_event
 ---
 
-List, search and manage all compliance documents.
+List, search and manage all conformity.
 
 This page is delivered by the owning module as a remote component — its content mounts inside the shared shell.
 
 The page is visible with the `access.system.bedivere.conformity` grant.
 
+## Pages routes
+
+- `/system/bedivere/conformity` — List, search and manage all conformity. *(this page)*
+- `/system/bedivere/conformity/security` — List, search and manage all conformity.
+- `/system/bedivere/conformity/documents` — List, search and manage all conformity.
+
 ## Actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **Save** | ENABLED | — | Validates the form and saves changes to the compliance artifact | no |
+| **Save** | ENABLED | — | Validates the form and saves changes to the conformity | no |
 
-- The **Save** action is available on this page — validates the form and saves changes to the compliance artifact.
+- The **Save** action is available on this page — validates the form and saves changes to the conformity.
 
 ## Doc references
 

@@ -1,0 +1,76 @@
+---
+title: Conformity events List
+description: List, search and manage all conformity events.
+entity: conformity_event
+---
+
+List, search and manage all conformity events.
+
+Each row shows the subject type, the subject label, the state, the assigned to, the note.
+
+The page is visible with the `access.system.bedivere.conformity_events` grant.
+
+## What you can do here
+
+### How to view the change history of a conformity event
+1. Open the row actions menu on the conformity event and click **Audit history**.
+2. The version history of the conformity event will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **subject type** | yes | yes | yes |  |
+| **subject label** | yes | yes | yes |  |
+| **state** | yes | yes | yes |  |
+| **assigned to** | yes | yes | yes |  |
+| **note** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **subject uuid** | no | yes | yes |  |
+
+- The subject type column is shown by default and can be sorted and filtered.
+- The subject label column is shown by default and can be sorted and filtered.
+- The state column is shown by default and can be sorted and filtered.
+- The assigned to column is shown by default and can be sorted and filtered.
+- The note column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The subject uuid column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | DISABLED | — | Creates a new conformity event | no |
+| **update** | DISABLED | — | Opens the conformity event for editing | no |
+| **delete** | DISABLED | — | Marks the conformity event as deleted but keeps it so it can be restored | no |
+| **restore** | DISABLED | — | Brings a soft-deleted conformity event back | no |
+| **purge** | DISABLED | — | Removes the conformity event forever | no |
+| **audit history** | ENABLED | `bedivere.conformity_event.read.audit` | Shows the change history of the conformity event | no |
+
+- Creating a new conformity event is not available on this page — no permission is declared for it on conformity events.
+- Editing a conformity event is not available on this page — no permission is declared for it on conformity events.
+- Soft-deleting a conformity event is not available on this page — no permission is declared for it on conformity events.
+- Restoring a soft-deleted conformity event is not available on this page — no permission is declared for it on conformity events.
+- Permanently deleting a conformity event is not available on this page — no permission is declared for it on conformity events.
+- Viewing the change history of a conformity event is available on this page — every conformity event keeps a full version history and it requires the `bedivere.conformity_event.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected conformity events as deleted | no |
+| **restore** | DISABLED | — | Restores the selected conformity events | no |
+| **duplicate** | DISABLED | — | Duplicates the selected conformity events | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected conformity events is not available on this page — no permission is declared for it on conformity events.
+- Restoring the selected conformity events is not available on this page — no permission is declared for it on conformity events.
+- Duplicating the selected conformity events is not available on this page — no permission is declared for it on conformity events.
+- Exporting the list is not available on this page — no permission is declared for it on conformity events.
+
+## Doc references
+
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

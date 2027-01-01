@@ -22,6 +22,8 @@ import { configEntryRoutes } from "./controllers/http/config-route.js";
 import { bedivereEntityDecls } from "./controllers/http/entities-route.js";
 import { complianceActionRoutes } from "./controllers/http/compliance-actions-route.js";
 import { incidentActionRoutes } from "./controllers/http/incident-actions-route.js";
+import { conformityEventActionRoutes } from "./controllers/http/conformity-event-actions-route.js";
+import { conformityPostureRoutes } from "./controllers/http/conformity-posture-route.js";
 import { moduleAssetsRoutes } from "./controllers/http/module-assets-route.js";
 import { probeErrorRoutes } from "./controllers/http/probe-error-route.js";
 
@@ -39,5 +41,5 @@ export const bedivereRouteHandler = makeServiceRoutes({
     ...bedivereEntityDecls.map((d) => ({ name: d.spec?.tag ?? d.entityName, description: d.spec?.label ?? d.entityName })),
   ],
   entities: bedivereEntityDecls,
-  rpc: [configEntryRoutes, complianceActionRoutes, incidentActionRoutes, moduleAssetsRoutes, probeErrorRoutes],
+  rpc: [configEntryRoutes, complianceActionRoutes, incidentActionRoutes, conformityEventActionRoutes, conformityPostureRoutes, moduleAssetsRoutes, probeErrorRoutes],
 });

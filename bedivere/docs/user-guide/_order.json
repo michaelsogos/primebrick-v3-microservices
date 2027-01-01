@@ -7,6 +7,9 @@
     "generated/sequences",
     "generated/rate_limit_measurements",
     "generated/rate_limit_recommendations",
-    "generated/security_incidents"
+    "generated/security_incidents",
+    "generated/conformity_events",
+    "generated/security",
+    "generated/documents"
   ]
 }

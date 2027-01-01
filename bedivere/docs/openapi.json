@@ -33,6 +33,10 @@
       "description": "security incident"
     },
     {
+      "name": "conformity_events",
+      "description": "conformity event"
+    },
+    {
       "name": "compliance_artifacts",
       "description": "compliance artifact"
     },
@@ -975,6 +979,121 @@
         ],
         "operationId": "get_security_incident_audit",
         "summary": "Audit history for a security incident",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/conformity_event/meta": {
+      "get": {
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_conformity_events_meta",
+        "summary": "Get conformity event entity metadata",
+        "description": "Field schema, supported operations and actions for the conformity_events entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/conformity_event/list": {
+      "get": {
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_conformity_events",
+        "summary": "List conformity_events",
+        "description": "Paginated list of conformity_events. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "conformity event list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/conformity_event/{uuid}": {
+      "get": {
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_conformity_event",
+        "summary": "Get a conformity event by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "conformity event details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/conformity_event/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_conformity_event_audit",
+        "summary": "Audit history for a conformity event",
         "parameters": [
           {
             "name": "uuid",
@@ -2097,6 +2216,181 @@
         "description": "Guarded lifecycle machine: the target state must be reachable from the current state (OPEN, ASSESSING, CONFIRMED_BREACH or NOT_A_BREACH, AUTHORITY_NOTIFIED, SUBJECTS_NOTIFIED, CLOSED — with the terminal shortcuts the regulation admits). Illegal transitions are refused loudly with the legal graph explicit and the row untouched. An incident requiring data-subject communication cannot close before SUBJECTS_NOTIFIED. Transition stamps are machine-written at the transition instant. Assessment outcomes (subjects_required, affected_records_estimate) may ride the CONFIRMED_BREACH transition.",
         "tags": [
           "security_incidents"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/conformity_event_take_charge": {
+      "post": {
+        "operationId": "create_actions_conformity_event_take_charge",
+        "summary": "Take a conformity subject in charge",
+        "description": "Birth or adoption in the work register: from no row the register row is born in state preso_in_carico — the absence of a row is what marks a subject as untriaged, the row is born at the first human decision. On an existing row already preso_in_carico the action is idempotent (a double click is never a duplicate); on a closed row it is refused — reopen first.",
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/conformity_event_mark_not_applicable": {
+      "post": {
+        "operationId": "create_actions_conformity_event_mark_not_applicable",
+        "summary": "Mark a conformity subject as not applicable",
+        "description": "Dual mode: with subject_type + subject_uuid the register row is born directly in non_applicabile (triage verdict without ever taking charge); with uuid it transitions an existing preso_in_carico row. One row per subject — a second birth on the same subject is refused.",
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/conformity_event_mark_resolved": {
+      "post": {
+        "operationId": "create_actions_conformity_event_mark_resolved",
+        "summary": "Mark the register work as resolved",
+        "description": "The work is done: preso_in_carico → risolto, guarded. On any other state the refusal is loud with the lifecycle graph explicit and the row untouched.",
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/conformity_event_reopen": {
+      "post": {
+        "operationId": "create_actions_conformity_event_reopen",
+        "summary": "Reopen a closed register row",
+        "description": "The verdict was wrong or the problem is back: risolto or non_applicabile → preso_in_carico, guarded. The row is never duplicated — reopen resumes the same register row.",
+        "tags": [
+          "conformity_events"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/conformity_posture": {
+      "post": {
+        "operationId": "create_actions_conformity_posture",
+        "summary": "Compose the conformity posture, server-aggregated",
+        "description": "The conformity center's data plane: empty body returns the master compact (every section's worst-case state plus the critical strip, urgency-ordered); { section } returns the section detail — triage-bucketed counts, incident countdowns in hours_remaining computed at serve time, 30-day daily trend buckets. Aggregation is SQL-side (GROUP BY / date_trunc): the mass data never crosses the wire row-by-row, only the sparse human-decision register does. Unknown or unbuilt sections are a loud refusal, never a fabricated green.",
+        "tags": [
+          "conformity"
         ],
         "security": [
           {
