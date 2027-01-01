@@ -94,6 +94,35 @@ export class ObjectEntity extends Deletable(Auditable(EntityBase)) implements IE
   )
   scan_state?: string;
 
+  // The conviction facts (TIC 2027-01-01, D3: "hanno la motivazione o errore
+  // specifico") — projected out of the current version's scan_detail jsonb,
+  // the SAME facts the files-browser RPC projection carries on the shared-mode
+  // surface. Structured, never pre-rendered: the FE humanizes in the user's
+  // language. Null for every non-convicted row — the columns stay silent.
+  @Calculated(
+    `(SELECT v.scan_detail->>'invalid_class' FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+    { pgType: "text", nullable: true },
+  )
+  scan_class?: string;
+
+  @Calculated(
+    `(SELECT v.scan_detail->>'invalid_reason' FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+    { pgType: "text", nullable: true },
+  )
+  scan_reason?: string;
+
+  @Calculated(
+    `(SELECT v.scan_detail->>'claimed_format' FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+    { pgType: "text", nullable: true },
+  )
+  scan_claimed_format?: string;
+
+  @Calculated(
+    `(SELECT v.scan_detail->>'detected_format' FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+    { pgType: "text", nullable: true },
+  )
+  scan_detected_format?: string;
+
   /** Live version chain length (non-deleted) — index-backed count on
    *  object_versions_object_seq_uq, never an aggregate join (plan §27 S-DD). */
   @Calculated(
