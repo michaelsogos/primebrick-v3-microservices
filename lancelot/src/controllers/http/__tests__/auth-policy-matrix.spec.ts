@@ -143,7 +143,14 @@ async function createFixtureUser(
   createdIdentityIds.push(identityId);
 
   const profileUuid = newUuidV7();
-  const roles = extJsonStringify([{ name: "test-role", display_name: "test-role", owner: org }]);
+  // Admin-ness flows through the role mapping, never the idp_is_admin column:
+  // the probe admin carries the real `administrators` role (canonical precedent
+  // machine-identity.spec.ts:170); plain users carry a non-admin test role.
+  const roles = extJsonStringify(
+    opts.admin === true
+      ? [{ name: "administrators", display_name: "Administrators", owner: org }]
+      : [{ name: "test-role", display_name: "test-role", owner: org }],
+  );
   await pool.query(
     `INSERT INTO public.user_profiles
        (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
@@ -160,10 +167,13 @@ async function createFixtureUser(
 async function loginUser(
   username: string,
 ): Promise<{ status: number; cookies: string[]; body: Record<string, unknown> | null }> {
+  // Users type the BARE username — the composite {org}:{username} lives only in
+  // the kratos login_id trait; org resolution is the orchestrator's job
+  // (canonical shape measured in login-ory-chain.spec.ts).
   const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: extJsonStringify({ username: `${org}:${username}`, password: PASSWORD }),
+    body: extJsonStringify({ username, password: PASSWORD }),
   });
   const cookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
   const body = await res
@@ -184,12 +194,16 @@ async function setPolicyValue(
   key: "mfa_policy" | "passkey_policy",
   value: string,
 ): Promise<void> {
-  const row = await pool.query(`SELECT uuid FROM system.config_entries WHERE key = $1 AND deleted_at IS NULL`, [key]);
+  const row = await pool.query(`SELECT uuid, version FROM system.config_entries WHERE key = $1 AND deleted_at IS NULL`, [
+    key,
+  ]);
   if (row.rows.length !== 1) throw new Error(`config row ${key} not found — migration not applied?`);
+  // entity door contract: fields wrapped in `entity`, optimistic-lock version
+  // mandatory (canonical precedent machine-identity.spec.ts:384).
   const res = await fetch(`${BASE_URL}/api/v1/entities/config_entry/${row.rows[0].uuid}`, {
     method: "PUT",
     headers: { "content-type": "application/json", cookie: adminCookies },
-    body: extJsonStringify({ value }),
+    body: extJsonStringify({ entity: { value, version: Number(row.rows[0].version) } }),
   });
   if (!res.ok) throw new Error(`config write ${key}=${value} failed: ${res.status} ${await res.text()}`);
   // Poll the public endpoint until the broadcast-driven reload propagates.
@@ -206,10 +220,12 @@ async function setPolicyValue(
 async function restoreConfig(adminCookies: string): Promise<void> {
   for (const snap of policyRowsBefore) {
     try {
+      // re-read the live version — the spec's own mutations bumped it
+      const cur = await pool.query(`SELECT version FROM system.config_entries WHERE uuid = $1`, [snap.uuid]);
       await fetch(`${BASE_URL}/api/v1/entities/config_entry/${snap.uuid}`, {
         method: "PUT",
         headers: { "content-type": "application/json", cookie: adminCookies },
-        body: extJsonStringify({ value: snap.value }),
+        body: extJsonStringify({ entity: { value: snap.value, version: Number(cur.rows[0]?.version ?? 1) } }),
       });
     } catch {
       /* best effort — direct PG fallback below */
@@ -223,11 +239,30 @@ let userCookieHeader = "";
 let userUuidNoMfa = "";
 
 beforeAll(async () => {
-  const ping = await fetch(`${BASE_URL}/api/v1/auth/config`).catch(() => null);
-  serverReachable = ping !== null && ping.ok;
+  // Anti-vacuity gate (MACHINERY §7): the lane brick boots through the
+  // virtiofs re-read wall — minutes of silence before the listener exists.
+  // A one-shot probe at t=0 vacuates the whole file (tests pass in
+  // milliseconds having asserted nothing). Poll bounded: the boot wall is
+  // an environmental property, never a reason to certify emptiness.
+  const bootDeadline = Date.now() + 300_000;
+  for (;;) {
+    const ping = await fetch(`${BASE_URL}/api/v1/auth/config`).catch(() => null);
+    if (ping !== null && ping.ok) {
+      serverReachable = true;
+      break;
+    }
+    if (Date.now() > bootDeadline) break;
+    await new Promise((r) => setTimeout(r, 2_000));
+  }
   if (!serverReachable) return;
 
-  org = `w35b${RUN.slice(-6)}`;
+  // fixture org: the same idp_org the dev admin row carries — guaranteed real,
+  // never hardcoded, never invented (zero-assumption doctrine; an invented org
+  // fails login resolution silently → empty cookies → vacuous skips downstream).
+  const orgRow = await pool.query(`SELECT idp_org FROM public.user_profiles WHERE idp_username = 'admin' LIMIT 1`);
+  org = orgRow.rows[0]?.idp_org ?? "";
+  if (!org) throw new Error("fixture org unresolvable — admin row carries no idp_org");
+
   // Config mutations are global — serialize against every other flood spec.
   try {
     const r = await pool.query(`SELECT value FROM system.config_entries WHERE key = 'redis_url'`);
@@ -249,17 +284,25 @@ beforeAll(async () => {
 
   // Fixture actors: one admin (config writes), one plain user (dismiss matrix),
   // one user who will ENROLL totp for the off-inert login leg.
+  // ANTI-VACUITY hard gates: a fixture whose login fails must THROW here —
+  // never degrade to empty cookies that silently skip every assertion leg.
   await createFixtureUser(`admin${RUN.slice(-4)}`, { admin: true });
   const loginAdmin = await loginUser(`admin${RUN.slice(-4)}`);
+  if (loginAdmin.status !== 200 || loginAdmin.cookies.length === 0)
+    throw new Error(`fixture admin login failed: status ${loginAdmin.status}, ${loginAdmin.cookies.length} cookies`);
   adminCookieHeader = cookieHeaderOf(loginAdmin.cookies);
+  if (!adminCookieHeader) throw new Error("fixture admin login produced no cookie header");
 
   await createFixtureUser(`plain${RUN.slice(-4)}`);
   userUuidNoMfa = createdProfileUuids[createdProfileUuids.length - 1];
   const loginPlain = await loginUser(`plain${RUN.slice(-4)}`);
+  if (loginPlain.status !== 200 || loginPlain.cookies.length === 0)
+    throw new Error(`fixture plain login failed: status ${loginPlain.status}, ${loginPlain.cookies.length} cookies`);
   userCookieHeader = cookieHeaderOf(loginPlain.cookies);
+  if (!userCookieHeader) throw new Error("fixture plain login produced no cookie header");
 
   await createFixtureUser(`enrolled${RUN.slice(-4)}`);
-}, 120_000);
+}, 420_000);
 
 afterAll(async () => {
   if (serverReachable) {
@@ -337,9 +380,10 @@ describe("W3.5-B auth policy matrix", () => {
   it("4. mfa_policy=off kills enrollment", async () => {
     if (!serverReachable || !adminCookieHeader || !userCookieHeader) return;
     await setPolicyValue(adminCookieHeader, "mfa_policy", "off");
-    const res = await fetch(`${BASE_URL}/api/v1/auth/mfa/totp/begin-enrollment`, {
+    const res = await fetch(`${BASE_URL}/api/v1/auth/mfa/enroll/begin`, {
       method: "POST",
-      headers: { cookie: userCookieHeader },
+      headers: { "content-type": "application/json", cookie: userCookieHeader },
+      body: extJsonStringify({ current_password: PASSWORD }),
     });
     expect([400, 403, 503].includes(res.status), `off posture must refuse enrollment (got ${res.status})`).toBe(true);
   }, 60_000);
@@ -354,32 +398,39 @@ describe("W3.5-B auth policy matrix", () => {
     expect(loginA.status).toBe(200);
     const cookiesA = cookieHeaderOf(loginA.cookies);
 
-    const begin = await fetch(`${BASE_URL}/api/v1/auth/mfa/totp/begin-enrollment`, {
+    const begin = await fetch(`${BASE_URL}/api/v1/auth/mfa/enroll/begin`, {
       method: "POST",
-      headers: { cookie: cookiesA },
+      headers: { "content-type": "application/json", cookie: cookiesA },
+      body: extJsonStringify({ current_password: PASSWORD }),
     });
     expect(begin.status, "enrollment begin must succeed in optional posture").toBe(200);
     const beginBody = (await begin.text().then((t) => extJsonParse(t))) as Record<string, unknown>;
     const secret = String((beginBody as { secret?: string }).secret ?? "");
     expect(secret.length, "enrollment must emit the totp secret").toBeGreaterThan(10);
+    const recoveryCodes = (beginBody as { recovery_codes?: string[] }).recovery_codes ?? [];
+    expect(recoveryCodes.length, "enrollment must emit recovery codes").toBeGreaterThan(0);
 
-    // complete the enrollment — ceremony finish shape per W3.5-A contract
+    // complete the enrollment — ceremony finish shape per W3 contract
+    // (passcode + recovery_echo verbatim from mfa-passkey-ory.spec.ts)
     const code = totpCode(secret);
-    const finish = await fetch(`${BASE_URL}/api/v1/auth/mfa/totp/finish-enrollment`, {
+    const finish = await fetch(`${BASE_URL}/api/v1/auth/mfa/enroll/finish`, {
       method: "POST",
       headers: { "content-type": "application/json", cookie: cookiesA },
-      body: extJsonStringify({ code, enrollment_token: (beginBody as { enrollment_token?: string }).enrollment_token }),
+      body: extJsonStringify({
+        enrollment_token: (beginBody as { enrollment_token?: string }).enrollment_token,
+        passcode: code,
+        recovery_echo: recoveryCodes[0],
+      }),
     });
-    expect([200, 201].includes(finish.status), `enrollment finish must succeed (got ${finish.status})`).toBe(true);
+    expect(finish.status, `enrollment finish must succeed (got ${finish.status})`).toBe(200);
 
-    // phase B — control measurement: while optional, the login REQUIRES the factor
+    // phase B — control measurement: while optional, the login REQUIRES the
+    // factor (canonical wire truth: mfa_required + mfa_challenge_token)
     const loginOptional = await loginUser(username);
-    const optionalBody = loginOptional.body ?? {};
-    const optionalRequiresMfa =
-      loginOptional.status !== 200 ||
-      (typeof optionalBody === "object" &&
-        (optionalBody.mfa_required === true || "mfa_challenge" in optionalBody || "challenge_token" in optionalBody));
-    expect(optionalRequiresMfa, "optional posture with enrolled factor must challenge at login").toBe(true);
+    expect(loginOptional.body?.mfa_required, "optional posture with enrolled factor must challenge at login").toBe(
+      true,
+    );
+    expect(typeof loginOptional.body?.mfa_challenge_token, "the challenge must carry its token").toBe("string");
 
     // phase C — off posture: the SAME user logs in with password alone
     await setPolicyValue(adminCookieHeader, "mfa_policy", "off");

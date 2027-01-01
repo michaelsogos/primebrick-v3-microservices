@@ -389,7 +389,13 @@ export class AuthSessionService {
     const loginKey = keyed.includes("@") ? keyed.toLowerCase() : keyed;
     const loginId = `${org}:${loginKey}`;
 
-    const outcome = await oryPasswordLoginChain(loginId, input.password, oryCfg);
+    // W3.5-B policy posture per method plane: an `off` plane does not exist in
+    // this deployment — enrolled factors on it must not trigger the step-up
+    // (spec: auth-policy-matrix leg 5 — off makes enrolled MFA inert at login).
+    const outcome = await oryPasswordLoginChain(loginId, input.password, oryCfg, {
+      mfa_enabled: isAuthMethodAvailable(cfg.mfa_policy),
+      passkey_enabled: isAuthMethodAvailable(cfg.passkey_policy),
+    });
 
     if (!outcome.ok) {
       if (outcome.reason === "stepup_mandated") {
