@@ -19,7 +19,7 @@
 # pip-installate da PyPI, esattamente come le installa un autore esterno.
 # ZERO sorgenti vendored: la promessa open-source e' la cucitura stessa.
 # Il pin avanza col treno release delle lib (stessa mozione della base image).
-FROM primebrick/python-brick-runtime:3.0.1 AS runtime
+FROM primebrick/python-brick-runtime:3.0.4 AS runtime
 
 # NODE_ENV=production e' ereditato dalla base image (image-level, mai .env).
 # La baseline production binda 0.0.0.0 per costruzione.
