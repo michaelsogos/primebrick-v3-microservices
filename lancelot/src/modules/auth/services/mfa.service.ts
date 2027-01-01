@@ -50,6 +50,9 @@ import { CasdoorService } from "./casdoor.service.js";
 import { DomainService } from "../../../db/domain-service.js";
 import { UserMfaFactorEntity, MfaFactorType } from "../user_mfa_factor_entity.js";
 import { MfaActionAuthorizationEntity } from "../mfa_action_authorization_entity.js";
+import { VaultEntryRefEntity } from "../vault_entry_ref_entity.js";
+import { VaultUserKeyRefEntity } from "../vault_user_key_ref_entity.js";
+import { depositRecoveryCodes, type VaultDepositPorts } from "./vault-deposit.js";
 import { requireActor } from "@primebrick/sdk";
 import { field, Filter, 
   DAL_NOW,
@@ -761,6 +764,54 @@ export class MfaService extends DomainService<Record<string, unknown>> {
    *
    * The enrollment_token is consumed (single-use).
    */
+  /**
+   * W3.5-D — the vault deposit ports bound to this service's dal doors.
+   * The write projection is byte-exact with avalon's owning entity; reads
+   * are limited to the plaintext-by-design public half.
+   */
+  private vaultDepositPorts(): VaultDepositPorts {
+    return {
+      findActiveUserKey: async (userUuid) => {
+        const row = await this.svcFor(VaultUserKeyRefEntity).find<VaultUserKeyRefEntity>(
+          null,
+          {
+            filters: [
+              Filter.fieldValue(field(VaultUserKeyRefEntity, "user_uuid" as any), "=", userUuid),
+              Filter.fieldValue(field(VaultUserKeyRefEntity, "status" as any), "=", "active"),
+            ],
+            throwIfNotFound: false,
+          },
+        );
+        return row ? { rsa_pubkey: row.rsa_pubkey } : null;
+      },
+      retireMachineRows: async (userUuid) => {
+        const rows = (await this.svcFor(VaultEntryRefEntity).query<VaultEntryRefEntity>(
+          null,
+          {
+            filters: [
+              Filter.fieldValue(field(VaultEntryRefEntity, "owner_user_uuid" as any), "=", userUuid),
+              Filter.fieldValue(field(VaultEntryRefEntity, "entry_type" as any), "=", "mfa_recovery"),
+            ],
+          },
+        )) as VaultEntryRefEntity[];
+        let retired = 0;
+        for (const row of rows) {
+          // machine lineage only — the rsa1: discriminant is what makes this
+          // rotation safe: a copy the user made themselves (sk1:, browser
+          // lineage) is never touched by the system.
+          if (!String(row.cek_envelope).startsWith("rsa1:")) continue;
+          if (row.deleted_at) continue;
+          await this.svcFor(VaultEntryRefEntity).delete(row.uuid, BigInt(row.version));
+          retired += 1;
+        }
+        return retired;
+      },
+      insertEntry: async (row) => {
+        await this.svcFor(VaultEntryRefEntity).create({ ...row });
+      },
+    };
+  }
+
   async enrollFinish(
     userUuid: string,
     enrollmentToken: string,
@@ -876,6 +927,14 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     if (state?.mfa_reenroll_required) {
       await userService.updateProfileInternal(userUuid, { mfa_reenroll_required: false });
     }
+
+    // W3.5-D — vault deposit of the recovery codes. The plaintext is in scope
+    // NOW (the in-memory enrollment entry) and never again: this is the only
+    // moment the deposit can happen. Zero-knowledge preserved by construction
+    // (RSA one-way wrap FOR the user); failure non-fatal (the custody echo
+    // already forced the physical copy); users without an activated vault
+    // skip silently — UX unchanged.
+    await depositRecoveryCodes(this.vaultDepositPorts(), userUuid, entry.recovery_codes);
 
     return { success: true, factor_uuid: factorUuid };
   }
