@@ -27,6 +27,7 @@
 
 import { extJsonStringify, extJsonParse, logger,
   internalFetch,
+  getInstanceId,
 } from "@primebrick/sdk";
 import type { Request, Response } from "express";
 import {
@@ -40,6 +41,31 @@ import { ServiceRegistryService, type ServiceRegistryEntry } from "../system/ser
 
 // Round-robin counters (in-memory, per process, per service code)
 const rrCounters = new Map<string, number>();
+
+/**
+ * Lane coherence (prime-hosting-edge ratified design): when the gateway is
+ * itself a lane-born instance, unpinned /svc traffic prefers the online
+ * replicas carrying the SAME lane suffix — the browser of a lane must never
+ * round-robin into the fleet's older code. Zero configuration: the identity
+ * speaks, exactly like every brick.
+ *
+ * The instance-id grammar is `<brick>-<slug>` for lane instances (cmdLane
+ * passes --hostname by construction) and the bare brick/host name for fleet
+ * ones — the lane suffix is whatever follows the FIRST dash. Brick codes
+ * never contain dashes (fleet naming measured across the mesh), so the
+ * split is unambiguous. A bare-host boot carries a random hex suffix
+ * (`host-a1b2c3d4`) — it extracts a spurious "lane" that matches nothing,
+ * degrading to the full pool: exact pre-feature behavior by construction.
+ *
+ * Matching uses the instance-id TAIL (`endsWith('-<slug>')`): fleet replicas
+ * carry bare names without dashes, so no fleet instance can ever false-match
+ * a lane suffix.
+ */
+function ownLaneSuffix(): string | null {
+  const id = getInstanceId();
+  const dash = id.indexOf("-");
+  return dash > 0 ? id.slice(dash + 1) : null;
+}
 
 /**
  * Header allowlist forwarded FE→US by the proxy (closed by default —
@@ -277,9 +303,20 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
     }
     instance = pinned;
   } else {
-    // Round-robin among online instances
+    // Lane-aware pool selection: a lane-born gateway prefers the online
+    // replicas of its own lane; an empty lane pool falls back to the full
+    // set (partial constellations are the norm — the service must simply
+    // work). Fleet gateways (no lane suffix) never narrow the pool, so
+    // production round-robin semantics are unchanged by construction.
+    const lane = ownLaneSuffix();
+    let pool = onlineInstances;
+    if (lane) {
+      const lanePool = onlineInstances.filter((i) => typeof i.instance_id === "string" && i.instance_id.endsWith(`-${lane}`));
+      if (lanePool.length > 0) pool = lanePool;
+    }
+    // Round-robin among the selected pool
     const counter = rrCounters.get(serviceCode) ?? 0;
-    instance = onlineInstances[counter % onlineInstances.length];
+    instance = pool[counter % pool.length];
     rrCounters.set(serviceCode, counter + 1);
   }
 
@@ -390,6 +427,7 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
         "Content-Type": upstreamContentType,
         "Cache-Control": response.headers.get("cache-control") ?? "no-cache, no-transform",
         "X-Accel-Buffering": "no",
+        ...(typeof instance.instance_id === "string" ? { "x-pb-served-by": instance.instance_id } : {}),
         ...(isAttachment && upstreamDisposition ? { "Content-Disposition": upstreamDisposition } : {}),
         ...(isAttachment && response.headers.get("content-length") ? { "Content-Length": response.headers.get("content-length")! } : {}),
         ...(response.headers.get("x-conversation-uuid")
@@ -447,6 +485,14 @@ export async function proxyRequest(req: Request, res: Response): Promise<void> {
 
     // Forward the response status code
     res.status(response.status);
+
+    // Serving-instance observability (lane-coherence wave): every proxied
+    // response carries the instance that actually served it. Transport-level
+    // routing metadata — same class as the pin header — never sensitive
+    // identity. Without it, routing preference is unmeasurable end-user the
+    // day fleet and lane converge in code: a lottery you cannot see is a
+    // false green waiting to happen.
+    if (typeof instance.instance_id === "string") res.setHeader("x-pb-served-by", instance.instance_id);
 
     // Forward allowlisted response headers (content-type, etag)
     let hasContentType = false;

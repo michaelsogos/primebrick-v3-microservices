@@ -41,7 +41,6 @@ import { refreshSecurityRateLimitConfig, getSecurityRateLimitShared } from "./mo
 import { getConfigVersion } from "./modules/auth/config-version.js";
 import { refreshSecurityDetectionConfig, getSecurityDetectionShared } from "./modules/auth/security-detection-config.js";
 import { mountSecurityDetectionJob } from "./modules/auth/security-detection-job.js";
-import { collaborationRoutes } from "./controllers/http/collaboration.routes.js";
 import { readBackendVersion } from "./modules/system/health.service.js";
 import { shutdownTelemetry, flushLogsSync, mountPartitionMaintenanceJob, mountSequenceReviveJob, snapshotCallables } from "@primebrick/sdk";
 import { makePartitionMaintenanceJob, makeSequenceReviveJob } from "@primebrick/dal-pg";
@@ -72,6 +71,13 @@ const ROUTE_GATE_OPT_OUTS: RouteGateOptOut[] = [
   // ─── Platform proxies — internal class, Phase 2 wiring ───────────────────
   { match: "/svc/*", reason: "service proxy wildcard — internal class, Phase 2 wiring" },
   { match: "/api/v1/ai/*", reason: "ai proxy wildcard — internal class, Phase 2 wiring" },
+  // ─── Collaboration presence — ory migration window ───────────────────────
+  // Re-hosted on the legacy carrier (cross-lane note 2027-01-01): the factory
+  // auth chain is casdoor-shaped (cookie name, OIDC-discovery transport,
+  // token-claims role sourcing) and 401s every ory browser session — the
+  // legacy carrier validates correctly through oryIntrospect. Shrinks back
+  // to the factory carrier when the SDK chain is ory-complete.
+  { match: "/api/v1/entities/:entity/:uuid/presence*", reason: "collaboration presence — legacy carrier for the ory migration window (factory auth chain casdoor-shaped, cross-lane note 2027-01-01)" },
 ];
 
 // Closed-set env contract: DATABASE_URL is the ONLY env var this
@@ -104,7 +110,10 @@ const factoryRouteHandler = composeRouteHandlers(
   makeRpcRouter(authPublicRoutes, edgeAuthDeps),
   makeRpcRouter(oauthPublicRoutes, edgeAuthDeps),
   makeRpcRouter(authCredentialedRoutes, edgeAuthDeps),
-  makeRpcRouter(collaborationRoutes, edgeAuthDeps),
+  // collaborationRoutes intentionally absent for the ory migration window
+  // (cross-lane note 2027-01-01): the factory auth chain is casdoor-shaped
+  // and 401s every ory browser session — the collaboration surface rides the
+  // legacy carrier (mountModules) until the SDK chain is ory-complete.
 );
 // Mount the MCP endpoint at /mcp BEFORE the ext-json body parser — wire
 // sovereignty (mcp-facade-migration, measured 2026-12-30): the MCP surface

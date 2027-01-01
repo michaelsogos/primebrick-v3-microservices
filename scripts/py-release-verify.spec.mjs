@@ -21,7 +21,7 @@ const PROBE = join(HERE, "py-release-verify-probe.py").replaceAll("\\", "/");
 // the probe path is already host-shaped (D:/...) on this machine.
 
 const install =
-  "pip install --quiet primebrick-core==3.0.3 primebrick-dal==3.0.3 primebrick-sdk==3.0.3 && " +
+  "pip install --quiet primebrick-core==3.0.4 primebrick-dal==3.0.4 primebrick-sdk==3.0.4 && " +
   "python /probe/py-release-verify-probe.py";
 
 console.log("py-release-verify: clean-container pip install from public PyPI + behavior probe");
@@ -46,4 +46,4 @@ if (r.status !== 0) {
   console.error(`\nRED — the published artifact does not carry the contracted fixes (or does not exist yet)`);
   process.exit(1);
 }
-console.log("\nGREEN — py release 3.0.3 verified end-user on the public PyPI artifact");
+console.log("\nGREEN — py release 3.0.4 verified end-user on the public PyPI artifact");

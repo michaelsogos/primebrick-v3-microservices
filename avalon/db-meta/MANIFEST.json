@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-31T13:46:12.984Z",
+  "issued_at": "2027-01-01T18:31:52.652Z",
   "patches": {
     "20261116000000_storage_infra": "3fd859038c94183ffb0e286ccec8248ae95c7fb0c5dc7ee934eacf7d7f100561",
     "20261116162221_create_storage_config_entries_storage_test_items": "36cf1bbbe700a8aa60f663f7cbd4849ad345e668bc17fd2a7f579902a17e05a4",
@@ -48,6 +48,10 @@
     "20261229160900_i18n_coverage_completion": "e286969a57f68c500eb2159b4fbfe6e7ebdcb5ec8a71950f3c86a57a78824daf",
     "20261231143000_explorer_preview_translations": "c18ff34e64079b88c2f40ba45df42a94bb13947b96572d40af99007a13e41c41",
     "20270101100000_sequence_revive_spec_varchar40": "5c757a9896cc6d5f08dcadddcb9b4b7894647dcbca84c4541f72d0bf13adc6f9",
+    "20270101120000_format_validation_scan_state_invalid": "7c6b57f4671374a1b3da0ce7581686a5b1fed9475b26a38cad65d103d6620ef6",
+    "20270101130000_format_validation_translations": "1f88366290419b1a9ace5fab664b9a5703df6ce0d5bdc3e0b9c2134482eaa0c1",
+    "20270101140000_format_translation_text_zip": "45dd33d0e24e3a8465a113af3ccebd6e9d3ba28ac9e49ff2e75fbdc1dbdebccc",
+    "20270101180000_sheet_vocabulary_completion": "ab56ff1a868c1c564db1a8c5db7e811525ed48b4e45820af6670a81c887c363f",
     "20270102090000_audit_snapshot": "821898ee4c2a4bc1967abb2700a99646d3368f00294e76007c7a6e4b1990580f",
     "20270103100000_vault_dead_shield_config_cleanup": "020ded424a0fca50bab28cc8588c48d6297a080af1a26f98a02ac092ff25598b",
     "20270104090000_seed_public_assets_base_url": "3876249507735c2f9c24ef085151e7f3ca6ef40cf609ef1388d1df205ce9b8a0",
@@ -79,5 +83,5 @@
     "20270128140000_q1_quota_breakdown_translations": "af6978df469eba37a2549d8185354c922db69bfd062380986d8bd0b449a3ffaa",
     "20270128160000_q6_legend_toggle": "961b927109169e54e1ae0f6d14819a287883c39198f53c827787d0f4505a837e"
   },
-  "signature": "okTydBy+kmfuy9AIUm+FTsP7bKGz3OWesMAdCRMmgkDtSQ45Pve1nLSySA8Rhj7zR1hv3ISxAWeb29U6bagmDw=="
+  "signature": "a75328DJOGs4Rv/P1qtM+OuO2A7BP9zDkB1mATpFtNrg1oe08hpf3fl914EvYTrYwwoSqAQ9NDXCqqqZ+0vHDw=="
 }
