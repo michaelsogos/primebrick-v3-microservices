@@ -50,7 +50,10 @@ const {
 
 // ─── Module mocks ───────────────────────────────────────────────────────────
 
-vi.mock("@primebrick/sdk", () => ({
+vi.mock("@primebrick/sdk", async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  return {
+  ...actual,
   requireActor: () => "test-actor-uuid",
   Cached: () => () => {},
   logger: { debug: vi.fn(), info: vi.fn(), done: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -66,7 +69,8 @@ vi.mock("@primebrick/sdk", () => ({
     idp_organization: "acme",
   }),
   invalidateAuthConfig: vi.fn(),
-}));
+  };
+});
 
 vi.mock("../config-entries.service.js", () => ({
   getConfigEntriesService: vi.fn(() => mockConfigEntriesService),

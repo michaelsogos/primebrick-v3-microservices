@@ -35,6 +35,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Pool } from "pg";
 import { randomBytes } from "node:crypto";
 import { extJsonParse } from "@primebrick/sdk";
+import { newUuidV7 } from "@primebrick/dal-pg";
 
 const BASE_URL = process.env.SPEC_BASE_URL ?? "http://localhost:3001";
 const KRATOS_ADMIN = process.env.SPEC_KRATOS_ADMIN ?? "http://localhost:4434";
@@ -78,22 +79,23 @@ beforeAll(async () => {
   if (!serverReachable) return;
 
   // fixture org — the first tenant row, same anchoring as the sibling specs
-  const orgRow = await pool.query(
-    `select idp_code from public.organizations where deleted_at is null order by created_at asc limit 1`,
-  );
-  const idpCode = orgRow.rows[0]?.idp_code as string | undefined;
-  fixtureOrg = idpCode?.includes("/") ? idpCode.split("/")[1]! : (idpCode ?? null);
-  if (!fixtureOrg) throw new Error("no organization row found — lane seed missing");
+  const orgRow = await pool.query(`SELECT idp_org FROM public.user_profiles WHERE idp_username = 'admin' LIMIT 1`);
+  fixtureOrg = orgRow.rows[0]?.idp_org ?? null;
+  if (!fixtureOrg) throw new Error("fixture org unresolvable — admin row carries no idp_org");
 
   // fixture identity in kratos + local profile row (W0 harness shape)
   const loginId = `${fixtureOrg}:${PROBE_USERNAME}`;
-  const createRes = await kratosAdmin(`/admin/identities`, {
+  const createRes = await kratosAdmin(`/identities`, {
     method: "POST",
     body: JSON.stringify({
       schema_id: "default",
-      traits: { login_id: loginId, email: `${PROBE_USERNAME}@probe.local`, display_name: "W5 Probe" },
+      traits: {
+        login_id: loginId,
+        email: `${PROBE_USERNAME}@probe.local`,
+        org_code: fixtureOrg,
+        name: { first: "W5", last: "Probe" },
+      },
       credentials: { password: { config: { password: PROBE_PASSWORD } } },
-      state: "active",
     }),
   });
   if (!createRes.ok) throw new Error(`kratos fixture creation failed: ${createRes.status} ${await createRes.text()}`);
@@ -101,8 +103,8 @@ beforeAll(async () => {
   kratosIdentityId = identity.id;
 
   const profileRes = await pool.query(
-    `insert into public.user_profiles (uuid, idp_code, idp_org, idp_username, display_name, email, roles, is_active, created_by, updated_by)
-     values (gen_random_uuid(), $1, $2, $3, $4, $5, $6::jsonb, true, 'spec-w5', 'spec-w5')
+    `insert into public.user_profiles (uuid, idp_code, idp_org, idp_username, display_name, email, roles, onboarding_completed, created_by, updated_by)
+     values ($7, $1, $2, $3, $4, $5, $6::jsonb, true, 'spec-w5', 'spec-w5')
      returning uuid`,
     [
       kratosIdentityId,
@@ -111,6 +113,7 @@ beforeAll(async () => {
       "W5 Probe",
       `${PROBE_USERNAME}@probe.local`,
       JSON.stringify([{ name: "administrators", display_name: "administrators", owner: fixtureOrg }]),
+      newUuidV7(),
     ],
   );
   profileUuid = profileRes.rows[0].uuid;
@@ -166,14 +169,14 @@ describe("W5 — casdoor physical death, end-user contract", () => {
     pbAt = cookies.pb_at!;
   }, 30000);
 
-  it("leg 3 — the minted session works downstream: GET /me 200", async () => {
-    if (!serverReachable || !pbAt) return;
+  it("leg 3 — the minted session works downstream: GET /me 200", async (ctx) => {
+    if (!serverReachable || !pbAt) return ctx.skip();
     const res = await fetch(`${BASE_URL}/api/v1/auth/me`, { headers: { cookie: `pb_at=${pbAt}` } });
     expect(res.status).toBe(200);
   });
 
-  it("leg 4 — self-service profile update answers 200 (the path that was fail-closed on casdoor)", async () => {
-    if (!serverReachable || !pbAt) return;
+  it("leg 4 — self-service profile update answers 200 (the path that was fail-closed on casdoor)", async (ctx) => {
+    if (!serverReachable || !pbAt) return ctx.skip();
     const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", cookie: `pb_at=${pbAt}` },
@@ -184,8 +187,8 @@ describe("W5 — casdoor physical death, end-user contract", () => {
     expect(body.profile.display_name).toBe("W5 Probe Renamed");
   });
 
-  it("leg 5 — email self-service update propagates to the kratos traits (recovery-critical)", async () => {
-    if (!serverReachable || !pbAt) return;
+  it("leg 5 — email self-service update propagates to the kratos traits (recovery-critical)", async (ctx) => {
+    if (!serverReachable || !pbAt) return ctx.skip();
     const newEmail = `w5-renamed-${RUN}@probe.local`;
     const res = await fetch(`${BASE_URL}/api/v1/auth/me`, {
       method: "PATCH",
@@ -200,8 +203,8 @@ describe("W5 — casdoor physical death, end-user contract", () => {
     expect(identity.traits.email).toBe(newEmail);
   });
 
-  it("leg 6 — username availability: taken=false, free=true (kratos-backed)", async () => {
-    if (!serverReachable || !pbAt) return;
+  it("leg 6 — username availability: taken=false, free=true (kratos-backed)", async (ctx) => {
+    if (!serverReachable || !pbAt) return ctx.skip();
     const taken = await fetch(
       `${BASE_URL}/api/v1/auth/users/check-username?username=${PROBE_USERNAME}&idp_org=${fixtureOrg}`,
       { headers: { cookie: `pb_at=${pbAt}` } },
