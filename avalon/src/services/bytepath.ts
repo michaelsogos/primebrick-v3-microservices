@@ -32,6 +32,8 @@ import { ScanEventEntity } from "../domain/entities/scan_event_entity.js";
 import { NamespaceEntity } from "../domain/entities/namespace_entity.js";
 import { ConfigEntryEntity } from "../domain/entities/config_entry_entity.js";
 import { ThreatIntelHashEntity } from "../domain/entities/threat_intel_hash_entity.js";
+import { QuarantineCaseEntity } from "../domain/entities/quarantine_case_entity.js";
+import { validateFormat } from "./format-validation.js";
 import { s3PutObject, s3GetObject, s3DeleteObject, type S3ClientConfig } from "./seaweed-client.js";
 import { objectAclService, actorUserUuid } from "./object-acl.js";
 import { policiesService } from "./policies.js";
@@ -55,6 +57,7 @@ export class BytepathError extends Error {
 
 export const BUCKET_INGEST = "primebrick-ingest";
 const BUCKET_PRIVATE = "primebrick-private";
+const BUCKET_QUARANTINE = "primebrick-quarantine";
 
 function sha256Hex(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -634,11 +637,33 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     const l2 = this.l2Structural(bytes);
     if (!l2.pass) throw new BytepathError(422, "SCAN_L2_REJECTED", `L2 structural validation rejected the upload: ${l2.detail}`);
 
+    // L2 format validation (TIC 2027-01-01, ratifiche D1/D2/D3) — exactly
+    // "tra L1 e L3" per the user verbatim order: the bytes must structurally
+    // BE what the file claims. Synchronous inside avalon because it is
+    // deterministic and cheap (bytes already in memory) and because the dev
+    // born-clean shortcut below must never bypass it: where ClamAV is off,
+    // this validation is the whole remaining truth. Conviction here is
+    // birth-convicted — the file lands scan_state 'invalid' with its bytes
+    // physically in the quarantine bucket, never in the clean one.
+    const fmt = validateFormat(bytes, uploadKey, declaredMime);
+    const convicted = fmt.outcome === "convicted" ? fmt : null;
+
     // Scan resolution: L3 disabled (dev — no clamd until S4.5) ⇒ sync gates
     // complete the pipeline clean; L3 enabled ⇒ pending until the async verdict.
+    // A format conviction overrides both — invalid is terminal until a rescan
+    // acquits, and no L3 work is ever published for convicted bytes.
     const l3Enabled = (await this.configValue("scan_l3_clamav_enabled")) === "true";
-    const scanState = l3Enabled ? "pending" : "clean";
-    const mime = this.resolveMime(bytes, declaredMime);
+    const scanState = convicted ? "invalid" : l3Enabled ? "pending" : "clean";
+    // mime truth: the structural refinement wins over the magic-level
+    // resolution whenever the validator proved the claim (a docx is never
+    // recorded as bare application/zip again); a convicted file records what
+    // the bytes ARE (the detected format) or the honest octet-stream — never
+    // the lie it was uploaded under.
+    const mime = convicted
+      ? (convicted.detectedMime ?? "application/octet-stream")
+      : fmt.outcome === "pass"
+        ? fmt.refinedMime
+        : this.resolveMime(bytes, declaredMime);
 
     // Versioning — user-ratified semantics 2026-12-20 ("Sostituisci +
     // conserva storia", feature-drive-file-explorer S-VERSIONING): a live
@@ -664,7 +689,7 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     // frame-side pinning never fires for SigV4 uploads). Org-less namespaces
     // pin to the first authenticated uploading tenant; a pinned namespace
     // never changes tenant.
-    const nsRow = await this.svcFor(NamespaceEntity as never).find<{ org_uuid: string | null; owner_user_uuid: string | null; version: number }>([Project.field(field(NamespaceEntity, "org_uuid")), Project.field(field(NamespaceEntity, "owner_user_uuid")), Project.field(field(NamespaceEntity, "version"))], {
+    const nsRow = await this.svcFor(NamespaceEntity as never).find<{ org_uuid: string | null; owner_user_uuid: string | null; version: number; code: string }>([Project.field(field(NamespaceEntity, "org_uuid")), Project.field(field(NamespaceEntity, "owner_user_uuid")), Project.field(field(NamespaceEntity, "version")), Project.field(field(NamespaceEntity, "code"))], {
       filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", namespaceUuid)],
       throwIfNotFound: false,
     });
@@ -709,6 +734,10 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         }
       }
     }
+
+    // the quarantine retention horizon — read OUTSIDE the write seam exactly
+    // like the scan-writeback does: reads never inside the minimal transaction.
+    const quarantineRetentionDays = await this.configInt("quarantine_retention_days", 90);
 
     // Metadata commit — object + version + scan events in ONE declared tx seam;
     // repo ops carry the actor explicitly (the sanctioned seam contract).
@@ -756,16 +785,29 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
       const physicalKey = `ns/${namespaceUuid}/obj/${objectUuid}/v/${versionSeq}/${digest}`;
       // columns verbatim from object_version_entity.ts — mime is required here,
       // scanned_at (never scan_completed_at), scan_detail jsonb, internal engine stamp.
+      // scan_detail carries the validation facts forward: declared_mime is the
+      // rescan consistency input (revalidation must judge the SAME pretense —
+      // writeback merges rather than overwrites so these survive), the invalid_*
+      // triplet is the conviction evidence the explorer row explains with.
+      const scanDetail: Record<string, unknown> = { declared_mime: declaredMime ?? null };
+      if (convicted) {
+        scanDetail.invalid_class = convicted.invalidClass;
+        scanDetail.invalid_reason = convicted.reason;
+        scanDetail.claimed_format = convicted.claimedFormat;
+        scanDetail.detected_format = convicted.detectedFormat;
+      } else if (fmt.outcome === "pass") {
+        scanDetail.claimed_format = fmt.claimedFormat;
+      }
       const ver = (await repo.add(ObjectVersionEntity, {
         object_uuid: objectUuid,
         version_seq: BigInt(versionSeq),
         sha256: digest,
         size_bytes: BigInt(bytes.length),
-        physical_bucket: BUCKET_PRIVATE,
+        physical_bucket: convicted ? BUCKET_QUARANTINE : BUCKET_PRIVATE,
         physical_key: physicalKey,
         mime,
         scan_state: scanState,
-        scan_detail: {},
+        scan_detail: scanDetail,
         scan_engine: "primebrick-internal",
         scanned_at: scanState === "clean" ? new Date() : null,
       }, { actor: actor })) as { uuid: string };
@@ -788,16 +830,51 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
         engine: "primebrick-internal",
         detail: { message: l2.detail },
       }, { actor: actor });
+      if (convicted) {
+        // the format conviction evidence + the quarantine case — SAME
+        // transaction as the version row, the writeback precedent verbatim:
+        // the case opens at birth with the explicit reason, the snapshot the
+        // security mail needs, and the retention horizon of every case.
+        await repo.add(ScanEventEntity, {
+          object_version_uuid: versionUuid,
+          layer: "l2_format_validation",
+          result: "invalid",
+          engine: "primebrick-internal",
+          detail: {
+            invalid_class: convicted.invalidClass,
+            claimed_format: convicted.claimedFormat,
+            detected_format: convicted.detectedFormat,
+            message: convicted.reason,
+          },
+        }, { actor: actor });
+        await repo.add(QuarantineCaseEntity, {
+          object_uuid: objectUuid,
+          object_version_uuid: versionUuid,
+          status: "open",
+          case_type: convicted.invalidClass,
+          reason: convicted.reason,
+          engine: "primebrick-internal",
+          signature_version: null,
+          retention_until: new Date(Date.now() + quarantineRetentionDays * 86400000),
+          object_key: uploadKey,
+          namespace_code: nsRow?.code ?? null,
+          sha256: digest,
+          size_bytes: BigInt(bytes.length),
+        } as never, { actor: actor });
+      }
       return { objectUuid, versionUuid, physicalKey };
     });
 
-    // Physical bytes: staged in ingest, promoted to private once the scan
-    // pipeline resolved (sync in dev), ingest copy deleted. Quarantine staging
-    // for L3-pending versions arrives with S4.5.
+    // Physical bytes: staged in ingest, promoted to the target bucket once the
+    // scan pipeline resolved (sync in dev), ingest copy deleted. A convicted
+    // file is born in the quarantine bucket — its bytes never touch the clean
+    // one, physical separation for free because conviction precedes the first
+    // write. Quarantine staging for L3-pending versions arrives with S4.5.
     const cfg = await this.s3Config();
+    const targetBucket = convicted ? BUCKET_QUARANTINE : BUCKET_PRIVATE;
     try {
       await s3PutObject(cfg, BUCKET_INGEST, committed.physicalKey, bytes, mime);
-      await s3PutObject(cfg, BUCKET_PRIVATE, committed.physicalKey, bytes, mime);
+      await s3PutObject(cfg, targetBucket, committed.physicalKey, bytes, mime);
       await s3DeleteObject(cfg, BUCKET_INGEST, committed.physicalKey);
     } catch (err) {
       throw new BytepathError(502, "OBJECT_STORE_WRITE_FAILED", `byte write to object store failed: ${(err as Error).message}`);
@@ -837,6 +914,332 @@ export class BytepathService extends DomainService<ObjectEntity & Record<string,
     }
 
     return { object_uuid: committed.objectUuid, version_uuid: committed.versionUuid, scan_state: scanState };
+  }
+
+  // --- rescan pipeline (D2 ratificata 2027-01-01) -------------------------------
+
+  /** User-driven re-examination of ONE object — the "come?" of the ratified
+   *  rescan function. Ownership/ACL enforcement is the caller's duty (the
+   *  files-browser chokepoint); this method is the state machine:
+   *
+   *  - validate the CURRENT version's bytes with the SAME validator and the
+   *    SAME claim inputs as ingest (declared_mime rides scan_detail forward,
+   *    the key never changes in v1 — bitwise-consistent revalidation);
+   *  - pass on a convicted file ⇒ ACQUITTAL: scan_state leaves invalid, open
+   *    format cases close false_positive (the canonical vocabulary value),
+   *    bytes move quarantine→private, the L3 pipeline resumes honestly;
+   *  - pass on anything else ⇒ REEXAMINATION: the L3 scan republishes —
+   *    signatures age, a re-scan is a real re-scan, never a format-only sham;
+   *  - conviction on a non-invalid file ⇒ NEW CONVICTION: state invalid,
+   *    case opens, bytes move private→quarantine;
+   *  - conviction confirmed ⇒ idempotent — the case is never duplicated.
+   *
+   *  Serial processing by construction (the caller loops): one object's bytes
+   *  in memory at a time, never a concurrent bulk blow-up at personal scale. */
+  async rescanObject(objectUuid: string, actor: string): Promise<{
+    object_uuid: string;
+    key: string;
+    transition: "convicted" | "acquitted" | "reexamined" | "unchanged" | "error";
+    scan_state: string;
+    scan_class: string | null;
+    scan_reason: string | null;
+    error?: string;
+  }> {
+    const obj = await this.svc.find<{ uuid: string; key: string; current_version_uuid: string | null }>(null, {
+      filters: [Filter.fieldValue(field(ObjectEntity, "uuid"), "=", objectUuid)],
+      throwIfNotFound: false,
+    });
+    if (!obj) throw new BytepathError(404, "OBJECT_NOT_FOUND", "object not found");
+    const key = obj.key as string;
+    const currentVersionUuid = (obj.current_version_uuid as string | null) ?? null;
+    const baseOutcome = { object_uuid: objectUuid, key };
+    if (!currentVersionUuid) {
+      return { ...baseOutcome, transition: "unchanged", scan_state: "none", scan_class: null, scan_reason: null, error: "object carries no current version" };
+    }
+    const ver = await this.svcFor(ObjectVersionEntity as never).find<{
+      uuid: string;
+      version: bigint;
+      scan_state: string;
+      physical_bucket: string;
+      physical_key: string;
+      mime: string;
+      sha256: string;
+      size_bytes: bigint;
+      scan_detail: Record<string, unknown>;
+    }>(null, {
+      filters: [Filter.fieldValue(field(ObjectVersionEntity, "uuid"), "=", currentVersionUuid)],
+      throwIfNotFound: false,
+    });
+    if (!ver) {
+      return { ...baseOutcome, transition: "error", scan_state: "unknown", scan_class: null, scan_reason: null, error: "current version row missing" };
+    }
+    const bytes = await this.readPhysicalBytes(ver.physical_bucket, ver.physical_key);
+    if (!bytes) {
+      return { ...baseOutcome, transition: "error", scan_state: ver.scan_state, scan_class: null, scan_reason: null, error: "physical bytes unreadable" };
+    }
+    const detail = (ver.scan_detail ?? {}) as Record<string, unknown>;
+    const declaredMime = (detail.declared_mime as string | null) ?? null;
+    const fmt = validateFormat(bytes, key, declaredMime);
+    const l3Enabled = (await this.configValue("scan_l3_clamav_enabled")) === "true";
+    const retentionDays = await this.configInt("quarantine_retention_days", 90);
+
+    const publishScanJob = async (bucket: string) => {
+      try {
+        await NatsClient.publish("avscan.scan.requested", {
+          object_version_uuid: ver.uuid,
+          sha256: ver.sha256,
+          size_bytes: Number(ver.size_bytes),
+          physical_bucket: bucket,
+          physical_key: ver.physical_key,
+        });
+        try {
+          await NatsClient.publishEphemeralLossy("system.wake.avscan", { reason: "scan_work" });
+        } catch {
+          // fire-and-forget — the waker may only ever trigger a boot
+        }
+      } catch (err) {
+        logger.error("rescan scan job publish failed post-commit — version stays pending without a queued job (same accepted hole as ingest)", {
+          tags: ["avalon", "avscan"],
+          object_version_uuid: ver.uuid,
+          error: (err as Error).message,
+        });
+      }
+    };
+
+    const moveBytes = async (fromBucket: string, toBucket: string) => {
+      if (fromBucket === toBucket) return;
+      const cfg = await this.s3Config();
+      await s3PutObject(cfg, toBucket, ver.physical_key, bytes, ver.mime);
+      await s3DeleteObject(cfg, fromBucket, ver.physical_key);
+    };
+
+    if (fmt.outcome === "pass" || fmt.outcome === "no_claim") {
+      if (ver.scan_state === "invalid") {
+        // ACQUITTAL — the conviction is over: state leaves invalid inside one
+        // governed transaction, the open format cases close false_positive,
+        // then the bytes come home and the L3 truth restarts.
+        const scanDetail: Record<string, unknown> = { ...detail };
+        delete scanDetail.invalid_class;
+        delete scanDetail.invalid_reason;
+        delete scanDetail.detected_format;
+        scanDetail.rescanned_at = new Date().toISOString();
+        scanDetail.rescan_outcome = "acquitted";
+        const nextState = l3Enabled ? "pending" : "clean";
+        // the open format cases — read OUTSIDE the write seam like every
+        // read in this service; the transaction itself stays minimal.
+        const openCases = ((await this.svcFor(QuarantineCaseEntity as never).query<Record<string, unknown>>(null, {
+          filters: [
+            Filter.fieldValue(field(QuarantineCaseEntity, "object_version_uuid"), "=", ver.uuid),
+            Filter.fieldValue(field(QuarantineCaseEntity, "status"), "=", "open"),
+            Filter.fieldValue(field(QuarantineCaseEntity, "case_type"), "IN", ["invalid_format", "mime_mismatch"]),
+          ],
+          limit: 20,
+        } as never)) ?? []) as unknown as Array<{ uuid: string; version: bigint }>;
+        await this.svc.transaction(async (repo) => {
+          await repo.update(
+            ObjectVersionEntity,
+            {
+              uuid: ver.uuid,
+              version: ver.version,
+              scan_state: nextState,
+              physical_bucket: BUCKET_PRIVATE,
+              scan_detail: scanDetail,
+              mime: fmt.outcome === "pass" ? fmt.refinedMime : ver.mime,
+              scanned_at: nextState === "clean" ? new Date() : null,
+            } as never,
+            { actor },
+          );
+          await repo.add(
+            ScanEventEntity,
+            {
+              object_version_uuid: ver.uuid,
+              layer: "l2_format_validation",
+              result: "clean",
+              engine: "primebrick-internal",
+              detail: { message: "user-driven rescan: format validation passed", rescan: true },
+            } as never,
+            { actor },
+          );
+          // close every open format-conviction case on this version — the
+          // false_positive status is the canonical acquittal resolution,
+          // the notes carry the human why.
+          for (const c of openCases) {
+            await repo.update(
+              QuarantineCaseEntity,
+              {
+                uuid: c.uuid,
+                version: c.version,
+                status: "false_positive",
+                resolution_notes: `user-driven rescan acquitted the file on ${new Date().toISOString()} — format validation now passes`,
+              } as never,
+              { actor },
+            );
+          }
+        });
+        await moveBytes(BUCKET_QUARANTINE, BUCKET_PRIVATE).catch((err) => {
+          logger.error("rescan acquittal byte movement failed — version points at private while bytes lag in quarantine; rescan again recovers", { tags: ["avalon"], object_version_uuid: ver.uuid, error: (err as Error).message });
+        });
+        if (l3Enabled) await publishScanJob(BUCKET_PRIVATE);
+        return { ...baseOutcome, transition: "acquitted", scan_state: nextState, scan_class: null, scan_reason: null };
+      }
+      // REEXAMINATION — format holds, the L3 truth gets a fresh run. Infected
+      // keeps its conviction only until the new verdict: signatures age in
+      // both directions and a re-scan is the honest re-examination the user
+      // asked for. error is the classic recovery case (scanner was down).
+      const scanDetail: Record<string, unknown> = { ...detail, rescanned_at: new Date().toISOString(), rescan_outcome: "reexamined" };
+      const nextState = l3Enabled ? "pending" : ver.scan_state;
+      await this.svc.transaction(async (repo) => {
+        if (l3Enabled) {
+          await repo.update(
+            ObjectVersionEntity,
+            { uuid: ver.uuid, version: ver.version, scan_state: "pending", scan_detail: scanDetail, scanned_at: null } as never,
+            { actor },
+          );
+        } else {
+          await repo.update(
+            ObjectVersionEntity,
+            { uuid: ver.uuid, version: ver.version, scan_detail: scanDetail } as never,
+            { actor },
+          );
+        }
+        await repo.add(
+          ScanEventEntity,
+          {
+            object_version_uuid: ver.uuid,
+            layer: "l2_format_validation",
+            result: "clean",
+            engine: "primebrick-internal",
+            detail: { message: "user-driven rescan: format validation passed", rescan: true },
+          } as never,
+          { actor },
+        );
+      });
+      if (l3Enabled) await publishScanJob(ver.physical_bucket);
+      return { ...baseOutcome, transition: "reexamined", scan_state: nextState, scan_class: null, scan_reason: null };
+    }
+
+    // convicted by the validator
+    const convicted = fmt;
+    if (ver.scan_state === "invalid") {
+      // idempotent re-confirmation — refresh the evidence if the reason
+      // evolved, never duplicate the case.
+      const scanDetail: Record<string, unknown> = {
+        ...detail,
+        invalid_class: convicted.invalidClass,
+        invalid_reason: convicted.reason,
+        claimed_format: convicted.claimedFormat,
+        detected_format: convicted.detectedFormat,
+        rescanned_at: new Date().toISOString(),
+        rescan_outcome: "convicted",
+      };
+      await runWithSession(actorSession(actor), () =>
+        this.svcFor(ObjectVersionEntity as never).update(ver.uuid as never, {
+          version: ver.version,
+          scan_detail: scanDetail,
+        } as never),
+      );
+      return { ...baseOutcome, transition: "convicted", scan_state: "invalid", scan_class: convicted.invalidClass, scan_reason: convicted.reason };
+    }
+    if (ver.scan_state === "infected") {
+      // malware outranks format: the AV conviction is the primary truth, the
+      // format failure rides as evidence only. The rescan of an infected file
+      // never republishes format-convicted bytes into the pipeline either.
+      await runWithSession(actorSession(actor), () =>
+        this.svcFor(ScanEventEntity as never).create({
+          object_version_uuid: ver.uuid,
+          layer: "l2_format_validation",
+          result: "invalid",
+          engine: "primebrick-internal",
+          detail: { message: convicted.reason, rescan: true, note: "infected conviction preserved — malware outranks format" },
+        } as never),
+      );
+      return { ...baseOutcome, transition: "unchanged", scan_state: "infected", scan_class: convicted.invalidClass, scan_reason: convicted.reason };
+    }
+    // NEW CONVICTION — the file was fine-looking and is not: state invalid,
+    // case open (unless one already covers this version), bytes to quarantine.
+    const scanDetail: Record<string, unknown> = {
+      ...detail,
+      invalid_class: convicted.invalidClass,
+      invalid_reason: convicted.reason,
+      claimed_format: convicted.claimedFormat,
+      detected_format: convicted.detectedFormat,
+      rescanned_at: new Date().toISOString(),
+      rescan_outcome: "convicted",
+    };
+    const existingOpenCase = await this.svcFor(QuarantineCaseEntity as never).find<{ uuid: string }>(null, {
+      filters: [
+        Filter.fieldValue(field(QuarantineCaseEntity, "object_version_uuid"), "=", ver.uuid),
+        Filter.fieldValue(field(QuarantineCaseEntity, "status"), "=", "open"),
+      ],
+      throwIfNotFound: false,
+    });
+    const objectRow = await this.svc.find<{ key: string; namespace_uuid: string }>(null, {
+      filters: [Filter.fieldValue(field(ObjectEntity, "uuid"), "=", objectUuid)],
+      throwIfNotFound: false,
+    });
+    const namespaceRow = objectRow
+      ? await this.svcFor(NamespaceEntity as never).find<{ code: string }>(null, {
+          filters: [Filter.fieldValue(field(NamespaceEntity, "uuid"), "=", objectRow.namespace_uuid)],
+          throwIfNotFound: false,
+        })
+      : null;
+    await this.svc.transaction(async (repo) => {
+      await repo.update(
+        ObjectVersionEntity,
+        {
+          uuid: ver.uuid,
+          version: ver.version,
+          scan_state: "invalid",
+          physical_bucket: BUCKET_QUARANTINE,
+          scan_detail: scanDetail,
+          mime: convicted.detectedMime ?? "application/octet-stream",
+          scanned_at: null,
+        } as never,
+        { actor },
+      );
+      await repo.add(
+        ScanEventEntity,
+        {
+          object_version_uuid: ver.uuid,
+          layer: "l2_format_validation",
+          result: "invalid",
+          engine: "primebrick-internal",
+          detail: {
+            invalid_class: convicted.invalidClass,
+            claimed_format: convicted.claimedFormat,
+            detected_format: convicted.detectedFormat,
+            message: convicted.reason,
+            rescan: true,
+          },
+        } as never,
+        { actor },
+      );
+      if (!existingOpenCase) {
+        await repo.add(
+          QuarantineCaseEntity,
+          {
+            object_uuid: objectUuid,
+            object_version_uuid: ver.uuid,
+            status: "open",
+            case_type: convicted.invalidClass,
+            reason: convicted.reason,
+            engine: "primebrick-internal",
+            signature_version: null,
+            retention_until: new Date(Date.now() + retentionDays * 86400000),
+            object_key: key,
+            namespace_code: namespaceRow?.code ?? null,
+            sha256: ver.sha256,
+            size_bytes: ver.size_bytes,
+          } as never,
+          { actor },
+        );
+      }
+    });
+    const previousBucket = ver.physical_bucket;
+    await moveBytes(previousBucket, BUCKET_QUARANTINE).catch((err) => {
+      logger.error("rescan conviction byte movement failed — version points at quarantine while bytes lag; a later rescan recovers", { tags: ["avalon"], object_version_uuid: ver.uuid, error: (err as Error).message });
+    });
+    return { ...baseOutcome, transition: "convicted", scan_state: "invalid", scan_class: convicted.invalidClass, scan_reason: convicted.reason };
   }
 
   // --- download pipeline --------------------------------------------------------

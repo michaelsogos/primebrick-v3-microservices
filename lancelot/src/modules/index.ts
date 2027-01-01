@@ -20,6 +20,7 @@ import { systemRouter } from "../controllers/http/system.router.js";
 import { translationsRouter } from "../controllers/http/translations.router.js";
 import { authRouter } from "../controllers/http/auth/index.js";
 import { proxyRouter } from "../controllers/http/proxy.router.js";
+import { collaborationRouter } from "../controllers/http/collaboration.router.js";
 
 export function mountModules(app: Express): void {
   app.use(organizationsRouter());
@@ -30,6 +31,12 @@ export function mountModules(app: Express): void {
   app.use(authRouter());
   // Generic microservice proxy (/svc/:serviceCode/* → microservice /api/*).
   app.use(proxyRouter());
-  // Collaboration is factory-mounted in index.ts since the carrier inversion
-  // (Express expulsion) — never re-add it here: the path would shadow itself.
+  // Collaboration rides the legacy carrier for the ory migration window
+  // (cross-lane note 2027-01-01): the factory auth chain is casdoor-shaped —
+  // cookie name, OIDC-discovery validation transport and token-claims role
+  // sourcing — so `auth:"user"` factory routes 401 every ory browser session.
+  // This carrier validates correctly through oryIntrospect; the factory
+  // re-mount happens when the SDK chain is ory-complete. Never mount BOTH:
+  // the factory carrier matches first in composition order and shadows this.
+  app.use(collaborationRouter());
 }

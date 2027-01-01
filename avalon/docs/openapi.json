@@ -7050,6 +7050,41 @@
         }
       }
     },
+    "/api/v1/actions/files_rescan": {
+      "post": {
+        "operationId": "create_actions_files_rescan",
+        "summary": "Re-scan one file or a bulk target on user demand",
+        "description": "User-driven rescan (D2 ratificata 2027-01-01): re-validates the current version of each target through the SAME format validator as ingest and republishes the antivirus scan — a real re-examination, never a format-only sham. Single file by object_uuid, an explicit list by object_uuids, or everything under a folder prefix. Owner-scoped like the whole family — cross-user targets are indistinguishable from non-existence. Serial processing, explicit per-file outcomes: convicted (quarantined with the specific reason), acquitted (a convicted file that now passes — the quarantine case closes false_positive), reexamined.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
     "/api/v1/actions/files_delete/{uuid}": {
       "post": {
         "operationId": "create_actions_files_delete_uuid",

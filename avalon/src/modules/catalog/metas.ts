@@ -294,6 +294,7 @@ const fileScanStateBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = 
     clean: { label_key: "avalon.files.scan_state.clean", color: "emerald-300", icon: "shield-check" },
     pending: { label_key: "avalon.files.scan_state.pending", color: "amber-300", icon: "shield-ellipsis" },
     infected: { label_key: "avalon.files.scan_state.infected", color: "red-300", icon: "shield-x" },
+    invalid: { label_key: "avalon.files.scan_state.invalid", color: "red-300", icon: "shield-ban" },
     error: { label_key: "avalon.files.scan_state.error", color: "zinc-400", icon: "shield-question-mark" },
   },
 };
@@ -308,6 +309,7 @@ const fileSecurityBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
     clean: { color: "emerald-500", icon: "shield-check" },
     pending: { color: "amber-500", icon: "shield-ellipsis" },
     infected: { color: "red-500", icon: "shield-x" },
+    invalid: { color: "red-500", icon: "shield-ban" },
     error: { color: "zinc-400", icon: "shield-question-mark" },
   },
 };
@@ -346,7 +348,12 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // E3a (user verbatim 2026-12-28): sticky at order 0 — the table opens
     // shield-first at the extreme left, inside the sticky identity chain
     // uuid(-1) → security(0) → name(1).
-    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, icon: "shield", header_label_hidden: true, badge: fileSecurityBadge },
+    // convict-row arc (user verbatim 2027-01-01): the shield cell carries WHY
+    // the file is off — value_field projects the scan_state fact into the
+    // icon-only anatomy (zero duplicated truth on the wire), the machine-owned
+    // tooltip composes the humanized reason from the row's conviction facts —
+    // the inline hand-rolled reason text is dead.
+    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, icon: "shield", header_label_hidden: true, badge: fileSecurityBadge, value_field: "scan_state", row_tooltip: { when_field: "scan_class", key: "avalon.files.invalid_reason.{scan_class}", params: { claimed: "scan_claimed_format", detected: "scan_detected_format" }, param_vocab: "avalon.files.format" } },
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
@@ -363,16 +370,41 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // off-default keeps it wire-filterable/sortable, picker-available for
     // power users, invisible in the default table (plan §27 S-T5-AMEND).
     { key: "folder_path", label_key: F_file("folder_path"), type: "text", order: 16, kind: "calculated", default_visible: false },
-    { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "calculated" },
-    { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "calculated" },
-    { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "calculated" },
+    { key: "size_bytes", label_key: F_file("size_bytes"), type: "number", order: 20, kind: "calculated", uom: { kind: "digital", unit: "byte" } },
+    { key: "file_type", label_key: F_file("file_type"), type: "badge", order: 2, kind: "calculated", icon: "file", header_label_hidden: true, row_tooltip: { key: "avalon.files.filetype.{file_type}" }, badge: {
+    // icon-only anatomy (no label_key on the values — the pill never born):
+    // the icon IS the type glance, the machine-owned row_tooltip carries
+    // the humanized family name on hover — same anatomy as the shield.
+    values: {
+      pdf: { color: "red-400", icon: "file-text" },
+      document: { color: "sky-400", icon: "file-text" },
+      text: { color: "zinc-400", icon: "file-text" },
+      image: { color: "violet-400", icon: "file-image" },
+      video: { color: "amber-400", icon: "file-play" },
+      audio: { color: "emerald-400", icon: "file-music" },
+      spreadsheet: { color: "emerald-500", icon: "file-spreadsheet" },
+      presentation: { color: "amber-500", icon: "file-chart-column" },
+      archive: { color: "zinc-500", icon: "file-archive" },
+      code: { color: "sky-500", icon: "file-code" },
+      binary: { color: "zinc-400", icon: "file" },
+    },
+  } },
+    { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "calculated", default_visible: false },
+    { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "calculated", default_visible: false },
     // scan_state/visibility hidden by default (the constant-noise repair) —
     // present in the column picker, humanized through the badge values when
     // the user turns them on. The security truth surfaces through the icon
     // column and the sheet, never through a column of repeated constants.
     { key: "scan_state", label_key: F_file("scan_state"), type: "badge", order: 40, kind: "calculated", default_visible: false, badge: fileScanStateBadge },
+    // the conviction facts (D3) — projected for the row-level reason rendering,
+    // never default-visible columns themselves: the truth surfaces inside the
+    // name cell and the security sheet, the picker keeps them for power users.
+    { key: "scan_class", label_key: F_file("scan_class"), type: "text", order: 41, kind: "calculated", default_visible: false },
+    { key: "scan_reason", label_key: F_file("scan_reason"), type: "text", order: 42, kind: "calculated", default_visible: false },
+    { key: "scan_claimed_format", label_key: F_file("scan_claimed_format"), type: "text", order: 43, kind: "calculated", default_visible: false },
+    { key: "scan_detected_format", label_key: F_file("scan_detected_format"), type: "text", order: 44, kind: "calculated", default_visible: false },
     { key: "visibility", label_key: F_file("visibility"), type: "badge", order: 50, default_visible: false, badge: fileVisibilityBadge },
-    { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60 },
+    { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60, default_visible: false },
     { key: "updated_at", label_key: F_file("updated_at"), type: "datetime", order: 70 },
     // Round-2 ratified available-off-default columns — owner means something
     // real only in the shared view; retention/legal_hold facts live on the
@@ -383,5 +415,17 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     { key: "legal_hold", label_key: F_file("legal_hold"), type: "boolean", order: 83, default_visible: false },
   ],
   navigation: { group_path: ["storage"] },
-  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+  table: {
+    default_view: "table",
+    default_sort: UPDATED_DESC,
+    default_page_size: 25,
+    page_size_options: [10, 25, 50],
+    // D2 ratificata 2027-01-01 — the bulk surface of files_rescan: one op
+    // lives in two menus because the entity_op composition pins a single
+    // placement; the selection-toolbar entry is authored here and merges
+    // with the synthesized row one at meta-serve time.
+    bulk_custom_actions: [
+      { action_name: "rescan", translation_key: "avalon.files.actions.rescan", icon: "scan-search", requires_selection: true },
+    ],
+  },
 }, ObjectEntity);

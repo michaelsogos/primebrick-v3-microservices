@@ -2,8 +2,8 @@
 
 Runs INSIDE a clean python:3.13-slim container after installing the three
 libs from the PUBLIC PyPI. Every assertion is a behavior or artifact truth
-the published release must carry — the fixes that develop absorbed after
-3.0.1. Exit 1 with the failing assertion named, never a bare error."""
+the published release must carry — the surfaces that develop absorbed after
+3.0.3 — the certification machinery above all (the train purpose). Exit 1 with the failing assertion named, never a bare error."""
 
 import asyncio
 import sys
@@ -24,7 +24,7 @@ def versions_are_the_release():
     import importlib.metadata as md
     for dist in ("primebrick-core", "primebrick-dal", "primebrick-sdk"):
         v = md.version(dist)
-        assert v == "3.0.3", f"{dist} is {v}, expected 3.0.3"
+        assert v == "3.0.4", f"{dist} is {v}, expected 3.0.4"
 
 
 def ed25519_roundtrip():
@@ -93,12 +93,47 @@ def org_team_serialization():
     assert "x-user-team-uuids" in headers, "team header missing — the silently-false TEAM_* production bug"
 
 
+def canonical_json_byte_form():
+    """canonical-json is THE certification substrate (the manifest signature
+    scheme rides it): key sorting is contractual byte-level truth."""
+    from primebrick_core.canonical_json import canonical_json
+    assert canonical_json({"b": 1, "a": 2}) == '{"a":2,"b":1}', "object keys must serialize sorted — the byte-exact contract"
+    assert canonical_json([True, None, "x"]) == '[true,null,"x"]', "scalar array byte form drifted"
+
+
+def runtime_identity_persists():
+    """The wave-6 end-user truth: a brick that boots twice in the same state
+    dir IS the same identity — the private volume carries who it is."""
+    import tempfile
+    from primebrick_sdk.runtime_identity import load_or_generate_runtime_keypair
+    with tempfile.TemporaryDirectory() as d:
+        first = load_or_generate_runtime_keypair(state_dir=d, module_code="probe-brick")
+        second = load_or_generate_runtime_keypair(state_dir=d, module_code="probe-brick")
+    assert first["public_key_spki_base64"] == second["public_key_spki_base64"], "identity changed across boots — persistence broken"
+    assert second["persistence"] == "adopted-existing", f"second boot must adopt the persisted identity, got {second['persistence']}"
+
+
+def enrollment_keypair_deterministic():
+    """The seed IS the identity: same seed, same public key, same fingerprint —
+    the cross-language contract the golden corpus measures."""
+    from primebrick_sdk.brick_enrollment import runtime_keypair_from_seed, generate_runtime_keypair
+    seed = bytes(range(32))
+    a = runtime_keypair_from_seed(seed)
+    b = runtime_keypair_from_seed(seed)
+    assert a["public_key_raw"] == b["public_key_raw"] and a["fingerprint"] == b["fingerprint"], "derivation not deterministic"
+    fresh = generate_runtime_keypair()
+    assert len(fresh["public_key_raw"]) == 32 and fresh["fingerprint"], "generated keypair malformed"
+
+
 check("train versions consistent across the three libs", versions_are_the_release)
 check("ed25519 sign/verify roundtrip + tamper rejection", ed25519_roundtrip)
 check("export tombstone exact 5-key shape", tombstone_exact_shape)
 check("config fetch tri-state: failure is None never {}", tri_state_failure_is_none)
 check("apikey actor grammar machine:<uuid>", machine_actor_grammar)
 check("org/team serialization reaches the wire headers", org_team_serialization)
+check("canonical-json byte-exact object key sorting", canonical_json_byte_form)
+check("runtime identity persists across boots in the state dir", runtime_identity_persists)
+check("enrollment keypair derivation deterministic from seed", enrollment_keypair_deterministic)
 
 print()
 if failures:
