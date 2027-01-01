@@ -197,12 +197,21 @@ export async function beginHydraLoginDance(cfg: OryConfig): Promise<{
 /**
  * The continuous login chain. `loginId` is the org-scoped composite
  * (`{org}:{username}`) — the credential identifier kratos verifies.
+ *
+ * `stepup` carries the deployment policy posture per method plane (W3.5-B):
+ * when a plane is `off` the method does not exist in this deployment — the
+ * factor inspection filters it out and the chain completes at aal1 even for
+ * identities that enrolled it while the posture allowed. Defaults preserve
+ * the pre-policy behavior (every plane enabled).
  */
 export async function oryPasswordLoginChain(
   loginId: string,
   password: string,
   cfg: OryConfig,
+  stepup: { mfa_enabled?: boolean; passkey_enabled?: boolean } = {},
 ): Promise<OryChainOutcome> {
+  const mfaStepUp = stepup.mfa_enabled !== false;
+  const passkeyStepUp = stepup.passkey_enabled !== false;
   const dance = await beginHydraLoginDance(cfg);
   if (!dance) {
     return { ok: false, reason: "chain_error", detail: "no-login-challenge (hydra authorize failed)" };
@@ -238,9 +247,11 @@ export async function oryPasswordLoginChain(
     await rejectChallenge("inspection impossible");
     return { ok: false, reason: "chain_error", detail: "factor inspection flow uncreateable" };
   }
-  const methods = [...new Set((upFlow.ui?.nodes ?? []).map((n: any) => n.group))].filter((g) =>
-    ["totp", "webauthn", "lookup_secret"].includes(g as string),
-  );
+  const methods = [...new Set((upFlow.ui?.nodes ?? []).map((n: any) => n.group))].filter((g) => {
+    if (g === "totp" || g === "lookup_secret") return mfaStepUp;
+    if (g === "webauthn") return passkeyStepUp;
+    return false;
+  });
   if (methods.length > 0) {
     // E2.2 — the chain PAUSES: the login challenge is NOT rejected, it stays
     // pending on hydra's own ttl while the user presents the second factor.
@@ -256,6 +267,27 @@ export async function oryPasswordLoginChain(
         methods: methods as string[],
       },
     };
+  }
+  if (!identityId) {
+    // Measured 2027-01-01 (auth-policy-matrix probes): for identities with an
+    // enrolled second factor kratos answers the password-only step with a
+    // PARTIAL session — session_token present but session.identity null and
+    // whoami refusing it (403): the session only becomes whole after the aal2
+    // completion this path deliberately skips. When the deployment policy
+    // filters the step-up away (W3.5-B off plane) the chain completes at aal1
+    // and the subject must be resolved explicitly. The sound resolution is the
+    // admin lookup by credential identifier: kratos verified the password FOR
+    // this very identifier, so the binding is exactly the verification event
+    // itself — neither weaker nor stronger than the session-carried subject.
+    // cfg.kratos_admin_url already carries the `/admin` prefix (measured live
+    // config: http://kratos:4434/admin) — paths append WITHOUT it, exactly
+    // like the canonical kratosAdmin helper (`/identities` shape).
+    const lookup = await rawFetch(
+      `${cfg.kratos_admin_url}/identities?credentials_identifier=${encodeURIComponent(loginId)}`,
+      { headers: JSON_HEADERS },
+    );
+    const found = (await lookup.text().then((t) => extJsonParse(t)).catch(() => null)) as any;
+    if (Array.isArray(found) && found.length === 1) identityId = found[0]?.id ?? null;
   }
   if (!identityId) {
     await rejectChallenge("subject resolution impossible");

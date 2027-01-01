@@ -231,16 +231,12 @@ export const authCredentialedRoutes: RpcRoute[] = [
         }
         return;
       }
-      const refreshToken = cookies.refresh_token as string;
-      try {
-        const { tokens, claims } = await service.refresh(refreshToken);
-        appendSetCookie(res, authCookies(tokens, SECURE));
-        sendJson(res, { success: true, user: buildUserFromClaims(claims) });
-      } catch (err) {
-        // clear invalid refresh token cookie on any auth failure — exact legacy behavior
-        appendSetCookie(res, [serializeClearCookie("refresh_token", "/api/v1/auth/refresh")]);
-        throw err;
-      }
+      // The legacy casdoor-era refresh path died with the identity provider
+      // (W5): a pre-flip `refresh_token` cookie is a fossil — every session it
+      // could revive expired naturally within hours of the migration. Uniform
+      // unauthorized forces the honest re-login the rollout ratified.
+      appendSetCookie(res, [serializeClearCookie("refresh_token", "/api/v1/auth/refresh")]);
+      throw new UnauthorizedError("Invalid refresh token", { internal_code: "REFRESH_TOKEN_INVALID" });
     },
   },
   {

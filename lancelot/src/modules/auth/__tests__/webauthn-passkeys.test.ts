@@ -21,6 +21,7 @@ const mockRepo = {
   findAll: vi.fn(),
   update: vi.fn(async (...args: any[]) => args[1]),
   delete: vi.fn(async (...args: any[]) => args[1]),
+  hardDelete: vi.fn(async (...args: any[]) => args[1]),
   entityService: (cfg: Record<string, unknown>) =>
     makeEntityService({
       ...cfg,
@@ -68,7 +69,7 @@ describe("WebauthnService — user_passkeys ops", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    svc = new WebauthnService({} as any);
+    svc = new WebauthnService();
     (svc as any)._dal = mockRepo;
   });
 

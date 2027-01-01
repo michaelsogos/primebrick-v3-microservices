@@ -24,7 +24,6 @@ import { field, Filter,
 } from "@primebrick/dal-pg";
 import { UserInvitationEntity, type InvitationStatus } from "../user_invitation_entity.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { setKratosPassword } from "./ory/kratos-admin.js";
 import { sendEmail } from "./email-sender.js";
 import {
@@ -72,9 +71,7 @@ const OTP_DIGITS = 6;
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export class InvitationService extends DomainService<Record<string, unknown>> {
-  private casdoor: CasdoorService;
-
-  constructor(casdoor: CasdoorService) {
+  constructor() {
     // The service owns `user_invitations` (absorbed user-invitations-dal.ts).
     super({
       entity: UserInvitationEntity,
@@ -84,7 +81,6 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
         defaultSort: { key: "created_at", dir: "desc" },
       },
     });
-    this.casdoor = casdoor;
   }
 
   // --- user_invitations (absorbed from user-invitations-dal.ts) --------------

@@ -41,7 +41,6 @@ import { EntityAuditPort } from "../../../db/entity-audit-port.js";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { roleMappingsMeta } from "../role-mappings.meta.js";
 import { RoleMappingEntity } from "../role_mapping_entity.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { getAuthConfig } from "../config.js";
 import { ApiError, NotFoundError } from "../../../http/api-errors.js";
 import { collectAccessLeafKeys } from "../../system/access-inventory.js";
@@ -133,10 +132,8 @@ const ROLE_MAPPING_PROJECTED_FIELDS = [
 ];
 
 export class RoleService extends DomainService<RoleMappingDto> {
-  private casdoor: CasdoorService | null = null;
-
   // Read surface (list/get/audit) comes from the inherited `svc` — the
-  // custom queries below only cover the Casdoor-coupled write path and the
+  // custom queries below only cover the write path and the
   // auth-middleware mapping load. Role_mapping is hard-delete-only: the
   // generic layer emits no `deleted_at` predicate and no deleter join for it.
   constructor() {
@@ -152,11 +149,6 @@ export class RoleService extends DomainService<RoleMappingDto> {
   /** Post-commit cache invalidation hook — passed to `runEntityWrite`. */
   async invalidateCache(): Promise<void> {
     await this.invalidateMappingsCache();
-  }
-
-  private getCasdoor(): CasdoorService {
-    if (!this.casdoor) this.casdoor = new CasdoorService();
-    return this.casdoor;
   }
 
   // --- role_mappings queries (absorbed from role-mapping-repo.ts) -----------

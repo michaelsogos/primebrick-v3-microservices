@@ -51,7 +51,7 @@ export function authCheckRouter() {
       username,
       idp_org: idpOrg,
       ...(result.existingUuid ? { existing_uuid: result.existingUuid } : {}),
-      ...(result.existsInCasdoor ? { exists_in_casdoor: true } : {}),
+      ...(result.existsInIdentityStore ? { exists_in_identity_store: true } : {}),
     });
   });
 

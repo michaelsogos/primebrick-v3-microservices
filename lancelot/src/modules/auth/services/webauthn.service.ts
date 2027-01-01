@@ -26,11 +26,10 @@
  * byte-shape indistinguishable; the true reason lives in auth_events only.
  */
 
-import { extJsonParse, extJsonStringify, logger } from "@primebrick/sdk";
+import { isAuthMethodAvailable, extJsonParse, extJsonStringify, logger } from "@primebrick/sdk";
 import { getAuthConfig } from "../config.js";
 import { InvitationService } from "./invitation.service.js";
 import { getUserService } from "./user.service.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { DomainService } from "../../../db/domain-service.js";
 import { UserPasskeyEntity } from "../user_passkey_entity.js";
 import { field, Filter, DAL_NOW } from "@primebrick/dal-pg";
@@ -51,6 +50,7 @@ import { getOryConfig, type OryConfig } from "./ory/ory-config.js";
 import {
   reverifyPasswordSession,
   openSettingsFlow,
+  openSettingsFlowResilient,
   submitSettingsFlow,
   openLoginBrowserFlow,
   submitLoginBrowserFlow,
@@ -214,7 +214,6 @@ function credIdB64uToHex(b64u: string): string {
 
 export class WebauthnService extends DomainService<Record<string, unknown>> {
   constructor(
-    private casdoor: CasdoorService,
   ) {
     // The service owns `user_passkeys` — `svc` is bound to the passkey entity.
     super({
@@ -304,10 +303,26 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     return rows.length;
   }
 
+  /**
+   * Delete EVERY passkey row of a user — the admin-reset mirror cleanup
+   * (W3.5-C), fired only when the operator checked include_passkeys. All
+   * rows die: the kratos webauthn credential deletion dangles every mirror.
+   */
+  async deleteAllPasskeysForUserProfile(userProfileUuid: string): Promise<void> {
+    const rows = await this.findPasskeysByUserProfileUuid(userProfileUuid);
+    for (const row of rows) {
+      await this.svc.purge(row.uuid, row.version);
+    }
+  }
+
   private async deletePasskeyByCredentialId(credentialId: string): Promise<void> {
     const existing = await this.findPasskeyByCredentialId(credentialId);
     if (existing) {
-      await this.svc.delete(existing.uuid, existing.version);
+      // physical purge — the table carries no tombstone column; svc.delete
+      // throws 'no @DeletableField' here and the best-effort caller swallow
+      // turned every passkey removal into a zombie mirror row (has_passkey
+      // stuck true forever). Latent production bug cured in W3.5-C.
+      await this.svc.purge(existing.uuid, existing.version);
     }
   }
 
@@ -329,7 +344,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
    */
   async signupBegin(userUuid: string, currentPassword: string): Promise<WebauthnBeginResult> {
     const cfg = await getAuthConfig();
-    if (!cfg.enable_webauthn) {
+    if (!isAuthMethodAvailable(cfg.passkey_policy)) {
       throw new ApiError(
         "/errors/webauthn-disabled",
         "WebAuthn is not enabled",
@@ -355,7 +370,16 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       });
     }
 
-    const { flow, jar } = await openSettingsFlow(oryCfg, session.session_token);
+    // W3.5-C — substrate-resilient open: for MFA-enabled identities kratos
+    // demands aal2 on the settings flow, and the fresh re-verification
+    // session is aal1 by construction. The stashed login session is the
+    // aal2 substrate; the re-verification stays the password-knowledge proof
+    // (and the fallback substrate for factorless first enrollments).
+    const { flow, jar, session_token: substrateToken } = await openSettingsFlowResilient(
+      oryCfg,
+      userUuid,
+      session.session_token,
+    );
     const nodes = flowNodes(flow);
     const trigger = extractWebauthnTrigger(nodes, "webauthn_register_trigger");
     const csrf = csrfOf(nodes);
@@ -374,7 +398,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       kind: "signup",
       flow_id: flow.id,
       jar_state: jar.entries(),
-      session_token: session.session_token,
+      session_token: substrateToken,
       csrf,
       user_uuid: userUuid,
     });
@@ -441,7 +465,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
             );
           }
 
-          const invitationService = new InvitationService(this.casdoor);
+          const invitationService = new InvitationService();
           const alertLink = await invitationService.generateAlertLink(profile.uuid, "passkey-activated");
           const adminMailto = await invitationService.generateAdminMailto(
             profile.display_name ?? "",
@@ -480,7 +504,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     requestCtx?: AuthRequestContext,
   ): Promise<WebauthnBeginResult> {
     const cfg = await getAuthConfig();
-    if (!cfg.enable_webauthn) {
+    if (!isAuthMethodAvailable(cfg.passkey_policy)) {
       throw new ApiError(
         "/errors/webauthn-disabled",
         "WebAuthn is not enabled",
@@ -782,7 +806,11 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       });
     }
 
-    const { flow, jar } = await openSettingsFlow(oryCfg, session.session_token);
+    const { flow, jar, session_token: substrateToken } = await openSettingsFlowResilient(
+      oryCfg,
+      userUuid,
+      session.session_token,
+    );
     const nodes = flowNodes(flow);
     const csrf = csrfOf(nodes);
     if (!csrf || !flow.id) {
@@ -797,7 +825,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
 
     // kratos keys the removal by the HEX credential id — the browser/mirror
     // form is base64url of the same bytes.
-    const submit = await submitSettingsFlow(oryCfg, session.session_token, jar, flow.id, {
+    const submit = await submitSettingsFlow(oryCfg, substrateToken, jar, flow.id, {
       method: "webauthn",
       csrf_token: csrf,
       webauthn_remove: credIdB64uToHex(credentialId),
@@ -817,7 +845,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       await runAsSystem(() => this.deletePasskeyByCredentialId(credentialId));
 
       if (profile.email) {
-        const invitationService = new InvitationService(this.casdoor);
+        const invitationService = new InvitationService();
         const alertLink = await invitationService.generateAlertLink(profile.uuid, "passkey-removed");
         const adminMailto = await invitationService.generateAdminMailto(
           profile.display_name ?? "",

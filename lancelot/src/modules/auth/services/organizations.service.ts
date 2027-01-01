@@ -23,7 +23,6 @@ import { UserProfileEntity } from "../user_profile_entity.js";
 import { organizationMeta } from "../organizations.meta.js";
 import type { OrganizationDetailDto, OrganizationDetailRow } from "../dto.js";
 import type { OrganizationListQueryInput } from "../dto.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { getAuthConfig } from "../config.js";
 import {
   ApiError,
@@ -46,7 +45,6 @@ export interface UpdateOrganizationInput {
 
 export class OrganizationsService {
   private svc: EntityService<OrganizationDetailDto>;
-  private casdoor: CasdoorService | null = null;
 
   constructor() {
     this.svc = makeEntityService<OrganizationDetailDto>({
@@ -56,12 +54,6 @@ export class OrganizationsService {
         defaultSort: { key: "created_at", dir: "asc" },
       },
     });
-  }
-
-  private getCasdoor(): CasdoorService {
-    if (this.casdoor) return this.casdoor;
-    this.casdoor = new CasdoorService();
-    return this.casdoor;
   }
 
   // --- List -----------------------------------------------------------------
@@ -189,29 +181,6 @@ export class OrganizationsService {
 
   async restoreOrganization(uuid: string, version: bigint) {
     const org = await this.getOrganization(uuid);
-
-    // Re-create in Casdoor (non-best-effort: fail if sync fails).
-    const cdClient = await this.getCasdoor().getClient();
-    if (cdClient) {
-      const syncSuccess = await cdClient.addOrganization({
-        name: org.idp_code,
-        displayName: org.display_name,
-        websiteUrl: org.website_url,
-      } as any);
-      if (!syncSuccess) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor sync failed",
-          502,
-          "Failed to restore organization in Casdoor",
-          {
-            instance: "/api/v1/entities/organization",
-            internal_code: "CASDOOR_SYNC_FAILED",
-            severity: "HIGH",
-          },
-        );
-      }
-    }
 
     return await this.svc.restore(uuid, version);
   }

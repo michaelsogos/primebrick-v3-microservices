@@ -284,7 +284,11 @@ describe("E2.2 — MFA step-up on the ory chain", () => {
     expect(verifyBody.user.idp_code).toBe(kratosIdentityId);
     expect(verifyBody.user.organization).toBe(fixtureOrg);
     expect(Array.isArray(verifyBody.user.roles)).toBe(true);
-    expect(typeof verifyBody.user.expires_at).toBe("number");
+    // expires_at is the epoch-ms integer the server builds from the token exp.
+    // The wire contract is the integer VALUE — ext-json revives wire integers
+    // as bigint client-side by design, so the honest assertion is the numeric
+    // truth, never the JS type (unsatisfiable by construction post ext-json).
+    expect(Number(verifyBody.user.expires_at)).toBeGreaterThan(Date.now());
 
     const cookies = parseSetCookies(verify);
     expect(typeof cookies.pb_at).toBe("string");

@@ -12,7 +12,6 @@ import { logger, makeNatsRequestRoute, serviceLaneVerify, AUTH_MFA_CONSUME_SUBJE
 import type { Msg } from "@nats-io/transport-node";
 import { ApiError } from "../../http/api-errors.js";
 import { DomainApiKeyPort, DomainRoleMappingPort } from "../../modules/auth/sdk-auth-ports.js";
-import { CasdoorService } from "../../modules/auth/services/casdoor.service.js";
 import { MfaService } from "../../modules/auth/services/mfa.service.js";
 import { ServiceRegistryService } from "../../modules/system/service-registry.service.js";
 import { TranslationsService } from "../../modules/system/translations.service.js";
@@ -117,7 +116,7 @@ export async function startInternalRequestRoutes(): Promise<void> {
             return { ok: false, code: "MFA_CONSUME_BAD_REQUEST" };
           }
           try {
-            const mfaService = new MfaService(new CasdoorService());
+            const mfaService = new MfaService();
             const { user_uuid } = await mfaService.consumeActionAuthorization(
               token,
               action,

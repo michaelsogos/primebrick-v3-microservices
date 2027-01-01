@@ -78,9 +78,8 @@ export class DomainAuthConfigPort implements AuthConfigPort {
       idp_endpoint: db.idp_endpoint,
       idp_organization: db.idp_organization,
       enable_email_verification_check: db.enable_email_verification_check,
-      enable_webauthn: db.enable_webauthn,
-      passkey_required: db.passkey_required,
-      enable_mfa: db.enable_mfa,
+      passkey_policy: db.passkey_policy as import("@primebrick/sdk").AuthMethodPolicy,
+      mfa_policy: db.mfa_policy as import("@primebrick/sdk").AuthMethodPolicy,
       redis_url: db.redis_url,
     };
   }

@@ -221,3 +221,45 @@ export async function verifyKratosPassword(org: string, username: string, passwo
   }
   return true;
 }
+
+/**
+ * Delete a credential TYPE of an identity — the admin-reset primitive
+ * (W3.5-C). Kratos exposes `DELETE /identities/{id}/credentials/{type}`
+ * on the admin plane (measured 204 live in the W3 census): removing `totp`
+ * kills the authenticator-app factor, removing `webauthn` kills every
+ * passkey. Password is NEVER a legal target here — a reset that deleted
+ * the password would lock the user out with no recovery path; the type
+ * union is closed by construction.
+ *
+ * Idempotent: a credential type the identity does not carry answers 404 —
+ * already deleted is the target state, never an error.
+ */
+/**
+ * Delete EVERY session of the identity — the admin-reset session death
+ * (W3.5-C). Measured: DELETE /admin/identities/{id}/sessions → 204 and the
+ * sessions list comes back empty. Fail-closed like the credential deletion:
+ * a surviving kratos session can drive settings flows directly on the
+ * engine (fresh factor enrollment without any platform involvement) — the
+ * stolen-session bypass the reset exists to close.
+ */
+export async function deleteKratosSessions(id: string): Promise<void> {
+  const res = await kratosAdminFetch(`/identities/${id}/sessions`, { method: "DELETE" });
+  if (!res.ok && res.status !== 404) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    throw new Error(`kratos session deletion failed (${res.status}): ${detail}`);
+  }
+}
+
+export async function deleteKratosCredentialType(id: string, type: "totp" | "webauthn" | "lookup_secret"): Promise<void> {
+  const res = await kratosAdminFetch(`/identities/${id}/credentials/${type}`, { method: "DELETE" });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    // 404 tolerance is SEMANTIC, never blanket: measured kratos answers the
+    // absent-credential case with a reason naming the credential type itself
+    // ("You tried to remove a totp but this user have no totp set up"). Any
+    // other 404 — identity unknown, route wrong — is a real inconsistency
+    // and must stay loud: a silent no-op here is a reset that never happened.
+    if (res.status === 404 && detail.includes(type)) return;
+    throw new Error(`kratos credential deletion failed (${type}, ${res.status}): ${detail}`);
+  }
+}

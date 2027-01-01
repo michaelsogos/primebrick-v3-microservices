@@ -41,9 +41,8 @@ export const authPublicRoutes: RpcRoute[] = [
     handler: async ({ res }) => {
       const cfg = getAuthConfig();
       sendJson(res, {
-        enable_webauthn: cfg.enable_webauthn,
-        passkey_required: cfg.passkey_required,
-        enable_mfa: cfg.enable_mfa,
+        passkey_policy: cfg.passkey_policy,
+        mfa_policy: cfg.mfa_policy,
       });
     },
   },
