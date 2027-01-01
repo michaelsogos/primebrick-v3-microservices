@@ -124,14 +124,14 @@ export function authSessionRouter() {
 
   const getMe: RequestHandler = asyncHandler(async (req, res) => {
     const userId = requireUserId(req);
-    const { profile, has_passkey, auth_method_enforcer_dismissed, has_mfa } = await service.getMe(userId);
+    const { profile, has_passkey, auth_method_enforcer_dismissed, has_mfa, mfa_reenroll_required } = await service.getMe(userId);
     // Expanded permission set — same data the RBAC middleware computes per
     // request (roles → role_mappings → wildcard patterns). The FE uses it for
     // per-CTA enablement; BE enforcement stays authoritative.
     const permissions = req.user ? Array.from(req.user.permissions) : [];
     // `is_admin` = Primebrick admin (role_mappings-derived) — NOT the Casdoor
     // console flag `profile.idp_is_admin` (mirror only, never an auth gate).
-    res.json({ success: true, profile, is_admin: req.user?.isAdmin === true, has_passkey, auth_method_enforcer_dismissed, has_mfa, permissions });
+    res.json({ success: true, profile, is_admin: req.user?.isAdmin === true, has_passkey, auth_method_enforcer_dismissed, has_mfa, mfa_reenroll_required, permissions });
   });
 
   const getMeMeta: RequestHandler = asyncHandler(async (_req, res) => {

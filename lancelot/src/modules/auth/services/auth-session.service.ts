@@ -117,6 +117,9 @@ export interface MeProfileResponse {
   has_passkey?: boolean;
   auth_method_enforcer_dismissed?: boolean;
   has_mfa?: boolean;
+  /** W3.5-C — the admin-reset reenrollment mandate: the user MUST re-enroll
+   *  a TOTP factor regardless of org policy; dismiss is refused while up. */
+  mfa_reenroll_required?: boolean;
 }
 
 // --- Ory step-up parking (E2.2) ---------------------------------------------
@@ -904,6 +907,7 @@ export class AuthSessionService {
       has_passkey: hasPasskey,
       auth_method_enforcer_dismissed: authMethodEnforcerDismissed,
       has_mfa: hasMfa,
+      mfa_reenroll_required: sessionState?.mfa_reenroll_required ?? false,
     };
   }
 
@@ -919,6 +923,20 @@ export class AuthSessionService {
    */
   async dismissAuthMethodEnforcer(userUuid: string): Promise<{ success: true }> {
     const cfg = getAuthConfig();
+
+    // W3.5-C — the admin-reset mandate outranks every policy: the user MUST
+    // re-enroll, no dismissal exists while the flag is up. (A user who
+    // re-enrolled carries no flag — the check never fires for them.)
+    const reenrollState = await this.users.getSessionStateByUuid(userUuid);
+    if (reenrollState?.mfa_reenroll_required) {
+      throw new ApiError(
+        "/errors/mfa-reenroll-required",
+        "Two-factor re-enrollment is mandatory",
+        403,
+        "Your two-factor authentication was reset by an administrator. You must set up a new factor before continuing — this step cannot be skipped.",
+        { internal_code: "MFA_REENROLL_REQUIRED", severity: "HIGH" },
+      );
+    }
 
     if (isAuthMethodRequired(cfg.passkey_policy)) {
       const { WebauthnService } = await import("./webauthn.service.js");

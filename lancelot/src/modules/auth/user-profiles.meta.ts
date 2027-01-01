@@ -48,6 +48,11 @@ export const userProfileMeta: EntityMeta = withColumnConstraints({
   // `suspend` is reversible → `warning`; `reactivate` is the enable
   // direction → `success`.
   actions_overrides: {
+    reset_mfa: {
+      label_key: "system.settings.users.reset_mfa",
+      icon: "shield-off",
+      color: "destructive",
+    },
     suspend: {
       label_key: "system.settings.users.suspend",
       icon: "pause",
@@ -75,6 +80,14 @@ export const userProfileMeta: EntityMeta = withColumnConstraints({
         icon: "key-round",
         disabled_when_deleted: true,
         required_permission: "AUTHENTICATED_ADMIN",
+      },
+      {
+        action_name: "reset_mfa",
+        translation_key: "system.settings.users.reset_mfa",
+        icon: "shield-off",
+        disabled_when_deleted: true,
+        required_permission: "AUTHENTICATED_ADMIN",
+        visible_on: { field: "suspended", values: [false] },
       },
       {
         action_name: "suspend",

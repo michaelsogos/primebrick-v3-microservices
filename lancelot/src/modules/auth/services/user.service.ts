@@ -48,9 +48,11 @@ import {
   verifyKratosPassword,
 } from "./ory/kratos-admin.js";
 import { revokeHydraConsentSessions } from "./ory/hydra-admin.js";
+import { deleteKratosCredentialType, deleteKratosSessions } from "./ory/kratos-admin.js";
+import { dropKratosSession } from "./ory/kratos-session-stash.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
 import { parsePasswordPolicy, type PasswordPolicy } from "../password-policy.js";
-import { requireActor } from "@primebrick/sdk";
+import { requireActor, NatsClient, ANOMALY_REPORT_SUBJECT, currentServiceCode } from "@primebrick/sdk";
 import { ApiError, NotFoundError, ValidationError } from "../../../http/api-errors.js";
 import type { CreateUserBody, UserUpdateBody } from "../dto.js";
 import { randomHex } from "../../../crypto-utils.js";
@@ -79,6 +81,7 @@ export type UserProfileWriteBody = {
   last_synced_at?: Date | DalNow;
   idp_code?: string;
   auth_method_enforcer_dismissed?: boolean;
+  mfa_reenroll_required?: boolean;
   onboarding_completed?: boolean;
   suspended_at?: Date | DalNow | null;
   suspended_by?: string | null;
@@ -219,13 +222,17 @@ export class UserService extends DomainService<UserProfileDetailDto> {
   /** Session bootstrap pair — profile uuid + auth-method-enforcer flag. */
   async getSessionStateByUuid(
     uuid: string,
-  ): Promise<{ uuid: string; auth_method_enforcer_dismissed: boolean } | null> {
+  ): Promise<{ uuid: string; auth_method_enforcer_dismissed: boolean; mfa_reenroll_required: boolean } | null> {
     const row = await this.svc.get(uuid, {
       deletedRecords: "INCLUDED",
       throwIfNotFound: false,
     });
     return row
-      ? { uuid: row.uuid as string, auth_method_enforcer_dismissed: (row as Record<string, unknown>).auth_method_enforcer_dismissed as boolean }
+      ? {
+          uuid: row.uuid as string,
+          auth_method_enforcer_dismissed: (row as Record<string, unknown>).auth_method_enforcer_dismissed as boolean,
+          mfa_reenroll_required: (row as Record<string, unknown>).mfa_reenroll_required as boolean,
+        }
       : null;
   }
 
@@ -844,6 +851,144 @@ export class UserService extends DomainService<UserProfileDetailDto> {
         { instance: "/api/v1/auth/users/:uuid/reactivate", internal_code: "KRATOS_SYNC_FAILED", severity: "HIGH" },
       );
     }
+    return updated;
+  }
+
+  // --- Admin MFA reset (W3.5-C — the "lost phone" journey) -------------------
+
+  /**
+   * Reset a user's MFA enrollment by admin decree. The chain, in fail-closed
+   * order (external systems first, local writes after — same doctrine as
+   * suspend/delete):
+   *
+   *   1. kratos admin deletes the totp credential — always — and the webauthn
+   *      credential when `includePasskeys` (the cryptographic material dies
+   *      in the identity engine FIRST: if anything below fails, the user is
+   *      never in the lying state "mirror says enrolled, engine says not").
+   *   2. hydra consent sessions revoked — every live session dies NOW, not at
+   *      token expiry: a reset that left sessions alive would be bypassable
+   *      by whoever holds a stolen one.
+   *   3. PG mirrors soft-deleted (user_mfa_factors always, user_passkeys when
+   *      the flag) — a surviving mirror would re-arm has_mfa/has_passkey on
+   *      credentials that no longer exist.
+   *   4. mfa_reenroll_required=true + auth_method_enforcer_dismissed=false —
+   *      the enrollment enforcer becomes mandatory regardless of org policy
+   *      until the user re-enrolls.
+   *   5. MFA_RESET_BY_ADMIN published to the security plane — fire-and-forget,
+   *      an emission outage never breaks the reset (publisher doctrine).
+   *
+   * The step-up proof is middleware territory (requireMfaStepUp on the route);
+   * `reason` is the operator's justification, carried verbatim into the SIEM
+   * evidence — never user-facing copy.
+   */
+  async resetUserMfa(
+    uuid: string,
+    version: bigint,
+    reason: string,
+    includePasskeys: boolean,
+  ): Promise<UserProfileDetailDto> {
+    const existing = await this.getByUuid(uuid);
+    if (!existing) {
+      throw new NotFoundError("User profile not found in database", { internal_code: "USER_NOT_FOUND" });
+    }
+
+    // Version validation FIRST — the destructive chain is non-atomic across
+    // kratos+hydra+PG by nature, so every refusal that CAN be checked upfront
+    // MUST be: a 409 discovered after the credentials are already dead would
+    // strand the operation half-done (factorless victim, no enforcement flag,
+    // no SIEM event). The final write re-checks the version anyway (optimistic
+    // locking) — the residual race window shrinks to the chain's own seconds.
+    if (BigInt(existing.version) !== BigInt(version)) {
+      throw new ApiError(
+        "/errors/optimistic-concurrency",
+        "Optimistic Concurrency Violation",
+        409,
+        `The record exists but the provided version (${version}) does not match the current version of UserProfileEntity.`,
+        { instance: "/api/v1/auth/users/:uuid/reset-mfa", internal_code: "OPTIMISTIC_LOCK_FAILED", severity: "LOW" },
+      );
+    }
+
+    try {
+      await deleteKratosCredentialType(existing.idp_code, "totp");
+      // The recovery codes are part of the TOTP corpse — they authenticate
+      // as a second factor on their own (W3.5-A: lookup_secret is valid
+      // step-up proof), so a reset that spares them leaves the victim's
+      // second factor ALIVE and the whole operation meaningless. They die
+      // always, regardless of the passkey flag.
+      await deleteKratosCredentialType(existing.idp_code, "lookup_secret");
+      if (includePasskeys) {
+        await deleteKratosCredentialType(existing.idp_code, "webauthn");
+      }
+      // Session death on the engine itself: hydra revocation kills the
+      // platform tokens, but the kratos sessions backing them stay valid on
+      // the identity engine — and a live kratos session can drive settings
+      // flows DIRECTLY (fresh factor enrollment with zero platform
+      // involvement). The stolen-session bypass the reset exists to close
+      // is open until these die too.
+      await deleteKratosSessions(existing.idp_code);
+    } catch (credError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Identity store sync failed",
+        502,
+        "Failed to delete the credentials in the identity engine — reset NOT performed; retry",
+        { instance: "/api/v1/auth/users/:uuid/reset-mfa", internal_code: "KRATOS_SYNC_FAILED", severity: "HIGH", extra: { cause: String(credError) } },
+      );
+    }
+
+    try {
+      await revokeHydraConsentSessions(existing.idp_code);
+    } catch (revokeError) {
+      throw new ApiError(
+        "/errors/internal-error",
+        "Session revocation failed",
+        502,
+        "Credentials deleted but live sessions could not be revoked — reset NOT performed; retry",
+        { instance: "/api/v1/auth/users/:uuid/reset-mfa", internal_code: "HYDRA_REVOKE_FAILED", severity: "HIGH", extra: { cause: String(revokeError) } },
+      );
+    }
+
+    const { MfaService } = await import("./mfa.service.js");
+    await new MfaService(this.casdoor).deleteAllFactorsForUserProfile(uuid);
+    if (includePasskeys) {
+      const { WebauthnService } = await import("./webauthn.service.js");
+      await new WebauthnService(this.casdoor).deleteAllPasskeysForUserProfile(uuid);
+    }
+
+    const updated = await this.updateProfile(uuid, {
+      mfa_reenroll_required: true,
+      auth_method_enforcer_dismissed: false,
+      version,
+    });
+    // The stashed kratos session material (W3.5-A step-up custody) is dead
+    // weight now — the sessions it points at no longer exist on the engine.
+    // Drop it regardless: retaining engine material of a reset user is never
+    // correct, and the next login re-stashes freshly by construction.
+    await dropKratosSession(uuid).catch(() => undefined);
+    await this.bumpUserAuthEpoch(uuid);
+
+    const adminActor = requireActor();
+    void NatsClient.publish(ANOMALY_REPORT_SUBJECT, {
+      anomaly_type: "MFA_RESET_BY_ADMIN",
+      severity: "HIGH",
+      evidence: {
+        reason,
+        include_passkeys: includePasskeys,
+        admin_actor: adminActor,
+        target_user_uuid: uuid,
+      },
+      actor: uuid,
+      ip: null,
+      subject: "user_profile",
+      service_code: currentServiceCode(),
+      detected_at: new Date().toISOString(),
+    }).catch((err) => {
+      logger.warn("mfa-reset anomaly report publish failed — alarm lost, reset unaffected", {
+        security_event: "mfa_reset_report_publish_failed",
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
+
     return updated;
   }
 

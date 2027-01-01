@@ -35,11 +35,23 @@ import {
   runEntityWrite,
   requireVersionQuery,
 } from "../../../http/entity-write.js";
+import { requireMfaStepUp } from "../../../modules/auth/mfa-step-up.middleware.js";
 
 // Write-payload standard: `{entity, translations?}` (src/http/entity-write.ts)
 const UserUpdateBodySchemaWrapped = entityWriteBody(UserUpdateBodySchema);
 
 const UuidSchema = z.string().uuid();
+
+/** W3.5-C — admin MFA reset payload: the operator's reason is mandatory
+ *  (it lands verbatim in the security-plane evidence) and the passkey flag
+ *  is an explicit boolean, never defaulted server-side — the dialog ships
+ *  it pre-checked, the API refuses ambiguity. Validation rides BEFORE the
+ *  step-up middleware in the route's middleware chain: a malformed request
+ *  must never burn the operator's single-use action token. */
+const ResetMfaBodySchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+  include_passkeys: z.boolean(),
+});
 
 
 function requireValidUuid(uuid: unknown): string {
@@ -148,6 +160,13 @@ export function usersRouter() {
     res.json(result);
   });
 
+  const resetMfa: RequestHandler = asyncHandler(async (req, res) => {
+    const uuid = requireValidUuid(req.params.uuid);
+    const version = requireVersionQuery(req);
+    const { reason, include_passkeys } = req.body as z.infer<typeof ResetMfaBodySchema>;
+    res.json(await service.resetUserMfa(uuid, version, reason, include_passkeys));
+  });
+
   registerRoutes(router, [
     {
       method: "post",
@@ -191,6 +210,13 @@ export function usersRouter() {
       path: "/api/v1/auth/users/:uuid/change-password",
       permission: rbacHandler([Permission.AUTHENTICATED_ADMIN]),
       handler: changePassword,
+    },
+    {
+      method: "post",
+      path: "/api/v1/auth/users/:uuid/reset-mfa",
+      permission: rbacHandler([Permission.AUTHENTICATED_ADMIN]),
+      middlewares: [validateBody(ResetMfaBodySchema), requireMfaStepUp("reset_mfa", "user_profiles")],
+      handler: resetMfa,
     },
   ]);
 

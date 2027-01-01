@@ -91,6 +91,13 @@ function titleFor(a: AnomalyFindingInput): string {
       return "Rate limiting degraded — enforcement below expectations";
     case "DATA_BREACH":
       return "Data breach — confirmed verdict of the breach workflow";
+    case "MFA_RESET_BY_ADMIN": {
+      const admin = typeof ev.admin_actor === "string" ? ev.admin_actor : undefined;
+      const passkeys = ev.include_passkeys === true ? " — passkeys removed" : "";
+      return admin
+        ? `MFA reset by admin ${admin}${passkeys}`
+        : `MFA reset by admin${passkeys}`;
+    }
     default:
       return `${a.anomaly_type} detected${a.subject ? `: ${a.subject}` : ""}`;
   }

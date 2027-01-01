@@ -33,6 +33,7 @@ import {
   makeKratosJar,
   reverifyPasswordSession,
   openSettingsFlow,
+  openSettingsFlowResilient,
   submitSettingsFlow,
   flowNodes,
   nodeByName,
@@ -424,6 +425,27 @@ export class MfaService extends DomainService<Record<string, unknown>> {
   }
 
   /**
+   * Delete EVERY factor row of a user — the admin-reset mirror cleanup
+   * (W3.5-C). Physical purge like the single-factor path (the table carries
+   * no tombstone column by design). ALL rows die, enabled or not: after the
+   * kratos credential deletion every mirror is dangling, never only the
+   * enabled ones.
+   */
+  async deleteAllFactorsForUserProfile(userProfileUuid: string): Promise<void> {
+    const rows = await this.svc.query<UserMfaFactorEntity>(
+      null,
+      {
+        filters: [
+          Filter.fieldValue(field(UserMfaFactorEntity, "user_profile_uuid" as any), "=", userProfileUuid),
+        ],
+      },
+    );
+    for (const row of rows as UserMfaFactorEntity[]) {
+      await this.svc.purge(row.uuid, row.version);
+    }
+  }
+
+  /**
    * Delete a factor by UUID.
    * Uses hardDelete (physical DELETE) because user_mfa_factors has no soft-delete
    * column (no @DeletableField). MFA factors are removed completely when deleted.
@@ -669,7 +691,13 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // Measured: surfaces are flow-scoped and a state-success submit in one
     // flow leaves the other flow's surface intact — the user scans the QR
     // once and the custody ceremony never invalidates it mid-flight.
-    const codesFlow = await openSettingsFlow(oryCfg, session.session_token);
+    // W3.5-C — substrate-resilient open: MFA-enabled identities need aal2
+    // on the settings flow (the re-verification session is aal1). The first
+    // flow resolves the winning substrate; everything downstream rides it —
+    // second flow, submits, and the parked finish material.
+    const codesFlowOpened = await openSettingsFlowResilient(oryCfg, userUuid, session.session_token);
+    const substrateToken = codesFlowOpened.session_token;
+    const codesFlow = { flow: codesFlowOpened.flow, jar: codesFlowOpened.jar };
     const codesCsrfInitial = csrfOf(flowNodes(codesFlow.flow));
     if (!codesCsrfInitial) {
       throw new ApiError(
@@ -683,7 +711,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
 
     // Recovery codes — the lookup secrets regenerate through their own method
     // submit in the codes flow (measured: lookup_secret_codes node, 12 codes).
-    const regen = await submitSettingsFlow(oryCfg, session.session_token, codesFlow.jar, codesFlow.flow.id!, {
+    const regen = await submitSettingsFlow(oryCfg, substrateToken, codesFlow.jar, codesFlow.flow.id!, {
       method: "lookup_secret",
       csrf_token: codesCsrfInitial,
       lookup_secret_regenerate: true,
@@ -692,7 +720,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // The csrf can rotate across submits — the finish must echo the freshest.
     const freshCodesCsrf = csrfOf(flowNodes(regen.flow)) ?? codesCsrfInitial;
 
-    const totpFlow = await openSettingsFlow(oryCfg, session.session_token);
+    const totpFlow = await openSettingsFlow(oryCfg, substrateToken);
     const totpNodes = flowNodes(totpFlow.flow);
     const surface = extractTotpEnrollmentSurface(totpNodes);
     const totpCsrf = csrfOf(totpNodes);
@@ -707,7 +735,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     }
 
     const enrollmentToken = stashEnrollment(userUuid, surface.secret, recoveryCodes, "app", {
-      session_token: session.session_token,
+      session_token: substrateToken,
       codes_flow_id: codesFlow.flow.id!,
       codes_jar_state: codesFlow.jar.entries(),
       codes_csrf: freshCodesCsrf,
@@ -836,6 +864,18 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       is_enabled: true,
       is_preferred: true,
     });
+
+    // W3.5-C — a successful enrollment is the ONLY clearance of the admin-reset
+    // reenroll mandate: the user proved possession of a fresh factor, the
+    // enforcement pressure lifts. Conditional write: an unconditional one would
+    // churn the profile version on EVERY first enrollment (the flag was never
+    // up) — spamming audit rows and invalidating the optimistic-lock views the
+    // admin console is holding, for zero semantic gain.
+    const userService = getUserService();
+    const state = await userService.getSessionStateByUuid(userUuid);
+    if (state?.mfa_reenroll_required) {
+      await userService.updateProfileInternal(userUuid, { mfa_reenroll_required: false });
+    }
 
     return { success: true, factor_uuid: factorUuid };
   }
