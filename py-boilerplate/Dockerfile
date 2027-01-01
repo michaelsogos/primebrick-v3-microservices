@@ -50,7 +50,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 # must never become an image — the build dies here, never the boot.
 RUN python -m compileall -q src
 
-CMD ["python", "-m", "boilerplate"]
+CMD ["python", "-m", "py_boilerplate"]
 
 # ══════════════════════════════════════════════════════════════════════
 # dev — additive-only layer. Everything above is byte-identical to prod;
@@ -70,4 +70,4 @@ ENV BRICK_DEV=1
 # watch-and-restart entry — the python mirror of `bun --hot`: edit a
 # mounted source file, the service restarts within ~1s. The guard-exit
 # case is graceful: dev_watch waits for changes instead of crash-looping.
-CMD ["python", "dev_watch.py", "-m", "boilerplate", "--watch", "src"]
+CMD ["python", "dev_watch.py", "-m", "py_boilerplate", "--watch", "src"]
