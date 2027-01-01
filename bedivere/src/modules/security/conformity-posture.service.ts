@@ -18,12 +18,13 @@
  * untriaged — the red driver; preso_in_carico is the visible in-work
  * bucket; risolto/non_applicabile leave the counts entirely.
  */
-import { DomainService, field, Filter, Project, GroupBy } from "@primebrick/dal-pg";
+import { DomainService, field, Filter, Project, GroupBy, Sort } from "@primebrick/dal-pg";
 import { SecurityAnomalyEntity, ConformityEventEntity, SecurityIncidentEntity } from "../../domain/entities/registry.js";
 import { entityActor } from "../../db/entity-repo.js";
 import { securityAnomalyMeta } from "./security-anomaly.meta.js";
 import { ConformityEventsService } from "./conformity-events.service.js";
 import { SecurityIncidentsService } from "./security-incidents.service.js";
+import { typesRoutedOutOfSecurity, typesOfSection } from "./anomaly-section-map.js";
 
 const SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const;
 
@@ -44,14 +45,25 @@ export class ConformityPostureService extends DomainService<SecurityAnomalyEntit
   }
 
   /** Per-severity totals over every live anomaly — SQL aggregation, the
-   *  mass data never leaves the database row-by-row. */
-  private async severityTotals(): Promise<SeverityBucket> {
+   *  mass data never leaves the database row-by-row. Optional type filters:
+   *  `includeTypes` restricts to the section's own bucket, `excludeTypes`
+   *  removes types governed by another LIVING section (the routing
+   *  fallback — never-hide-red — keeps every other type visible here). */
+  private async severityTotals(opts: { includeTypes?: string[]; excludeTypes?: string[] } = {}): Promise<SeverityBucket> {
+    const filters = [];
+    if (opts.includeTypes && opts.includeTypes.length > 0) {
+      filters.push(Filter.fieldValue(field(SecurityAnomalyEntity, "anomaly_type" as never), "IN", opts.includeTypes));
+    }
+    if (opts.excludeTypes && opts.excludeTypes.length > 0) {
+      filters.push(Filter.fieldValue(field(SecurityAnomalyEntity, "anomaly_type" as never), "NOT IN", opts.excludeTypes));
+    }
     const rows = (await this.svc.query(
       [
         Project.field(field(SecurityAnomalyEntity, "severity" as never), "severity"),
         Project.expr("count(*)", "n"),
       ],
       {
+        filters: filters.length > 0 ? filters : undefined,
         groupBy: [field(SecurityAnomalyEntity, "severity" as never)],
       },
     )) as { severity: string; n: string | number | bigint }[];
@@ -101,9 +113,12 @@ export class ConformityPostureService extends DomainService<SecurityAnomalyEntit
   }
 
   /** The security section detail — the first living section of the
-   *  conformity center (slice-A). */
+   *  conformity center (slice-A). Routing (WAVE C2): types governed by
+   *  another LIVING section are excluded — they have their own home; every
+   *  other type stays visible here by the never-hide-red fallback. */
   async securitySection() {
-    const totals = await this.severityTotals();
+    const routedOut = typesRoutedOutOfSecurity();
+    const totals = await this.severityTotals({ excludeTypes: routedOut });
 
     // The sparse register: every live anomaly-governing event row. Human
     // decisions are bounded by human work — reading them whole is the
@@ -119,16 +134,23 @@ export class ConformityPostureService extends DomainService<SecurityAnomalyEntit
 
     // The triaged anomalies are bounded by the register's sparsity — full
     // rows are legitimate here because their count is human-decision-bound.
+    // The same routing exclusion applies to the subtraction: a triaged
+    // integrity-type anomaly must never subtract from a bucket that never
+    // counted it (the counts would go negative-by-drift).
     let triagedSeverities: { uuid: string; severity: string }[] = [];
     const subjectUuids = [...eventBySubject.keys()];
     if (subjectUuids.length > 0) {
+      const triagedFilters = [Filter.fieldValue(field(SecurityAnomalyEntity, "uuid" as never), "IN", subjectUuids)];
+      if (routedOut.length > 0) {
+        triagedFilters.push(Filter.fieldValue(field(SecurityAnomalyEntity, "anomaly_type" as never), "NOT IN", routedOut));
+      }
       triagedSeverities = (await this.svc.query(
         [
           Project.field(field(SecurityAnomalyEntity, "uuid" as never), "uuid"),
           Project.field(field(SecurityAnomalyEntity, "severity" as never), "severity"),
         ],
         {
-          filters: [Filter.fieldValue(field(SecurityAnomalyEntity, "uuid" as never), "IN", subjectUuids)],
+          filters: triagedFilters,
         },
       )) as { uuid: string; severity: string }[];
     }
@@ -196,12 +218,181 @@ export class ConformityPostureService extends DomainService<SecurityAnomalyEntit
     };
   }
 
+  /** The integrity section detail (WAVE C2) — pure consumption of the event
+   *  plane, zero scans: the audit-write failures the platform detected at
+   *  the source, governed by the same sparse human register as security.
+   *
+   *  Controls:
+   *   - audit_write_failures: red-expanded when untriaged failures exist —
+   *     evidence rows carry table/service/PG-error/age, never row values;
+   *   - audit_coverage: honest informational, never green/red — the services
+   *     that have PROVEN emission (ever-seen, survives resolution: the proof
+   *     of wiring is historical). Zero emissions is the undeclared perimeter,
+   *     never a fabricated green. */
+  async integritySection() {
+    const types = typesOfSection("integrity");
+
+    // The sparse register — same economics as security: human decisions are
+    // bounded by human work, read whole and joined in-process.
+    const eventsService = new ConformityEventsService();
+    const events = await eventsService.listAnomalyEvents().catch(() => [] as Record<string, unknown>[]);
+    const triagedUuids: string[] = [];
+    const inChargeUuids: string[] = [];
+    for (const ev of events) {
+      if (typeof ev.subject_uuid !== "string") continue;
+      triagedUuids.push(ev.subject_uuid);
+      if (ev.state === "preso_in_carico") inChargeUuids.push(ev.subject_uuid);
+    }
+
+    const typeFilter = () => Filter.fieldValue(field(SecurityAnomalyEntity, "anomaly_type" as never), "IN", types);
+
+    const countBucket = async (extraFilters: ReturnType<typeof typeFilter>[]): Promise<SeverityBucket> => {
+      const rows = (await this.svc.query(
+        [
+          Project.field(field(SecurityAnomalyEntity, "severity" as never), "severity"),
+          Project.expr("count(*)", "n"),
+        ],
+        {
+          filters: [typeFilter(), ...extraFilters],
+          groupBy: [field(SecurityAnomalyEntity, "severity" as never)],
+        },
+      )) as { severity: string; n: string | number | bigint }[];
+      const bucket = emptyBucket();
+      for (const row of rows) {
+        const sev = row.severity as keyof SeverityBucket;
+        if (sev in bucket) {
+          const n = Number(row.n);
+          bucket[sev] = n;
+          bucket.total += n;
+        }
+      }
+      return bucket;
+    };
+
+    // Untriaged — the direct anti-join: no register row governing the uuid.
+    const untriagedFilters = [];
+    if (triagedUuids.length > 0) {
+      untriagedFilters.push(Filter.fieldValue(field(SecurityAnomalyEntity, "uuid" as never), "NOT IN", triagedUuids));
+    }
+    const untriaged = await countBucket(untriagedFilters);
+
+    // In-charge — visible in-work bucket, out of the red driver.
+    const inCharge = inChargeUuids.length > 0
+      ? await countBucket([Filter.fieldValue(field(SecurityAnomalyEntity, "uuid" as never), "IN", inChargeUuids)])
+      : emptyBucket();
+
+    // Evidence rows — top-5 untriaged, shaped for the operator: what table,
+    // which service, what PG error, how long ago. Never row values (the
+    // detector sanitizes at the source — the section surfaces that shape).
+    // The read is bounded by construction: FindOptions carries no LIMIT, so
+    // the governed door is the cursor stream — five rows cross the process
+    // boundary, then the cursor closes (the design letter: never whole rows
+    // beyond the top-N of evidence).
+    const evidenceRows: {
+      uuid: string;
+      severity: string;
+      service_code?: string;
+      detected_at: string | Date;
+      evidence?: Record<string, unknown>;
+    }[] = [];
+    try {
+      const stream = (await this.svc.query(
+        [
+          Project.field(field(SecurityAnomalyEntity, "uuid" as never), "uuid"),
+          Project.field(field(SecurityAnomalyEntity, "severity" as never), "severity"),
+          Project.field(field(SecurityAnomalyEntity, "service_code" as never), "service_code"),
+          Project.field(field(SecurityAnomalyEntity, "detected_at" as never), "detected_at"),
+          Project.field(field(SecurityAnomalyEntity, "evidence" as never), "evidence"),
+        ],
+        {
+          filters: [typeFilter(), ...untriagedFilters],
+          sorting: [Sort.by(field(SecurityAnomalyEntity, "detected_at" as never), "DESC")],
+          stream: true,
+        } as never,
+      )) as unknown as AsyncIterable<(typeof evidenceRows)[number]>;
+      for await (const row of stream) {
+        evidenceRows.push(row);
+        if (evidenceRows.length >= 5) break;
+      }
+    } catch {
+      // Evidence is the drill-down surface — a read hiccup must never kill
+      // the posture composition; the counts above remain the honest truth.
+    }
+    const now = Date.now();
+    const evidence = evidenceRows.map((row) => ({
+      uuid: row.uuid,
+      severity: row.severity,
+      service_code: row.service_code ?? null,
+      detected_at: row.detected_at instanceof Date ? row.detected_at.toISOString() : String(row.detected_at),
+      age_hours: Math.round(((now - new Date(row.detected_at).getTime()) / 3600_000) * 10) / 10,
+      table_schema: typeof row.evidence?.schema === "string" ? row.evidence.schema : null,
+      table: typeof row.evidence?.table === "string" ? row.evidence.table : null,
+      entity_class: typeof row.evidence?.entity_class === "string" ? row.evidence.entity_class : null,
+      action: typeof row.evidence?.action === "string" ? row.evidence.action : null,
+      error_code: typeof row.evidence?.error_code === "string" ? row.evidence.error_code : null,
+      error_message: typeof row.evidence?.error_message === "string" ? row.evidence.error_message : null,
+      suppressed_count: typeof row.evidence?.suppressed_count === "number" ? row.evidence.suppressed_count : 0,
+    }));
+
+    // Coverage — ever-seen proof of emission per service, never triage-filtered:
+    // a resolved failure still PROVES the brick reports. Zero rows is the
+    // undeclared perimeter — honestly neutral, never green.
+    const coverageRows = (await this.svc.query(
+      [
+        Project.field(field(SecurityAnomalyEntity, "service_code" as never), "service_code"),
+        Project.expr("count(*)", "emission_count"),
+        Project.expr("min(detected_at)", "first_seen"),
+        Project.expr("max(detected_at)", "last_seen"),
+      ],
+      {
+        filters: [typeFilter()],
+        groupBy: [field(SecurityAnomalyEntity, "service_code" as never)],
+      },
+    ).catch(() => [])) as {
+      service_code?: string;
+      emission_count: string | number | bigint;
+      first_seen: string | Date;
+      last_seen: string | Date;
+    }[];
+    const services = coverageRows
+      .filter((row) => typeof row.service_code === "string" && row.service_code.length > 0)
+      .map((row) => ({
+        service_code: row.service_code as string,
+        emission_count: Number(row.emission_count),
+        first_seen: row.first_seen instanceof Date ? row.first_seen.toISOString() : String(row.first_seen),
+        last_seen: row.last_seen instanceof Date ? row.last_seen.toISOString() : String(row.last_seen),
+      }));
+
+    // The reduction — the design text verbatim: green when zero open
+    // untriaged failures; amber when the work is in charge but unfinished.
+    const state = untriaged.total > 0 ? "red" : inCharge.total > 0 ? "amber" : "green";
+
+    return {
+      state,
+      controls: {
+        audit_write_failures: {
+          state,
+          untriaged: untriaged.total,
+          in_charge: inCharge.total,
+          untriaged_by_severity: untriaged,
+          evidence,
+        },
+        audit_coverage: {
+          state: "neutral",
+          demonstrated: services.length > 0,
+          services,
+        },
+      },
+    };
+  }
+
   /** The master compact — every section's worst-case plus the critical
    *  strip. Slice-A: security is the living section; the others are the
    *  honest neutral placeholder the design mandates (never a fabricated
    *  green), landing slice by slice. */
   async master() {
     const security = await this.securitySection();
+    const integrity = await this.integritySection();
 
     const sections: Record<string, { state: string; headline: string | null; href: string }> = {
       security: {
@@ -214,11 +405,20 @@ export class ConformityPostureService extends DomainService<SecurityAnomalyEntit
               : null,
         href: "/system/bedivere/conformity/security",
       },
+      integrity: {
+        state: integrity.state,
+        headline:
+          integrity.controls.audit_write_failures.untriaged > 0
+            ? `${integrity.controls.audit_write_failures.untriaged} fallimenti scrittura audit non presi in carico`
+            : integrity.controls.audit_write_failures.in_charge > 0
+              ? `${integrity.controls.audit_write_failures.in_charge} fallimenti audit in lavorazione`
+              : null,
+        href: "/system/bedivere/conformity/integrity",
+      },
     };
     for (const [key, slug] of [
       ["identity", "identity"],
       ["privacy", "privacy"],
-      ["integrity", "integrity"],
       ["keys", "keys"],
       ["files", "files"],
       ["dr", "dr"],
@@ -254,6 +454,17 @@ export class ConformityPostureService extends DomainService<SecurityAnomalyEntit
         label: `${security.anomalies.untriaged.HIGH} anomalie ad alta severità non prese in carico`,
         href: "/system/bedivere/conformity/security",
         urgency_rank: 30,
+      });
+    }
+    // The integrity plane in the strip — cross-domain urgency by design.
+    // Rank 25: a broken evidence chain outranks ordinary high-severity
+    // noise because it compromises the memory every other control trusts.
+    if (integrity.controls.audit_write_failures.untriaged > 0) {
+      strip.push({
+        kind: "audit_write_failures",
+        label: `${integrity.controls.audit_write_failures.untriaged} fallimenti della scrittura audit — la catena delle evidenze è rotta`,
+        href: "/system/bedivere/conformity/integrity",
+        urgency_rank: 25,
       });
     }
     strip.sort((a, b) => a.urgency_rank - b.urgency_rank);

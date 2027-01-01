@@ -46,7 +46,7 @@
     ['documents', 'Documenti ed evidenze'],
   ] as const;
 
-  const BUILT_SECTIONS = new Set(['security', 'documents']);
+  const BUILT_SECTIONS = new Set(['security', 'documents', 'integrity']);
 
   async function load(): Promise<void> {
     try {

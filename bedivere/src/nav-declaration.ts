@@ -25,6 +25,7 @@ export const BEDIVERE_NAV: ModuleNavDeclaration = {
   nav: [
     { id: "conformity", label_key: "bedivere.nav.conformity", href: "/system/bedivere/conformity", icon: "shield-check", default: true },
     { id: "conformity_security", label_key: "bedivere.nav.conformity_security", href: "/system/bedivere/conformity/security", icon: "shield-half" },
+    { id: "conformity_integrity", label_key: "bedivere.nav.conformity_integrity", href: "/system/bedivere/conformity/integrity", icon: "link" },
     { id: "compliance_artifacts", label_key: "bedivere.nav.compliance_artifacts", href: artifactsPaths.list, icon: "archive" },
   ],
   routes: [
@@ -61,6 +62,16 @@ export const BEDIVERE_NAV: ModuleNavDeclaration = {
       route: "/system/bedivere/conformity/documents",
       kind: "page",
       label_key: "bedivere.nav.conformity_documents",
+      component_url: "/svc/bedivere/api/v1/module-assets/compliance-pages.js",
+      component_format: "esm-mount",
+    },
+    // The integrity-and-audit section — SLICE-C WAVE C2's living section
+    // (arch-conformity-center SLICE-C DESIGN DEFINITIVO 2027-01-01). Same
+    // remote chunk, the PAGES dispatch routes on ctx.nav.route.
+    {
+      route: "/system/bedivere/conformity/integrity",
+      kind: "page",
+      label_key: "bedivere.nav.conformity_integrity",
       component_url: "/svc/bedivere/api/v1/module-assets/compliance-pages.js",
       component_format: "esm-mount",
     },

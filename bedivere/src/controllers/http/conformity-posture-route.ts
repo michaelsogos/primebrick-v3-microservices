@@ -20,7 +20,7 @@ import { Permission, ValidationError, extJsonStringify } from "@primebrick/sdk";
 import { z } from "zod";
 import { ConformityPostureService } from "../../modules/security/conformity-posture.service.js";
 
-const BUILT_SECTIONS = ["security"] as const;
+const BUILT_SECTIONS = ["security", "integrity"] as const;
 
 const postureBody = (raw: unknown): { section?: string } => {
   if (raw === undefined || raw === null || (typeof raw === "object" && Object.keys(raw as object).length === 0)) {
@@ -63,6 +63,19 @@ export const conformityPostureRoutes: RpcRoute[] = [
         ctx.res.end(
           extJsonStringify({
             section: "security",
+            generated_at: new Date().toISOString(),
+            ...detail,
+          }),
+        );
+        return;
+      }
+
+      if (body.section === "integrity") {
+        const detail = await service.integritySection();
+        ctx.res.writeHead(200, { "Content-Type": "application/json" });
+        ctx.res.end(
+          extJsonStringify({
+            section: "integrity",
             generated_at: new Date().toISOString(),
             ...detail,
           }),

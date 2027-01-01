@@ -22,12 +22,14 @@ import { bindRemoteCtx, mountModuleContent, type ModulePageHost } from '@primebr
 import ConformityMasterPage from './ConformityMasterPage.svelte';
 import ConformitySecurityPage from './ConformitySecurityPage.svelte';
 import ConformityDocumentsPage from './ConformityDocumentsPage.svelte';
+import ConformityIntegrityPage from './ConformityIntegrityPage.svelte';
 import type { Component } from 'svelte';
 
 const PAGES: Record<string, Component<{ ctx: ModulePageHost }>> = {
 	'/system/bedivere/conformity': ConformityMasterPage,
 	'/system/bedivere/conformity/security': ConformitySecurityPage,
 	'/system/bedivere/conformity/documents': ConformityDocumentsPage,
+	'/system/bedivere/conformity/integrity': ConformityIntegrityPage,
 };
 
 export function mountPage(el: HTMLElement, ctx: ModulePageHost) {

@@ -10,6 +10,7 @@
     "generated/security_incidents",
     "generated/conformity_events",
     "generated/security",
-    "generated/documents"
+    "generated/documents",
+    "generated/integrity"
   ]
 }
