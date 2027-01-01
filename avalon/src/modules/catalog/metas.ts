@@ -362,7 +362,7 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // is the machine contract (column-constraints validates the @Calculated
     // prop and injects nullable/pg_type from the class). `security` alone
     // stays virtual (client-composed).
-    { key: "name", label_key: F_file("name"), type: "text", order: 1, kind: "calculated", sticky: true, hideable: false },
+    { key: "name", label_key: F_file("name"), type: "text", order: 2, kind: "calculated", sticky: true, hideable: false },
     { key: "key", label_key: F_file("key"), type: "text", order: 15, default_visible: false },
     // slice S: the folder filter target — exact-equality selects exactly one
     // level. NOT hidden:true — the machine strips hidden columns from the
@@ -371,22 +371,40 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // power users, invisible in the default table (plan §27 S-T5-AMEND).
     { key: "folder_path", label_key: F_file("folder_path"), type: "text", order: 16, kind: "calculated", default_visible: false },
     { key: "size_bytes", label_key: F_file("size_bytes"), type: "number", order: 20, kind: "calculated", uom: { kind: "digital", unit: "byte" } },
-    { key: "file_type", label_key: F_file("file_type"), type: "badge", order: 2, kind: "calculated", icon: "file", header_label_hidden: true, row_tooltip: { key: "avalon.files.filetype.{file_type}" }, badge: {
+    // ordini utente verbatim 2027-01-01 notte: la colonna icone e' STICKY e
+    // non deselezionabile come sicurezza — la catena fissa della tabella e'
+    // sicurezza(0) → tipo(1) → nome(2). Le icone sono la famiglia Bootstrap
+    // filetype/file-earmark — le stesse dell'export dialog, rappresentative
+    // del tipo reale — risolte dalla macchina via DynamicIcon bi:-prefix.
+    { key: "file_type", label_key: F_file("file_type"), type: "badge", order: 1, kind: "calculated", sticky: true, hideable: false, icon: "file", header_label_hidden: true, row_tooltip: { key: "avalon.files.filetype.{file_type}" }, badge: {
     // icon-only anatomy (no label_key on the values — the pill never born):
     // the icon IS the type glance, the machine-owned row_tooltip carries
-    // the humanized family name on hover — same anatomy as the shield.
+    // the humanized type name on hover — same anatomy as the shield.
     values: {
-      pdf: { color: "red-400", icon: "file-text" },
-      document: { color: "sky-400", icon: "file-text" },
-      text: { color: "zinc-400", icon: "file-text" },
-      image: { color: "violet-400", icon: "file-image" },
-      video: { color: "amber-400", icon: "file-play" },
-      audio: { color: "emerald-400", icon: "file-music" },
-      spreadsheet: { color: "emerald-500", icon: "file-spreadsheet" },
-      presentation: { color: "amber-500", icon: "file-chart-column" },
-      archive: { color: "zinc-500", icon: "file-archive" },
-      code: { color: "sky-500", icon: "file-code" },
-      binary: { color: "zinc-400", icon: "file" },
+      pdf: { color: "red-400", icon: "bi:filetype-pdf" },
+      png: { color: "violet-400", icon: "bi:filetype-png" },
+      jpeg: { color: "violet-400", icon: "bi:filetype-jpg" },
+      gif: { color: "violet-400", icon: "bi:filetype-gif" },
+      webp: { color: "violet-400", icon: "bi:file-earmark-image" },
+      ooxml_word: { color: "sky-400", icon: "bi:filetype-docx" },
+      ooxml_sheet: { color: "emerald-500", icon: "bi:filetype-xlsx" },
+      ooxml_pres: { color: "amber-500", icon: "bi:filetype-pptx" },
+      odf_text: { color: "sky-400", icon: "bi:file-earmark-word" },
+      odf_sheet: { color: "emerald-500", icon: "bi:file-earmark-excel" },
+      odf_pres: { color: "amber-500", icon: "bi:file-earmark-ppt" },
+      zip: { color: "zinc-500", icon: "bi:file-earmark-zip" },
+      "7z": { color: "zinc-500", icon: "bi:file-earmark-zip" },
+      mp4: { color: "amber-400", icon: "bi:filetype-mp4" },
+      text: { color: "zinc-400", icon: "bi:filetype-txt" },
+      document: { color: "sky-400", icon: "bi:file-earmark-word" },
+      spreadsheet: { color: "emerald-500", icon: "bi:file-earmark-excel" },
+      presentation: { color: "amber-500", icon: "bi:file-earmark-ppt" },
+      image: { color: "violet-400", icon: "bi:file-earmark-image" },
+      video: { color: "amber-400", icon: "bi:file-earmark-play" },
+      audio: { color: "emerald-400", icon: "bi:file-earmark-music" },
+      archive: { color: "zinc-500", icon: "bi:file-earmark-zip" },
+      code: { color: "sky-500", icon: "bi:file-earmark-code" },
+      binary: { color: "zinc-400", icon: "bi:file-earmark-binary" },
     },
   } },
     { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "calculated", default_visible: false },

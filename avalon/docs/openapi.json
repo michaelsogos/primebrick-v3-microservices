@@ -7165,6 +7165,51 @@
         }
       }
     },
+    "/api/v1/actions/files_rename/{uuid}": {
+      "post": {
+        "operationId": "create_actions_files_rename_uuid",
+        "summary": "Rename an owned object",
+        "description": "Owner-scoped (write right) metadata-only rename — design ratificato verbatim utente 2027-01-01 notte: the physical bytes never move (physical_key lives decoupled in object_versions), the logical key is pure metadata, the rename is one row update even for very large files. The folder prefix is invariant — rename never moves. The dialog anatomy (separate filename/extension inputs, extensionless allowed, dotfiles all-filename) is a consumer composition concern; the wire carries the final assembled name. Collision with a live sibling is a human-readable 409.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
     "/api/v1/actions/files_delete_bulk": {
       "post": {
         "operationId": "create_actions_files_delete_bulk",
