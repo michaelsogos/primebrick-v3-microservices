@@ -27,6 +27,7 @@ import {
   logger,
   artifactHashOfManifest,
   verifyManifestSignature,
+  verifyEnrollmentPop,
   authorFingerprintOfManifest,
   signCertificate,
   enrollmentSubscribe,
@@ -119,6 +120,22 @@ export async function verifyEnrollment(req: EnrollmentRequest | null): Promise<E
     runtime_key_fingerprint: runtimeFp,
     author_fingerprint: authorFp,
   };
+
+  // gate pop — proof-of-possession (wave-4, CSR semantics): the request must
+  // be signed by the very runtime key it certifies. FIRST crypto gate: cheap,
+  // key-only, no registry involved — garbage and replayed-no-key traffic dies
+  // here before any manifest math. An absent or malformed pop IS a failed
+  // proof, never a shape error: the requester failed to demonstrate possession.
+  const popOk = await verifyEnrollmentPop(req);
+  if (!popOk) {
+    await audit({
+      ...auditBase,
+      outcome: "rejected",
+      rejection_code: "enroll_bad_pop",
+      detail: "proof-of-possession missing or does not verify — the requester does not hold the runtime private key it certifies",
+    });
+    return { ok: false, error_code: "enroll_bad_pop" };
+  }
 
   // gate a — the manifest signature verifies against the embedded author key
   const sigOk = await verifyManifestSignature(req.manifest);

@@ -26,14 +26,60 @@ import {
   getMessageKeyProvider,
   NatsClient,
   logger,
+  RedisMeshRootStore,
+  syncMeshFromInfra,
+  anchorExistsPg,
+  maxAnchorGenerationPg,
+  getRedisClient,
   type SqlPoolPort,
 } from "@primebrick/sdk";
+import { executeMeshAnchorProbe } from "../../db/mesh-anchor-probe.js";
 import { getPool } from "../../db/dal-gateway.js";
+import { getConfigEntriesService } from "../auth/services/config-entries.service.js";
 
 /** One vault per process — the rotation timer is PG-driven, not NATS-bound,
  *  so a lifecycle re-run after a NATS outage must reuse it, not stack a
  *  second rotation interval. */
 let vault: SecretVault | null = null;
+
+/**
+ * wave-5 custody (FLE piece-11 ratified): the writer's live mesh RAM view.
+ * ONE per process — writer engine and fabric-key reader share it; the
+ * collective-memory watchdog inside syncMeshFromInfra keeps it convergent
+ * for the process lifetime. Synced best-effort at provisioning time: the
+ * boot order already ran initCacheFromConfig, so Redis is reachable here.
+ */
+const custodyMeshStore = new RedisMeshRootStore();
+let custodyMeshSynced = false;
+
+async function syncCustodyMesh(): Promise<void> {
+  const redis = getRedisClient();
+  if (!redis) return;
+
+  await syncMeshFromInfra(custodyMeshStore, {
+    redisGet: async (key) => redis.get(key),
+    anchorExists: () => anchorExistsPg(executeMeshAnchorProbe),
+    redisSetNx: async (key, value) => (await redis.set(key, value, { NX: true })) !== null,
+    maxAnchorGeneration: () => maxAnchorGenerationPg(executeMeshAnchorProbe),
+  });
+  custodyMeshSynced = true;
+}
+
+/**
+ * Graduation gate — `vault_wrapped_writes` in system.config_entries.
+ * Absent/false = raw writes, byte-identical pre-wave behavior (the fleet
+ * mixed-reader window stays safe). True = wrapped writes + migration sweep.
+ * Consulted fresh at every write decision through the live-reloading config
+ * cache: the operator flip propagates without a restart.
+ */
+async function vaultWrapGate(): Promise<boolean> {
+  try {
+    const entry = await getConfigEntriesService().findByKey("vault_wrapped_writes");
+    return entry?.value === "true";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Vault provisioning — PURE PG (ensureAll + rotation cadence). MUST run
@@ -54,7 +100,23 @@ export async function provisionSecretVault(): Promise<void> {
     pool,
     schema: "system",
     policies: [MESSAGE_KEY_MATERIAL_POLICY],
+    meshStore: custodyMeshStore,
+    wrapGate: vaultWrapGate,
   }));
+  // wave-5 custody: sync the writer's mesh view BEFORE the provisioning
+  // pass — Redis is already up at this point in the boot order. Best-effort:
+  // a sync failure degrades writes to skip-with-retry (gate-on) or leaves
+  // the raw path untouched (gate-off), never crashes the boot.
+  if (!custodyMeshSynced) {
+    try {
+      await syncCustodyMesh();
+    } catch (error) {
+      logger.warn("custody mesh sync failed at provisioning — writes degrade to skip-with-retry until the watchdog converges", {
+        tags: ["secret-vault"],
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
   try {
     await instance.ensureAll();
     logger.done("The secret vault is ready — fabric message-key material rotates hourly with a 7-day key window", { tags: ["secret-vault"] });
@@ -68,6 +130,25 @@ export async function provisionSecretVault(): Promise<void> {
     });
   }
   instance.startAutoRotation();
+  // Fresh-install edge (wave-5): gate-on writes skip while galahad has not
+  // genesised the mesh yet. The hourly cadence alone would leave a fresh
+  // fabric unencrypted for up to an hour — this bounded self-heal closes
+  // the window: retry every 5s for 2 minutes, stopping at the first pass
+  // that observes live material. Inert in every steady-state boot.
+  void (async () => {
+    const probe = new SecretVaultReader({ pool, schema: "system", meshStore: custodyMeshStore });
+    for (let attempt = 0; attempt < 24; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      try {
+        const material = await probe.readGenerations(MESSAGE_KEY_MATERIAL_REF);
+        if (material !== null) return;
+        if (!custodyMeshSynced) await syncCustodyMesh().catch(() => {});
+        await instance.ensureAll();
+      } catch {
+        // table missing or transient — the cadence is the long-term healer
+      }
+    }
+  })();
 }
 
 /** Post-NATS vault wiring — only the rotation-hint subscription is left:
@@ -89,7 +170,7 @@ export async function initSecretVault(): Promise<void> {
 export async function wireFabricKeyProvider(): Promise<void> {
   // standards-exempt: getPool — same sanctioned raw-pool seam as initSecretVault above
   const pool = getPool() as unknown as SqlPoolPort;
-  const reader = new SecretVaultReader({ pool, schema: "system" });
+  const reader = new SecretVaultReader({ pool, schema: "system", meshStore: custodyMeshStore });
   const provider = new MessageKeyProvider(() => reader.readGenerations(MESSAGE_KEY_MATERIAL_REF));
   try {
     await provider.refresh();

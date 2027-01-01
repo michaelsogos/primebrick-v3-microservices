@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T18:16:56.980Z",
+  "generatedAt": "2026-12-31T19:26:52.251Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -3207,6 +3207,33 @@
           "typeOid": 25,
           "typcategory": "S",
           "formatType": "text",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": true,
+          "isPrimaryKey": false
+        },
+        "certified": {
+          "name": "certified",
+          "ordinalPosition": 33,
+          "dataType": "bool",
+          "typname": "bool",
+          "typeOid": 16,
+          "typcategory": "B",
+          "formatType": "boolean",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultSql": "false"
+        },
+        "certification_detail": {
+          "name": "certification_detail",
+          "ordinalPosition": 34,
+          "dataType": "jsonb",
+          "typname": "jsonb",
+          "typeOid": 3802,
+          "typcategory": "U",
+          "formatType": "jsonb",
           "numericPrecision": null,
           "numericScale": null,
           "isNullable": true,
