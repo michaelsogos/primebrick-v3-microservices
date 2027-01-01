@@ -370,7 +370,25 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // off-default keeps it wire-filterable/sortable, picker-available for
     // power users, invisible in the default table (plan §27 S-T5-AMEND).
     { key: "folder_path", label_key: F_file("folder_path"), type: "text", order: 16, kind: "calculated", default_visible: false },
-    { key: "size_bytes", label_key: F_file("size_bytes"), type: "integer", order: 20, kind: "calculated" },
+    { key: "size_bytes", label_key: F_file("size_bytes"), type: "number", order: 20, kind: "calculated", uom: { kind: "digital", unit: "byte" } },
+    { key: "file_type", label_key: F_file("file_type"), type: "badge", order: 2, kind: "calculated", icon: "file", header_label_hidden: true, row_tooltip: { key: "avalon.files.filetype.{file_type}" }, badge: {
+    // icon-only anatomy (no label_key on the values — the pill never born):
+    // the icon IS the type glance, the machine-owned row_tooltip carries
+    // the humanized family name on hover — same anatomy as the shield.
+    values: {
+      pdf: { color: "red-400", icon: "file-text" },
+      document: { color: "sky-400", icon: "file-text" },
+      text: { color: "zinc-400", icon: "file-text" },
+      image: { color: "violet-400", icon: "file-image" },
+      video: { color: "amber-400", icon: "file-play" },
+      audio: { color: "emerald-400", icon: "file-music" },
+      spreadsheet: { color: "emerald-500", icon: "file-spreadsheet" },
+      presentation: { color: "amber-500", icon: "file-chart-column" },
+      archive: { color: "zinc-500", icon: "file-archive" },
+      code: { color: "sky-500", icon: "file-code" },
+      binary: { color: "zinc-400", icon: "file" },
+    },
+  } },
     { key: "mime", label_key: F_file("mime"), type: "text", order: 30, kind: "calculated", default_visible: false },
     { key: "versions_count", label_key: F_file("versions_count"), type: "integer", order: 35, kind: "calculated", default_visible: false },
     // scan_state/visibility hidden by default (the constant-noise repair) —
