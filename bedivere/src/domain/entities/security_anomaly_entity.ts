@@ -22,13 +22,14 @@
 import type { UUID, IExposableEntity } from "@primebrick/dal-pg";
 import { Column, Entity, Key, AuditTrail, EntityBase, Auditable, Deletable } from "@primebrick/dal-pg";
 
-export const ANOMALY_TYPES = [
-  "MASS_EXPORT",
-  "CREDENTIAL_SPRAYING",
-  "BRUTEFORCE_DISTRIBUTED",
-  "SCRAPING_CADENCE",
-  "RATE_LIMIT_DEGRADED",
+export const ANOMALY_TYPES = [
+  "MASS_EXPORT",
+  "CREDENTIAL_SPRAYING",
+  "BRUTEFORCE_DISTRIBUTED",
+  "SCRAPING_CADENCE",
+  "RATE_LIMIT_DEGRADED",
   "DATA_BREACH",
+  "AUDIT_WRITE_FAILURE",
 ] as const;
 export type AnomalyType = (typeof ANOMALY_TYPES)[number];
 
