@@ -24,7 +24,7 @@ export const BEDIVERE_NAV: ModuleNavDeclaration = {
   access: "access.system.bedivere",
   nav: [
     { id: "conformity", label_key: "bedivere.nav.conformity", href: "/system/bedivere/conformity", icon: "shield-check", default: true },
-    { id: "conformity_security", label_key: "bedivere.nav.conformity_security", href: "/system/bedivere/conformity/security", icon: "shield-alert" },
+    { id: "conformity_security", label_key: "bedivere.nav.conformity_security", href: "/system/bedivere/conformity/security", icon: "shield-half" },
     { id: "compliance_artifacts", label_key: "bedivere.nav.compliance_artifacts", href: artifactsPaths.list, icon: "archive" },
   ],
   routes: [
