@@ -26,7 +26,7 @@
  * byte-shape indistinguishable; the true reason lives in auth_events only.
  */
 
-import { extJsonParse, extJsonStringify, logger } from "@primebrick/sdk";
+import { isAuthMethodAvailable, extJsonParse, extJsonStringify, logger } from "@primebrick/sdk";
 import { getAuthConfig } from "../config.js";
 import { InvitationService } from "./invitation.service.js";
 import { getUserService } from "./user.service.js";
@@ -329,7 +329,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
    */
   async signupBegin(userUuid: string, currentPassword: string): Promise<WebauthnBeginResult> {
     const cfg = await getAuthConfig();
-    if (!cfg.enable_webauthn) {
+    if (!isAuthMethodAvailable(cfg.passkey_policy)) {
       throw new ApiError(
         "/errors/webauthn-disabled",
         "WebAuthn is not enabled",
@@ -480,7 +480,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
     requestCtx?: AuthRequestContext,
   ): Promise<WebauthnBeginResult> {
     const cfg = await getAuthConfig();
-    if (!cfg.enable_webauthn) {
+    if (!isAuthMethodAvailable(cfg.passkey_policy)) {
       throw new ApiError(
         "/errors/webauthn-disabled",
         "WebAuthn is not enabled",

@@ -4,7 +4,7 @@
  * Endpoints:
  *   POST   /api/v1/auth/login    → Casdoor OAuth password grant, sets cookies
  *   POST   /api/v1/auth/refresh  → Casdoor OAuth refresh grant, sets cookies
- *   GET    /api/v1/auth/config   → public auth flags (enable_webauthn, passkey_required, enable_mfa)
+ *   GET    /api/v1/auth/config   → public auth method policies (mfa_policy, passkey_policy)
  *   PATCH  /api/v1/auth/me       → self-service profile update
  *   GET    /api/v1/auth/me       → fetch own profile
  *   GET    /api/v1/auth/me/meta  → metadata for the self-service profile form

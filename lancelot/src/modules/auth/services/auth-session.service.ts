@@ -26,7 +26,7 @@
 import { getAuthConfig } from "../config.js";
 import { UserService } from "./user.service.js";
 import { CasdoorService } from "./casdoor.service.js";
-import { logger, requireActor, extJsonParse } from "@primebrick/sdk";
+import { isAuthMethodAvailable, isAuthMethodRequired, logger, requireActor, extJsonParse } from "@primebrick/sdk";
 import { DAL_NOW } from "@primebrick/dal-pg";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { stashKratosSession } from "./ory/kratos-session-stash.js";
@@ -280,7 +280,7 @@ export class AuthSessionService {
     // challenge token and return mfa_required instead of setting cookies.
     // The Casdoor tokens are stashed server-side (keyed by jti) and released
     // only after the user verifies a TOTP code via POST /api/v1/auth/mfa/verify.
-    if (cfg.enable_mfa) {
+    if (isAuthMethodAvailable(cfg.mfa_policy)) {
       // The Casdoor JWT `sub` is the idp_code. Resolve it to the internal
       // user_profiles.uuid before checking MFA factors (same resolution the
       // auth middleware does via resolveInternalUuid).
@@ -887,7 +887,7 @@ export class AuthSessionService {
 
     // Include MFA info for the FE auth method enforcer dialog logic
     let hasMfa = false;
-    if (sessionState && getAuthConfig().enable_mfa) {
+    if (sessionState && isAuthMethodAvailable(getAuthConfig().mfa_policy)) {
       const { MfaService } = await import("./mfa.service.js");
       const mfaCount = await new MfaService(this.casdoor).countEnabledFactorsByUserProfileUuid(userUuid);
       hasMfa = mfaCount > 0;
@@ -905,19 +905,41 @@ export class AuthSessionService {
    * Dismiss the auth method enforcer dialog for the current user.
    * Sets `auth_method_enforcer_dismissed = true` on the user_profile.
    *
-   * Refuses with 403 if `passkey_required` is enabled in auth config —
-   * a mandatory passkey cannot be dismissed, even if the FE is bypassed.
+   * Refuses with 403 when the user lacks a method whose policy is `required`
+   * (W3.5-B generalized enforcement): a mandatory method cannot be dismissed
+   * away, even if the FE is bypassed. The check measures POSSESSION, never
+   * the mere policy — a user who already owns the required method is free
+   * to dismiss (the enforcer would never show for them anyway).
    */
   async dismissAuthMethodEnforcer(userUuid: string): Promise<{ success: true }> {
     const cfg = getAuthConfig();
-    if (cfg.passkey_required) {
-      throw new ApiError(
-        "/errors/passkey-required",
-        "Passkey enrollment is mandatory",
-        403,
-        "This server requires all users to enroll a passkey. The dismissal request was refused.",
-        { internal_code: "PASSKEY_REQUIRED", severity: "HIGH" },
-      );
+
+    if (isAuthMethodRequired(cfg.passkey_policy)) {
+      const { WebauthnService } = await import("./webauthn.service.js");
+      const passkeyCount = await new WebauthnService(this.casdoor).countPasskeysByUserProfileUuid(userUuid);
+      if (passkeyCount === 0) {
+        throw new ApiError(
+          "/errors/passkey-required",
+          "Passkey enrollment is mandatory",
+          403,
+          "This server requires all users to enroll a passkey. The dismissal request was refused.",
+          { internal_code: "PASSKEY_REQUIRED", severity: "HIGH" },
+        );
+      }
+    }
+
+    if (isAuthMethodRequired(cfg.mfa_policy)) {
+      const { MfaService } = await import("./mfa.service.js");
+      const mfaCount = await new MfaService(this.casdoor).countEnabledFactorsByUserProfileUuid(userUuid);
+      if (mfaCount === 0) {
+        throw new ApiError(
+          "/errors/mfa-required",
+          "Two-factor authentication is mandatory",
+          403,
+          "This server requires all users to set up two-factor authentication. The dismissal request was refused.",
+          { internal_code: "MFA_REQUIRED", severity: "HIGH" },
+        );
+      }
     }
 
     const actor = requireActor();

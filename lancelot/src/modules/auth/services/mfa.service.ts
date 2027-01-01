@@ -24,7 +24,7 @@
 
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 
-import { runAsSystem, getVaultSecrets, extJsonParse } from "@primebrick/sdk";
+import { isAuthMethodAvailable, runAsSystem, getVaultSecrets, extJsonParse } from "@primebrick/sdk";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { getAuthConfig } from "../config.js";
 import { getConfigEntriesService } from "./config-entries.service.js";
@@ -524,12 +524,12 @@ export class MfaService extends DomainService<Record<string, unknown>> {
    */
   private async requireMfaEnabled() {
     const cfg = getAuthConfig();
-    if (!cfg.enable_mfa) {
+    if (!isAuthMethodAvailable(cfg.mfa_policy)) {
       throw new ApiError(
         "/errors/mfa-disabled",
         "MFA is not enabled on this server",
         503,
-        "The MFA / 2FA system is disabled. Set enable_mfa=true in config_entries to enable it.",
+        "The MFA / 2FA system is disabled in this deployment (mfa_policy is off).",
         { internal_code: "MFA_DISABLED", severity: "MEDIUM" },
       );
     }
@@ -983,7 +983,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
    * Used by GET /api/v1/auth/me to populate the `has_mfa` flag.
    */
   async hasMfa(userUuid: string): Promise<boolean> {
-    if (!getAuthConfig().enable_mfa) return false;
+    if (!isAuthMethodAvailable(getAuthConfig().mfa_policy)) return false;
     const profileUuid = await this.resolveProfileUuid(userUuid);
     const count = await this.countEnabledFactorsByUserProfileUuid(profileUuid);
     return count > 0;
