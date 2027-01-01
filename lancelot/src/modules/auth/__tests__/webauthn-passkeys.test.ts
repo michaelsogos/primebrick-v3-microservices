@@ -68,7 +68,7 @@ describe("WebauthnService — user_passkeys ops", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    svc = new WebauthnService({} as any);
+    svc = new WebauthnService();
     (svc as any)._dal = mockRepo;
   });
 

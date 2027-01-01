@@ -39,62 +39,43 @@ async function checkDb(): Promise<HealthCheckResult> {
 
 async function checkIdp(): Promise<HealthCheckResult> {
   try {
-    // Closed-set env contract: no env fallbacks — IDP configuration lives in
-    // config_entries only. A missing config is an honest "unhealthy", not a
-    // fake default pointing at a wrong IDP.
-    let casdoorEndpoint: string | undefined;
-    let clientId: string | undefined;
-    let clientSecret: string | undefined;
-    let orgName = "admin";
-
-    try {
-      const dbConfig = await getConfigEntriesService().loadAuthConfigOnly();
-      casdoorEndpoint = dbConfig.idp_endpoint || casdoorEndpoint;
-      clientId = dbConfig.idp_client_id || clientId;
-      // vault-first (arch-vault-kms V2): post-migration the config rows are
-      // dead — secrets resolve from vault custody, same consumption pattern
-      // as DomainAuthConfigPort. The db fallback serves only the pre-migration
-      // transition window.
-      clientSecret = peekVaultSecrets()?.get("idp_client_secret") || dbConfig.idp_client_secret || clientSecret;
-      orgName = dbConfig.idp_organization || orgName;
-    } catch (error) {
-      logger.warn("Could not load IDP configuration from database:", { tags: ["core"], error: error });
+    // Ory-era identity probe: the platform's identity plane is hydra (tokens)
+    // + kratos (identities/credentials). Both admin planes must be ready —
+    // admin is what lancelot actually consumes (introspection, identity CRUD).
+    // A missing ory config is an honest "unhealthy", never a fake default.
+    const { getOryConfig } = await import("../auth/services/ory/ory-config.js");
+    const oryCfg = await getOryConfig();
+    if (!oryCfg) {
+      return { ok: false, error: "ory config missing" };
     }
 
-    if (!casdoorEndpoint || !clientId || !clientSecret) {
-      return { ok: false, error: "idp config missing" };
-    }
-
-    // Call the correct version endpoint from Casdoor docs with authentication
-    const url = new URL(`${casdoorEndpoint}/api/get-version-info`);
-    url.searchParams.set("clientId", clientId);
-    url.searchParams.set("clientSecret", clientSecret);
-
-    const versionResponse = await fetch(url.toString(), {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!versionResponse.ok) {
-      logger.error("Version endpoint returned non-OK status", { tags: ["core", `${versionResponse.status}`] });
-      return { ok: false };
-    }
-
-    const versionData = (await versionResponse.text().then((t) => extJsonParse<any>(t))) as {
-      status?: string;
-      msg?: string;
-      data?: { version?: string; commitId?: string; commitOffset?: number };
+    // The configured admin urls carry the `/admin` API path prefix — health
+    // endpoints live at the server root, so the probe keys on the origin.
+    const probe = async (base: string): Promise<boolean> => {
+      try {
+        const origin = new URL(base).origin;
+        const res = await fetch(`${origin}/health/ready`, { signal: AbortSignal.timeout(4000) });
+        return res.ok;
+      } catch {
+        return false;
+      }
     };
-    return {
-      ok: true,
-      type: "Casdoor",
-      version: versionData.data?.version || "unknown",
-    };
+
+    const [hydraOk, kratosOk] = await Promise.all([
+      probe(oryCfg.hydra_admin_url),
+      probe(oryCfg.kratos_admin_url),
+    ]);
+
+    if (!hydraOk || !kratosOk) {
+      return {
+        ok: false,
+        error: `identity plane degraded: hydra=${hydraOk ? "ok" : "down"} kratos=${kratosOk ? "ok" : "down"}`,
+      };
+    }
+    return { ok: true, type: "Ory" };
   } catch (e) {
-    logger.error(`Error:`, { tags: ["core"], error: (e as Error).message });
-    return { ok: false };
+    logger.error(`checkIdp probe threw`, { tags: ["core"], error: (e as Error).message, stack: (e as Error).stack });
+    return { ok: false, error: `probe-threw: ${(e as Error).message}` };
   }
 }
 

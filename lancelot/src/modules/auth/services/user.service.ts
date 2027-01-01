@@ -33,7 +33,6 @@ import { DomainService } from "../../../db/domain-service.js";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
 import { UserProfileEntity } from "../user_profile_entity.js";
 import { userProfileMeta } from "../user-profiles.meta.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { InvitationService } from "./invitation.service.js";
 import { sendEmail } from "./email-sender.js";
 import { getAuthConfig } from "../config.js";
@@ -163,7 +162,7 @@ export interface CreateUserResult {
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export class UserService extends DomainService<UserProfileDetailDto> {
-  constructor(private casdoor: CasdoorService) {
+  constructor() {
     super({
       entity: UserProfileEntity,
       list: {
@@ -705,7 +704,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     // 3. Create invitation if send_invitation is true
     let invitation_uuid: string | undefined;
     if (send_invitation) {
-      const invitationService = new InvitationService(this.casdoor);
+      const invitationService = new InvitationService();
       const result = await invitationService.createInvitation(
         profile.uuid,
         email,
@@ -949,10 +948,10 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     }
 
     const { MfaService } = await import("./mfa.service.js");
-    await new MfaService(this.casdoor).deleteAllFactorsForUserProfile(uuid);
+    await new MfaService().deleteAllFactorsForUserProfile(uuid);
     if (includePasskeys) {
       const { WebauthnService } = await import("./webauthn.service.js");
-      await new WebauthnService(this.casdoor).deleteAllPasskeysForUserProfile(uuid);
+      await new WebauthnService().deleteAllPasskeysForUserProfile(uuid);
     }
 
     const updated = await this.updateProfile(uuid, {
@@ -1172,7 +1171,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     // Send password_changed notification email (best-effort)
     if (existing.email) {
       try {
-        const invitationService = new InvitationService(this.casdoor);
+        const invitationService = new InvitationService();
         const alertLink = await invitationService.generateAlertLink(existing.uuid, "password-change");
         const adminMailto = await invitationService.generateAdminMailto(
           existing.display_name ?? "",
@@ -1280,7 +1279,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     // Step 3: send notification email (best-effort)
     if (existing.email) {
       try {
-        const invitationService = new InvitationService(this.casdoor);
+        const invitationService = new InvitationService();
         const alertLink = await invitationService.generateAlertLink(existing.uuid, "password-change");
         const adminMailto = await invitationService.generateAdminMailto(
           existing.display_name ?? "",
@@ -1327,7 +1326,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
   async checkUsernameAvailability(
     username: string,
     idpOrg: string,
-  ): Promise<{ available: boolean; existingUuid?: string; existsInCasdoor?: boolean }> {
+  ): Promise<{ available: boolean; existingUuid?: string; existsInIdentityStore?: boolean }> {
     const result = await this.listUsers({
       filters: [
         { field: "idp_username", op: "=", value: username },
@@ -1343,14 +1342,12 @@ export class UserService extends DomainService<UserProfileDetailDto> {
       return { available: false, existingUuid: result.rows[0]!.uuid };
     }
 
-    // Check Casdoor for users not yet provisioned locally.
-    const cdClient = await this.casdoor.getClient();
-    if (cdClient) {
-      const casdoorQueryId = `${idpOrg}/${username}`;
-      const casdoorUser = await cdClient.getUser(casdoorQueryId);
-      if (casdoorUser) {
-        return { available: false, existsInCasdoor: true };
-      }
+    // Check kratos for identities not yet provisioned locally — an orphaned
+    // identity (local row deleted without compensation) still owns the login
+    // id and would collide at creation time.
+    const kratosUser = await findKratosIdentityByLoginId(idpOrg, username);
+    if (kratosUser) {
+      return { available: false, existsInIdentityStore: true };
     }
 
     return { available: true };
@@ -1403,7 +1400,7 @@ let instance: UserService | undefined;
  * cross-module consumers (dispatch, ports, sibling services) use this.
  */
 export function getUserService(): UserService {
-  return (instance ??= new UserService(new CasdoorService()));
+  return (instance ??= new UserService());
 }
 
 /** Test helper: clear the user profile cache. With Redis, this is a no-op

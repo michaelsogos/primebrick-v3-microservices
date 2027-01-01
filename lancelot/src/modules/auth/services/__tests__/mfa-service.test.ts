@@ -138,7 +138,7 @@ const FAKE_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiYWRtaW4ifQ.fake-signature";
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function makeService(): MfaService {
-  const svc = new MfaService(mockCasdoor as any);
+  const svc = new MfaService();
   // Stub the entity-owned methods at the service seam (the absorbed DAL
   // methods live on the service itself now — no DB access in unit tests).
   return Object.assign(svc, factorMethodMocks, actionAuthzMocks);

@@ -30,7 +30,6 @@ import { isAuthMethodAvailable, extJsonParse, extJsonStringify, logger } from "@
 import { getAuthConfig } from "../config.js";
 import { InvitationService } from "./invitation.service.js";
 import { getUserService } from "./user.service.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { DomainService } from "../../../db/domain-service.js";
 import { UserPasskeyEntity } from "../user_passkey_entity.js";
 import { field, Filter, DAL_NOW } from "@primebrick/dal-pg";
@@ -215,7 +214,6 @@ function credIdB64uToHex(b64u: string): string {
 
 export class WebauthnService extends DomainService<Record<string, unknown>> {
   constructor(
-    private casdoor: CasdoorService,
   ) {
     // The service owns `user_passkeys` — `svc` is bound to the passkey entity.
     super({
@@ -467,7 +465,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
             );
           }
 
-          const invitationService = new InvitationService(this.casdoor);
+          const invitationService = new InvitationService();
           const alertLink = await invitationService.generateAlertLink(profile.uuid, "passkey-activated");
           const adminMailto = await invitationService.generateAdminMailto(
             profile.display_name ?? "",
@@ -847,7 +845,7 @@ export class WebauthnService extends DomainService<Record<string, unknown>> {
       await runAsSystem(() => this.deletePasskeyByCredentialId(credentialId));
 
       if (profile.email) {
-        const invitationService = new InvitationService(this.casdoor);
+        const invitationService = new InvitationService();
         const alertLink = await invitationService.generateAlertLink(profile.uuid, "passkey-removed");
         const adminMailto = await invitationService.generateAdminMailto(
           profile.display_name ?? "",

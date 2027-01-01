@@ -22,7 +22,6 @@
  */
 
 import type { Request, Response, NextFunction, RequestHandler } from "express";
-import { CasdoorService } from "./services/casdoor.service.js";
 import { MfaService } from "./services/mfa.service.js";
 import { ApiError } from "../../http/api-errors.js";
 import { asyncHandler } from "../../http/async-handler.js";
@@ -61,8 +60,7 @@ export function requireMfaStepUp(
       );
     }
 
-    const casdoor = new CasdoorService();
-    const mfaService = new MfaService(casdoor);
+    const mfaService = new MfaService();
 
     try {
       await mfaService.consumeActionAuthorization(token, action, targetResource);

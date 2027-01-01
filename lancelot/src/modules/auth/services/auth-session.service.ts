@@ -25,7 +25,6 @@
 
 import { getAuthConfig } from "../config.js";
 import { UserService } from "./user.service.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { isAuthMethodAvailable, isAuthMethodRequired, logger, requireActor, extJsonParse } from "@primebrick/sdk";
 import { DAL_NOW } from "@primebrick/dal-pg";
 import { getCachePort } from "../../../cache/cache-port-holder.js";
@@ -176,197 +175,26 @@ async function dropOryPending(jti: string): Promise<void> {
 export class AuthSessionService {
   constructor(
     private users: UserService,
-    private casdoor: CasdoorService,
   ) {}
 
   // --- Login ---------------------------------------------------------------
 
   async login(input: LoginBody, request_ctx?: AuthRequestContext): Promise<LoginOutcome> {
-    // Engine selection (config_entries `auth_engine` — additive key, unknown
-    // to pre-migration code: coexistence by construction). The ory chain is
-    // the measured 7-leg server-side dance; the casdoor path below is
-    // byte-untouched for the whole migration window.
+    // Ory is THE engine — the casdoor branch was retired with the physical
+    // death of the identity provider (W5). A missing ory configuration is a
+    // platform-fatal misconfiguration, never a fallback trigger.
     const oryCfg = await getOryConfig();
-    if (oryCfg) {
-      return this.loginOry(input, oryCfg, request_ctx);
-    }
-
-    const cfg = await getAuthConfig();
-    const tokenUrl = `${cfg.idp_endpoint}/api/login/oauth/access_token`;
-    const formData = new URLSearchParams();
-    formData.append("grant_type", "password");
-    formData.append("client_id", cfg.oidc.client_id!);
-    formData.append("client_secret", cfg.oidc.client_secret!);
-    formData.append("username", input.username);
-    formData.append("password", input.password);
-    formData.append("scope", "openid profile email");
-    formData.append("organization", cfg.idp_organization!);
-
-    const response = await fetch(tokenUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      try {
-        await emitUserLockedForLoginFailure({
-          attempted_username: input.username,
-          idp_org: cfg.idp_organization!,
-          failure_reason: errorText,
-        }, {
-          find_user: (identity, org) => this.users.getByLoginIdentity(identity, org),
-          find_ui_locale: async (userUuid) =>
-            (await new UserPreferencesService().findByKey(userUuid, "ui_locale"))?.value,
-          // Lockout duration facts at the IDP source: this Casdoor's frozen
-          // message never carries the duration inline, but the grant
-          // application reports it — `failedSigninFrozenTime` on
-          // admin/primebrick-api (the OAuth-grant app, never the machine one —
-          // casdoor-integration.md). Onset-gated: one read per freeze window.
-          find_locked_minutes: async () => {
-            const client = await this.casdoor.getClient();
-            const app = await client?.getApplication("primebrick-api", "admin");
-            const minutes = Number(app?.failedSigninFrozenTime ?? 0);
-            return minutes > 0 ? minutes : undefined;
-          },
-          acquire_onset: async (key, ttlMs) => {
-            const port = getCachePort();
-            if (!port) {
-              logger.warn("Redis cache unavailable — USER_LOCKED onset dedupe degraded", { tags: ["auth"] });
-              return true;
-            }
-            return port.setIfAbsent(key, { purpose: "user_locked" }, ttlMs);
-          },
-        });
-      } catch (error) {
-        logger.warn(`USER_LOCKED emission failed best-effort: ${error}`, { tags: ["auth"] });
-      }
-      // Insert FAILED login auth event (best-effort, non-blocking).
-      // No JWT → no resolvable user UUID → user_profile_uuid is null,
-      // attempted_username captures the username that was tried.
-      await getAuthEventsService().insertEvent({
-        event_type: "login_failed",
-        success: false,
-        attempted_username: input.username,
-        failure_reason: errorText.slice(0, 500),
-        request_ctx,
-      });
-      throw this.casdoorAuthError(errorText, response.status, "/api/v1/auth/login");
-    }
-
-    const data = (extJsonParse(await response.text())) as {
-      access_token: string;
-      refresh_token?: string;
-      expires_in: number;
-    };
-    const claims = this.decodeJwtPayload(data.access_token);
-
-    // Email-verified guard — gated by config_entries flag.
-    if (cfg.enable_email_verification_check && claims.emailVerified === false) {
-      throw new UnauthorizedError("The user email isn't verified yet", {
-        internal_code: "email_not_verified",
-      });
-    }
-    const roles = this.extractRoles(claims);
-    if (!roles || roles.length === 0) {
+    if (!oryCfg) {
       throw new ApiError(
-        "/errors/forbidden",
-        "User doesn't have permission",
-        403,
-        "User doesn't have permission",
-        { internal_code: "user_no_permission", severity: "HIGH" },
+        "/errors/internal-error",
+        "Identity engine not configured",
+        500,
+        "The Ory identity configuration is missing — the platform cannot authenticate",
+        { internal_code: "ORY_CONFIG_MISSING", severity: "HIGH" },
       );
     }
-
-    // MFA branch: if MFA is enabled and the user has enrolled factors, mint a
-    // challenge token and return mfa_required instead of setting cookies.
-    // The Casdoor tokens are stashed server-side (keyed by jti) and released
-    // only after the user verifies a TOTP code via POST /api/v1/auth/mfa/verify.
-    if (isAuthMethodAvailable(cfg.mfa_policy)) {
-      // The Casdoor JWT `sub` is the idp_code. Resolve it to the internal
-      // user_profiles.uuid before checking MFA factors (same resolution the
-      // auth middleware does via resolveInternalUuid).
-      const idpCode = claims.sub as string;
-      if (idpCode) {
-        const { getUserService } = await import("./user.service.js");
-        const userUuid = await getUserService().resolveInternalUuid({
-          idp_code: idpCode,
-          email: (claims.email as string) ?? null,
-          display_name: (claims.displayName as string) ?? (claims.name as string) ?? null,
-          idp_org: (claims.owner as string) || undefined,
-          idp_username: (claims.name as string) || undefined,
-        });
-
-        const { MfaService } = await import("./mfa.service.js");
-        const mfaService = new MfaService(this.casdoor);
-        const hasMfa = await mfaService.hasMfa(userUuid);
-        if (hasMfa) {
-          const idpOrg = (claims.owner as string) || cfg.idp_organization || "";
-          const idpUsername = (claims.name as string) || input.username || "";
-          const challenge = await mfaService.mintLoginChallenge(
-            userUuid,
-            idpCode,
-            idpOrg,
-            idpUsername,
-            {
-              access_token: data.access_token,
-              refresh_token: data.refresh_token,
-              expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
-            },
-          );
-          return {
-            mfa_required: true,
-            mfa_challenge_token: challenge.mfa_challenge_token,
-            available_factors: challenge.available_factors,
-          };
-        }
-      }
-    }
-
-    // Resolve the user UUID for the SUCCESS login auth event.
-    // The Casdoor JWT `sub` is the idp_code — resolve it to the internal
-    // user_profiles.uuid (same resolution the auth middleware does).
-    const idpCode = claims.sub as string;
-    let userUuid: string | undefined;
-    if (idpCode) {
-      try {
-        const { getUserService } = await import("./user.service.js");
-        userUuid = await getUserService().resolveInternalUuid({
-          idp_code: idpCode,
-          email: (claims.email as string) ?? null,
-          display_name: (claims.displayName as string) ?? (claims.name as string) ?? null,
-          idp_org: (claims.owner as string) || undefined,
-          idp_username: (claims.name as string) || undefined,
-        });
-      } catch {
-        // resolveInternalUuid may throw if the user doesn't exist yet —
-        // the auth middleware will JIT-provision on the next authed request.
-        // For the auth event, we log with user_profile_uuid = null.
-      }
-    }
-
-    // Insert SUCCESS login auth event (best-effort, non-blocking).
-    await getAuthEventsService().insertEvent({
-      event_type: "login",
-      success: true,
-      user_profile_uuid: userUuid,
-      attempted_username: input.username,
-      request_ctx,
-    });
-
-    return {
-      tokens: {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
-      },
-      orgName: cfg.idp_organization!,
-      claims,
-    };
+    return this.loginOry(input, oryCfg, request_ctx);
   }
-
-  // --- Ory-engine login (E2.1) ----------------------------------------------
 
   /**
    * The ory-chain login: server-side orchestrated hydra dance with kratos
@@ -774,76 +602,6 @@ export class AuthSessionService {
     );
   }
 
-  // --- Refresh -------------------------------------------------------------
-
-  async refresh(refreshToken: string): Promise<RefreshResult> {
-    if (!refreshToken) {
-      throw new UnauthorizedError("No refresh token provided", {
-        internal_code: "REFRESH_TOKEN_MISSING",
-      });
-    }
-
-    const cfg = await getAuthConfig();
-    const tokenUrl = `${cfg.idp_endpoint}/api/login/oauth/access_token`;
-    const formData = new URLSearchParams();
-    formData.append("grant_type", "refresh_token");
-    formData.append("client_id", cfg.oidc.client_id!);
-    formData.append("client_secret", cfg.oidc.client_secret!);
-    formData.append("refresh_token", refreshToken);
-    formData.append("scope", "openid profile email");
-    formData.append("organization", cfg.idp_organization!);
-
-    let response: Response;
-    try {
-      response = await fetch(tokenUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: formData,
-      });
-    } catch (e) {
-      throw new ApiError(
-        "/errors/internal-error",
-        "Authentication service error",
-        500,
-        "An error occurred while contacting the authentication service",
-        { internal_code: "AUTH_SERVICE_ERROR", severity: "HIGH" },
-      );
-    }
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw this.casdoorAuthError(errorText, response.status, "/api/v1/auth/refresh");
-    }
-
-    const data = (extJsonParse(await response.text())) as {
-      access_token: string;
-      refresh_token?: string;
-      expires_in: number;
-    };
-    const claims = this.decodeJwtPayload(data.access_token);
-
-    // NOTE: /auth/refresh is a pure OAuth token exchange. It must NOT sync the
-    // user_profile from Casdoor — that would require a DB write on a PUBLIC
-    // route (no authenticated actor → requireActor() throws) and would add an
-    // extra Casdoor HTTP call per refresh. Profile freshness is handled by:
-    //   - resolveInternalUuid() in the auth middleware (every authed request,
-    //     keeps idp_org / idp_username / JIT provisioning fresh)
-    //   - UserService.updateUser() (admin-driven explicit Casdoor→Primebrick
-    //     sync, sets last_synced_at under an authenticated actor)
-    //   - /auth/me (FE reloads the profile after refresh; pure READ)
-    // See ai-plans/bugfix-refresh-sync-requires-actor.md for the full rationale.
-
-    return {
-      tokens: {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        expires_in: Number(data.expires_in), // ext-json revives integers as bigint — OAuth small-int boundary
-      },
-      orgName: cfg.idp_organization!,
-      claims,
-    };
-  }
-
   // --- Me (self-service profile) -------------------------------------------
 
   async getMe(userUuid: string): Promise<MeProfileResponse> {
@@ -890,7 +648,7 @@ export class AuthSessionService {
     let hasPasskey = false;
     if (sessionState) {
       const { WebauthnService } = await import("./webauthn.service.js");
-      const count = await new WebauthnService(this.casdoor).countPasskeysByUserProfileUuid(userUuid);
+      const count = await new WebauthnService().countPasskeysByUserProfileUuid(userUuid);
       hasPasskey = count > 0;
     }
 
@@ -898,7 +656,7 @@ export class AuthSessionService {
     let hasMfa = false;
     if (sessionState && isAuthMethodAvailable(getAuthConfig().mfa_policy)) {
       const { MfaService } = await import("./mfa.service.js");
-      const mfaCount = await new MfaService(this.casdoor).countEnabledFactorsByUserProfileUuid(userUuid);
+      const mfaCount = await new MfaService().countEnabledFactorsByUserProfileUuid(userUuid);
       hasMfa = mfaCount > 0;
     }
 
@@ -940,7 +698,7 @@ export class AuthSessionService {
 
     if (isAuthMethodRequired(cfg.passkey_policy)) {
       const { WebauthnService } = await import("./webauthn.service.js");
-      const passkeyCount = await new WebauthnService(this.casdoor).countPasskeysByUserProfileUuid(userUuid);
+      const passkeyCount = await new WebauthnService().countPasskeysByUserProfileUuid(userUuid);
       if (passkeyCount === 0) {
         throw new ApiError(
           "/errors/passkey-required",
@@ -954,7 +712,7 @@ export class AuthSessionService {
 
     if (isAuthMethodRequired(cfg.mfa_policy)) {
       const { MfaService } = await import("./mfa.service.js");
-      const mfaCount = await new MfaService(this.casdoor).countEnabledFactorsByUserProfileUuid(userUuid);
+      const mfaCount = await new MfaService().countEnabledFactorsByUserProfileUuid(userUuid);
       if (mfaCount === 0) {
         throw new ApiError(
           "/errors/mfa-required",
@@ -998,49 +756,13 @@ export class AuthSessionService {
       });
     }
 
-    // Sync to Casdoor first (non-best-effort: fail if sync fails).
-    const cdClient = await this.casdoor.getClient();
-    if (cdClient) {
-      let svgDataUri: string | undefined;
-      if (avatar_color && avatar_initials) {
-        const { generateHexagonAvatarSvg } = await import("../avatar-svg-generator.js");
-        svgDataUri = generateHexagonAvatarSvg(avatar_initials, avatar_color);
-      }
-
-      const syncSuccess = await cdClient.updateUser({
-        id: profile.idp_code,
-        owner: profile.idp_org || undefined,
-        name: profile.idp_username || undefined,
-        displayName: (display_name as string) || profile.display_name,
-        email: (email as string) || profile.email,
-        customFields: {
-          app_avatar_color: (avatar_color as string) || profile.avatar_color,
-          app_avatar_shape: "hexagon",
-          app_avatar_letters: (avatar_initials as string) || profile.avatar_initials,
-        },
-        ...(svgDataUri && { avatar: svgDataUri }),
-      } as any);
-
-      if (!syncSuccess) {
-        throw new ApiError(
-          "/errors/internal-error",
-          "Casdoor™ sync failed",
-          502,
-          "Failed to sync profile to Casdoor™",
-          {
-            instance: "/api/v1/auth/me",
-            internal_code: "CASDOOR_SYNC_FAILED",
-            severity: "HIGH",
-            extra: {
-              issues: {
-                error_details: "Casdoor API returned non-success status",
-                casdoor_user_id: profile.idp_code,
-                attempted_fields: Object.keys(updateBody),
-              },
-            },
-          },
-        );
-      }
+    // Email is recovery-critical: sync the kratos trait fail-closed BEFORE
+    // the local write — same ordering as the admin path (updateUserProfile).
+    // Avatar/display_name are platform-local mirror data by design: kratos
+    // carries identity facts (email), never presentation chrome.
+    if (email !== undefined && email && email !== profile.email) {
+      const { updateKratosEmail } = await import("./ory/kratos-admin.js");
+      await updateKratosEmail(profile.idp_code, email);
     }
 
     updateBody.last_synced_at = DAL_NOW;
@@ -1068,15 +790,6 @@ export class AuthSessionService {
     return extJsonParse(rawPayload);
   }
 
-  private extractRoles(claims: Record<string, any>): Array<{ name: string; display_name: string; owner: string }> {
-    return (claims.roles || [])
-      .filter((role: any) => role.isEnabled !== false)
-      .map((role: any) => ({
-        name: role.name,
-        display_name: role.displayName,
-        owner: role.owner,
-      }));
-  }
 
   /**
    * Build the uniform anti-enumeration `ApiError` for a failed Casdoor grant.
@@ -1092,17 +805,6 @@ export class AuthSessionService {
    * the future USER_LOCKED event belongs to the event emission path, never
    * to the wire).
    */
-  private casdoorAuthError(errorText: string, httpStatus: number, instance: string): ApiError {
-    void errorText; // parsed upstream into the audit plane — never forwarded
-    const mappedStatus = httpStatus === 400 ? 401 : httpStatus;
-    return new ApiError(
-      "/errors/authentication-failed",
-      instance === "/api/v1/auth/refresh" ? "Token refresh failed" : "Authentication failed",
-      mappedStatus,
-      "Invalid credentials",
-      { instance, internal_code: "AUTH_FAILED", severity: "HIGH" },
-    );
-  }
 }
 
 // --- Cookie helper (controller-side) --------------------------------------

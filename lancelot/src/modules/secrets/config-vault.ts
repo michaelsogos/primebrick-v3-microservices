@@ -64,19 +64,4 @@ export async function bootConfigVault(): Promise<void> {
       { key: "gateway_public_secret_header", required: false },
     ],
   });
-  // Rotation convergence for the casdoor machine client: the secret lives
-  // INSIDE the lazily-built CasdoorApiClient instance, so a rotation must
-  // rebuild it — the reload inside bootVaultSecrets alone cannot reach it.
-  // (V2 design: rotation = client rebuild on vault.rotated.)
-  await NatsClient.subscribe(VAULT_ROTATED_SUBJECT, async (payload) => {
-    const hint = payload as { key?: string };
-    if (hint.key !== "idp_client_secret") return;
-    try {
-      const { resetCasdoorClient } = await import("../auth/services/casdoor.service.js");
-      resetCasdoorClient();
-      logger.done("casdoor machine client reset after idp_client_secret rotation", { tags: ["casdoor"] });
-    } catch (error) {
-      logger.warn("casdoor client reset after rotation failed — next init re-resolves", { tags: ["casdoor"], error });
-    }
-  });
 }

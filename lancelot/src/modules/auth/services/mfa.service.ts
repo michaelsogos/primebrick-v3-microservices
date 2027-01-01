@@ -46,7 +46,6 @@ import {
 } from "./ory/kratos-flows.js";
 import { loadKratosSession } from "./ory/kratos-session-stash.js";
 import { getUserService } from "./user.service.js";
-import { CasdoorService } from "./casdoor.service.js";
 import { DomainService } from "../../../db/domain-service.js";
 import { UserMfaFactorEntity, MfaFactorType } from "../user_mfa_factor_entity.js";
 import { MfaActionAuthorizationEntity } from "../mfa_action_authorization_entity.js";
@@ -316,7 +315,6 @@ async function moveTokens(oldJti: string, newJti: string): Promise<boolean> {
 
 export class MfaService extends DomainService<Record<string, unknown>> {
   constructor(
-    private casdoor: CasdoorService,
   ) {
     // The service owns `user_mfa_factors` + `mfa_action_authorizations` —
     // `svc` is bound to the factors entity; action-authz queries use

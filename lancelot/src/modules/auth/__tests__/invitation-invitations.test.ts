@@ -76,7 +76,7 @@ describe("InvitationService — user_invitations ops", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    svc = new InvitationService({} as any);
+    svc = new InvitationService();
     (svc as any)._dal = mockRepo;
   });
 
