@@ -13,6 +13,7 @@ import { SecurityAnomalyEntity } from "./security_anomaly_entity.js";
 import { ComplianceArtifactEntity } from "./compliance_artifact_entity.js";
 import { RateLimitMeasurementEntity } from "./rate_limit_measurement_entity.js";
 import { RateLimitRecommendationEntity } from "./rate_limit_recommendation_entity.js";
+import { SecurityIncidentEntity } from "./security_incident_entity.js";
 
 export const ENTITY_REGISTRY = [
   ConfigEntryEntity,
@@ -20,6 +21,7 @@ export const ENTITY_REGISTRY = [
   ComplianceArtifactEntity,
   RateLimitMeasurementEntity,
   RateLimitRecommendationEntity,
+  SecurityIncidentEntity,
 ] as const;
 
 export {
@@ -28,4 +30,5 @@ export {
   ComplianceArtifactEntity,
   RateLimitMeasurementEntity,
   RateLimitRecommendationEntity,
+  SecurityIncidentEntity,
 };

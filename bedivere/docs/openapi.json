@@ -29,6 +29,10 @@
       "description": "security anomaly"
     },
     {
+      "name": "security_incidents",
+      "description": "security incident"
+    },
+    {
       "name": "compliance_artifacts",
       "description": "compliance artifact"
     },
@@ -870,6 +874,121 @@
           },
           "409": {
             "description": "Version conflict — extra.issues carries the conflicting rows"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/security_incident/meta": {
+      "get": {
+        "tags": [
+          "security_incidents"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_security_incidents_meta",
+        "summary": "Get security incident entity metadata",
+        "description": "Field schema, supported operations and actions for the security_incidents entity.",
+        "responses": {
+          "200": {
+            "description": "Entity metadata"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/security_incident/list": {
+      "get": {
+        "tags": [
+          "security_incidents"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_security_incidents",
+        "summary": "List security_incidents",
+        "description": "Paginated list of security_incidents. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "security incident list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/security_incident/{uuid}": {
+      "get": {
+        "tags": [
+          "security_incidents"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_security_incident",
+        "summary": "Get a security incident by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "security incident details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/security_incident/{uuid}/audit": {
+      "get": {
+        "tags": [
+          "security_incidents"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_security_incident_audit",
+        "summary": "Audit history for a security incident",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries"
           }
         }
       }
@@ -1936,6 +2055,76 @@
         }
       }
     },
+    "/api/v1/actions/security_incident_open": {
+      "post": {
+        "operationId": "create_actions_security_incident_open",
+        "summary": "Open a GDPR security incident",
+        "description": "Opens a breach-workflow incident: the operator declares the awareness instant (Art. 33 counts 72 hours from awareness — never from detection, never from row creation), the machine computes the immutable authority deadline as awareness + 72h. An optional source anomaly uuid links the detection that raised awareness — validated for existence, since a dangling evidence reference is a corrupt incident at birth. Awareness may also be external (a reporter, a customer, the authority itself), so the link is never mandatory.",
+        "tags": [
+          "security_incidents"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/security_incident_transition": {
+      "post": {
+        "operationId": "create_actions_security_incident_transition",
+        "summary": "Advance a security incident through the GDPR lifecycle",
+        "description": "Guarded lifecycle machine: the target state must be reachable from the current state (OPEN, ASSESSING, CONFIRMED_BREACH or NOT_A_BREACH, AUTHORITY_NOTIFIED, SUBJECTS_NOTIFIED, CLOSED — with the terminal shortcuts the regulation admits). Illegal transitions are refused loudly with the legal graph explicit and the row untouched. An incident requiring data-subject communication cannot close before SUBJECTS_NOTIFIED. Transition stamps are machine-written at the transition instant. Assessment outcomes (subjects_required, affected_records_estimate) may ride the CONFIRMED_BREACH transition.",
+        "tags": [
+          "security_incidents"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
     "/api/v1/module-assets/{file*}": {
       "get": {
         "operationId": "get_module_assets_file*",
@@ -1962,6 +2151,38 @@
         "responses": {
           "200": {
             "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/probe_error_capture": {
+      "post": {
+        "operationId": "create_actions_probe_error_capture",
+        "summary": "Fire a deliberate pipeline error (ops smoke-test)",
+        "description": "Throws a shaped uncaught error inside the genuine request pipeline so the operator can verify end-to-end that errors surface in the tracing backend (span error + exception event) and in the error tracker. Admin-only; the probe error class and marker make the event unmistakable downstream.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
           },
           "401": {
             "description": "Unauthorized"

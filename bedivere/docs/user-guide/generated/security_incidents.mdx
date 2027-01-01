@@ -1,0 +1,88 @@
+---
+title: Security incidents List
+description: List, search and manage all security incidents.
+entity: security_incident
+---
+
+List, search and manage all security incidents.
+
+Each row shows the title, the state, the awareness at, the authority deadline, the affected records estimate, the confirmed at, the authority notified at, plus the status flags subjects required.
+
+The page is visible with the `access.system.bedivere.security_incidents` grant.
+
+## What you can do here
+
+### How to view the change history of a security incident
+1. Open the row actions menu on the security incident and click **Audit history**.
+2. The version history of the security incident will appear on the right sheet panel.
+
+## Columns
+
+| Column | Visible | Sortable | Filterable | Notes |
+|--------|---------|----------|------------|-------|
+| **title** | yes | yes | yes |  |
+| **state** | yes | yes | yes |  |
+| **awareness at** | yes | yes | yes |  |
+| **authority deadline** | yes | yes | yes |  |
+| **affected records estimate** | yes | yes | yes |  |
+| **subjects required** | yes | yes | yes |  |
+| **confirmed at** | yes | yes | yes |  |
+| **authority notified at** | yes | yes | yes |  |
+| **UUID** | no | yes | yes |  |
+| **description** | no | yes | yes |  |
+| **source anomaly uuid** | no | yes | yes |  |
+| **subjects notified at** | no | yes | yes |  |
+| **closed at** | no | yes | yes |  |
+
+- The title column is shown by default and can be sorted and filtered.
+- The state column is shown by default and can be sorted and filtered.
+- The awareness at column is shown by default and can be sorted and filtered.
+- The authority deadline column is shown by default and can be sorted and filtered.
+- The affected records estimate column is shown by default and can be sorted and filtered.
+- The subjects required column is shown by default and can be sorted and filtered.
+- The confirmed at column is shown by default and can be sorted and filtered.
+- The authority notified at column is shown by default and can be sorted and filtered.
+- The UUID column is hidden by default and can be sorted and filtered.
+- The description column is hidden by default and can be sorted and filtered.
+- The source anomaly uuid column is hidden by default and can be sorted and filtered.
+- The subjects notified at column is hidden by default and can be sorted and filtered.
+- The closed at column is hidden by default and can be sorted and filtered.
+
+## Actions
+
+### Row actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **create** | DISABLED | — | Creates a new security incident | no |
+| **update** | DISABLED | — | Opens the security incident for editing | no |
+| **delete** | DISABLED | — | Marks the security incident as deleted but keeps it so it can be restored | no |
+| **restore** | DISABLED | — | Brings a soft-deleted security incident back | no |
+| **purge** | DISABLED | — | Removes the security incident forever | no |
+| **audit history** | ENABLED | `bedivere.security_incident.read.audit` | Shows the change history of the security incident | no |
+
+- Creating a new security incident is not available on this page — no permission is declared for it on security incidents.
+- Editing a security incident is not available on this page — no permission is declared for it on security incidents.
+- Soft-deleting a security incident is not available on this page — no permission is declared for it on security incidents.
+- Restoring a soft-deleted security incident is not available on this page — no permission is declared for it on security incidents.
+- Permanently deleting a security incident is not available on this page — no permission is declared for it on security incidents.
+- Viewing the change history of a security incident is available on this page — every security incident keeps a full version history and it requires the `bedivere.security_incident.read.audit` permission.
+
+### Bulk actions
+
+| Action | Status | Permission | What it does | Require Step-Up Auth |
+|--------|--------|------------|--------------|----------------------|
+| **delete** | DISABLED | — | Marks the selected security incidents as deleted | no |
+| **restore** | DISABLED | — | Restores the selected security incidents | no |
+| **duplicate** | DISABLED | — | Duplicates the selected security incidents | no |
+| **export** | DISABLED | — | Exports the list | no |
+
+- Soft-deleting the selected security incidents is not available on this page — no permission is declared for it on security incidents.
+- Restoring the selected security incidents is not available on this page — no permission is declared for it on security incidents.
+- Duplicating the selected security incidents is not available on this page — no permission is declared for it on security incidents.
+- Exporting the list is not available on this page — no permission is declared for it on security incidents.
+
+## Doc references
+
+- [Entities Crud](/docs/dev-guide/entities-crud)
+

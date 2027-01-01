@@ -6,6 +6,7 @@
     "generated/security_anomalies-create",
     "generated/sequences",
     "generated/rate_limit_measurements",
-    "generated/rate_limit_recommendations"
+    "generated/rate_limit_recommendations",
+    "generated/security_incidents"
   ]
 }

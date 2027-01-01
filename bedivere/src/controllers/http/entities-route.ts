@@ -34,6 +34,8 @@ import { RateLimitMeasurementsService } from "../../modules/security/rate-limit-
 import { rateLimitMeasurementMeta } from "../../modules/security/rate-limit-measurement.meta.js";
 import { RateLimitRecommendationsService } from "../../modules/security/rate-limit-recommendations.service.js";
 import { rateLimitRecommendationMeta } from "../../modules/security/rate-limit-recommendation.meta.js";
+import { SecurityIncidentsService } from "../../modules/security/security-incidents.service.js";
+import { securityIncidentMeta } from "../../modules/security/security-incident.meta.js";
 
 const P = {
   meta: [Permission.BEDIVERE_SECURITY_ANOMALY_READ_ALL],
@@ -87,6 +89,23 @@ export const bedivereEntityDecls: EntityRouteDecl[] = [
       create: P.create, update: P.update, export: P.export,
       delete: P.delete, restore: P.restore, audit: P.audit,
       bulkDelete: P.bulkDelete, bulkRestore: P.bulkRestore, bulkUpdate: P.bulkUpdate,
+    },
+  },
+  {
+    // The GDPR breach-workflow object — READ-ONLY entity surface BY
+    // CONSTRUCTION: writes are actions-only (security_incident_open /
+    // security_incident_transition), because the legal invariants — the
+    // 72h deadline arithmetic, the guarded lifecycle — are machine
+    // business logic a raw CRUD write would bypass.
+    entityName: "security_incident",
+    spec: { tag: "security_incidents", label: "security incident" },
+    service: new SecurityIncidentsService() as unknown as EntityServiceLike,
+    meta: securityIncidentMeta,
+    permissions: {
+      meta: [Permission.BEDIVERE_SECURITY_INCIDENT_READ_ALL],
+      list: [Permission.BEDIVERE_SECURITY_INCIDENT_READ_ALL],
+      get: [Permission.BEDIVERE_SECURITY_INCIDENT_READ_SINGLE],
+      audit: [Permission.BEDIVERE_SECURITY_INCIDENT_READ_AUDIT],
     },
   },
   {
