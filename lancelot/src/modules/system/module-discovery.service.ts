@@ -52,6 +52,7 @@ import type {
 } from "../module-nav-types.js";
 import { ServiceRegistryService } from "./service-registry.service.js";
 import { TranslationsService } from "./translations.service.js";
+import { ownLaneSuffix } from "../lane-identity.js";
 
 export interface DiscoveryUser {
   permissions?: Set<string> | string[];
@@ -261,7 +262,20 @@ export class ModuleDiscoveryService {
       // instances — any of them wins for ITS code; one header carries all.
       const pins = pin !== undefined ? new Set(pin.split(",").map((v) => v.trim()).filter(Boolean)) : undefined;
       const pinned = pins !== undefined ? sorted.find((row) => row.instance_id !== undefined && row.instance_id !== null && pins.has(row.instance_id)) : undefined;
-      return pinned ?? sorted[0];
+      // Lane coherence (prime-hosting-edge ratified design — same semantics
+      // as the /svc pool selection in proxy-service): an unpinned lane-born
+      // gateway publishes the declaration of ITS lane's replica for each
+      // code — the browser of a lane must never round-robin into the fleet's
+      // older navdoc. The explicit pin stays the stronger signal; a lane
+      // without a replica of that code degrades to the deterministic pick,
+      // and fleet gateways (no lane suffix) never narrow — production shape
+      // unchanged by construction.
+      const lane = ownLaneSuffix();
+      const laneRow =
+        lane !== null
+          ? sorted.find((row) => typeof row.instance_id === "string" && row.instance_id.endsWith(`-${lane}`))
+          : undefined;
+      return pinned ?? laneRow ?? sorted[0];
     });
 
     const modules: DiscoveredModule[] = [];

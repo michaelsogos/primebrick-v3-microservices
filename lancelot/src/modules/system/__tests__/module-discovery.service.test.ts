@@ -34,7 +34,14 @@ vi.mock("../translations.service.js", () => ({
   }),
 }));
 
+// Lane identity is the gateway's own boot fact — tests control it per
+// scenario: `null` is the fleet shape, a slug the lane-born one.
+vi.mock("../../lane-identity.js", () => ({ ownLaneSuffix: vi.fn(() => null) }));
+
+import { ownLaneSuffix } from "../../lane-identity.js";
 import { ModuleDiscoveryService } from "../module-discovery.service.js";
+
+const laneSuffixMock = vi.mocked(ownLaneSuffix);
 
 function svc(over: Record<string, unknown>) {
   return {
@@ -47,6 +54,10 @@ function svc(over: Record<string, unknown>) {
     is_default: false,
     label_key: null,
     endpoints: null,
+    // Live-instance vocabulary (c33fa7c): only `online` rows publish —
+    // fixtures default to online so the access-axis tests measure what
+    // they mean to measure, never the liveness filter.
+    status: "online",
     ...over,
   } as never;
 }
@@ -768,5 +779,83 @@ describe("recursive virtual groups — wave-3 census contract", () => {
     const { modules } = await list(["access.crm.*"]);
     expect(modules.some((m) => m.id === "crmlegacy-settings")).toBe(false);
     expect(modules.filter((m) => m.id.includes("-")).length).toBe(0);
+  });
+});
+
+describe("ModuleDiscoveryService — lane-coherent declaration pick", () => {
+  // Two divergent replicas of the same code — the dev-fabric reality the
+  // hosting redesign is built around. The fleet declaration is the stale
+  // one (master-only conformity), the lane carries the newer leaf.
+  const fleetBedivere = svc({
+    code: "bedivere",
+    name: "Bedivere",
+    instance_id: "bedivere",
+    endpoints: {
+      nav: {
+        route_prefixes: ["/system/bedivere"],
+        access: "access.system.bedivere",
+        nav: [
+          { id: "conformity", label_key: "bedivere.nav.conformity", href: "/system/bedivere/conformity", icon: "shield", default: true },
+        ],
+        routes: [{ route: "/system/bedivere/conformity", kind: "page" }],
+      },
+    },
+  });
+  const laneBedivere = svc({
+    code: "bedivere",
+    name: "Bedivere",
+    instance_id: "bedivere-security",
+    endpoints: {
+      nav: {
+        route_prefixes: ["/system/bedivere"],
+        access: "access.system.bedivere",
+        nav: [
+          { id: "conformity", label_key: "bedivere.nav.conformity", href: "/system/bedivere/conformity", icon: "shield", default: true },
+          { id: "integrity", label_key: "bedivere.nav.integrity", href: "/system/bedivere/conformity/integrity", icon: "link" },
+        ],
+        routes: [
+          { route: "/system/bedivere/conformity", kind: "page" },
+          { route: "/system/bedivere/conformity/integrity", kind: "page" },
+        ],
+      },
+    },
+  });
+  const perms = ["access.system.bedivere.*"];
+  const listWithPin = (pin?: string) =>
+    new ModuleDiscoveryService().list({ permissions: new Set(perms) }, "en-GB", pin);
+
+  it("unpinned, lane-born gateway: the lane instance declaration wins for its code", async () => {
+    laneSuffixMock.mockReturnValue("security");
+    setup([fleetBedivere, laneBedivere]);
+    const { modules } = await listWithPin();
+    const bed = modules.find((m) => m.id === "bedivere");
+    expect(bed?.nav?.map((l) => l.id)).toEqual(["conformity", "integrity"]);
+    laneSuffixMock.mockReturnValue(null);
+  });
+
+  it("an explicit pin still beats the lane preference — the header is the stronger signal", async () => {
+    laneSuffixMock.mockReturnValue("security");
+    setup([fleetBedivere, laneBedivere]);
+    const { modules } = await listWithPin("bedivere");
+    const bed = modules.find((m) => m.id === "bedivere");
+    expect(bed?.nav?.map((l) => l.id)).toEqual(["conformity"]);
+    laneSuffixMock.mockReturnValue(null);
+  });
+
+  it("lane-born gateway falls back to the deterministic pick when its lane runs no instance of that code", async () => {
+    laneSuffixMock.mockReturnValue("drivex");
+    setup([fleetBedivere, laneBedivere]);
+    const { modules } = await listWithPin();
+    const bed = modules.find((m) => m.id === "bedivere");
+    expect(bed?.nav?.map((l) => l.id)).toEqual(["conformity"]);
+    laneSuffixMock.mockReturnValue(null);
+  });
+
+  it("fleet gateway (no lane suffix) keeps the deterministic pick — production shape unchanged", async () => {
+    laneSuffixMock.mockReturnValue(null);
+    setup([fleetBedivere, laneBedivere]);
+    const { modules } = await listWithPin();
+    const bed = modules.find((m) => m.id === "bedivere");
+    expect(bed?.nav?.map((l) => l.id)).toEqual(["conformity"]);
   });
 });
