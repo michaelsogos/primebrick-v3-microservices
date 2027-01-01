@@ -249,7 +249,15 @@ export const filesActionRoutes: RpcRoute[] = [
     entity_op: {
       entity: "file",
       op: "download",
-      cta: { translation_key: "avalon.files.download", icon: "download" },
+      cta: {
+        translation_key: "avalon.files.download",
+        icon: "download",
+        // D3 ratificata 2027-01-01 — byte-serving CTAs stay visible but inert
+        // on every non-clean row: the serving gate would refuse them anyway,
+        // the disabled menu item is what leads the user to the security sheet
+        // (the explanation), never to an after-the-click error toast.
+        disabled_on: { field: "scan_state", values: ["pending", "infected", "invalid", "error"] },
+      },
     },
     openapi: {
       summary: "Mint a download ticket for an owned object",
@@ -262,6 +270,63 @@ export const filesActionRoutes: RpcRoute[] = [
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
       return filesBrowserService.downloadInit(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_preview_init",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "preview",
+      cta: {
+        translation_key: "avalon.files.preview",
+        icon: "eye",
+        disabled_on: { field: "scan_state", values: ["pending", "infected", "invalid", "error"] },
+      },
+    },
+    openapi: {
+      summary: "Mint a byte ticket for the read-only explorer preview",
+      description:
+        "Explorer read-only preview (ratifiche 2026-12-31): the preview is an owner-scoped read exactly like the download — same owner verification, same single-use short-lived ticket, same scan-clean serving gate underneath, never a bypass. The response shape mirrors files_download_init; the FE appends disposition=inline only for browser-sandboxed types (pdf), everything else is consumed as bytes.",
+      tags: ["files"],
+    },
+    body: (raw) => objectUuidSchema.parse(raw),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as z.infer<typeof objectUuidSchema>;
+      return filesBrowserService.downloadInit(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_rescan",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "rescan",
+      cta: { translation_key: "avalon.files.actions.rescan", icon: "scan-search" },
+    },
+    openapi: {
+      summary: "Re-scan one file or a bulk target on user demand",
+      description:
+        "User-driven rescan (D2 ratificata 2027-01-01): re-validates the current version of each target through the SAME format validator as ingest and republishes the antivirus scan — a real re-examination, never a format-only sham. Single file by object_uuid, an explicit list by object_uuids, or everything under a folder prefix. Owner-scoped like the whole family — cross-user targets are indistinguishable from non-existence. Serial processing, explicit per-file outcomes: convicted (quarantined with the specific reason), acquitted (a convicted file that now passes — the quarantine case closes false_positive), reexamined.",
+      tags: ["files"],
+    },
+    body: (raw) =>
+      z
+        .object({
+          object_uuid: z.string().uuid().optional(),
+          object_uuids: z.array(z.string().uuid()).min(1).max(200).optional(),
+          prefix: z.string().max(1024).optional(),
+        })
+        .parse(raw ?? {}),
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const input = ctx.body as { object_uuid?: string; object_uuids?: string[]; prefix?: string };
+      return filesBrowserService.rescan(userUuid, ctx.user?.org_uuid ?? null, input, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
     },
   },
   {
@@ -385,7 +450,11 @@ export const filesActionRoutes: RpcRoute[] = [
     entity_op: {
       entity: "file",
       op: "share",
-      cta: { translation_key: "avalon.files.share.open", icon: "share-2" },
+      cta: {
+        translation_key: "avalon.files.share.open",
+        icon: "share-2",
+        disabled_on: { field: "scan_state", values: ["pending", "infected", "invalid", "error"] },
+      },
     },
     openapi: {
       summary: "Grant rights on a file or folder to a user, org, or team",

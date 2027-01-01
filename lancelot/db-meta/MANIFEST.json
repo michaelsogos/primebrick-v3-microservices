@@ -1,7 +1,7 @@
 {
   "version": 1,
   "key_id": "dev-micha",
-  "issued_at": "2026-12-31T19:12:45.842Z",
+  "issued_at": "2026-12-31T21:29:52.800Z",
   "patches": {
     "00000000000000_init_database": "e7021d5473d69bc024ff2d2ef205215fce2f4f1eca48042ab2acb5bc295b2819",
     "00000000000001_seed_translations_en_gb": "7573061d7dee10bb8a2eb89df0e7fdf0e415368ebad9159d60f06801af1be4c6",
@@ -96,12 +96,14 @@
     "20261230120000_i18n_sequence_pattern_widget": "bc43cda06d9a3c6b9327929c103e951b066852251407da0814d520d260b5d6ea",
     "20261230170122_mcp_oauth_clients_death": "623b8452b94e6ffc25d9e800c3802117317e2878858116754b2524d692f3c0fb",
     "20261231120000_i18n_sequence_pattern_time_tokens": "5db8fd1bf176051eb1c7b08e96c94c46d4f75bee5380e45617aa885ebdd2ee11",
+    "20261231190713_addcols_public_service_registry": "da829a4cfacd70abce2984ffb1696a9a78a65e37ef8038ef6c8ca6a0bf9dcc25",
     "20261231200000_i18n_app_dict_hints": "d7cfb90a7ef88c0725a77a38ee2102689d8a14b3d6833998d97944e5d83b46dd",
     "20261231203000_w35a_mfa_ceremony_translations": "56559b76fae16696e98f83cd0d49543e0a9b78146e0797849b6faa9f3c257635",
     "20261231210000_i18n_sequence_pattern_label_cleanup": "a162d61d4b698b0271596fd4681854c47f6dd2eab1adf594d661241c1eb5d619",
     "20261231220000_i18n_purge_deleted_translations": "e7e4561a3969fab6ea12562893dc3231a89bb832d47cea7cb191aef1e8b1b705",
     "20261231230000_i18n_translation_key_labels": "a8e4bff93e91a2f654d37660dbb89a79caecd7060f2f9e2b307fbc99ce43a6de",
     "20261231240000_i18n_revive_interval_widget": "27c1bc8888dd74723527bdad121ff891dddd33d45cd376edbd4bf41069ff5d15",
+    "20261231250000_mfa_already_enrolled_copy": "b1ed10ad54458ff2d2202bd845208bc4b2e3f18e40b07b1b4c66b7bc930c3151",
     "20270101100000_sequence_revive_spec_varchar40": "9e87423a1463e9964dba2e0db00a6f24fc908f73e6ce3c6cd8b5d4366307ffef",
     "20270101110000_sequence_revive_labels_tooltips": "c44a42bdd22e6ff24705d3b447cabeb9cfa7c20153f527683bb6344ee7c28de3",
     "20270101120000_revive_interval_mode_keys": "db26720c8a54a3cfce63beb9f1d0755e502237c5371e56e50fb2b111f5b46d78",
@@ -145,7 +147,8 @@
     "20270109090200_security_rate_limit_login_uuidv7_correction": "6eae8102c1479273c7d2a7e1fd5c0b68ea8e654c2947489fc13028252a45b383",
     "20270110120000_i18n_nav_static_census": "6ed347ee6b13bb9380d1893fc2c85aa879f024e713756f02f3b21498d90efd8f",
     "20270110150000_i18n_app_chunk_keys": "d1fa4350926d9478f701353f264c493393d2c24d74d6677cf3aaf4b215637db0",
-    "20270111090000_mfa_mirror_death_nullable_totp_secret": "4497b136b7e10082738e1a231f5e05be208042b1ea6292cd8c5619a12d110a2e"
+    "20270111090000_mfa_mirror_death_nullable_totp_secret": "4497b136b7e10082738e1a231f5e05be208042b1ea6292cd8c5619a12d110a2e",
+    "20270128150000_nav_roots_avalon_translation": "4184b658f17c75a085a8f3a719f188391f4344d2ab4f666cd4effbd636c0713a"
   },
-  "signature": "WOaaOrIou4FL9NogE6QLvt6dQPRCWm1Y84Blg0OSIicdsDhiMgNUDHIdQCgQWL+HzAs6wWNRu98prPlB07O/Bw=="
+  "signature": "Y/gIerPnGiLJG0kgRQGLkFqgNFZWRmhkkMWKUZoH6fxFFmaB8M+siwouCpOBQ8GeBKbrFhMcpwb5YeUL8JrdBA=="
 }

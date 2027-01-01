@@ -19,17 +19,20 @@
     },
     "raw-query": {
       "allowPaths": [
-        "db/vault-custody-probe.ts"
+        "db/vault-custody-probe.ts",
+        "db/mesh-anchor-probe.ts"
       ]
     },
     "raw-sql": {
       "allowPaths": [
-        "db/vault-custody-probe.ts"
+        "db/vault-custody-probe.ts",
+        "db/mesh-anchor-probe.ts"
       ]
     },
     "getPool": {
       "allowPaths": [
-        "db/vault-custody-probe.ts"
+        "db/vault-custody-probe.ts",
+        "db/mesh-anchor-probe.ts"
       ]
     }
   },

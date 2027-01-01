@@ -1,2 +1,5 @@
 /target
 db-meta/.signing-key
+# installation state, machine-local — deployed by the pilot write-path
+# (wave4-rs-pilot-setup), never committed: the py-boilerplate precedent.
+brick-manifest.json

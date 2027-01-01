@@ -1,24 +1,24 @@
 ---
-title: Create Object version
-description: Create a new object version.
+title: Create File version
+description: Create a new file version.
 entity: object_version
 ---
 
-Create a new object version.
+Create a new file version.
 
 The page is visible with the `access.avalon.create` grant.
 
 ## Pages routes
 
-- `/avalon/object_versions` — List, search and manage all object versions.
+- `/avalon/object_versions` — List, search and manage all file versions.
 - `/avalon/object_versions/create` — Create a new object version. *(this page)*
 
 ## What you can do here
 
-### How to create a new object version
+### How to create a new file version
 1. On the **Object Versions** list page, click **New** in the toolbar.
-2. Fill in the fields below — required: **File**, **Version**, **Size**, **Checksum**, **Type**, **Scan status**, **physical bucket**, **physical key**, **scan detail**.
-3. Click **Save** — the new object version is created.
+2. Fill in the fields below — required: **File**, **Version**, **Size**, **Checksum**, **Type**, **Scan status**, **Storage bucket**, **Storage key**, **Scan detail**.
+3. Click **Save** — the new file version is created.
 
 ## Fields
 
@@ -30,12 +30,12 @@ The page is visible with the `access.avalon.create` grant.
 | **Checksum** | required | max 64; min 5 |
 | **Type** | required | max 255 |
 | **Scan status** | required | max 16 |
-| **physical bucket** | required | max 120 |
-| **physical key** | required | — |
-| **scan detail** | required | — |
-| **scan engine** | optional | max 80 |
-| **scan signature version** | optional | max 120 |
-| **scanned at** | optional | — |
+| **Storage bucket** | required | max 120 |
+| **Storage key** | required | — |
+| **Scan detail** | required | — |
+| **Scan engine** | optional | max 80 |
+| **Signature version** | optional | max 120 |
+| **Scanned at** | optional | — |
 
 - The **File** field is a required field.
 - The **Version** field is a required field.
@@ -43,21 +43,21 @@ The page is visible with the `access.avalon.create` grant.
 - The **Checksum** field is a required field that allows up to 64 characters and requires at least 5 characters.
 - The **Type** field is a required field that allows up to 255 characters.
 - The **Scan status** field is a required field that allows up to 16 characters.
-- The **physical bucket** field is a required field that allows up to 120 characters.
-- The **physical key** field is a required field.
-- The **scan detail** field is a required field.
-- The **scan engine** field is an optional field that allows up to 80 characters.
-- The **scan signature version** field is an optional field that allows up to 120 characters.
-- The **scanned at** field is an optional field.
+- The **Storage bucket** field is a required field that allows up to 120 characters.
+- The **Storage key** field is a required field.
+- The **Scan detail** field is a required field.
+- The **Scan engine** field is an optional field that allows up to 80 characters.
+- The **Signature version** field is an optional field that allows up to 120 characters.
+- The **Scanned at** field is an optional field.
 
 ## Actions
 
 | Action | Status | Permission | What it does | Require Step-Up Auth |
 |--------|--------|------------|--------------|----------------------|
-| **Save** | ENABLED | `avalon.object_version.create.single` | Validates the form and creates the object version | no |
+| **Save** | ENABLED | `avalon.object_version.create.single` | Validates the form and creates the file version | no |
 | **Cancel** | ENABLED | — | Discards changes and returns to the previous page | no |
 
-- The **Save** action is available on this page — validates the form and creates the object version and it requires the `avalon.object_version.create.single` permission.
+- The **Save** action is available on this page — validates the form and creates the file version and it requires the `avalon.object_version.create.single` permission.
 - The **Cancel** action is available on this page — discards changes and returns to the previous page.
 
 ## Doc references

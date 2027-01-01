@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T18:16:56.960Z",
+  "generatedAt": "2026-12-31T19:26:52.234Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
@@ -2733,6 +2733,29 @@
           "propertyKey": "is_default",
           "isNullable": false,
           "defaultSql": "false"
+        },
+        "certified": {
+          "name": "certified",
+          "ordinalPosition": 32,
+          "dataType": "boolean",
+          "typname": "boolean",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "certified",
+          "isNullable": false,
+          "defaultSql": "false"
+        },
+        "certification_detail": {
+          "name": "certification_detail",
+          "ordinalPosition": 33,
+          "dataType": "jsonb",
+          "typname": "jsonb",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "certification_detail",
+          "isNullable": true
         }
       },
       "indexes": [

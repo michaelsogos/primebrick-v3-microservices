@@ -4910,6 +4910,179 @@
         }
       }
     },
+    "/api/v1/entities/file/list": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "list_files",
+        "summary": "List files",
+        "description": "Paginated list of files. Supports search, search_in, sort_key, sort_dir, page, page_size, filters, deleted_records.",
+        "responses": {
+          "200": {
+            "description": "file list"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/{uuid}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "get_file",
+        "summary": "Get a file by UUID",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "file details"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "delete_file",
+        "summary": "Soft-delete a file",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "file deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/{uuid}/restore": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "restore_file",
+        "summary": "Restore a soft-deleted file",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "file restored"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/bulk-delete": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_delete_files",
+        "summary": "Bulk soft-delete files",
+        "responses": {
+          "200": {
+            "description": "Bulk delete result"
+          }
+        }
+      }
+    },
+    "/api/v1/entities/file/bulk-restore": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "bulk_restore_files",
+        "summary": "Bulk restore files",
+        "responses": {
+          "200": {
+            "description": "Bulk restore result"
+          }
+        }
+      }
+    },
     "/api/v1/actions/sequence-set": {
       "post": {
         "operationId": "create_actions_sequence_set",
@@ -6812,6 +6985,76 @@
         "operationId": "create_actions_files_download_init",
         "summary": "Mint a download ticket for an owned object",
         "description": "Owner verification is the enforcement: the object must belong to the caller — anything else is 404, so existence never leaks. The scan-clean fail-closed serving gate stays as the second net underneath.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_preview_init": {
+      "post": {
+        "operationId": "create_actions_files_preview_init",
+        "summary": "Mint a byte ticket for the read-only explorer preview",
+        "description": "Explorer read-only preview (ratifiche 2026-12-31): the preview is an owner-scoped read exactly like the download — same owner verification, same single-use short-lived ticket, same scan-clean serving gate underneath, never a bypass. The response shape mirrors files_download_init; the FE appends disposition=inline only for browser-sandboxed types (pdf), everything else is consumed as bytes.",
+        "tags": [
+          "files"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/files_rescan": {
+      "post": {
+        "operationId": "create_actions_files_rescan",
+        "summary": "Re-scan one file or a bulk target on user demand",
+        "description": "User-driven rescan (D2 ratificata 2027-01-01): re-validates the current version of each target through the SAME format validator as ingest and republishes the antivirus scan — a real re-examination, never a format-only sham. Single file by object_uuid, an explicit list by object_uuids, or everything under a folder prefix. Owner-scoped like the whole family — cross-user targets are indistinguishable from non-existence. Serial processing, explicit per-file outcomes: convicted (quarantined with the specific reason), acquitted (a convicted file that now passes — the quarantine case closes false_positive), reexamined.",
         "tags": [
           "files"
         ],
