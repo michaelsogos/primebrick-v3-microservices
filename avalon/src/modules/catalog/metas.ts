@@ -294,6 +294,7 @@ const fileScanStateBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = 
     clean: { label_key: "avalon.files.scan_state.clean", color: "emerald-300", icon: "shield-check" },
     pending: { label_key: "avalon.files.scan_state.pending", color: "amber-300", icon: "shield-ellipsis" },
     infected: { label_key: "avalon.files.scan_state.infected", color: "red-300", icon: "shield-x" },
+    invalid: { label_key: "avalon.files.scan_state.invalid", color: "red-300", icon: "shield-ban" },
     error: { label_key: "avalon.files.scan_state.error", color: "zinc-400", icon: "shield-question-mark" },
   },
 };
@@ -308,6 +309,7 @@ const fileSecurityBadge: NonNullable<EntityMeta["columns"][number]["badge"]> = {
     clean: { color: "emerald-500", icon: "shield-check" },
     pending: { color: "amber-500", icon: "shield-ellipsis" },
     infected: { color: "red-500", icon: "shield-x" },
+    invalid: { color: "red-500", icon: "shield-ban" },
     error: { color: "zinc-400", icon: "shield-question-mark" },
   },
 };
@@ -371,6 +373,13 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // the user turns them on. The security truth surfaces through the icon
     // column and the sheet, never through a column of repeated constants.
     { key: "scan_state", label_key: F_file("scan_state"), type: "badge", order: 40, kind: "calculated", default_visible: false, badge: fileScanStateBadge },
+    // the conviction facts (D3) — projected for the row-level reason rendering,
+    // never default-visible columns themselves: the truth surfaces inside the
+    // name cell and the security sheet, the picker keeps them for power users.
+    { key: "scan_class", label_key: F_file("scan_class"), type: "text", order: 41, kind: "calculated", default_visible: false },
+    { key: "scan_reason", label_key: F_file("scan_reason"), type: "text", order: 42, kind: "calculated", default_visible: false },
+    { key: "scan_claimed_format", label_key: F_file("scan_claimed_format"), type: "text", order: 43, kind: "calculated", default_visible: false },
+    { key: "scan_detected_format", label_key: F_file("scan_detected_format"), type: "text", order: 44, kind: "calculated", default_visible: false },
     { key: "visibility", label_key: F_file("visibility"), type: "badge", order: 50, default_visible: false, badge: fileVisibilityBadge },
     { key: "created_at", label_key: F_file("created_at"), type: "datetime", order: 60 },
     { key: "updated_at", label_key: F_file("updated_at"), type: "datetime", order: 70 },
@@ -383,5 +392,17 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     { key: "legal_hold", label_key: F_file("legal_hold"), type: "boolean", order: 83, default_visible: false },
   ],
   navigation: { group_path: ["storage"] },
-  table: { default_view: "table", default_sort: UPDATED_DESC, default_page_size: 25, page_size_options: [10, 25, 50] },
+  table: {
+    default_view: "table",
+    default_sort: UPDATED_DESC,
+    default_page_size: 25,
+    page_size_options: [10, 25, 50],
+    // D2 ratificata 2027-01-01 — the bulk surface of files_rescan: one op
+    // lives in two menus because the entity_op composition pins a single
+    // placement; the selection-toolbar entry is authored here and merges
+    // with the synthesized row one at meta-serve time.
+    bulk_custom_actions: [
+      { action_name: "rescan", translation_key: "avalon.files.actions.rescan", icon: "scan-search", requires_selection: true },
+    ],
+  },
 }, ObjectEntity);

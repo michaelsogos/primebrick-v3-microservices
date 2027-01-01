@@ -86,6 +86,7 @@ export class ScanWritebackService extends DomainService<ObjectVersionEntity & Re
       scan_state: string;
       sha256: string;
       size_bytes: bigint;
+      scan_detail: Record<string, unknown>;
     }>(null, {
       filters: [Filter.fieldValue(field(ObjectVersionEntity, "uuid"), "=", facts.object_version_uuid)],
       throwIfNotFound: false,
@@ -165,7 +166,11 @@ export class ScanWritebackService extends DomainService<ObjectVersionEntity & Re
           scan_state: verdict,
           scan_engine: facts.engine,
           scan_signature_version: facts.signature_version,
-          scan_detail: { scanner: "avscan", events: events.length },
+          // merge, never overwrite (TIC 2027-01-01): the ingest-time scan_detail
+          // carries the format-validation facts — declared_mime is the rescan
+          // consistency input, claimed_format the validation evidence. The L3
+          // verdict ADDS its own keys on top of that truth.
+          scan_detail: { ...(versionRow.scan_detail ?? {}), scanner: "avscan", events: events.length },
           scanned_at: new Date(),
         } as never,
         { actor: ACTOR },
