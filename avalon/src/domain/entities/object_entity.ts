@@ -130,4 +130,43 @@ export class ObjectEntity extends Deletable(Auditable(EntityBase)) implements IE
     { pgType: "int", nullable: false },
   )
   versions_count?: number;
+
+  /** The type of the file — GRANULAR canon format first (the same closed
+   *  vocabulary the scan format-validation uses: format-validation.ts
+   *  FAMILY_MIME), broad family as the honest fallback for out-of-canon
+   *  mimes. Ordine utente verbatim 2027-01-01 notte: representative icons
+   *  per tipo reale — a pdf and a plain text never share the glyph. The
+   *  exact-mime matches precede the wildcards because the deep truth wins:
+   *  a docx carries its refined ooxml mime, never bare application/zip. */
+  @Calculated(
+    `(SELECT CASE
+      WHEN v.mime = 'application/pdf' THEN 'pdf'
+      WHEN v.mime = 'image/png' THEN 'png'
+      WHEN v.mime = 'image/jpeg' THEN 'jpeg'
+      WHEN v.mime = 'image/gif' THEN 'gif'
+      WHEN v.mime = 'image/webp' THEN 'webp'
+      WHEN v.mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' THEN 'ooxml_word'
+      WHEN v.mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' THEN 'ooxml_sheet'
+      WHEN v.mime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation' THEN 'ooxml_pres'
+      WHEN v.mime = 'application/vnd.oasis.opendocument.text' THEN 'odf_text'
+      WHEN v.mime = 'application/vnd.oasis.opendocument.spreadsheet' THEN 'odf_sheet'
+      WHEN v.mime = 'application/vnd.oasis.opendocument.presentation' THEN 'odf_pres'
+      WHEN v.mime = 'application/zip' THEN 'zip'
+      WHEN v.mime = 'application/x-7z-compressed' THEN '7z'
+      WHEN v.mime = 'video/mp4' THEN 'mp4'
+      WHEN v.mime IN ('text/plain', 'text/csv', 'text/markdown') THEN 'text'
+      WHEN v.mime = 'application/msword' THEN 'document'
+      WHEN v.mime = 'application/vnd.ms-excel' THEN 'spreadsheet'
+      WHEN v.mime = 'application/vnd.ms-powerpoint' THEN 'presentation'
+      WHEN v.mime IN ('application/x-tar', 'application/gzip', 'application/x-rar-compressed') THEN 'archive'
+      WHEN v.mime IN ('application/javascript', 'application/json', 'application/xml', 'text/javascript') THEN 'code'
+      WHEN v.mime LIKE 'image/%' THEN 'image'
+      WHEN v.mime LIKE 'video/%' THEN 'video'
+      WHEN v.mime LIKE 'audio/%' THEN 'audio'
+      WHEN v.mime LIKE 'text/%' THEN 'text'
+      ELSE 'binary'
+    END FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+    { pgType: "text", nullable: true },
+  )
+  file_type?: string;
 }

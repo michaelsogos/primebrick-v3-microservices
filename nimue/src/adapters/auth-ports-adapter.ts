@@ -44,9 +44,8 @@ export class AiAuthConfigPort implements AuthConfigPort {
       // The microservice uses GATEWAY-RESOLVED mode — these BE-only auth-method
       // flags are irrelevant here. They exist on AuthConfig only because the SDK
       // type is shared with the BE. Set to false; the BE enforces the real values.
-      enable_webauthn: false,
-      passkey_required: false,
-      enable_mfa: false,
+      passkey_policy: "off",
+      mfa_policy: "off",
     };
   }
 }

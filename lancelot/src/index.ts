@@ -7,7 +7,6 @@ import cookieParser from "cookie-parser";
 import { extJsonMiddleware, extJsonBodyParser, extJsonParse, Permission, NatsClient, subscribeSharedConfig, subscribeConfigChanged, logModuleStartup, logServiceStartup, resolveHttpBindHost, makeRpcRouter, composeRouteHandlers, createHttpServer } from "@primebrick/sdk";
 import type { NatsConnection } from "@nats-io/transport-node";
 import { mountModules } from "./modules/index.js";
-import CasdoorSDK from "casdoor-nodejs-sdk";
 import { getConfigEntriesService, type AuthConfigDb } from "./modules/auth/services/config-entries.service.js";
 import { errorHandler } from "./http/error-handler.js";
 import { initDal, getDal } from "./db/dal-gateway.js";

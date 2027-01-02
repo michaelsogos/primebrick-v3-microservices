@@ -50,7 +50,10 @@ const {
 
 // ─── Module mocks ───────────────────────────────────────────────────────────
 
-vi.mock("@primebrick/sdk", () => ({
+vi.mock("@primebrick/sdk", async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  return {
+  ...actual,
   requireActor: () => "test-actor-uuid",
   Cached: () => () => {},
   logger: { debug: vi.fn(), info: vi.fn(), done: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -66,7 +69,8 @@ vi.mock("@primebrick/sdk", () => ({
     idp_organization: "acme",
   }),
   invalidateAuthConfig: vi.fn(),
-}));
+  };
+});
 
 vi.mock("../config-entries.service.js", () => ({
   getConfigEntriesService: vi.fn(() => mockConfigEntriesService),
@@ -138,7 +142,7 @@ const FAKE_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiYWRtaW4ifQ.fake-signature";
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function makeService(): MfaService {
-  const svc = new MfaService(mockCasdoor as any);
+  const svc = new MfaService();
   // Stub the entity-owned methods at the service seam (the absorbed DAL
   // methods live on the service itself now — no DB access in unit tests).
   return Object.assign(svc, factorMethodMocks, actionAuthzMocks);

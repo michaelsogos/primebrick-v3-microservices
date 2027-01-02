@@ -44,9 +44,8 @@ export class BlaiseAuthConfigPort implements AuthConfigPort {
         },
       },
       enable_email_verification_check: false,
-      enable_webauthn: false,
-      passkey_required: false,
-      enable_mfa: false,
+      passkey_policy: "off",
+      mfa_policy: "off",
     };
   }
 }

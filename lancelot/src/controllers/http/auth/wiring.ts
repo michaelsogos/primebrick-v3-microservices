@@ -8,7 +8,6 @@
  * inherited `this.dal` inside the domain services — no pool plumbing.
  */
 
-import { CasdoorService } from "../../../modules/auth/services/casdoor.service.js";
 import { getUserService, UserService } from "../../../modules/auth/services/user.service.js";
 import { AuthSessionService } from "../../../modules/auth/services/auth-session.service.js";
 import { InvitationService } from "../../../modules/auth/services/invitation.service.js";
@@ -21,19 +20,19 @@ export function makeUserService(): UserService {
 }
 
 export function makeAuthSessionService(): AuthSessionService {
-  return new AuthSessionService(getUserService(), new CasdoorService());
+  return new AuthSessionService(getUserService());
 }
 
 export function makeInvitationService(): InvitationService {
-  return new InvitationService(new CasdoorService());
+  return new InvitationService();
 }
 
 export function makeMfaService(): MfaService {
-  return new MfaService(new CasdoorService());
+  return new MfaService();
 }
 
 export function makeWebauthnService(): WebauthnService {
-  return new WebauthnService(new CasdoorService());
+  return new WebauthnService();
 }
 
 export function makeUserPreferencesService(): UserPreferencesService {

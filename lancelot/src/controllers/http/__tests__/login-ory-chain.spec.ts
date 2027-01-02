@@ -190,7 +190,11 @@ describe("E2.1 — password-only login on the ory chain", () => {
     expect(body.user!.idp_code).toBe(kratosIdentityId);
     expect(body.user!.email).toBe(`${PROBE_USERNAME}@probe.local`);
     expect(body.user!.organization).toBe(fixtureOrg);
-    expect(typeof body.user!.expires_at).toBe("number");
+    // expires_at is the epoch-ms integer the server builds from the token exp.
+    // The wire contract is the integer VALUE — ext-json revives wire integers
+    // as bigint client-side by design, so the honest assertion is the numeric
+    // truth, never the JS type (unsatisfiable by construction post ext-json).
+    expect(Number(body.user!.expires_at)).toBeGreaterThan(Date.now());
     expect(Array.isArray(body.user!.roles)).toBe(true);
     expect(body.user!.roles[0]).toMatchObject({ name: "probe-role", owner: fixtureOrg });
 

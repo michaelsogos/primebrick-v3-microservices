@@ -151,6 +151,47 @@ export async function openSettingsFlow(cfg: OryConfig, sessionToken: string): Pr
   return { flow, jar };
 }
 
+/**
+ * W3.5-C — substrate-resilient settings-flow open. Measured kratos physics:
+ * for an identity that carries ANY second factor, the settings flow demands
+ * an aal2 session — and the password re-verification performed at enrollment
+ * time mints a fresh AAL1 session by construction (password is a first
+ * factor), so riding it alone makes factor management impossible for every
+ * MFA-enabled user: enrollment of a passkey after TOTP dies 403 at flow
+ * creation, always.
+ *
+ * The aal2 substrate already exists server-side: the login completion stashes
+ * the user's kratos session material (W3.5-A step-up custody — the SAME
+ * session elevated aal2, never a new one). This helper prefers that stashed
+ * token and falls back to the fresh re-verification session — which stays
+ * the correct substrate for factorless users (their first enrollment: aal1
+ * is all kratos asks when no second factor exists yet) and the only one
+ * available when the stash is cold (brick restart, cache eviction).
+ *
+ * The returned `session_token` is the WINNING substrate — callers parking
+ * flow state must park it, never the fallback, or the finish leg would
+ * resume against a session the flow does not belong to.
+ */
+export async function openSettingsFlowResilient(
+  cfg: OryConfig,
+  userUuid: string,
+  fallbackSessionToken: string,
+): Promise<OpenedSettingsFlow & { session_token: string }> {
+  const { loadKratosSession } = await import("./kratos-session-stash.js");
+  const stashed = await loadKratosSession(userUuid);
+  if (stashed?.session_token && stashed.session_token !== fallbackSessionToken) {
+    try {
+      const opened = await openSettingsFlow(cfg, stashed.session_token);
+      return { ...opened, session_token: stashed.session_token };
+    } catch {
+      // the stashed substrate is stale/insufficient — degrade to the fresh
+      // re-verification session exactly like the pre-resilient path did.
+    }
+  }
+  const opened = await openSettingsFlow(cfg, fallbackSessionToken);
+  return { ...opened, session_token: fallbackSessionToken };
+}
+
 export async function submitSettingsFlow(
   cfg: OryConfig,
   sessionToken: string,

@@ -96,12 +96,11 @@ export interface AuthConfigDb {
   oidc_client_secret?: string;
   oidc_audience?: string;
   enable_email_verification_check: boolean; // parsed from "true"/"false"
-  enable_webauthn: boolean; // parsed from "true"/"false"
-  passkey_required: boolean; // parsed from "true"/"false"
   password_policy?: string;
 
-  // --- MFA / 2FA config ---
-  enable_mfa: boolean; // parsed from "true"/"false"
+  // --- Auth method policies (W3.5-B) — badge strings passed through as-is ---
+  passkey_policy: string; // "off" | "optional" | "required"
+  mfa_policy: string; // "off" | "optional" | "required"
   mfa_challenge_token_ttl_seconds: number; // parsed from string → number
   mfa_challenge_signing_secret?: string; // auto-generated if empty
 
@@ -350,7 +349,7 @@ export class ConfigEntriesService extends DomainService<
    * Reads the FULL table via `findAll()` — auth keys are regular config
    * rows, not a separate store. Mandatory-field checks throw before the
    * return. The only transformations are TYPE conversions:
-   *   - `enable_*` / `passkey_required` / `enable_mfa`: string → boolean
+   *   - `enable_*` legacy flags: string → boolean (policy rows ride the spread as-is)
    *   - `mfa_challenge_token_ttl_seconds`: string → number
    *   - `auth_mode`: validated + normalized to uppercase
    * NO lowercasing, NO fallback defaults, NO field-by-field DTO mapping.
@@ -416,10 +415,13 @@ export class ConfigEntriesService extends DomainService<
       // arch-vault-kms V2: oidc_client_secret left this list — vault custody,
       // not config. The secret fails closed at consumption (the OAuth
       // exchange) and its custody is enforced by the vault boot declarations.
+      // W5-R: idp_type left this list — casdoor-era debris with zero consumers
+      // anywhere in us-v3 (census 2027-01-02: nothing reads the resolved field;
+      // the Ory chain carries its own config). Requiring it made the boot
+      // depend on a row whose only content was the dead engine's name.
       const requiredOidcFields = [
         "oidc_issuer_url",
         "oidc_client_id",
-        "idp_type",
       ];
       for (const key of requiredOidcFields) {
         if (!settings[key]) {
@@ -440,9 +442,6 @@ export class ConfigEntriesService extends DomainService<
     return {
       ...settings,
       enable_email_verification_check: settings.enable_email_verification_check === "true",
-      enable_webauthn: settings.enable_webauthn === "true",
-      passkey_required: settings.passkey_required === "true",
-      enable_mfa: settings.enable_mfa === "true",
       mfa_challenge_token_ttl_seconds: settings.mfa_challenge_token_ttl_seconds
         ? parseInt(settings.mfa_challenge_token_ttl_seconds, 10)
         : 300,

@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { Permission, type RpcRoute } from "@primebrick/sdk";
 import { filesBrowserService } from "../../services/files-browser.js";
+import { BytepathError } from "../../services/bytepath.js";
 import { filesSharingService } from "../../services/files-sharing.js";
 
 const prefixSchema = z.string().max(1024).default("");
@@ -370,6 +371,32 @@ export const filesActionRoutes: RpcRoute[] = [
       const userUuid = callerUuid(ctx);
       const input = ctx.body as z.infer<typeof objectUuidSchema>;
       return filesBrowserService.deleteObject(userUuid, ctx.user?.org_uuid ?? null, input.object_uuid, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/actions/files_rename/:uuid",
+    auth: "user",
+    permissions: [Permission.AUTHENTICATED_USER],
+    entity_op: {
+      entity: "file",
+      op: "rename",
+      cta: { translation_key: "avalon.files.rename", icon: "text-cursor-input" },
+    },
+    openapi: {
+      summary: "Rename an owned object",
+      description:
+        "Owner-scoped (write right) metadata-only rename — design ratificato verbatim utente 2027-01-01 notte: the physical bytes never move (physical_key lives decoupled in object_versions), the logical key is pure metadata, the rename is one row update even for very large files. The folder prefix is invariant — rename never moves. The dialog anatomy (separate filename/extension inputs, extensionless allowed, dotfiles all-filename) is a consumer composition concern; the wire carries the final assembled name. Collision with a live sibling is a human-readable 409.",
+      tags: ["files"],
+    },
+    body: (raw) => (raw ?? {}) as { object_uuid?: string; new_name?: string },
+    handler: async (ctx) => {
+      const userUuid = callerUuid(ctx);
+      const objectUuid = ctx.params.uuid ?? (ctx.body as { object_uuid?: string }).object_uuid;
+      const newName = (ctx.body as { new_name?: string }).new_name;
+      if (!objectUuid) throw new Error("files_rename: object identity missing — :uuid path segment or object_uuid body field required");
+      if (!newName) throw new BytepathError(422, "RENAME_EMPTY_NAME", "the new name is empty");
+      return filesBrowserService.renameObject(userUuid, ctx.user?.org_uuid ?? null, objectUuid, newName, `user:${userUuid}`, ctx.user?.team_uuids ?? []);
     },
   },
   {

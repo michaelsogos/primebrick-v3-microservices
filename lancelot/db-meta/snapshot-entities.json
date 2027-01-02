@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T19:26:52.234Z",
+  "generatedAt": "2027-01-02T11:30:21.672Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
@@ -1864,9 +1864,21 @@
           "isNullable": false,
           "defaultSql": "false"
         },
+        "mfa_reenroll_required": {
+          "name": "mfa_reenroll_required",
+          "ordinalPosition": 25,
+          "dataType": "boolean",
+          "typname": "boolean",
+          "isPrimaryKey": false,
+          "isUnique": false,
+          "isPostgresIdentity": false,
+          "propertyKey": "mfa_reenroll_required",
+          "isNullable": false,
+          "defaultSql": "false"
+        },
         "onboarding_completed": {
           "name": "onboarding_completed",
-          "ordinalPosition": 25,
+          "ordinalPosition": 26,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,

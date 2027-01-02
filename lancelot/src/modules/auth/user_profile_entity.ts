@@ -118,6 +118,13 @@ export class UserProfileEntity
   @Column({ pgType: "boolean", defaultSql: "false", nullable: false })
   auth_method_enforcer_dismissed: boolean;
 
+  /** Set by the admin MFA reset (W3.5-C): the user MUST re-enroll a TOTP
+   *  factor regardless of the org policy — the reset means the previous
+   *  factor is gone/compromised. Cleared by the next successful enrollment.
+   *  While up: dismiss of the enforcer is refused server-side. */
+  @Column({ pgType: "boolean", defaultSql: "false", nullable: false })
+  mfa_reenroll_required: boolean;
+
   /** Whether the user completed the welcome/onboarding flow. */
   @Column({ pgType: "boolean", defaultSql: "false", nullable: false })
   onboarding_completed: boolean;
