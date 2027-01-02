@@ -1,9 +1,9 @@
 /**
- * `user_passkeys` — passkey credentials tracked in PG (mirrors Casdoor
- * `webauthnCredentials` but with Primebrick-managed metadata like labels).
+ * `user_passkeys` — passkey credentials tracked in PG (mirror of the engine
+ * state, with Primebrick-managed metadata like labels).
  *
- * The actual cryptographic credential is stored in Casdoor's `webauthnCredentials`
- * bytea column. This table is a 1-N mirror that tracks:
+ * The actual cryptographic credential lives in the kratos identity.
+ * This table is a 1-N mirror that tracks:
  *   - which user enrolled which credential
  *   - a user-given label (e.g. "Windows Hello", "iPhone")
  *   - the AAGUID (authenticator model identifier)

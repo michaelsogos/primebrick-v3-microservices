@@ -1,17 +1,20 @@
 /**
- * `organizations` — Primebrick-side mirror of Casdoor organizations.
+ * `organizations` — the platform organization registry (local-pure).
  *
- * Why this table exists:
- *   - The Casdoor organization name (referred to as `idp_code` here) is the
- *     external identifier used for Casdoor API calls. To keep the API surface
- *     IDP-agnostic and to avoid leaking external IDs in audit fields
- *     (`created_by`, `updated_by`, ...), we generate our own internal `uuid`
- *     per organization and use *only* that across the application.
+ * Organizations are local-pure in the ory era: the organization is a platform
+ * grouping concept, not an identity-store object — the composite login
+ * `{org}:{username}` is a credential identifier, not a mirror reference.
+ *
+ * Why the internal `uuid` exists:
+ *   - `idp_code` is the flat organization name users type (e.g. "acme").
+ *     To keep the API surface stable and to avoid leaking external names in
+ *     audit fields (`created_by`, `updated_by`, ...), we generate our own
+ *     internal `uuid` per organization and use *only* that across the
+ *     application.
  *
  * Resolution flow:
  *   - `uuid` is used for all internal operations (Repository, API endpoints, audit fields)
- *   - `idp_code` is used for Casdoor synchronization (external identifier)
- *   - `idp_code` is immutable after creation (one-to-one mapping with Casdoor)
+ *   - `idp_code` is the organization login key (immutable after creation)
  */
 
 
@@ -34,7 +37,7 @@ import { Cached } from "@primebrick/sdk";
 
 @PublicEntity("organizations")
 @AuditTrail()
-@Cached(300_000) // 5 min TTL — mutable (Casdoor sync)
+@Cached(300_000) // 5 min TTL — mutable entity
 export class OrganizationEntity
   extends Deletable(Auditable(EntityBase)) {
   @Key()
@@ -43,13 +46,13 @@ export class OrganizationEntity
 
   @Unique()
   @Column({ length: 255, nullable: false })
-  idp_code: string; // Casdoor organization ID in owner/name format (e.g., "admin/acme") - external identifier for sync
+  idp_code: string; // the flat organization login key (e.g., "acme") — immutable after creation
 
   @Column({ length: 255, nullable: true })
-  idp_owner?: string; // Casdoor organization owner (e.g., "admin")
+  idp_owner?: string; // legacy owner segment of the era-casdoor composite key (e.g., "admin") — retained for schema continuity
 
   @Column({ length: 255, nullable: true })
-  idp_name?: string; // Casdoor organization name (e.g., "acme")
+  idp_name?: string; // the flat organization name (e.g., "acme")
 
   @Column({ length: 255, nullable: true })
   display_name?: string;
@@ -73,7 +76,7 @@ export class OrganizationEntity
   )
   user_count?: number;
 
-  // Audit fields (NOT synced to Casdoor)
+  // Audit fields
 
 
 

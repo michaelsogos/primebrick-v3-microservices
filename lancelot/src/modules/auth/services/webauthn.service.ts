@@ -1,7 +1,7 @@
 /**
  * WebauthnService — passkey ceremonies on the Ory chain (E4-W3 rewrite).
  *
- * The casdoor-era implementation relayed ceremonies to casdoor's webauthn
+ * The era-casdoor implementation relayed ceremonies to the provider's webauthn
  * endpoints with a session-cookie stash; this implementation drives the
  * kratos browser flows server-side (measured choreography, census-closure
  * W3 in iam-casdoor-retirement.md):
@@ -128,7 +128,7 @@ function buildFakePublicKeyOptions(origin: string): { publicKey: Record<string, 
 // --- ceremony state relay (Redis-backed, multi-instance) ---------------------
 //
 // The begin → finish gap is minutes-long user time; the kratos/hydra state
-// survives BE restarts in Redis (same doctrine as the casdoor-era relay).
+// survives BE restarts in Redis (the same relay doctrine, engine-independent).
 // Signin and enrollment park DIFFERENT shapes — signin carries the hydra
 // dance + the login-flow jar, enrollment the settings-flow session.
 

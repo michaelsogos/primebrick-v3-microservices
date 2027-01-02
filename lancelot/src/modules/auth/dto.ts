@@ -99,7 +99,7 @@ export const UserUpdateBodySchema = z
     avatar_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
     avatar_initials: z.string().min(1).max(10).optional(),
     roles: z.array(z.string()).optional(),
-    /** Admin-managed Casdoor-console flag — editable on /update only. */
+    /** Admin-managed flag on the user profile (mirror only, never an auth gate) — editable on /update only. */
     idp_is_admin: z.boolean().optional(),
     /** Admin can re-arm the auth-method enforcer on legacy users. */
     auth_method_enforcer_dismissed: z.boolean().optional(),

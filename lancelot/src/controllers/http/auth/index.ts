@@ -1,9 +1,7 @@
 /**
  * Auth router — aggregator for all authentication & user-management endpoints.
  *
- * This file used to be a 1600-line monolith mixing Casdoor OAuth, JWT decode,
- * cookies, user CRUD, raw SQL, avatar generation, validation, and error
- * shaping. It is now a thin aggregator that mounts four specialized routers,
+ * Thin aggregator that mounts four specialized routers,
  * each backed by a request-context-free service:
  *
  *   - authSessionRouter  → login / refresh / me / me/meta        (AuthSessionService)
@@ -58,7 +56,7 @@ export function authRouter() {
   // that live under /api/v1/auth/users (create / update / delete).
   router.use(userProfilesRouter(users));
 
-  // Role mappings CRUD (Casdoor-synced, non-best-effort).
+  // Role mappings CRUD.
   router.use(roleMappingsRouter());
 
   // Team / team_member entity CRUD (pure-platform — no IdP sync).

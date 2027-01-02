@@ -15,8 +15,8 @@
  *
  * Keying table ratified in design review 2026-12-09 (see plan DOC RECEIPTS Turn 6):
  * - login + signin/begin: trim(username), lowercased ONLY when it contains '@'
- *   (matches Casdoor: isUsernameLowered=false → usernames case-sensitive,
- *   emails always lowercase-normalized);
+ *   (ratified keying contract: usernames are case-sensitive, emails always
+ *   lowercase-normalized);
  * - mfa verify + challenge/refresh: idp_username read from the UNVERIFIED JWT
  *   payload (keying is accounting, never auth);
  * - refresh/logout/signin-finish: explicit ip_only (informed choices — see plan).
@@ -44,7 +44,7 @@ const SECURE = process.env.NODE_ENV === "production";
 
 // ─── keying extractors (ratified table) ─────────────────────────────────────
 
-/** trim; lowercase only for email-shaped input — exact Casdoor coherence. */
+/** trim; lowercase only for email-shaped input — the ratified keying contract. */
 function usernameKey(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const t = raw.trim();
@@ -194,7 +194,7 @@ export const authCredentialedRoutes: RpcRoute[] = [
       }
       // Engine-aware serialization (E2.1): the ory chain mints the D1-ratified
       // pb_at/pb_rt pair and its response user comes from the local
-      // user_profile; the casdoor path is byte-unchanged.
+      // user_profile.
       const cookieNames = outcome.engine === "ory" ? ORY_COOKIE_NAMES : undefined;
       appendSetCookie(res, authCookies(outcome.tokens, SECURE, cookieNames));
       sendJson(res, {
@@ -213,9 +213,9 @@ export const authCredentialedRoutes: RpcRoute[] = [
       const cookies = parseCookieHeader(req.headers.cookie);
       const service = makeAuthSessionService();
       // E2.3 — dispatch by COOKIE, never by config: the cookie present is the
-      // proof of the engine that minted the session. A pre-flip casdoor
-      // session keeps refreshing on casdoor after the flip; an ory session
-      // rotates on hydra. Migration-window correct by construction.
+      // proof of the engine that minted the session. The only live engine is
+      // ory — a fossil pre-migration cookie falls through to uniform
+      // unauthorized below (the legacy path died with the provider, W5).
       const oryRefreshToken = cookies[ORY_COOKIE_NAMES.rt] as string;
       if (oryRefreshToken) {
         const oryCfg = await getOryConfig();

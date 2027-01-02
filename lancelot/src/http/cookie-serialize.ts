@@ -62,8 +62,8 @@ export interface TokenSet {
  * in production.
  *
  * Cookie names are engine-parameterized (E2.1): the ory engine mints the
- * D1-ratified `pb_at`/`pb_rt` pair; the casdoor engine keeps the legacy
- * `access_token`/`refresh_token` names for the whole migration window.
+ * D1-ratified `pb_at`/`pb_rt` pair; the parameter shape preserves the
+ * legacy `access_token`/`refresh_token` names for era-compat callers.
  */
 export function authCookies(
   tokens: TokenSet,

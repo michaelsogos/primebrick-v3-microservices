@@ -44,7 +44,7 @@ export function setAuthPorts(ports: AuthPorts): void {
  */
 export function authUserToAuthInfo(user: AuthUser, token: string): AuthInfo {
   // Extract expiration from the JWT if available.
-  // The Casdoor JWT includes an `exp` claim (seconds since epoch).
+  // The token carries an `exp` claim (seconds since epoch).
   // We parse it here to populate expiresAt (required by the SDK).
   let expiresAt: number | undefined;
   try {
@@ -65,7 +65,7 @@ export function authUserToAuthInfo(user: AuthUser, token: string): AuthInfo {
   }
 
   // If we couldn't extract exp, set a conservative fallback (current time + 1 hour).
-  // This should rarely happen — Casdoor JWTs always include exp.
+  // This should rarely happen — engine tokens always include exp.
   if (expiresAt === undefined) {
     expiresAt = Math.floor(Date.now() / 1000) + 3600;
   }

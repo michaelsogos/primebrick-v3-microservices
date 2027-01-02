@@ -5,7 +5,7 @@
  *   - `login_challenge`: issued by `POST /api/v1/auth/login` when the user has
  *     MFA factors. The FE presents the MFA challenge UI, the user enters a TOTP
  *     code, and `POST /api/v1/auth/mfa/verify` validates it. On success, the BE
- *     sets auth cookies (the Casdoor tokens are stashed server-side keyed by jti).
+ *     sets auth cookies (the engine tokens are stashed server-side keyed by jti).
  *   - `step_up_challenge`: issued by `POST /api/v1/auth/mfa/step-up/initiate`
  *     when a user hits a `requires_mfa_step_up` route. On verify success, the BE
  *     issues a single-use action authorization token.
@@ -14,7 +14,7 @@
  *   - iss: "primebrick-be"
  *   - sub: user_profiles.uuid
  *   - jti: random UUID (key into tokenStash)
- *   - idp_code, idp_org, idp_username: carried for Casdoor context
+ *   - idp_code, idp_org, idp_username: carried for the composite-login context
  *   - available_factor_ids: restricts which factors can be verified
  *   - purpose: "login_challenge" | "step_up_challenge"
  *   - action, target_resource: only for step_up_challenge

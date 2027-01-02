@@ -9,20 +9,20 @@
  *   GET    /api/v1/entities/organization/list              → paginated list
  *   GET    /api/v1/entities/organization/check-availability → idp_code availability (extra route)
  *   GET    /api/v1/entities/organization/:uuid             → single record
- *   POST   /api/v1/entities/organization                   → create (Casdoor + local)
+ *   POST   /api/v1/entities/organization                   → create
  *   PUT    /api/v1/entities/organization/:uuid             → update
- *   DELETE /api/v1/entities/organization/:uuid             → delete (Casdoor + local, MFA step-up)
+ *   DELETE /api/v1/entities/organization/:uuid             → delete (MFA step-up)
  *   POST   /api/v1/entities/organization/:uuid/restore     → restore
  *   GET    /api/v1/entities/organization/:uuid/audit       → audit history
  *
- * NO BULK ROUTES — architectural constraint, mandatory. Every write must
- * sync to Casdoor (IdP) BEFORE the local DB write (`OrganizationsService`),
- * and the sync is per-organization via `org.idp_code`. A real bulk op is an
+ * NO BULK ROUTES — architectural constraint, mandatory. Organization writes
+ * are per-organization administrative ceremonies keyed by `org.idp_code`.
+ * A real bulk op is an
  * atomic set operation (single DAL transaction, temp-table strategy) — it
  * cannot interleave N synchronous per-item IdP calls, and a mere loop of
  * single deletes is NOT a bulk op. Therefore `bulk-delete`, `bulk-restore`,
- * `duplicate`, and `export` can NEVER exist for this entity unless the
- * Casdoor sync contract itself changes — the factory simply never registers
+ * `duplicate`, and `export` can NEVER exist for this entity — the factory
+ * simply never registers
  * them (their permissions are absent), and `meta.actions` correctly reports
  * no bulk ops so the FE hides those CTAs.
  *

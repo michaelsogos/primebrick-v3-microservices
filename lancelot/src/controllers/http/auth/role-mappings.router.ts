@@ -3,16 +3,16 @@
  *
  * Standard entity CRUD via `makeEntityRouter` — mandatory chain (permission,
  * uuid/body/query validation) is non-overridable. The create/update/delete
- * handler BODIES are overridden because this entity writes through Casdoor
- * and needs the actor (`req.user.id`) + cache invalidation; the mandatory
+ * handler BODIES are overridden because this entity's writes need the actor
+ * (`req.user.id`) + cache invalidation; the mandatory
  * middleware chain still applies around them.
  *
  *   GET    /api/v1/entities/role_mapping/meta           → entity metadata
  *   GET    /api/v1/entities/role_mapping/list            → paginated list
  *   GET    /api/v1/entities/role_mapping/:uuid           → single record
- *   POST   /api/v1/entities/role_mapping                 → create (Casdoor + local)
- *   PUT    /api/v1/entities/role_mapping/:uuid           → update (Casdoor + local)
- *   DELETE /api/v1/entities/role_mapping/:uuid/purge     → hard delete (Casdoor + local, MFA step-up)
+ *   POST   /api/v1/entities/role_mapping                 → create
+ *   PUT    /api/v1/entities/role_mapping/:uuid           → update
+ *   DELETE /api/v1/entities/role_mapping/:uuid/purge     → hard delete (MFA step-up)
  *   GET    /api/v1/entities/role_mapping/:uuid/audit     → audit history
  *
  * The legacy `/api/v1/system/role-mappings*` route set (keyed by :idp_role)
@@ -20,10 +20,10 @@
  * (`useRoleMappings` migrated to the entity endpoints). The unrelated
  * `GET /api/v1/system/roles/active` dropdown endpoint lives elsewhere.
  *
- * `idp_role` and `idp_org` are immutable on update — the Casdoor role identity
- * `(owner, name)` is fixed at creation.
+ * `idp_role` and `idp_org` are immutable on update — the role identity is
+ * fixed at creation.
  *
- * NOTE: role delete is a Casdoor-synced HARD delete — registered as `purge`
+ * NOTE: role delete is a HARD delete — registered as `purge`
  * (DELETE /:uuid/purge) with NO soft `DELETE /:uuid` route. It still takes
  * the caller-observed `?version=` (optimistic-concurrency guard passed down
  * to `hardDelete`), like every other entity.
@@ -58,7 +58,7 @@ const idpRoleSchema = z
   .max(255)
   .refine(isSlug, { message: "app.common.validation.slug" });
 
-// idp_org: the Casdoor organization name (owner). Required on create.
+// idp_org: the organization key the role belongs to. Required on create.
 const idpOrgSchema = z
   .string()
   .min(1, { message: "system.settings.roles.validation.idp_org_required" })
@@ -101,7 +101,7 @@ export function roleMappingsRouter() {
   const invalidateRolesCache = () => service.invalidateCache();
   const actor = (req: Parameters<RequestHandler>[0]) => req.user?.id ?? "system";
 
-  // --- Overridden bodies (actor + Casdoor-synced writes + cache invalidate) --
+  // --- Overridden bodies (actor + cache invalidate) --
 
   const create: RequestHandler = asyncHandler(async (req, res) => {
     const body = req.body as z.infer<typeof CreateBodySchema>;
@@ -125,7 +125,7 @@ export function roleMappingsRouter() {
     res.json(role);
   });
 
-  // Casdoor-synced hard delete — actor + caller-observed version guard
+  // Hard delete — actor + caller-observed version guard
   // (same optimistic-concurrency contract as soft-delete entities; the FE
   // EntityListTable already sends `?version=` for every entity).
   const purge: RequestHandler = asyncHandler(async (req, res) => {

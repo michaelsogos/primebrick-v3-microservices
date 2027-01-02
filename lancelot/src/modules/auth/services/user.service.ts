@@ -2,7 +2,7 @@
  * UserService — the worker service that owns `user_profiles`.
  *
  * Owns ALL domain operations on the entity: admin CRUD (create / update /
- * delete / restore flows that coordinate Casdoor + the local table), JIT
+ * delete / restore flows that coordinate kratos + the local table), JIT
  * provisioning (`resolveInternalUuid`), profile lookups, session-state reads
  * and the user audit surface. Absorbs the former `user-profiles-dal.ts` +
  * `user-profile-repo.ts` wrappers — the class IS the service layer:
@@ -205,7 +205,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     });
   }
 
-  /** Casdoor identity triplet — MFA owner/name resolution. */
+  /** Composite-login identity triplet — owner/name resolution for engine ceremonies. */
   async getIdpIdentityByUuid(
     uuid: string,
   ): Promise<{ idp_org?: string; idp_username?: string; idp_code?: string } | null> {
@@ -382,7 +382,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
   }
 
   /**
-   * INTERNAL write path — session/Casdoor sync stamps that do not carry a
+   * INTERNAL write path — session/engine sync stamps that do not carry a
    * caller-observed version. Reads the current row version DB-first, then
    * updates. NEVER call this from an API route.
    */
@@ -537,7 +537,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     );
 
     if (row) {
-      // Sync idp_org and idp_username if they differ from input (keeps Casdoor sync reliable)
+      // Sync idp_org and idp_username if they differ from input (keeps the composite login coherent)
       const needsUpdate =
         (input.idp_org !== undefined && input.idp_org !== null && row.idp_org !== input.idp_org) ||
         (input.idp_username !== undefined && input.idp_username !== null && row.idp_username !== input.idp_username);
@@ -646,7 +646,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     }
 
     // When send_invitation is true the invitee replaces the random placeholder
-    // at onboarding completion — same contract the casdoor era carried.
+    // at onboarding completion.
     const identity = await createKratosIdentity({
       org: idpOrg,
       username: idpUsername,
@@ -1010,7 +1010,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
     }
 
     // CRITICAL ordering (fail-closed): restore locally FIRST, then re-enable
-    // the IdP user. If Casdoor re-enable fails → the profile is restored but
+    // the IdP user. If the kratos re-enable fails → the profile is restored but
     // the IdP user stays forbidden (locked out, no security hole) and the
     // caller sees the failure — a retry re-attempts the re-enable.
     const restored = await this.restore(uuid, version);
@@ -1058,8 +1058,8 @@ export class UserService extends DomainService<UserProfileDetailDto> {
 
   /**
    * Admin-side profile update (`PUT /api/v1/entities/user_profile/:uuid`).
-   * Syncs display_name / email / avatar / roles to Casdoor first (non-best-
-   * effort), then updates the local DB.
+   * Syncs the recovery-critical email trait to kratos first (fail-closed),
+   * then updates the local DB.
    */
   /** Best-effort per-user auth epoch bump — direct user/grant writes stale any cached AuthUser snapshot for that uuid. */
   private async bumpUserAuthEpoch(uuid: string): Promise<void> {
@@ -1126,9 +1126,9 @@ export class UserService extends DomainService<UserProfileDetailDto> {
   // --- Password change ------------------------------------------------------
 
   /**
-   * Change a user's password in Casdoor.
-   * Returns the raw Casdoor response so the router can check `status === "ok"`.
-   * Throws ApiError if the user is not found or Casdoor is unreachable.
+   * Change a user's password in kratos — fail-closed, with consent-session
+   * revocation cascade (every live session dies with the credential change).
+   * Throws ApiError if the user is not found or the identity store refuses.
    */
   async changePassword(uuid: string, newPassword: string): Promise<{ status: string; success?: boolean; msg?: string }> {
     const existing = await this.getByUuid(uuid);
@@ -1197,7 +1197,7 @@ export class UserService extends DomainService<UserProfileDetailDto> {
 
   /**
    * Self-service password change for the authenticated user.
-   * Verifies the current password against Casdoor before allowing the change.
+   * Verifies the current password against kratos before allowing the change.
    * Sends a `password_changed` notification email on success.
    */
   async changeOwnPassword(
@@ -1319,8 +1319,8 @@ export class UserService extends DomainService<UserProfileDetailDto> {
 
   /**
    * Check whether a username is already taken within an org (org-scoped
-   * uniqueness, matching Casdoor's idp_owner/idp_name model). Also checks
-   * Casdoor directly to catch users synced from Casdoor but not yet in the
+   * uniqueness, the composite-login model). Also checks
+   * kratos directly to catch orphaned identities not yet provisioned in the
    * local DB.
    */
   async checkUsernameAvailability(

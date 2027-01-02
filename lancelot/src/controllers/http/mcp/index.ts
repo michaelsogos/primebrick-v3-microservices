@@ -13,9 +13,9 @@
  *   - GET  /.well-known/oauth-protected-resource/mcp — RFC 9728 PRM
  *   - GET  /.well-known/oauth-authorization-server — RFC 8414 AS metadata
  *   - POST /mcp/oauth/register — RFC 7591 DCR
- *   - GET  /mcp/oauth/authorize — Authorization endpoint (proxy to Casdoor)
- *   - GET  /mcp/oauth/callback — Casdoor callback
- *   - POST /mcp/oauth/token — Token endpoint (proxy to Casdoor)
+ *   - GET  /mcp/oauth/authorize — Authorization endpoint (hydra dance)
+ *   - GET  /mcp/oauth/callback — hydra consent callback
+ *   - POST /mcp/oauth/token — Token endpoint (transparent proxy to hydra)
  */
 
 import type { Express, RequestHandler } from "express";

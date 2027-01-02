@@ -1,7 +1,7 @@
 /**
  * `config_entries` — key/value store for all authentication configuration.
  *
- * Every OIDC, Casdoor, gateway, and auth-mode setting is stored here as a
+ * Every OIDC, identity-engine, gateway, and auth-mode setting is stored here as a
  * single row keyed by `key` (e.g. "oidc_issuer_url", "auth_mode"). The value
  * is always TEXT; type conversion (string → boolean / enum) happens in
  * `config-entries.service.ts` at read time.

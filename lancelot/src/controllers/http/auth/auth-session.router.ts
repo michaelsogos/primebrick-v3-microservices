@@ -2,8 +2,8 @@
  * auth-session.router — thin controller for authentication session endpoints.
  *
  * Endpoints:
- *   POST   /api/v1/auth/login    → Casdoor OAuth password grant, sets cookies
- *   POST   /api/v1/auth/refresh  → Casdoor OAuth refresh grant, sets cookies
+ *   POST   /api/v1/auth/login    → ory-chain password login (kratos verify + hydra mint), sets cookies
+ *   POST   /api/v1/auth/refresh  → hydra refresh grant, sets cookies
  *   GET    /api/v1/auth/config   → public auth method policies (mfa_policy, passkey_policy)
  *   PATCH  /api/v1/auth/me       → self-service profile update
  *   GET    /api/v1/auth/me       → fetch own profile
@@ -129,7 +129,7 @@ export function authSessionRouter() {
     // request (roles → role_mappings → wildcard patterns). The FE uses it for
     // per-CTA enablement; BE enforcement stays authoritative.
     const permissions = req.user ? Array.from(req.user.permissions) : [];
-    // `is_admin` = Primebrick admin (role_mappings-derived) — NOT the Casdoor
+    // `is_admin` = Primebrick admin (role_mappings-derived) — NOT the legacy
     // console flag `profile.idp_is_admin` (mirror only, never an auth gate).
     res.json({ success: true, profile, is_admin: req.user?.isAdmin === true, has_passkey, auth_method_enforcer_dismissed, has_mfa, mfa_reenroll_required, permissions });
   });
