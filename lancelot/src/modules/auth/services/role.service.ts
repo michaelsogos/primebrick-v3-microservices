@@ -1,25 +1,20 @@
 /**
  * RoleService — business logic for role_mappings CRUD.
  *
- * Coordinates the local `role_mappings` table with Casdoor role management.
+ * Owns the local `role_mappings` table — the permission truth of the
+ * platform. Roles are local-pure in the ory era (decision 7, ledgered):
+ * nothing in the ory chain consumes an identity-store mirror; the
+ * resolution plane reads this table directly.
  * The service is request-context-free: it takes plain parameters and never
  * touches `req`/`res`. The actor is passed explicitly from the router via
  * `req.user.id` (the user_profiles uuid).
  *
- * Sync policy (non-best-effort on ALL operations — confirmed with user):
- *   - Create:  Casdoor `addRole` succeeds → local `upsertMapping` with
- *              `last_synced_at = now()`. Casdoor fails → error, NO local write.
- *   - Update:  Casdoor `updateRole` succeeds → local update with
- *              `last_synced_at = now()`. Casdoor fails → error, NO local write.
- *   - Delete:  Casdoor `deleteRole` succeeds → local `deleteMapping`.
- *              Casdoor fails → error, NO local delete.
+ * `permissions[]` is Primebrick-local by nature — the role row carries
+ * `idp_org` (the organization key), `idp_role` (the role name), and
+ * `label_key` for display.
  *
- * `permissions[]` is NEVER sent to Casdoor — it is Primebrick-local. The
- * Casdoor role object only carries `owner` (= `idp_org`), `name` (= `idp_role`),
- * and `displayName` (from `label_key`).
- *
- * `idp_role` and `idp_org` are immutable on update — the Casdoor role identity
- * `(owner, name)` is fixed at creation.
+ * `idp_role` and `idp_org` are immutable on update — the role identity is
+ * fixed at creation.
  *
  * Errors are thrown as `ApiError` subclasses so the centralized `errorHandler`
  * can convert them to RFC 7807 JSON.
@@ -392,7 +387,7 @@ export class RoleService extends DomainService<RoleMappingDto> {
 
   /**
    * Update a role mapping — takes the ALREADY-LOADED row (the ByUuid wrapper
-   * fetches by uuid once). `existing.idp_role`/`idp_org` feed the Casdoor
+   * fetches by uuid once). `existing.idp_role`/`idp_org` are immutable anchors —
    * identity; the local write matches by `uuid`.
    */
   async updateRole(existing: RoleMappingDto, input: UpdateRoleInput, actor: string, tx?: Repository): Promise<RoleMappingDetailed> {
@@ -431,7 +426,7 @@ export class RoleService extends DomainService<RoleMappingDto> {
 
   /**
    * Delete a role mapping — takes the ALREADY-LOADED row (fetched by uuid).
-   * `idp_role`/`idp_org` drive the Casdoor delete; the local hard-delete
+   * The local hard-delete
    * matches by `uuid`.
    */
   async deleteRole(existing: RoleMappingDto, actor: string, version: bigint): Promise<void> {
@@ -445,7 +440,7 @@ export class RoleService extends DomainService<RoleMappingDto> {
   // --- Entity-pattern methods (keyed by uuid) -------------------------------
   // These back the `/api/v1/entities/role_mapping/...` endpoints used by the
   // FE EntityListTable. The ByUuid handlers fetch the row once and delegate
-  // to the Casdoor-coupled flows above, which take the loaded row:
+  // to the flows above, which take the loaded row:
   // `idp_role`/`idp_org` feed the IdP-side identity, while every LOCAL write
   // matches by `uuid` (the canonical wire identity).
 

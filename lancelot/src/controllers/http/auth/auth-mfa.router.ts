@@ -108,7 +108,7 @@ export function authMfaRouter() {
    * POST /api/v1/auth/mfa/verify — complete login MFA challenge.
    * PUBLIC (challenge-token gated, not session-gated). The user is not
    * authenticated yet — they just entered their password and got mfa_required.
-   * On success, sets auth cookies (the Casdoor tokens were stashed server-side).
+   * On success, sets auth cookies (the engine tokens were stashed server-side).
    */
 
 

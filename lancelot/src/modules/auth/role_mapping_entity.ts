@@ -25,23 +25,23 @@ import {
  *   - uuid:      Internal Primebrick UUID, used for all API endpoints, audit
  *                fields, and the FE EntityListTable uid. Generated on insert.
  *   - idp_role:  The exact role name as emitted by the IDP in the JWT
- *                (case-sensitive). The Casdoor unique key (analogous to
+ *                (case-sensitive). The unique key (analogous to
  *                `idp_code` on orgs/users). Immutable after creation.
- *   - idp_org:   The Casdoor organization/owner the role belongs to (selected from
- *                the org combobox in the FE role form). Stored for Casdoor sync
+ *   - idp_org:   The organization key the role belongs to (selected from
+ *                the org combobox in the FE role form).
  *                purposes; the RBAC lookup is by idp_role alone (JWT roles_path
  *                provides role names as plain strings). Nullable for backward
  *                compat with existing seed rows.
  *   - permissions: JSON array of permission strings (e.g. ["customers:list", "customers:read"])
  *   - is_admin: When true, this role grants ALL permissions (super-user)
- *   - last_synced_at: When Casdoor was last successfully synced for this role
+ *   - last_synced_at: legacy sync timestamp of the retired identity-provider
+ *                coupling — retained for schema continuity
  *   - created_by/updated_by: Audit fields populated via AsyncLocalStorage
  *
  * NOTE: This entity uses HARD DELETE only (no `deleted_at`/`deleted_by`).
- * Rationale: Casdoor role deletion is irreversible — there is no Casdoor
- * "restore role" API. Soft-deleting locally + restoring would create IDP drift
- * (role exists locally but not in Casdoor). This is a deliberate, documented
- * deviation from the org/user soft-delete pattern.
+ * Rationale: role deletion is irreversible — roles are local-pure permission
+ * truth and a hard delete keeps the lifecycle unambiguous. This is a
+ * deliberate, documented deviation from the org/user soft-delete pattern.
  */
 @PublicEntity("role_mappings")
 @AuditTrail()

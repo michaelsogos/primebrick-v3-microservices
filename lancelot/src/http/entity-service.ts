@@ -27,8 +27,8 @@
  *   filterable keys, default sort, aggregates, hooks) — never in a
  *   copied dal.
  *
- * Entities with non-standard identity or external orchestration (e.g.
- * role_mapping's Casdoor sync) keep a custom service and use router-level
+ * Entities with non-standard identity or custom write ceremonies (e.g.
+ * role_mapping's actor+cache invalidation) keep a custom service and use router-level
  * `handlers`/`extraRoutes` overrides — the contract type still forces
  * their handlers to return the entity.
  */

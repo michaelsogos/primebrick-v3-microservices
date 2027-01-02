@@ -1,7 +1,24 @@
 {
   "version": 2,
-  "generatedAt": "2027-01-02T11:30:21.850Z",
+  "generatedAt": "2027-01-02T19:49:07.720Z",
   "onlyInEntityTables": [],
   "onlyInDatabaseTables": [],
-  "tables": {}
+  "tables": {
+    "public.user_mfa_factors": {
+      "onlyInEntityColumns": [],
+      "onlyInDatabaseColumns": [
+        "casdoor_mfa_type"
+      ],
+      "likelyRenames": [],
+      "typeMismatches": [],
+      "nullabilityMismatches": [],
+      "defaultMismatches": [],
+      "onlyInEntityIndexes": [],
+      "onlyInDatabaseIndexes": [],
+      "indexMismatches": [],
+      "onlyInEntityForeignKeys": [],
+      "onlyInDatabaseForeignKeys": [],
+      "foreignKeyMismatches": []
+    }
+  }
 }

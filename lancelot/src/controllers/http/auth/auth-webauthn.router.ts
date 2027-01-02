@@ -15,9 +15,9 @@
  * by the centralized `errorHandler`.
  *
  * Origin forwarding:
- *   The browser's `Origin` header is forwarded to Casdoor so it computes the
- *   correct WebAuthn `rpId`. Without this, the rpId would be the BE's outbound
- *   host and `navigator.credentials.get()` would fail in the browser.
+ *   The browser's `Origin` header feeds the local WebAuthn `rpId` computation.
+ *   Without this, the rpId would be the BE's outbound host and
+ *   `navigator.credentials.get()` would fail in the browser.
  */
 
 import type { RequestHandler, Response } from "express";

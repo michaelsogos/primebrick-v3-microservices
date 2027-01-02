@@ -6,7 +6,7 @@
  *   - Send invitation emails via NATS → herald microservice
  *   - Verify invitation tokens (check status + expiry)
  *   - Send + verify OTP codes (proves email ownership)
- *   - Complete onboarding (set password in Casdoor, mark COMPLETED)
+ *   - Complete onboarding (set password in kratos, mark COMPLETED)
  *   - Revoke / resend invitations
  *   - Generate HMAC-signed alert links for notification emails
  *
@@ -354,7 +354,7 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
 
   /**
    * Create an invitation for a user and send the invitation email.
-   * Called by UserService.createUser() after the user is created in Casdoor + PG.
+   * Called by UserService.createUser() after the user is created in kratos + PG.
    */
   async createInvitation(
     userProfileUuid: string,
@@ -588,7 +588,7 @@ export class InvitationService extends DomainService<Record<string, unknown>> {
   }
 
   /**
-   * Complete onboarding — set password in Casdoor + mark invitation COMPLETED
+   * Complete onboarding — set password in kratos + mark invitation COMPLETED
    * + send notification email (PUBLIC endpoint).
    */
   async completeInvitation(

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2027-01-02T11:30:21.672Z",
+  "generatedAt": "2027-01-02T19:49:07.520Z",
   "source": "entities",
   "tables": {
     "public.auth_events": {
@@ -1189,20 +1189,9 @@
           "propertyKey": "factor_type",
           "isNullable": false
         },
-        "casdoor_mfa_type": {
-          "name": "casdoor_mfa_type",
-          "ordinalPosition": 9,
-          "dataType": "text",
-          "typname": "text",
-          "isPrimaryKey": false,
-          "isUnique": false,
-          "isPostgresIdentity": false,
-          "propertyKey": "casdoor_mfa_type",
-          "isNullable": true
-        },
         "totp_secret_encrypted": {
           "name": "totp_secret_encrypted",
-          "ordinalPosition": 10,
+          "ordinalPosition": 9,
           "dataType": "text",
           "typname": "text",
           "isPrimaryKey": false,
@@ -1213,7 +1202,7 @@
         },
         "label": {
           "name": "label",
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "dataType": "varchar(100)",
           "typname": "varchar(100)",
           "isPrimaryKey": false,
@@ -1224,7 +1213,7 @@
         },
         "is_enabled": {
           "name": "is_enabled",
-          "ordinalPosition": 12,
+          "ordinalPosition": 11,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,
@@ -1235,7 +1224,7 @@
         },
         "is_preferred": {
           "name": "is_preferred",
-          "ordinalPosition": 13,
+          "ordinalPosition": 12,
           "dataType": "boolean",
           "typname": "boolean",
           "isPrimaryKey": false,
@@ -1247,7 +1236,7 @@
         },
         "last_used_at": {
           "name": "last_used_at",
-          "ordinalPosition": 14,
+          "ordinalPosition": 13,
           "dataType": "timestamptz",
           "typname": "timestamptz",
           "isPrimaryKey": false,

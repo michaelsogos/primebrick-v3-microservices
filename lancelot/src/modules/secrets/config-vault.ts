@@ -12,7 +12,7 @@
  * Declaration classes (V2 design, ratified decision B — migration AND
  * birth purification):
  *   - oidc/idp client secrets: OPERATOR COPY — they are one half of a
- *     credential whose other half lives inside Casdoor; never generatable,
+ *     credential whose other half lives inside the identity engine; never generatable,
  *     copied as-is, plaintext then dies in config AND in audit deltas.
  *   - mfa/notification signing secrets: GENERATE-PURE — fresh random
  *     material at migration, the well-known seeded values are never copied

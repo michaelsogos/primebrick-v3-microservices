@@ -28,7 +28,7 @@ import { getConfigEntriesService } from "./services/config-entries.service.js";
 // `getUserService` is imported dynamically inside `resolveInternalUuid` —
 // a static edge would close the cycle user.service → config.ts → sdk-auth-ports.
 // `getRoleService` is imported dynamically inside `loadAllMappings` —
-// a static edge would close the cycle role.service → casdoor.service → config.ts.
+// a static edge would close the cycle role.service → config.ts → sdk-auth-ports.
 import { getCachePort } from "../../cache/cache-port-holder.js";
 import { field, Filter, Project } from "@primebrick/dal-pg";
 import { DomainService } from "../../db/domain-service.js";

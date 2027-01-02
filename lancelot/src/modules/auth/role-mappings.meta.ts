@@ -6,8 +6,8 @@
  * `src/http/entity-meta.types.ts`).
  *
  * NOTE: `role_mappings` uses HARD DELETE only (no `deleted_at`/`deleted_by`
- * columns). Rationale: Casdoor role deletion is irreversible — there is no
- * Casdoor "restore role" API. Soft-deleting locally + restoring would create
+ * columns). Rationale: role deletion is irreversible by design — roles are
+ * local-pure permission truth. Soft-deleting locally + restoring would create
  * IDP drift. Restore ops therefore appear as `enabled: false` in `actions`
  * (no restore routes are registered).
  */

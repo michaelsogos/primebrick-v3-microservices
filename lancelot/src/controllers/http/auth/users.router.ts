@@ -2,11 +2,11 @@
  * users.router — thin controller for admin user management.
  *
  * Endpoints:
- *   POST   /api/v1/auth/users                        → create user (Casdoor + local)
- *   PUT    /api/v1/auth/users/:uuid                  → update user profile (Casdoor sync)
- *   DELETE /api/v1/auth/users/:uuid?version=N        → soft-delete user (Casdoor disable FIRST — critical)
- *   POST   /api/v1/auth/users/:uuid/restore?version=N → restore user (local first, then Casdoor re-enable — critical)
- *   POST   /api/v1/auth/users/:uuid/change-password  → change password (Casdoor)
+ *   POST   /api/v1/auth/users                        → create user (kratos identity + local mirror)
+ *   PUT    /api/v1/auth/users/:uuid                  → update user profile
+ *   DELETE /api/v1/auth/users/:uuid?version=N        → soft-delete user (engine sessions revoked)
+ *   POST   /api/v1/auth/users/:uuid/restore?version=N → restore user
+ *   POST   /api/v1/auth/users/:uuid/change-password  → change password (kratos credential)
  *
  * All user lifecycle/credential operations live here (AUTH module surface).
  * `/api/v1/entities/user_profile` is read-only (meta / list / :uuid / :audit).

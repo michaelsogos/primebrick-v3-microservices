@@ -1,10 +1,10 @@
 /**
- * `user_mfa_factors` — MFA factors tracked in PG (mirrors Casdoor MFA setup).
+ * `user_mfa_factors` — MFA factors tracked in PG (mirror of the engine state).
  *
- * The actual TOTP secret is stored in Casdoor. This table is a 1-N mirror that tracks:
+ * The actual TOTP secret lives exclusively in the identity engine (kratos),
+ * the verifier of record. This table is a 1-N mirror that tracks:
  *   - which user enrolled which MFA factor
  *   - the factor type (TOTP only in v1)
- *   - the Casdoor MFA type ("app" for TOTP)
  *   - a user-given label (e.g. "Google Authenticator", "Authy")
  *   - whether the factor is enabled and preferred
  *   - when the factor was last used
@@ -47,15 +47,12 @@ export class UserMfaFactorEntity
   @Column({ nullable: false })
   factor_type: MfaFactorType;
 
-  /** Casdoor's mfaType value: "app" for TOTP. */
-  @Column({ nullable: true })
-  casdoor_mfa_type?: string;
-
   /**
    * TOTP secret encrypted with `mfa_challenge_signing_secret` (AES-256-GCM).
    * Stored at enrollment time so the BE can verify TOTP codes locally without
-   * a Casdoor round-trip. Casdoor stores its own copy of the secret for its
-   * web-based MFA flow; this is our copy for the API-based login flow.
+   * an engine round-trip. Retired since W3.5-A: the mirror is never written —
+   * the identity engine is the sole custody of the secret (the column is
+   * nullable and carries only pre-retirement rows).
    */
   @Column({ nullable: true })
   totp_secret_encrypted: string | null;

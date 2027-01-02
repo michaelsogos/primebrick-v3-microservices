@@ -2,12 +2,12 @@
  * AuthSessionService — business logic for authentication session flows.
  *
  * Owns:
- *   - Casdoor OAuth token exchange (login + refresh)
+ *   - ory-chain token orchestration (kratos verify + hydra mint, login + refresh)
  *   - JWT payload decoding + claim extraction
  *   - "me" profile fetch + "me" profile update (self-service)
  *
- * Note: /auth/refresh is a pure OAuth token exchange — it does NOT sync the
- * user_profile from Casdoor. Profile freshness is handled by resolveInternalUuid
+ * Note: /auth/refresh is a pure token exchange — it does NOT sync the
+ * user_profile. Profile freshness is handled by resolveInternalUuid
  * (auth middleware, every authed request), UserService.updateUser (admin sync),
  * and /auth/me (FE reload after refresh). See
  * ai-plans/bugfix-refresh-sync-requires-actor.md for the rationale.
@@ -69,16 +69,16 @@ export interface TokenSet {
 
 export interface LoginResult {
   tokens: TokenSet;
-  /** The Casdoor organization used for the exchange (useful for sync). */
+  /** The organization key used for the login exchange. */
   orgName: string;
   /** Decoded JWT claims (used by the controller to build the user response). */
   claims: Record<string, unknown>;
   /**
-   * Engine that minted the tokens — 'casdoor' when absent (legacy default).
-   * The controller uses it to pick the cookie names (pb_at/pb_rt on ory,
-   * D1-ratified rename) and the response source.
+   * Engine that minted the tokens — ory is the only live engine (the legacy
+   * branch retired with the provider, W5). The controller uses it to pick
+   * the cookie names (pb_at/pb_rt, D1-ratified) and the response source.
    */
-  engine?: "casdoor" | "ory";
+  engine?: "ory";
   /**
    * Ory-engine only: the response user object built from the LOCAL
    * user_profile (the platform master record) — never from token claims.
@@ -123,7 +123,7 @@ export interface MeProfileResponse {
 
 // --- Ory step-up parking (E2.2) ---------------------------------------------
 // The paused-chain state lives server-side keyed by the challenge token's jti,
-// same cache-port paradigm as the casdoor token stash (in-memory fallback for
+// same cache-port paradigm as the login token stash (in-memory fallback for
 // the single-instance dev case). Consumed ONLY on successful completion — a
 // wrong code never burns the user's challenge.
 
@@ -341,8 +341,8 @@ export class AuthSessionService {
         idp_username: loginKey,
       });
     } catch {
-      // resolution failure degrades to a null-uuid audit event, exactly like
-      // the casdoor path — the middleware JIT is the resolver of record.
+      // resolution failure degrades to a null-uuid audit event — the
+      // middleware JIT is the resolver of record.
     }
 
     // The response is built from the LOCAL user_profile — platform master record.
@@ -357,8 +357,7 @@ export class AuthSessionService {
       );
     }
 
-    // roles gate FIRST — a user without roles gets 403 and NO success audit,
-    // exactly like the casdoor path ordering.
+    // roles gate FIRST — a user without roles gets 403 and NO success audit.
     const result = this.oryUserResultFromProfile(profile, identityId, loginKey, org, tokens);
 
     // W3.5-A — step-up session custody: the kratos session material is
@@ -457,7 +456,7 @@ export class AuthSessionService {
    * E2.3 — refresh on the ory chain. The grant runs against hydra with the
    * measured rotation semantics: the response carries a NEW refresh token
    * (the presented one dies, the predecessor access token dies). Pure token
-   * exchange parity with the casdoor path: NO profile sync, NO audit event
+   * exchange semantics: NO profile sync, NO audit event
    * (rationale bugfix-refresh-sync-requires-actor.md). Refusals are uniform
    * — invalid_grant never leaks WHY (reuse detection is hydra's silent
    * detonation, not our copy).
@@ -529,7 +528,7 @@ export class AuthSessionService {
    * SAME session to aal2, hydra is told "authenticated" with the truthful
    * final assurance, tokens are minted only now.
    *
-   * Contract preserved byte-identically with the casdoor machinery: wrong
+   * Contract: wrong
    * code → 401 without consuming the challenge (the user may retry);
    * replay/expired/missing parking → 401 expired-or-used; success consumes
    * the parked state (single-use).
@@ -792,13 +791,13 @@ export class AuthSessionService {
 
 
   /**
-   * Build the uniform anti-enumeration `ApiError` for a failed Casdoor grant.
+   * Build the uniform anti-enumeration `ApiError` for a failed login grant.
    *
    * R18 response-semantics uniforming: the wire NEVER carries the verbatim
-   * Casdoor reason — user-not-exists vs wrong-password vs account-locked vs
+   * engine reason — user-not-exists vs wrong-password vs account-locked vs
    * the remaining-chances countdown were all distinguishable oracles (byte
    * proof in `auth-uniform-responses.spec.ts`). The true reason is preserved
-   * in the audit plane instead: callers write the raw Casdoor error text to
+   * in the audit plane instead: callers write the raw engine error text to
    * `auth_events.failure_reason` BEFORE this error is constructed. The error
    * must stay byte-uniform across every failure mode — do not reintroduce
    * parsing branches that alter detail/internal_code (the lock detection for
@@ -861,7 +860,7 @@ export function buildUserFromClaims(claims: Record<string, any>): {
     }));
   return {
     username: claims.name || claims.username || claims.preferred_username,
-    // The Casdoor JWT `sub` IS the user's idp_code — session metadata for
+    // The engine token `sub` IS the user's idp_code — session metadata for
     // the FE account-switch guard; NOT identity (that is /auth/me's).
     idp_code: claims.sub,
     display_name: claims.displayName || claims.name || claims.username || claims.preferred_username,

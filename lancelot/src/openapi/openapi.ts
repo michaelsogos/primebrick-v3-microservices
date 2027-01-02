@@ -242,7 +242,7 @@ export const openapi = {
         tags: ["MCP OAuth"],
         summary: "Authorization Endpoint",
         description:
-          "Initiates the OAuth 2.1 Authorization Code flow. Redirects the user to the Primebrick consent screen, then to Casdoor for authentication. On approval, redirects back with an authorization code. On denial, redirects back with `error=access_denied`.\n\n**Parameters:**\n- `response_type` — must be `code`\n- `client_id` — from DCR registration\n- `redirect_uri` — must match a registered redirect URI\n- `scope` — requested scopes (e.g. `mcp:tools`)\n- `state` — client-generated state for CSRF protection\n- `code_challenge` / `code_challenge_method` — PKCE parameters (recommended)",
+          "Initiates the OAuth 2.1 Authorization Code flow. Redirects the user to the Primebrick login and consent screens for authentication. On approval, redirects back with an authorization code. On denial, redirects back with `error=access_denied`.\n\n**Parameters:**\n- `response_type` — must be `code`\n- `client_id` — from DCR registration\n- `redirect_uri` — must match a registered redirect URI\n- `scope` — requested scopes (e.g. `mcp:tools`)\n- `state` — client-generated state for CSRF protection\n- `code_challenge` / `code_challenge_method` — PKCE parameters (recommended)",
         operationId: "authorize",
         parameters: [
           { name: "response_type", in: "query", required: true, schema: { type: "string", enum: ["code"] } },
@@ -255,7 +255,7 @@ export const openapi = {
         ],
         responses: {
           "302": {
-            description: "Redirect to consent screen (or Casdoor if consent already approved). On success, redirects to `redirect_uri` with `code` and `state`. On denial, redirects with `error=access_denied`.",
+            description: "Redirect to the consent screen (skipped when consent was already granted). On success, redirects to `redirect_uri` with `code` and `state`. On denial, redirects with `error=access_denied`.",
             headers: {
               Location: { schema: { type: "string" } },
             },
@@ -271,7 +271,7 @@ export const openapi = {
         tags: ["MCP OAuth"],
         summary: "Token Endpoint",
         description:
-          "Exchanges an authorization code for an access token (and optional refresh token). The BE proxies the request to Casdoor's token endpoint using its own OIDC client credentials.\n\n**Content-Type:** `application/x-www-form-urlencoded`",
+          "Exchanges an authorization code for an access token (and optional refresh token). The BE transparently proxies the request to the hydra token endpoint — hydra natively enforces client authentication, redirect match, and PKCE.\n\n**Content-Type:** `application/x-www-form-urlencoded`",
         operationId: "exchangeToken",
         requestBody: {
           required: true,

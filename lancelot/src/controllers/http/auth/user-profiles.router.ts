@@ -5,8 +5,8 @@
  * Standard entity router via `makeEntityRouter` — only meta/list/get/audit
  * permissions are declared, so only those routes exist. All lifecycle writes
  * (create / update / delete / restore / change-password) live under
- * `/api/v1/auth/users` — the AUTH module owns Casdoor coordination; those are
- * RPC lifecycle endpoints, not pure entity CRUD. `metaExtraScans` makes
+ * `/api/v1/auth/users` — the AUTH module owns the identity-engine coordination;
+ * those are RPC lifecycle endpoints, not pure entity CRUD. `metaExtraScans` makes
  * `deriveEntityActions` report them in `meta.actions`.
  *
  *   GET   /api/v1/entities/user_profile/meta           → entity metadata
@@ -34,7 +34,7 @@ export function userProfilesRouter(usersRoutes?: IRouter) {
     entityName: "user_profile",
     entity: UserProfileEntity,
     meta: userProfileMeta,
-    // create/update/delete live under /api/v1/auth/users (Casdoor-aware
+    // create/update/delete live under /api/v1/auth/users (identity-aware
     // user management) — same entity ops, non-standard prefix.
     metaExtraScans: usersRoutes ? [{ router: usersRoutes, prefix: "/api/v1/auth/users" }] : undefined,
     service,

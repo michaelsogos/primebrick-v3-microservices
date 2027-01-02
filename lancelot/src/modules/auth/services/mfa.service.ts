@@ -2,9 +2,9 @@
  * MfaService — business logic for MFA / 2FA (TOTP only in v1).
  *
  * Owns:
- *   - Casdoor MFA endpoint proxying (initiate → verify → enable → delete)
+ *   - the kratos settings-flow MFA ceremonies (enroll → activate → verify → delete)
  *   - PG mirror tracking (`user_mfa_factors` table)
- *   - TOTP code generation (for the `enable` step, which requires a fresh passcode)
+ *   - TOTP code generation (factor activation requires a fresh passcode)
  *   - `has_mfa` flag computation (used by GET /api/v1/auth/me)
  *
  * The service is request-context-free. It returns plain result objects; the
@@ -12,14 +12,16 @@
  * as `ApiError` subclasses.
  *
  * TOTP generation:
- *   The `enable` Casdoor endpoint requires a fresh TOTP passcode (not just the
- *   secret + recovery codes). The BE generates the passcode from the secret
- *   using a minimal RFC 6238 implementation (SHA1, 6 digits, 30s step).
- *   No external TOTP library is needed — Casdoor does the actual verification
- *   during login/step-up; the BE only generates a code during enrollment.
+ *   Factor activation in the kratos settings flow requires a fresh TOTP
+ *   passcode (not just the secret + recovery codes). The BE generates the
+ *   passcode from the secret using a minimal RFC 6238 implementation (SHA1,
+ *   6 digits, 30s step). No external TOTP library is needed — the identity
+ *   engine does the actual verification during login/step-up; the BE only
+ *   generates a code during enrollment.
  *
  * Multi-instance note:
- *   This service is stateless (no in-memory maps). All state is in PG or Casdoor.
+ *   This service is stateless (no in-memory maps). All state is in PG,
+ *   Redis, or the identity engine.
  */
 
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
@@ -76,7 +78,7 @@ import { sha256Hex, hmacSha1Bytes } from "../../../crypto-utils.js";
 
 /**
  * Decode a Base32 string (RFC 4648, no padding) into a Buffer.
- * Used to decode the TOTP secret returned by Casdoor.
+ * Used to decode the TOTP secret emitted by the identity engine.
  */
 function base32Decode(secret: string): Uint8Array {
   const cleaned = secret.replace(/\s/g, "").replace(/=+$/, "").toUpperCase();
@@ -97,7 +99,7 @@ function base32Decode(secret: string): Uint8Array {
 
 /**
  * Generate a TOTP code (RFC 6238) from a Base32-encoded secret.
- * - Algorithm: SHA1 (matches Casdoor's TOTP default)
+ * - Algorithm: SHA1 (the RFC 6238 default the authenticator apps expect)
  * - Digits: 6
  * - Time step: 30 seconds
  */
@@ -158,7 +160,6 @@ interface EnrollmentEntry {
   user_uuid: string;
   secret: string;
   recovery_codes: string[];
-  casdoor_mfa_type: string;
   expires_at: number;
   // W3.5-A ceremony commit tracking — the custody confirmation is the FIRST
   // commit, the TOTP activation the LAST. Measured on the engine: re-confirm
@@ -187,7 +188,6 @@ function stashEnrollment(
   userUuid: string,
   secret: string,
   recoveryCodes: string[],
-  casdoorMfaType: string,
   flowState: {
     session_token: string;
     codes_flow_id: string;
@@ -203,7 +203,6 @@ function stashEnrollment(
     user_uuid: userUuid,
     secret,
     recovery_codes: recoveryCodes,
-    casdoor_mfa_type: casdoorMfaType,
     expires_at: Date.now() + ENROLLMENT_TTL_MS,
     ...flowState,
   });
@@ -237,7 +236,7 @@ setInterval(() => {
 
 // --- Login challenge token stash (Redis, in-memory fallback) ---------------
 //
-// When login() detects the user has MFA factors, the Casdoor tokens are stashed
+// When login() detects the user has MFA factors, the engine tokens are stashed
 // keyed by the challenge token's jti. On verifyAtLogin() success, the tokens
 // are popped and set as auth cookies.
 //
@@ -335,7 +334,6 @@ export class MfaService extends DomainService<Record<string, unknown>> {
   private async createFactor(data: {
     user_profile_uuid: string;
     factor_type: MfaFactorType;
-    casdoor_mfa_type?: string;
     totp_secret_encrypted: string | null;
     label?: string;
     is_enabled: boolean;
@@ -344,7 +342,6 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     const row = await this.svc.create({
       user_profile_uuid: data.user_profile_uuid,
       factor_type: data.factor_type,
-      casdoor_mfa_type: data.casdoor_mfa_type,
       totp_secret_encrypted: data.totp_secret_encrypted,
       label: data.label,
       is_enabled: data.is_enabled,
@@ -597,9 +594,11 @@ export class MfaService extends DomainService<Record<string, unknown>> {
   }
 
   /**
-   * Resolve the Casdoor owner/name for a user.
+   * Resolve the composite-login owner/name pair for a user.
    * The owner is the user's `idp_org` (or the default org from config).
    * The name is the user's `idp_username` (or `idp_code` as fallback).
+   * Together they key the `{org}:{username}` credential the identity engine
+   * verifies (kratos re-verification ceremonies).
    */
   /**
    * The ory engine config or a loud 503 — MFA management on the ory chain is
@@ -619,7 +618,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     return oryCfg;
   }
 
-  private async resolveCasdoorIdentity(userUuid: string): Promise<{
+  private async resolveIdpIdentity(userUuid: string): Promise<{
     owner: string;
     name: string;
   }> {
@@ -648,8 +647,9 @@ export class MfaService extends DomainService<Record<string, unknown>> {
 
   /**
    * Begin TOTP MFA enrollment for the authenticated user.
-   * Calls Casdoor's mfa/setup/initiate and stashes the secret + recovery codes
-   * in an in-memory enrollment session (5-minute TTL).
+   * Opens the kratos settings-flow ceremony pair (TOTP surface + recovery
+   * codes) and stashes the extracted secret + codes in an in-memory
+   * enrollment session (5-minute TTL).
    *
    * Returns the secret, QR code URL, and recovery codes for the FE to display.
    * The FE must show the QR code, let the user scan it, then call enrollFinish
@@ -676,7 +676,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // E4-W3 — factor management is session-bound in kratos and lancelot never
     // retains kratos sessions: every enrollment re-verifies the password and
     // consumes the fresh session transiently (census-closure W3, forced+positive).
-    const { owner, name } = await this.resolveCasdoorIdentity(userUuid);
+    const { owner, name } = await this.resolveIdpIdentity(userUuid);
     const session = await reverifyPasswordSession(`${owner}:${name}`, currentPassword, oryCfg);
     if (!session) {
       throw new UnauthorizedError("The current password is incorrect", {
@@ -735,7 +735,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    const enrollmentToken = stashEnrollment(userUuid, surface.secret, recoveryCodes, "app", {
+    const enrollmentToken = stashEnrollment(userUuid, surface.secret, recoveryCodes, {
       session_token: substrateToken,
       codes_flow_id: codesFlow.flow.id!,
       codes_jar_state: codesFlow.jar.entries(),
@@ -755,10 +755,10 @@ export class MfaService extends DomainService<Record<string, unknown>> {
 
   /**
    * Complete TOTP MFA enrollment.
-   * Validates the user-provided TOTP code against the secret (via Casdoor's
-   * mfa/setup/verify), then enables the factor on the Casdoor user (via
-   * mfa/setup/enable, which requires a fresh passcode), and finally inserts
-   * a row in `user_mfa_factors` to mirror the state in PG.
+   * Confirms the recovery-codes custody on the codes flow, activates the
+   * factor on the TOTP settings flow (which requires a fresh passcode
+   * generated from the stashed secret), and finally inserts a row in
+   * `user_mfa_factors` to mirror the state in PG.
    *
    * The enrollment_token is consumed (single-use).
    */
@@ -907,7 +907,6 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     const factorUuid = await this.createFactor({
       user_profile_uuid: profileUuid,
       factor_type: "totp",
-      casdoor_mfa_type: entry.casdoor_mfa_type,
       totp_secret_encrypted: null,
       label,
       is_enabled: true,
@@ -941,9 +940,9 @@ export class MfaService extends DomainService<Record<string, unknown>> {
 
   /**
    * List all MFA factors for the authenticated user.
-   * Reads from PG (the mirror), not Casdoor. The PG mirror is the source of
-   * truth for labels and last_used_at; Casdoor is the source of truth for the
-   * actual TOTP secret (never exposed to the FE after enrollment).
+   * Reads from PG (the mirror). The PG mirror is the source of truth for
+   * labels and last_used_at; the identity engine is the source of truth for
+   * the actual TOTP secret (never exposed to the FE after enrollment).
    */
   async listFactors(userUuid: string): Promise<MfaFactorInfo[]> {
     await this.requireMfaEnabled();
@@ -962,7 +961,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
 
   /**
    * Delete an MFA factor.
-   * Removes the factor from Casdoor (via delete-mfa) and from PG (user_mfa_factors).
+   * Removes the factor through the kratos settings ceremony and from PG (user_mfa_factors).
    * If the deleted factor was preferred, no other factor is auto-promoted —
    * the user must explicitly set a new preferred factor if they have more.
    */
@@ -987,7 +986,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // E4-W3 — factor removal is factor management: same re-verification
     // doctrine as enrollment (session-bound kratos, never a retained session).
     const oryCfg = await this.requireOryEngine();
-    const { owner, name } = await this.resolveCasdoorIdentity(userUuid);
+    const { owner, name } = await this.resolveIdpIdentity(userUuid);
     const session = await reverifyPasswordSession(`${owner}:${name}`, currentPassword, oryCfg);
     if (!session) {
       throw new UnauthorizedError("The current password is incorrect", {
@@ -1091,7 +1090,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
   /**
    * Mint a login MFA challenge token.
    * Called by AuthSessionService.login() when the user has MFA factors.
-   * Stashes the Casdoor tokens keyed by the challenge token's jti.
+   * Stashes the engine tokens keyed by the challenge token's jti.
    *
    * Returns the challenge token + the list of available factors for the FE.
    */
@@ -1213,10 +1212,11 @@ export class MfaService extends DomainService<Record<string, unknown>> {
   /**
    * Verify a login MFA challenge.
    * Called by POST /api/v1/auth/mfa/verify.
-   * Validates the TOTP code against Casdoor, pops the stashed tokens, and
-   * returns them so the router can set auth cookies.
+   * Validates the TOTP code (local mirror when present, identity engine
+   * otherwise), pops the stashed tokens, and returns them so the router can
+   * set auth cookies.
    *
-   * Returns the Casdoor tokens + the user identity for building the user object.
+   * Returns the engine tokens + the user identity for building the user object.
    */
   async verifyAtLogin(
     challengeToken: string,
@@ -1264,7 +1264,7 @@ export class MfaService extends DomainService<Record<string, unknown>> {
     // Verify the TOTP code locally using the encrypted secret stored in PG.
     // The secret was encrypted at enrollment time with mfa_challenge_signing_secret.
     // We decrypt it, generate the expected TOTP code, and compare.
-    // This avoids a Casdoor round-trip and is the standard TOTP MFA approach.
+    // This avoids an engine round-trip and is the standard TOTP MFA approach.
     const signingSecret = await this.getMfaChallengeSecret();
     let totpSecret: string;
     try {
@@ -1365,8 +1365,8 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       );
     }
 
-    // Resolve the user's idp context (for Casdoor API calls if needed)
-    const casdoorIdentity = await this.resolveCasdoorIdentity(userUuid);
+    // Resolve the user's idp context (keys the engine re-verification ceremonies)
+    const idpIdentity = await this.resolveIdpIdentity(userUuid);
 
     const secret = await this.getMfaChallengeSecret();
     const ttl = await this.getMfaChallengeTtl();
@@ -1375,9 +1375,9 @@ export class MfaService extends DomainService<Record<string, unknown>> {
       {
         jti,
         sub: userUuid,
-        idp_code: casdoorIdentity.name,
-        idp_org: casdoorIdentity.owner,
-        idp_username: casdoorIdentity.name,
+        idp_code: idpIdentity.name,
+        idp_org: idpIdentity.owner,
+        idp_username: idpIdentity.name,
         available_factor_ids: factors.map((f) => f.uuid),
         purpose: "step_up_challenge",
         action,
