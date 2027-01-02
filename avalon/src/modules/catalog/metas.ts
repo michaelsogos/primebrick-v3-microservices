@@ -353,7 +353,7 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // icon-only anatomy (zero duplicated truth on the wire), the machine-owned
     // tooltip composes the humanized reason from the row's conviction facts —
     // the inline hand-rolled reason text is dead.
-    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, header_label_hidden: true, badge: fileSecurityBadge, value_field: "scan_state", row_tooltip: { when_field: "scan_class", key: "avalon.files.invalid_reason.{scan_class}", params: { claimed: "scan_claimed_format", detected: "scan_detected_format" }, param_vocab: "avalon.files.format" } },
+    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, icon: "shield", header_label_hidden: true, badge: fileSecurityBadge, value_field: "scan_state", row_tooltip: { when_field: "scan_class", key: "avalon.files.invalid_reason.{scan_class}", params: { claimed: "scan_claimed_format", detected: "scan_detected_format" }, param_vocab: "avalon.files.format" } },
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
