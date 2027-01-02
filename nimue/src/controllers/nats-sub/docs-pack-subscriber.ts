@@ -24,9 +24,10 @@ import {
   type ServiceUnregisterPayload,
   type ServiceDocsPackAnnouncePayload,
 } from "@primebrick/sdk";
-import { DocsPackReindexService } from "../../services/docs-pack-reindex.service.js";
+import { DocsPackReindexService, docsIngestionQueue } from "../../services/docs-pack-reindex.service.js";
 import { DocsPackHashGate } from "../../services/docs-pack-hash-gate.js";
 import { deleteRepoDocs } from "../../services/docs-kb.service.js";
+import { isLaneFrame } from "../../services/docs-pack-lane-filter.js";
 import { aiConfig } from "../../config/ai-config.js";
 
 /** service code → KB repo key, so unregister deletes the right corpus. */
@@ -34,7 +35,11 @@ const repoByService = new Map<string, string>();
 const reindexer = new DocsPackReindexService();
 const gate = new DocsPackHashGate();
 
-function gatedPull(code: string, baseUrl: string, hash: string | undefined): void {
+function gatedPull(code: string, baseUrl: string, hash: string | undefined, frame: { instance_id?: string; base_url?: string }): void {
+  // Fleet-only ingestion (Batch G, user-ratified): lane-born instances are
+  // noise for the platform knowledge base — their frames never touch the
+  // gate, so fleet convergence is immune to lane content churn.
+  if (isLaneFrame(code, frame)) return;
   // Atomic decision: true exactly once per hash change — concurrent frames
   // of identical instances can never double-pull while one is in flight.
   if (!gate.tryBeginPull(code, hash)) return;
@@ -53,20 +58,30 @@ function gatedPull(code: string, baseUrl: string, hash: string | undefined): voi
 export async function startDocsPackSubscriber(): Promise<void> {
   await NatsClient.subscribe<ServiceRegisterPayload>(SERVICE_SUBJECTS.REGISTER, async (p) => {
     if (!p.docs_pack_hash) return;
-    gatedPull(p.code, p.base_url, p.docs_pack_hash);
+    gatedPull(p.code, p.base_url, p.docs_pack_hash, { instance_id: p.instance_id, base_url: p.base_url });
   });
 
   await NatsClient.subscribe<ServiceDocsPackAnnouncePayload>(SERVICE_SUBJECTS.DOCS_PACK_ANNOUNCE, async (p) => {
-    // The frame carries no base_url by design: how to reach the backend is
-    // deployment topology, knowledge that lives in nimue's own config.
+    // The frame carries no instance identity by design — lane discrimination
+    // is impossible here, so lane announcers are suppressed AT THE SOURCE
+    // (lancelot announces only when fleet-shaped). What remains is the
+    // fleet voice. The frame carries no base_url either: how to reach the
+    // backend is deployment topology, knowledge that lives in nimue's own
+    // config — so even a stray lane announce can only ever pull the FLEET
+    // backend's content, never lane work-in-progress.
     const baseUrl = aiConfig("be_base_url") ?? "http://localhost:3001";
-    gatedPull(p.code, baseUrl, p.docs_pack_hash);
+    gatedPull(p.code, baseUrl, p.docs_pack_hash, { instance_id: (p as { instance_id?: string }).instance_id });
   });
 
   await NatsClient.subscribe<ServiceUnregisterPayload>(SERVICE_SUBJECTS.UNREGISTER, async (p) => {
+    // Lane guard (Batch G): a lane instance dying must never wipe the
+    // fleet-ingested corpus — lane frames are noise, in death as in life.
+    if (isLaneFrame(p.code, { base_url: p.base_url })) return;
     gate.forget(p.code);
     const repo = repoByService.get(p.code) ?? p.code;
-    const deleted = await deleteRepoDocs(repo);
+    // Corpus deletion shares the ingestion queue: a delete never overlaps
+    // an in-flight ingestion of the same tables.
+    const deleted = await docsIngestionQueue.enqueue(() => deleteRepoDocs(repo));
     repoByService.delete(p.code);
     if (deleted > 0) {
       logger.info(`Service ${p.code} unregistered — removed ${deleted} knowledge-base chunks of repo "${repo}"`, { tags: ["docs-pack"] });
