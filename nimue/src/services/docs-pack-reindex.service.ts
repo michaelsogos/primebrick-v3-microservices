@@ -12,6 +12,18 @@ import type { PipelineStats } from "./embedding-pipeline.js";
 import { DocsIngestLogEntity } from "../domain/entities/docs_ingest_log_entity.js";
 import { actorSession, entityActor } from "../db/entity-repo.js";
 import { aiConfig } from "../config/ai-config.js";
+import { SerialTaskQueue } from "./serial-task-queue.js";
+import { isLaneFrame } from "./docs-pack-lane-filter.js";
+
+/**
+ * The ingestion serialization primitive shared by every writer of the
+ * docs_kb corpus (Batch G): ingestion passes and unregistration deletes
+ * never overlap — one piece of corpus work at a time. The measured cost
+ * of the free-for-all: parallel passes deadlocking on docs_kb tuples and
+ * cascading into unique-constraint noise while the embedding model was
+ * loaded twice into memory.
+ */
+export const docsIngestionQueue = new SerialTaskQueue();
 
 export type DocsIngestTrigger =
   | "startup"
@@ -92,6 +104,16 @@ export class DocsPackReindexService extends DomainService<DocsIngestLogT> {
     serviceCode: string,
     trigger: DocsIngestTrigger = "register",
   ): Promise<ReindexResult> {
+    // Self-serializing by construction (Batch G): no caller can ever overlap
+    // two ingestion passes — the queue is enforced here, not at call sites.
+    return docsIngestionQueue.enqueue(() => this.pullAndIngestInner(baseUrl, serviceCode, trigger));
+  }
+
+  private async pullAndIngestInner(
+    baseUrl: string,
+    serviceCode: string,
+    trigger: DocsIngestTrigger,
+  ): Promise<ReindexResult> {
     try {
       const payload = await fetchDocsPack(baseUrl);
       const stats = await ingestDocsPack(payload);
@@ -135,9 +157,14 @@ export class DocsPackReindexService extends DomainService<DocsIngestLogT> {
         error: err instanceof Error ? err.message : err,
       });
     }
+    // Fleet-only (Batch G): lane-born rows are noise for the platform KB —
+    // the manual reindex and the drift check must skip them exactly like the
+    // lifecycle subscriber does, or an operator-triggered reindex would
+    // re-ingest lane work-in-progress right back in.
+    const fleetRows = rows.filter((r) => !isLaneFrame(r.code, { base_url: r.base_url }));
     return [
       { code: "backend", base_url: beBaseUrl ?? aiConfig("be_base_url") ?? "http://localhost:3001" },
-      ...rows,
+      ...fleetRows,
     ];
   }
 
