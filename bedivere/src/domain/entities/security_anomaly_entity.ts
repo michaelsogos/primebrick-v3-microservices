@@ -30,6 +30,14 @@ export const ANOMALY_TYPES = [
   "RATE_LIMIT_DEGRADED",
   "DATA_BREACH",
   "MFA_RESET_BY_ADMIN",
+  // Data-protection scan-engine family (M-DP.4, compliance lane) — ONE type
+  // for the family: no consumer needs per-type dispatch (the resolve-verify
+  // hook is uniform, severity is engine-computed at emission, the conformity
+  // section is one). The precision lives in the structured payload: subject
+  // carries `<service>.<entity>.<column>#<dp_type>`, evidence the typed
+  // facts — "never generic sensitive field" is satisfied through the
+  // finding's content, never through union cardinality.
+  "UNPROTECTED_SENSITIVE_DATA",
 ] as const;
 export type AnomalyType = (typeof ANOMALY_TYPES)[number];
 

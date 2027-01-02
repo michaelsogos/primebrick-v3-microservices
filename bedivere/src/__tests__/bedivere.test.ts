@@ -41,7 +41,7 @@ describe("bedivere wiring", () => {
     expect([...ANOMALY_TYPES]).toEqual([
       "MASS_EXPORT", "CREDENTIAL_SPRAYING", "BRUTEFORCE_DISTRIBUTED",
       "SCRAPING_CADENCE", "RATE_LIMIT_DEGRADED", "DATA_BREACH",
-      "MFA_RESET_BY_ADMIN",
+      "MFA_RESET_BY_ADMIN", "UNPROTECTED_SENSITIVE_DATA",
     ]);
     expect([...ANOMALY_SEVERITIES]).toEqual(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
   });

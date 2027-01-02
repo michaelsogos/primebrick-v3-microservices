@@ -16,8 +16,8 @@
  *   coverage gap comparing endpoints.entities vs endpoints.data_inventory
  *   (M-DP.6), the catalog never fabricates census data.
  */
-import { DomainService } from "@primebrick/dal-pg";
-import { logger, runWithSession } from "@primebrick/sdk";
+import { DomainService, Filter, field } from "@primebrick/dal-pg";
+import { logger, runWithSession, declareSystemJobs, retractSystemJobs, rearmSystemJobs } from "@primebrick/sdk";
 import { ScanColumnStateEntity } from "../../domain/entities/scan_column_state_entity.js";
 import { ServiceRegistryRefEntity } from "../../domain/entities/service_registry_ref_entity.js";
 import { entityActor } from "../../db/entity-repo.js";
@@ -39,6 +39,13 @@ export interface RefreshSummary {
   /** service codes skipped because they predate the census axis — the
    *  scan-coverage gap the dashboard surfaces honestly. */
   services_without_census: string[];
+  /** trigger-sync outcome — entities whose scan trigger converged armed,
+   *  entities retracted because every column reached a terminal state. */
+  triggers_armed: number;
+  triggers_retracted: number;
+  /** the sync is best-effort: a chancellor outage never fails the refresh —
+   *  the next sweep converges. The error is recorded, not thrown. */
+  trigger_sync_error?: string;
 }
 
 interface RegistryCensusRow {
@@ -57,6 +64,20 @@ export class ScanCatalogService extends DomainService<ScanColumnStateEntity & Re
         defaultSort: { key: "updated_at", dir: "desc" },
       },
     });
+  }
+
+  /** The scan-cycle read port: live state rows for ONE service/entity pair,
+   *  full graduation columns — the intake composes the scan plan from these
+   *  and writes the outcomes back through the version-checked update path.
+   *  Soft-deleted rows are excluded by the platform default (doctrine). */
+  async scanStatesForEntity(serviceCode: string, entity: string): Promise<Record<string, unknown>[]> {
+    const rows = await this.svc.query<Record<string, unknown>>(null, {
+      filters: [
+        Filter.fieldValue(field(ScanColumnStateEntity, "service_code" as never), "=", serviceCode),
+        Filter.fieldValue(field(ScanColumnStateEntity, "entity" as never), "=", entity),
+      ],
+    });
+    return rows;
   }
 
   /** Every live state row the catalog holds — fleet volumes are bounded by
@@ -101,6 +122,8 @@ export class ScanCatalogService extends DomainService<ScanColumnStateEntity & Re
         rewatched: 0,
         retired: 0,
         services_without_census: [],
+        triggers_armed: 0,
+        triggers_retracted: 0,
       };
 
       const [registry, liveStates] = await Promise.all([this.readFleetCensus(), this.listLiveStates()]);
@@ -156,8 +179,90 @@ export class ScanCatalogService extends DomainService<ScanColumnStateEntity & Re
           { tags: ["data-protection"] },
         );
       }
+
+      await this.syncScanTriggers(liveStates, summary);
       return summary;
     });
+  }
+
+  /**
+   * Scan-trigger convergence — the lifecycle of `bedivere.scan.<service>.<entity>`
+   * rows on chancellor (M-DP.5, fused into the catalog sweep by design: the
+   * convergence IS the catalog's output). The semantics are the ratified
+   * ones of the jobs machinery:
+   *
+   *   entity with any non-terminal column  → the trigger must be ARMED:
+   *     rearm first (restore if previously retracted — the explicit inverse,
+   *     exactly what the materialize never-resurrect guard prescribes),
+   *     then declare (insert if never existed, drift-update the contract).
+   *   entity whose columns are ALL terminal → RETRACT: canonical soft-delete,
+   *     audit row + engine refresh — "spegniamo, mai distruggiamo". The
+   *     rewatch path (protection lost, exemption removed) re-arms through
+   *     this same sweep — the automatic revival is the same mechanism.
+   *
+   * Best-effort by posture: chancellor unreachable never fails the catalog
+   * refresh — the next sweep converges, and the trigger physics degrades to
+   * "scanning does not happen", never to corrupted state.
+   *
+   * Coverage-note ledgered: an entity whose columns ALL retire (hidden or
+   * dropped) vanishes from this computation and its trigger is never
+   * retracted — bounded leak: if the entity truly disappeared the events
+   * stop flowing; if it merely went fully-hidden the intake degrades to a
+   * cheap no-plan no-op. Closing it requires tracking armed state locally —
+   * v1 accepts the note, the common terminal path is covered.
+   */
+  private async syncScanTriggers(
+    liveStates: (ScanCatalogRow & { version: bigint })[],
+    summary: RefreshSummary,
+  ): Promise<void> {
+    const TERMINAL = new Set(["resolved_protected", "resolved_optout", "resolved_exempt"]);
+    const byEntity = new Map<string, { service: string; entity: string; anyLive: boolean }>();
+    for (const row of liveStates) {
+      const key = `${row.service_code}.${row.entity}`;
+      const entry = byEntity.get(key) ?? { service: row.service_code, entity: row.entity, anyLive: false };
+      if (!TERMINAL.has(row.status)) entry.anyLive = true;
+      byEntity.set(key, entry);
+    }
+
+    const armedKeys: string[] = [];
+    const armedDecls = [];
+    const terminalKeys: string[] = [];
+    for (const { service, entity, anyLive } of byEntity.values()) {
+      const key = `scan.${service}.${entity}`;
+      if (anyLive) {
+        armedKeys.push(key);
+        armedDecls.push({
+          key,
+          name: `Privacy scan: ${service}.${entity}`,
+          event_subject: `events.${service}.${entity}.>`,
+          target_subject: "bedivere.scan.intake",
+          run_as: "system" as const,
+        });
+      } else {
+        terminalKeys.push(key);
+      }
+    }
+
+    try {
+      if (terminalKeys.length > 0) {
+        const results = await retractSystemJobs(terminalKeys, { timeoutMs: 3000 });
+        summary.triggers_retracted = results.filter((r) => r.action === "retracted").length;
+      }
+      if (armedKeys.length > 0) {
+        // rearm BEFORE declare — first-enable and re-enable converge through
+        // the same pair (the sdk contract): a retracted row ignores the
+        // declare (never-resurrect guard) and needs the explicit restore.
+        await rearmSystemJobs(armedKeys, { timeoutMs: 3000 });
+        const results = await declareSystemJobs(armedDecls, { timeoutMs: 5000 });
+        summary.triggers_armed = results.filter((r) => r.action !== "skipped_deleted").length;
+      }
+    } catch (err) {
+      summary.trigger_sync_error = err instanceof Error ? err.message : String(err);
+      logger.warn(
+        `scan-trigger sync degraded: ${summary.trigger_sync_error} — the next sweep converges`,
+        { tags: ["data-protection"] },
+      );
+    }
   }
 
   private async applyAction(

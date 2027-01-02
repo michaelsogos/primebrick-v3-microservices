@@ -20,6 +20,7 @@ import {
 import { bedivereRouteHandler } from "./service-routes.js";
 import { subscribeToAnomalyReports } from "./controllers/nats-sub/anomaly-report.js";
 import { subscribeToCustodyDeposits } from "./controllers/nats-sub/custody-deposit.js";
+import { subscribeToScanIntake } from "./controllers/nats-sub/scan-intake.js";
 import { mountRateLimitMeasurementJob } from "./modules/security/rate-limit-measurement-job.js";
 import { mountScanCatalogRefreshJob, runCatalogRefreshSweep } from "./modules/data-protection/scan-catalog-refresh-job.js";
 import { BEDIVERE_EVENTS } from "./events-declaration.js";
@@ -103,6 +104,11 @@ async function main(): Promise<void> {
       // archive copy in its own protected drive. Post-NATS by construction
       // — onReady runs after the fabric connection is up.
       await subscribeToCustodyDeposits();
+      // `bedivere.scan.intake` — the scan engine intake (M-DP.4): every
+      // scan trigger on chancellor forwards its entity events here through
+      // the jobs trampoline; the engine scans the changed columns per the
+      // catalog plan and emits typed anomalies. Post-NATS by construction.
+      await subscribeToScanIntake();
       // `bedivere.rate_limit_measurement` — the continuous measurement
       // machinery of the security frame canonico: the system job that scans
       // the shared redis consumption truth, writes the measurement series and
