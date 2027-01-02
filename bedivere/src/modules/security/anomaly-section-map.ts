@@ -40,6 +40,7 @@ export const ANOMALY_SECTION_MAP: Record<string, ConformitySection> = {
   AUDIT_WRITE_FAILURE: "integrity",
   AUDIT_CHAIN_GAP: "integrity",
   AUDIT_WRITE_CESSATION: "integrity",
+  SCHEMA_DRIFT: "integrity",
   // §5 reserved rows for the behavioural detectors of the inventory —
   // registered now so the future detector commit never forgets the routing.
   MASS_USER_PROVISIONING: "identity",
