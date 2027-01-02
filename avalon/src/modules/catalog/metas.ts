@@ -353,7 +353,7 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // icon-only anatomy (zero duplicated truth on the wire), the machine-owned
     // tooltip composes the humanized reason from the row's conviction facts —
     // the inline hand-rolled reason text is dead.
-    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, icon: "shield", header_label_hidden: true, badge: fileSecurityBadge, value_field: "scan_state", row_tooltip: { when_field: "scan_class", key: "avalon.files.invalid_reason.{scan_class}", params: { claimed: "scan_claimed_format", detected: "scan_detected_format" }, param_vocab: "avalon.files.format" } },
+    { key: "security", label_key: F_file("security"), type: "badge", order: 0, kind: "virtual", sortable: false, sticky: true, hideable: false, header_label_hidden: true, badge: fileSecurityBadge, value_field: "scan_state", row_tooltip: { when_field: "scan_class", key: "avalon.files.invalid_reason.{scan_class}", params: { claimed: "scan_claimed_format", detected: "scan_detected_format" }, param_vocab: "avalon.files.format" } },
     // The visible name is the BASENAME in context (the server serves it
     // since the beginning — the defect was the meta never declaring it);
     // the full-path key stays available in the column picker, never default.
@@ -376,7 +376,7 @@ export const fileMeta: EntityMeta = withColumnConstraints({
     // sicurezza(0) → tipo(1) → nome(2). Le icone sono la famiglia Bootstrap
     // filetype/file-earmark — le stesse dell'export dialog, rappresentative
     // del tipo reale — risolte dalla macchina via DynamicIcon bi:-prefix.
-    { key: "file_type", label_key: F_file("file_type"), type: "badge", order: 1, kind: "calculated", sticky: true, hideable: false, icon: "file", header_label_hidden: true, row_tooltip: { key: "avalon.files.filetype.{file_type}" }, badge: {
+    { key: "file_type", label_key: F_file("file_type"), type: "badge", order: 1, kind: "calculated", sortable: false, sticky: true, hideable: false, header_label_hidden: true, row_tooltip: { key: "avalon.files.filetype.{file_type}" }, badge: {
     // icon-only anatomy (no label_key on the values — the pill never born):
     // the icon IS the type glance, the machine-owned row_tooltip carries
     // the humanized type name on hover — same anatomy as the shield.
