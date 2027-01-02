@@ -415,10 +415,13 @@ export class ConfigEntriesService extends DomainService<
       // arch-vault-kms V2: oidc_client_secret left this list — vault custody,
       // not config. The secret fails closed at consumption (the OAuth
       // exchange) and its custody is enforced by the vault boot declarations.
+      // W5-R: idp_type left this list — casdoor-era debris with zero consumers
+      // anywhere in us-v3 (census 2027-01-02: nothing reads the resolved field;
+      // the Ory chain carries its own config). Requiring it made the boot
+      // depend on a row whose only content was the dead engine's name.
       const requiredOidcFields = [
         "oidc_issuer_url",
         "oidc_client_id",
-        "idp_type",
       ];
       for (const key of requiredOidcFields) {
         if (!settings[key]) {
