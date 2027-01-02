@@ -10,6 +10,7 @@
  * floor+true-zero graduation (2027-01-04), bulk never content-checked (2027-01-04).
  */
 import { describe, it, expect } from "bun:test";
+import { extJsonStringify } from "@primebrick/sdk";
 import {
   DATA_PROTECTION_TYPES,
   classifyColumnStatic,
@@ -75,13 +76,13 @@ describe("vocabulary structural invariants", () => {
       for (const pos of t.examples.positive) {
         expect(
           t.format_patterns.some((p) => p.test(pos)),
-          `${t.type_id} must match positive example ${JSON.stringify(pos)}`,
+          `${t.type_id} must match positive example ${extJsonStringify(pos)}`,
         ).toBe(true);
       }
       for (const neg of t.examples.negative) {
         expect(
           t.format_patterns.some((p) => p.test(neg)),
-          `${t.type_id} must reject negative example ${JSON.stringify(neg)}`,
+          `${t.type_id} must reject negative example ${extJsonStringify(neg)}`,
         ).toBe(false);
       }
     }

@@ -21,6 +21,7 @@ import { bedivereRouteHandler } from "./service-routes.js";
 import { subscribeToAnomalyReports } from "./controllers/nats-sub/anomaly-report.js";
 import { subscribeToCustodyDeposits } from "./controllers/nats-sub/custody-deposit.js";
 import { mountRateLimitMeasurementJob } from "./modules/security/rate-limit-measurement-job.js";
+import { mountScanCatalogRefreshJob, runCatalogRefreshSweep } from "./modules/data-protection/scan-catalog-refresh-job.js";
 import { BEDIVERE_EVENTS } from "./events-declaration.js";
 import { BEDIVERE_NAV } from "./nav-declaration.js";
 
@@ -108,6 +109,26 @@ async function main(): Promise<void> {
       // produces the recommendation insight rows. Post-NATS by construction —
       // the trigger declaration rides the fabric.
       await mountRateLimitMeasurementJob();
+      // scan catalog — the federated privacy census (M-DP.3): an immediate
+      // boot pass so the catalog converges without waiting for the first
+      // sweep, then the periodic system-job machinery (the user owns the
+      // schedule; bricks re-register every 30s so pull-based convergence
+      // is complete). Best-effort at boot: a failure here never gates the
+      // service — the sweep retries on cadence and the diff self-heals.
+      try {
+        const bootSummary = await runCatalogRefreshSweep();
+        logger.done(
+          `scan-catalog boot refresh — ${bootSummary.inserted} inserted, ${bootSummary.resolved} resolved, ` +
+            `${bootSummary.rewatched} rewatched, ${bootSummary.retired} retired across ${bootSummary.services_diffed} censused services`,
+          { tags: ["data-protection"] },
+        );
+      } catch (err) {
+        logger.warn(
+          `scan-catalog boot refresh failed: ${err instanceof Error ? err.message : err} — the periodic sweep retries`,
+          { tags: ["data-protection"] },
+        );
+      }
+      await mountScanCatalogRefreshJob();
     },
   });
 }

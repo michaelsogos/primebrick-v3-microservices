@@ -37,6 +37,11 @@
       "allowPaths": [
         "adapters/config-repository-adapter.ts"
       ]
+    },
+    "raw-sql": {
+      "allowPaths": [
+        "modules/data-protection/vocabulary.ts"
+      ]
     }
   },
   "i18n_namespaces": [
