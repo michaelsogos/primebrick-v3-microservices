@@ -30,6 +30,9 @@ export const ANOMALY_TYPES = [
   "RATE_LIMIT_DEGRADED",
   "DATA_BREACH",
   "MFA_RESET_BY_ADMIN",
+  "AUDIT_WRITE_FAILURE",
+  "AUDIT_CHAIN_GAP",
+  "SCHEMA_DRIFT",
 ] as const;
 export type AnomalyType = (typeof ANOMALY_TYPES)[number];
 
