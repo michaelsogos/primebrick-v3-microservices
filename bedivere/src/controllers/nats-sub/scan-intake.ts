@@ -60,7 +60,7 @@ const ScanEventSchema = z
       .object({
         action: z.string(),
         entity: z.string(),
-        uuid: z.string(),
+        uuid: z.string().uuid(),
         service: z.string(),
       })
       .passthrough(),
@@ -68,10 +68,13 @@ const ScanEventSchema = z
       .object({
         before: z.record(z.string(), z.unknown()).nullable(),
         after: z.record(z.string(), z.unknown()).nullable(),
-        delta: z.record(z.string(), z.object({ old: z.unknown(), new: z.unknown() }).passthrough()).nullable(),
+        // wire reality measured on the real fleet (M-DP.4 proof): delta entries
+        // may lack `old` entirely — the extraction only ever reads the KEY SET,
+        // never the entry shape, so the honest schema is unknown-valued.
+        delta: z.record(z.string(), z.unknown()).nullable(),
       })
       .passthrough(),
-    entities: z.object({ batch: z.string(), uuids: z.array(z.string()) }).passthrough().optional(),
+    entities: z.object({ batch: z.string().uuid(), uuids: z.array(z.string().uuid()) }).passthrough().optional(),
   })
   .passthrough();
 

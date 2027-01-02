@@ -143,6 +143,11 @@ export class ScanCatalogService extends DomainService<ScanColumnStateEntity & Re
           }
           continue;
         }
+        // mixed-instance fleets (lane + UAT of the same service): a row
+        // carrying the axis absolves the service — the coverage report must
+        // never brand censused services scan-invisible.
+        const idx = summary.services_without_census.indexOf(row.code);
+        if (idx >= 0) summary.services_without_census.splice(idx, 1);
         censusByService.set(row.code, inventory.entities);
       }
 
