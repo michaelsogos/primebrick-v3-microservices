@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T19:26:52.251Z",
+  "generatedAt": "2027-01-02T11:30:21.686Z",
   "source": "database",
   "capturesDefaults": true,
   "tables": {
@@ -2220,6 +2220,20 @@
           "numericScale": null,
           "isNullable": true,
           "isPrimaryKey": false
+        },
+        "mfa_reenroll_required": {
+          "name": "mfa_reenroll_required",
+          "ordinalPosition": 29,
+          "dataType": "bool",
+          "typname": "bool",
+          "typeOid": 16,
+          "typcategory": "B",
+          "formatType": "boolean",
+          "numericPrecision": null,
+          "numericScale": null,
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultSql": "false"
         }
       },
       "indexes": [
