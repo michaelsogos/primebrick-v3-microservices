@@ -18,7 +18,7 @@ import { NatsClient, SERVICE_SUBJECTS, makeNatsRequestRoute, serviceLaneVerify, 
 import { ServiceRegistryService } from "../../modules/system/service-registry.service.js";
 import { TranslationsService } from "../../modules/system/translations.service.js";
 import { validateNavDeclaration } from "../../modules/module-nav-meta.js";
-import { validateEventsDeclaration, validateCallablesDeclaration, validateEntitiesDeclaration, validateFieldsecurityDeclaration, effectiveModuleCode } from "@primebrick/sdk";
+import { validateEventsDeclaration, validateCallablesDeclaration, validateEntitiesDeclaration, validateFieldsecurityDeclaration, validateDataInventoryDeclaration, effectiveModuleCode } from "@primebrick/sdk";
 import { entityRegistry } from "../../modules/mcp/tools/entity-registry.js";
 import { discoverEntitiesFromService } from "../../modules/mcp/tools/openapi-discovery.js";
 import { serviceEventsBus } from "../../modules/proxy/service-events-bus.js";
@@ -158,6 +158,18 @@ export class ServiceLifecycleSubscriber {
                 tags: ["nats", `brick:${payload.code}`],
               });
               return { registered: false, error: fieldsecurityError };
+            }
+            // Same enrollment gate for endpoints.data_inventory — the
+            // integral per-column census federates the privacy scan engine
+            // in bedivere, so malformed facts must never reach the registry
+            // (a poisoned pg_type or an empty opt-out reason would silently
+            // corrupt scan-decisions fleet-wide).
+            const dataInventoryError = validateDataInventoryDeclaration(payload.code, payload.endpoints?.["data_inventory"]);
+            if (dataInventoryError) {
+              logger.warn(`service.register rejected for the brick '${payload.code}' — ${dataInventoryError}`, {
+                tags: ["nats", `brick:${payload.code}`],
+              });
+              return { registered: false, error: dataInventoryError };
             }
             // Translation-cache invalidation at BOOT, not at registration
             // (ordine utente 2026-12-29, raffinato dopo la scoperta del
